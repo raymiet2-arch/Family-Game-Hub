@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Dots & Boxes</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    body {
+      margin: 0; min-height: 100dvh; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; padding: 14px;
+      font-family: system-ui, -apple-system, sans-serif; color: #fff;
+      background: linear-gradient(135deg, #0d1b2a, #1b263b, #0f172a);
+    }
+    h1 { margin: 0 0 6px; font-size: 1.9rem; font-weight: 950; color: #00f59b; }
+    .controls { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; justify-content: center; }
+    .btn {
+      border: 1px solid rgba(255,255,255,0.22); border-radius: 999px;
+      padding: 7px 14px; font-weight: 800; cursor: pointer;
+      color: #fff; background: rgba(255,255,255,0.12);
+    }
+    .btn.active { background: #00e5ff; color: #071324; border-color: transparent; }
+    .scores { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; justify-content: center; }
+    .score-pill {
+      padding: 6px 14px; border-radius: 999px; font-weight: 900; font-size: 0.9rem;
+      border: 2px solid transparent; background: rgba(255,255,255,0.1);
+    }
+    .score-pill.turn { border-color: #fff; transform: scale(1.06); }
+    canvas {
+      touch-action: none; border-radius: 18px;
+      background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.16);
+      max-width: 94vw;
+    }
+    a.back { color: rgba(255,255,255,0.7); text-decoration: none; font-weight: 700; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <h1>Dots & Boxes</h1>
+  <div class="controls">
+    <button class="btn active" id="p2-btn">2 Players</button>
+    <button class="btn" id="p3-btn">3 Players</button>
+    <button class="btn" id="new-btn">New Board</button>
+  </div>
+  <div class="scores" id="scores"></div>
+  <canvas id="c" width="360" height="360"></canvas>
+  <a class="back" href="../index.html">← Back to Hub</a>
+
+  <script>
+    const canvas = document.getElementById("c");
+    const ctx = canvas.getContext("2d");
+    const N = 4; // 4x4 boxes (5x5 dots)
+    const PAD = 36;
+    const STEP = (canvas.width - PAD * 2) / N;
+    const COLORS = ["#00e5ff", "#ff2e93", "#ffbe0b"];
+    const NAMES = ["P1", "P2", "P3"];
+
+    let numPlayers = 2;
+    let turn = 0;
+    let hLines = [], vLines = [], boxes = [], scores = [0, 0, 0];
+
+    function init() {
+      hLines = Array.from({ length: N + 1 }, () => Array(N).fill(-1));
+      vLines = Array.from({ length: N }, () => Array(N + 1).fill(-1));
+      boxes = Array.from({ length: N }, () => Array(N).fill(-1));
+      scores = [0, 0, 0];
+      turn = 0;
+      renderScores();
+      draw();
+    }
+
+    function renderScores() {
+      const el = document.getElementById("scores");
+      el.innerHTML = "";
+      for (let i = 0; i < numPlayers; i++) {
+        const div = document.createElement("div");
+        div.className = "score-pill" + (i === turn ? " turn" : "");
+        div.style.color = COLORS[i];
+        div.textContent = `${NAMES[i]}: ${scores[i]}`;
+        el.appendChild(div);
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Boxes
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          if (boxes[r][c] !== -1) {
+            ctx.fillStyle = COLORS[boxes[r][c]] + "55";
+            ctx.fillRect(PAD + c * STEP + 4, PAD + r * STEP + 4, STEP - 8, STEP - 8);
+          }
+        }
+      }
+
+      // Horizontal lines
+      for (let r = 0; r <= N; r++) {
+        for (let c = 0; c < N; c++) {
+          ctx.beginPath();
+          ctx.moveTo(PAD + c * STEP, PAD + r * STEP);
+          ctx.lineTo(PAD + (c + 1) * STEP, PAD + r * STEP);
+          ctx.lineWidth = hLines[r][c] !== -1 ? 8 : 4;
+          ctx.strokeStyle = hLines[r][c] !== -1 ? COLORS[hLines[r][c]] : "rgba(255,255,255,0.16)";
+          ctx.stroke();
+        }
+      }
+
+      // Vertical lines
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c <= N; c++) {
+          ctx.beginPath();
+          ctx.moveTo(PAD + c * STEP, PAD + r * STEP);
+          ctx.lineTo(PAD + c * STEP, PAD + (r + 1) * STEP);
+          ctx.lineWidth = vLines[r][c] !== -1 ? 8 : 4;
+          ctx.strokeStyle = vLines[r][c] !== -1 ? COLORS[vLines[r][c]] : "rgba(255,255,255,0.16)";
+          ctx.stroke();
+        }
+      }
+
+      // Dots
+      for (let r = 0; r <= N; r++) {
+        for (let c = 0; c <= N; c++) {
+          ctx.beginPath();
+          ctx.arc(PAD + c * STEP, PAD + r * STEP, 7, 0, Math.PI * 2);
+          ctx.fillStyle = "#fff";
+          ctx.fill();
+        }
+      }
+    }
+
+    function checkBoxes() {
+      let claimed = 0;
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          if (boxes[r][c] === -1 &&
+              hLines[r][c] !== -1 && hLines[r + 1][c] !== -1 &&
+              vLines[r][c] !== -1 && vLines[r][c + 1] !== -1) {
+            boxes[r][c] = turn;
+            scores[turn]++;
+            claimed++;
+          }
+        }
+      }
+      return claimed;
+    }
+
+    canvas.addEventListener("pointerdown", e => {
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+      const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+      let best = null;
+      let bestDist = 26;
+
+      for (let r = 0; r <= N; r++) {
+        for (let c = 0; c < N; c++) {
+          if (hLines[r][c] !== -1) continue;
+          const mx = PAD + (c + 0.5) * STEP, my = PAD + r * STEP;
+          const d = Math.hypot(x - mx, y - my);
+          if (d < bestDist) { bestDist = d; best = { type: "h", r, c }; }
+        }
+      }
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c <= N; c++) {
+          if (vLines[r][c] !== -1) continue;
+          const mx = PAD + c * STEP, my = PAD + (r + 0.5) * STEP;
+          const d = Math.hypot(x - mx, y - my);
+          if (d < bestDist) { bestDist = d; best = { type: "v", r, c }; }
+        }
+      }
+
+      if (!best) return;
+      if (best.type === "h") hLines[best.r][best.c] = turn;
+      else vLines[best.r][best.c] = turn;
+
+      const got = checkBoxes();
+      if (got === 0) turn = (turn + 1) % numPlayers;
+      renderScores();
+      draw();
+    });
+
+    document.getElementById("p2-btn").onclick = () => {
+      numPlayers = 2;
+      document.getElementById("p2-btn").classList.add("active");
+      document.getElementById("p3-btn").classList.remove("active");
+      init();
+    };
+    document.getElementById("p3-btn").onclick = () => {
+      numPlayers = 3;
+      document.getElementById("p3-btn").classList.add("active");
+      document.getElementById("p2-btn").classList.remove("active");
+      init();
+    };
+    document.getElementById("new-btn").onclick = init;
+    init();
+  </script>
+</body>
+</html>
