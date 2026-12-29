@@ -2,128 +2,216 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>Neon Tic-Tac-Toe</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Neon Tic-Tac-Toe — Family Game Night Hub</title>
   <style>
-    * { box-sizing: border-box; user-select: none; }
-    body {
-      margin: 0; min-height: 100dvh; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; padding: 16px;
-      font-family: system-ui, -apple-system, sans-serif; color: #fff;
-      background: linear-gradient(135deg, #0f0722, #1e0b3a, #0b243b);
+    :root {
+      --bg-1: #0b0720;
+      --bg-2: #220b38;
+      --x-col: #ff2e93;
+      --o-col: #00e5ff;
+      --lime: #00f59b;
+      --card: rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.18);
     }
-    h1 { margin: 0 0 6px; font-size: 2rem; font-weight: 950; color: #00e5ff; }
-    .status { font-size: 1.15rem; font-weight: 800; margin-bottom: 14px; color: #ffbe0b; }
-    .controls { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; justify-content: center; }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100dvh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #fff;
+      background: linear-gradient(135deg, var(--bg-1), var(--bg-2));
+    }
+    .wrap { max-width: 680px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .top, .status {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 12px 16px;
+    }
     .btn {
-      border: 1px solid rgba(255,255,255,0.22); border-radius: 999px;
-      padding: 8px 16px; font-weight: 800; cursor: pointer;
-      color: #fff; background: rgba(255,255,255,0.12);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 8px 14px; font-weight: 800; font-size: 0.85rem;
+      cursor: pointer; color: #fff; background: rgba(255,255,255,0.12); text-decoration: none;
     }
-    .btn.active { background: #ff2e93; border-color: transparent; }
-    .board {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
-      width: min(340px, 88vw); aspect-ratio: 1 / 1;
+    .btn.primary { background: linear-gradient(135deg, var(--o-col), var(--lime)); color: #071324; border: none; }
+    .btn.active { background: linear-gradient(135deg, var(--x-col), #ff9e00); border: none; }
+    .grid-board {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 24px; padding: 16px;
     }
-    .cell {
-      border-radius: 20px; border: 2px solid rgba(255,255,255,0.18);
-      background: rgba(255,255,255,0.08); display: grid; place-items: center;
-      font-size: clamp(2.8rem, 12vw, 4.2rem); font-weight: 950; cursor: pointer;
-      transition: transform 0.1s ease, opacity 0.2s ease;
+    .sq {
+      aspect-ratio: 1 / 1; border-radius: 20px; border: 2px solid rgba(255,255,255,0.16);
+      background: rgba(0,0,0,0.35); color: #fff; font-size: clamp(2.4rem, 9vw, 4rem);
+      font-weight: 950; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: transform 0.1s ease, border-color 0.15s ease;
     }
-    .cell:active { transform: scale(0.95); }
-    .cell.x { color: #00e5ff; text-shadow: 0 0 18px rgba(0,229,255,0.65); }
-    .cell.o { color: #ff2e93; text-shadow: 0 0 18px rgba(255,46,147,0.65); }
-    .cell.fading { opacity: 0.42; border-style: dashed; }
-    .scores { display: flex; gap: 18px; margin-top: 16px; font-weight: 800; font-size: 1rem; }
-    a.back { color: rgba(255,255,255,0.7); text-decoration: none; font-weight: 700; margin-top: 16px; }
+    .sq:active { transform: scale(0.95); }
+    .sq.x { color: var(--x-col); text-shadow: 0 0 18px rgba(255,46,147,0.7); }
+    .sq.o { color: var(--o-col); text-shadow: 0 0 18px rgba(0,229,255,0.7); }
+    .sq.fading { opacity: 0.45; border-style: dashed; }
+    .sq.win { border-color: var(--lime); box-shadow: 0 0 20px rgba(0,245,155,0.45); }
+    .meta { font-size: 0.82rem; color: rgba(255,255,255,0.75); }
   </style>
 </head>
 <body>
-  <h1>Neon Tic-Tac-Toe</h1>
-  <div class="status" id="status">X's Turn</div>
-  <div class="controls">
-    <button class="btn active" id="mode-classic">Classic</button>
-    <button class="btn" id="mode-infinite">Infinite (No Draws!)</button>
-    <button class="btn" id="reset-btn">New Game</button>
-  </div>
-  <div class="board" id="board"></div>
-  <div class="scores">
-    <span style="color:#00e5ff;">X: <span id="sx">0</span></span>
-    <span style="color:#ff2e93;">O: <span id="so">0</span></span>
-  </div>
-  <a class="back" href="../index.html">← Back to Hub</a>
+  <div class="wrap">
+    <div class="top">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <a id="back-hub" class="btn" href="../index.html">← Hub</a>
+        <strong>❌ Neon Tic-Tac-Toe</strong>
+        <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="mode-classic-btn" class="btn active">Classic</button>
+        <button id="mode-infinite-btn" class="btn">Infinite 3-Mark</button>
+        <button id="reset-btn" class="btn primary">New Round</button>
+      </div>
+    </div>
 
-  <script>
-    const WINS = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-    let board = Array(9).fill("");
-    let turn = "X";
-    let over = false;
-    let infinite = false;
-    let history = { X: [], O: [] };
-    let score = { X: 0, O: 0 };
+    <div class="status">
+      <strong id="turn-label">Turn: X</strong>
+      <span id="sync-status" class="meta">Tap any square to play.</span>
+    </div>
+
+    <div id="board" class="grid-board"></div>
+  </div>
+
+  <script type="module">
+    import { db, ref, set, onValue, isFirebaseConfigured, getRoomCodeFromURL } from "../firebase-config.js";
+
+    const roomCode = (getRoomCodeFromURL() || "").toUpperCase();
+    const WINS = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+
+    let state = {
+      cells: Array(9).fill(""),
+      turn: "X",
+      mode: "classic", // "classic" | "infinite"
+      queueX: [],
+      queueO: [],
+      winner: "",
+      winLine: [],
+      updatedAt: Date.now()
+    };
+
+    if (roomCode) {
+      document.getElementById("room-badge").textContent = `Room ${roomCode}`;
+      document.getElementById("back-hub").href = `../index.html?room=${roomCode}`;
+      document.getElementById("sync-status").textContent = isFirebaseConfigured
+        ? `Synced with room ${roomCode}`
+        : `Room ${roomCode} (local mode)`;
+    }
+
+    function evalWinner(cells) {
+      for (const line of WINS) {
+        const [a, b, c] = line;
+        if (cells[a] && cells[a] === cells[b] && cells[a] === cells[c]) {
+          return { winner: cells[a], winLine: line };
+        }
+      }
+      if (cells.every(Boolean)) return { winner: "DRAW", winLine: [] };
+      return { winner: "", winLine: [] };
+    }
+
+    function syncState() {
+      state.updatedAt = Date.now();
+      render();
+      if (roomCode && isFirebaseConfigured) {
+        set(ref(db, `rooms/${roomCode}/games/tictactoe`), state).catch(() => {});
+      }
+    }
+
+    function playSquare(idx) {
+      if (state.winner || state.cells[idx]) return;
+      const nextCells = [...state.cells];
+      let qX = [...(state.queueX || [])];
+      let qO = [...(state.queueO || [])];
+      const player = state.turn;
+
+      nextCells[idx] = player;
+      if (state.mode === "infinite") {
+        const q = player === "X" ? qX : qO;
+        q.push(idx);
+        if (q.length > 3) {
+          const oldest = q.shift();
+          nextCells[oldest] = "";
+        }
+      }
+
+      const res = evalWinner(nextCells);
+      state = {
+        ...state,
+        cells: nextCells,
+        queueX: qX,
+        queueO: qO,
+        turn: player === "X" ? "O" : "X",
+        winner: res.winner,
+        winLine: res.winLine
+      };
+      syncState();
+    }
+
+    function newRound(modeOverride) {
+      const mode = modeOverride || state.mode || "classic";
+      state = {
+        cells: Array(9).fill(""),
+        turn: "X",
+        mode,
+        queueX: [],
+        queueO: [],
+        winner: "",
+        winLine: [],
+        updatedAt: Date.now()
+      };
+      syncState();
+    }
+
+    document.getElementById("mode-classic-btn").onclick = () => newRound("classic");
+    document.getElementById("mode-infinite-btn").onclick = () => newRound("infinite");
+    document.getElementById("reset-btn").onclick = () => newRound(state.mode);
 
     function render() {
-      const el = document.getElementById("board");
-      el.innerHTML = "";
-      const nextFade = infinite && history[turn].length === 3 ? history[turn][0] : -1;
-      board.forEach((val, idx) => {
-        const c = document.createElement("div");
-        c.className = "cell " + val.toLowerCase() + (idx === nextFade ? " fading" : "");
-        c.textContent = val;
-        c.onclick = () => move(idx);
-        el.appendChild(c);
+      document.getElementById("mode-classic-btn").classList.toggle("active", state.mode === "classic");
+      document.getElementById("mode-infinite-btn").classList.toggle("active", state.mode === "infinite");
+
+      const turnLabel = document.getElementById("turn-label");
+      if (state.winner === "DRAW") turnLabel.textContent = "It's a Draw!";
+      else if (state.winner) turnLabel.textContent = `Winner: ${state.winner}!`;
+      else turnLabel.textContent = `Turn: ${state.turn} (${state.mode === "infinite" ? "3-Mark Limit" : "Classic"})`;
+
+      const nextFadeX = state.mode === "infinite" && (state.queueX || []).length >= 3 ? state.queueX[0] : -1;
+      const nextFadeO = state.mode === "infinite" && (state.queueO || []).length >= 3 ? state.queueO[0] : -1;
+      const winSet = new Set(state.winLine || []);
+
+      const board = document.getElementById("board");
+      board.innerHTML = "";
+      state.cells.forEach((val, i) => {
+        const btn = document.createElement("button");
+        btn.className = "sq";
+        if (val === "X") btn.classList.add("x");
+        if (val === "O") btn.classList.add("o");
+        if (winSet.has(i)) btn.classList.add("win");
+        if ((state.turn === "X" && i === nextFadeX) || (state.turn === "O" && i === nextFadeO)) {
+          btn.classList.add("fading");
+        }
+        btn.textContent = val;
+        btn.onclick = () => playSquare(i);
+        board.appendChild(btn);
       });
     }
 
-    function move(idx) {
-      if (over || board[idx]) return;
-      if (infinite && history[turn].length === 3) {
-        const oldest = history[turn].shift();
-        board[oldest] = "";
-      }
-      board[idx] = turn;
-      history[turn].push(idx);
-
-      if (WINS.some(([a,b,c]) => board[a] && board[a] === board[b] && board[a] === board[c])) {
-        over = true;
-        score[turn]++;
-        document.getElementById("sx").textContent = score.X;
-        document.getElementById("so").textContent = score.O;
-        document.getElementById("status").textContent = `${turn} Wins! 🎉`;
-      } else if (!infinite && board.every(Boolean)) {
-        over = true;
-        document.getElementById("status").textContent = "It's a Draw!";
-      } else {
-        turn = turn === "X" ? "O" : "X";
-        document.getElementById("status").textContent = `${turn}'s Turn`;
-      }
-      render();
-    }
-
-    function reset() {
-      board = Array(9).fill("");
-      history = { X: [], O: [] };
-      turn = "X";
-      over = false;
-      document.getElementById("status").textContent = "X's Turn";
-      render();
-    }
-
-    document.getElementById("mode-classic").onclick = () => {
-      infinite = false;
-      document.getElementById("mode-classic").classList.add("active");
-      document.getElementById("mode-infinite").classList.remove("active");
-      reset();
-    };
-    document.getElementById("mode-infinite").onclick = () => {
-      infinite = true;
-      document.getElementById("mode-infinite").classList.add("active");
-      document.getElementById("mode-classic").classList.remove("active");
-      reset();
-    };
-    document.getElementById("reset-btn").onclick = reset;
     render();
+
+    if (roomCode && isFirebaseConfigured) {
+      onValue(ref(db, `rooms/${roomCode}/games/tictactoe`), snap => {
+        const remote = snap.val();
+        if (remote && Array.isArray(remote.cells) && remote.cells.length === 9) {
+          state = { ...state, ...remote };
+          render();
+        }
+      });
+    }
   </script>
 </body>
 </html>
