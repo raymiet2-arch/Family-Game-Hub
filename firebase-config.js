@@ -2,15 +2,14 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getDatabase, ref, set, get, update, onValue, push, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-// TODO: Replace with your actual config from Firebase Console -> Project Settings -> Web App
 export const firebaseConfig = {
-  apiKey: "PASTE_API_KEY",
-  authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
-  databaseURL: "https://PASTE_PROJECT_ID-default-rtdb.firebaseio.com",
-  projectId: "PASTE_PROJECT_ID",
-  storageBucket: "PASTE_PROJECT_ID.appspot.com",
-  messagingSenderId: "PASTE_SENDER_ID",
-  appId: "PASTE_APP_ID"
+  apiKey: "AIzaSyArRD8XEcX1cltNasPB3jrpllKWvbqLDoQ",
+  authDomain: "family-game-hub-76d7c.firebaseapp.com",
+  databaseURL: "https://family-game-hub-76d7c-default-rtdb.firebaseio.com",
+  projectId: "family-game-hub-76d7c",
+  storageBucket: "family-game-hub-76d7c.firebasestorage.app",
+  messagingSenderId: "295287399053",
+  appId: "1:295287399053:web:3ba4fb4c5da394f6dcf8c4"
 };
 
 export const isFirebaseConfigured = !firebaseConfig.apiKey.startsWith("PASTE_");
