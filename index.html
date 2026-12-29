@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Family Game Night Hub</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg-1: #0f0722;
+      --bg-2: #1e0b3a;
+      --bg-3: #0a2540;
+      --card: rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.18);
+      --pink: #ff2e93;
+      --cyan: #00e5ff;
+      --lime: #00f59b;
+      --amber: #ffbe0b;
+      --violet: #9b5de5;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100dvh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #fff;
+      background: linear-gradient(135deg, var(--bg-1), var(--bg-2) 55%, var(--bg-3));
+    }
+    .wrap { max-width: 1060px; margin: 0 auto; padding: 20px 16px 40px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 14px; margin-bottom: 20px;
+    }
+    .brand h1 {
+      margin: 0; font-size: clamp(1.7rem, 4vw, 2.5rem); font-weight: 950;
+      background: linear-gradient(90deg, #fff, var(--cyan), var(--pink), var(--amber));
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .brand p { margin: 4px 0 0; color: rgba(255,255,255,0.75); font-size: 0.95rem; }
+    .panel {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 22px; padding: 16px 18px; backdrop-filter: blur(12px);
+      margin-bottom: 18px; box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+    .btn {
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 10px 18px; font-weight: 800; font-size: 0.92rem;
+      cursor: pointer; color: #fff; background: rgba(255,255,255,0.12);
+      transition: transform 0.12s ease;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn.primary { background: linear-gradient(135deg, var(--cyan), var(--lime)); color: #071324; border: none; }
+    .btn.pink { background: linear-gradient(135deg, var(--pink), var(--violet)); border: none; }
+    input.field {
+      border: 1px solid var(--border); background: rgba(0,0,0,0.3);
+      color: #fff; border-radius: 999px; padding: 10px 16px;
+      font-size: 0.95rem; outline: none; font-weight: 700;
+    }
+    .room-box {
+      display: none; margin-top: 14px; padding-top: 14px;
+      border-top: 1px solid rgba(255,255,255,0.14);
+      gap: 18px; align-items: center; flex-wrap: wrap;
+    }
+    .room-box.open { display: flex; }
+    .room-code {
+      font-size: 2.3rem; font-weight: 950; letter-spacing: 0.12em;
+      color: var(--amber); background: rgba(0,0,0,0.35);
+      padding: 8px 18px; border-radius: 16px; display: inline-block;
+    }
+    #qrcode { background: #fff; padding: 8px; border-radius: 12px; }
+    .roster { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(255,255,255,0.12); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 999px; font-weight: 800; font-size: 0.88rem;
+    }
+    .chip .pts { background: rgba(0,0,0,0.35); padding: 2px 8px; border-radius: 999px; color: var(--lime); }
+    .chip button { background: none; border: none; color: #fff; cursor: pointer; font-weight: 900; padding: 0 2px; }
+    h2.cat { margin: 22px 0 12px; font-size: 1.15rem; color: var(--cyan); text-transform: uppercase; letter-spacing: 0.06em; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px;
+    }
+    a.game-card {
+      text-decoration: none; color: #fff; border-radius: 22px;
+      padding: 18px; min-height: 138px; display: flex; flex-direction: column;
+      justify-content: space-between; border: 1px solid rgba(255,255,255,0.22);
+      box-shadow: 0 12px 26px rgba(0,0,0,0.35);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    a.game-card:hover { transform: translateY(-4px); box-shadow: 0 16px 34px rgba(0,0,0,0.45); }
+    .g-emoji { font-size: 2.2rem; }
+    .g-title { font-size: 1.18rem; font-weight: 950; margin-top: 8px; }
+    .g-desc { font-size: 0.82rem; opacity: 0.9; margin-top: 4px; line-height: 1.35; }
+    .badge {
+      display: inline-block; font-size: 0.68rem; font-weight: 900;
+      text-transform: uppercase; letter-spacing: 0.05em;
+      background: rgba(0,0,0,0.32); padding: 3px 8px; border-radius: 999px; width: fit-content;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <h1>Family Game Night Hub</h1>
+        <p>One living-room hub, phones ready, zero ads.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="host-room-btn" class="btn primary">Host TV Room</button>
+        <input id="join-code-input" class="field" type="text" maxlength="4" placeholder="Code" style="width:92px;text-transform:uppercase;text-align:center;" />
+        <button id="join-room-btn" class="btn pink">Join</button>
+      </div>
+    </header>
+
+    <!-- ROOM / QR CODE PANEL -->
+    <div id="room-panel" class="panel" style="display:none;">
+      <div class="room-box open">
+        <div id="qrcode"></div>
+        <div>
+          <div style="font-size:0.82rem;color:var(--cyan);font-weight:800;">ROOM CODE</div>
+          <div id="room-code-display" class="room-code">----</div>
+          <div id="firebase-status" style="font-size:0.8rem;color:rgba(255,255,255,0.7);margin-top:6px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FAMILY SCOREBOARD -->
+    <div class="panel">
+      <div class="row">
+        <strong style="font-size:1rem;">Family Scoreboard</strong>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input id="player-name-input" class="field" type="text" maxlength="16" placeholder="Add player name..." />
+          <button id="add-player-btn" class="btn">+ Add</button>
+          <button id="reset-scores-btn" class="btn">Reset</button>
+        </div>
+      </div>
+      <div id="roster" class="roster"></div>
+    </div>
+
+    <h2 class="cat">Party & Deduction</h2>
+    <div class="grid">
+      <a class="game-card" href="games/forehead-frenzy.html" style="background:linear-gradient(135deg,#ff2e93,#ff7b00);">
+        <div class="row"><span class="g-emoji">🎉</span><span class="badge">Ready</span></div>
+        <div><div class="g-title">Forehead Frenzy</div><div class="g-desc">Tilt & guess across 12 decks of 75 prompts.</div></div>
+      </a>
+      <a class="game-card" href="games/spy.html" style="background:linear-gradient(135deg,#7209b7,#4361ee);">
+        <div class="row"><span class="g-emoji">🕵️</span><span class="badge">Ready</span></div>
+        <div><div class="g-title">Who's the Spy?</div><div class="g-desc">One secret word, one undercover impostor.</div></div>
+      </a>
+      <a class="game-card" href="games/spectrum.html" style="background:linear-gradient(135deg,#00b894,#0984e3);">
+        <div class="row"><span class="g-emoji">🎯</span><span class="badge">Next Batch</span></div>
+        <div><div class="g-title">The Spectrum</div><div class="g-desc">Wavelength-style mind-reading dial.</div></div>
+      </a>
+      <a class="game-card" href="games/panic5.html" style="background:linear-gradient(135deg,#ffbe0b,#fb5607);">
+        <div class="row"><span class="g-emoji">⏱️</span><span class="badge">Next Batch</span></div>
+        <div><div class="g-title">5-Second Panic</div><div class="g-desc">Name 3 things before the buzzer hits.</div></div>
+      </a>
+    </div>
+
+    <h2 class="cat">Arcade & Classics</h2>
+    <div class="grid">
+      <a class="game-card" href="games/black-hole.html" style="background:linear-gradient(135deg,#00e5ff,#6c5ce7);">
+        <div class="row"><span class="g-emoji">⚫</span><span class="badge">Ready</span></div>
+        <div><div class="g-title">Black Hole Frenzy</div><div class="g-desc">Hole.io-style city eating mayhem.</div></div>
+      </a>
+      <a class="game-card" href="games/tictactoe.html" style="background:linear-gradient(135deg,#ff5470,#ffbe0b);">
+        <div class="row"><span class="g-emoji">❌</span><span class="badge">Ready</span></div>
+        <div><div class="g-title">Neon Tic-Tac-Toe</div><div class="g-desc">Classic + Infinite 3-Mark Twist.</div></div>
+      </a>
+      <a class="game-card" href="games/dots.html" style="background:linear-gradient(135deg,#00f59b,#0099ff);">
+        <div class="row"><span class="g-emoji">🟦</span><span class="badge">Ready</span></div>
+        <div><div class="g-title">Dots & Boxes</div><div class="g-desc">Claim lines, chain boxes, 2–3 players.</div></div>
+      </a>
+      <a class="game-card" href="games/battleship.html" style="background:linear-gradient(135deg,#1d4ed8,#06b6d4);">
+        <div class="row"><span class="g-emoji">🚢</span><span class="badge">Next Batch</span></div>
+        <div><div class="g-title">Battleship</div><div class="g-desc">Hidden fleets, sonar pings & explosions.</div></div>
+      </a>
+    </div>
+  </div>
+
+  <script type="module">
+    import { db, ref, set, isFirebaseConfigured, generateRoomCode } from "./firebase-config.js";
+
+    const ROSTER_KEY = "family_hub_roster_v1";
+    let roster = JSON.parse(localStorage.getItem(ROSTER_KEY) || "null") || [
+      { id: "p1", name: "Raymie", score: 0 },
+      { id: "p2", name: "Christy", score: 0 },
+      { id: "p3", name: "Player 3", score: 0 }
+    ];
+
+    function saveRoster() {
+      localStorage.setItem(ROSTER_KEY, JSON.stringify(roster));
+      renderRoster();
+    }
+
+    function renderRoster() {
+      const el = document.getElementById("roster");
+      el.innerHTML = "";
+      roster.forEach(p => {
+        const chip = document.createElement("div");
+        chip.className = "chip";
+        chip.innerHTML = `
+          <span>${p.name}</span>
+          <span class="pts">${p.score}</span>
+          <button title="+1" data-act="add">+</button>
+          <button title="remove" data-act="del">×</button>
+        `;
+        chip.querySelector('[data-act="add"]').onclick = () => { p.score++; saveRoster(); };
+        chip.querySelector('[data-act="del"]').onclick = () => { roster = roster.filter(x => x.id !== p.id); saveRoster(); };
+        el.appendChild(chip);
+      });
+    }
+    renderRoster();
+
+    document.getElementById("add-player-btn").onclick = () => {
+      const inp = document.getElementById("player-name-input");
+      const name = inp.value.trim();
+      if (!name) return;
+      roster.push({ id: "p_" + Date.now(), name, score: 0 });
+      inp.value = "";
+      saveRoster();
+    };
+
+    document.getElementById("reset-scores-btn").onclick = () => {
+      roster.forEach(p => p.score = 0);
+      saveRoster();
+    };
+
+    // Room Code & QR Code
+    function showRoom(code) {
+      document.getElementById("room-panel").style.display = "block";
+      document.getElementById("room-code-display").textContent = code;
+      const qrEl = document.getElementById("qrcode");
+      qrEl.innerHTML = "";
+      const url = `${window.location.origin}${window.location.pathname}?room=${code}`;
+      new QRCode(qrEl, { text: url, width: 112, height: 112 });
+
+      document.getElementById("firebase-status").textContent = isFirebaseConfigured
+        ? "Connected to Firebase Realtime Database."
+        : "Local mode active — paste your Firebase keys in firebase-config.js to sync phones.";
+
+      document.querySelectorAll("a.game-card").forEach(a => {
+        const base = a.getAttribute("href").split("?")[0];
+        a.setAttribute("href", `${base}?room=${code}`);
+      });
+    }
+
+    document.getElementById("host-room-btn").onclick = () => {
+      const code = generateRoomCode();
+      if (isFirebaseConfigured) {
+        set(ref(db, `rooms/${code}/created`), Date.now()).catch(() => {});
+      }
+      showRoom(code);
+    };
+
+    document.getElementById("join-room-btn").onclick = () => {
+      const code = document.getElementById("join-code-input").value.trim().toUpperCase();
+      if (code.length === 4) showRoom(code);
+    };
+
+    const existing = new URLSearchParams(window.location.search).get("room");
+    if (existing) showRoom(existing.toUpperCase());
+  </script>
+</body>
+</html>
