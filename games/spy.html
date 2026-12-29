@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Who's the Spy?</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100dvh; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; padding: 20px;
+      font-family: system-ui, -apple-system, sans-serif; color: #fff;
+      background: linear-gradient(135deg, #120628, #2b0c4e, #0c2340);
+      text-align: center;
+    }
+    .card {
+      width: 100%; max-width: 440px; padding: 26px 22px; border-radius: 26px;
+      background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.2);
+      backdrop-filter: blur(12px); box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+    }
+    h1 { margin: 0 0 8px; font-size: 1.9rem; font-weight: 950; color: #00e5ff; }
+    p { color: rgba(255,255,255,0.8); line-height: 1.4; }
+    .btn {
+      width: 100%; border: none; border-radius: 999px; padding: 14px 20px;
+      font-size: 1rem; font-weight: 900; cursor: pointer; margin-top: 12px;
+      color: #071324; background: linear-gradient(135deg, #00e5ff, #00f59b);
+    }
+    .btn.secondary { background: rgba(255,255,255,0.14); color: #fff; }
+    .btn.danger { background: linear-gradient(135deg, #ff2e93, #ff7b00); color: #fff; }
+    .secret-box {
+      margin: 18px 0; padding: 28px 16px; border-radius: 20px;
+      background: rgba(0,0,0,0.4); border: 2px dashed rgba(255,255,255,0.3);
+      font-size: 1.8rem; font-weight: 950; cursor: pointer;
+    }
+    .num-row { display: flex; gap: 10px; justify-content: center; margin: 14px 0; }
+    .num-btn {
+      width: 48px; height: 48px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.3);
+      background: rgba(255,255,255,0.12); color: #fff; font-weight: 900; font-size: 1.1rem; cursor: pointer;
+    }
+    .num-btn.active { background: #ff2e93; border-color: transparent; }
+    a.back { color: rgba(255,255,255,0.7); text-decoration: none; font-weight: 700; margin-top: 14px; display: inline-block; }
+  </style>
+</head>
+<body>
+  <div class="card" id="setup-view">
+    <h1>🕵️ Who's the Spy?</h1>
+    <p>Everyone gets the same secret word except the Spy, who gets a close decoy word. Give one-word clues and catch them!</p>
+    <div style="font-weight:800;font-size:0.9rem;color:#ffbe0b;">How many players?</div>
+    <div class="num-row" id="player-nums">
+      <button class="num-btn active" data-n="3">3</button>
+      <button class="num-btn" data-n="4">4</button>
+      <button class="num-btn" data-n="5">5</button>
+      <button class="num-btn" data-n="6">6</button>
+    </div>
+    <button class="btn" id="start-btn">Deal Secret Words</button>
+    <a class="back" href="../index.html">← Back to Hub</a>
+  </div>
+
+  <div class="card" id="pass-view" style="display:none;">
+    <h1 id="player-label">Player 1</h1>
+    <p>Hold/tap below when nobody else is looking.</p>
+    <div class="secret-box" id="secret-box">TAP TO REVEAL</div>
+    <button class="btn secondary" id="next-btn" style="display:none;">Hide & Pass to Next Player</button>
+  </div>
+
+  <div class="card" id="discuss-view" style="display:none;">
+    <h1>Give Your Clues!</h1>
+    <p>Go around the circle and say ONE word describing your secret word. Then vote on who the Spy is!</p>
+    <button class="btn danger" id="reveal-btn">Reveal the Spy</button>
+    <div id="reveal-result" style="display:none;margin-top:16px;padding:14px;border-radius:16px;background:rgba(0,0,0,0.35);"></div>
+    <button class="btn" id="again-btn" style="display:none;">New Round</button>
+    <a class="back" href="../index.html">← Back to Hub</a>
+  </div>
+
+  <script>
+    const PAIRS = [
+      ["Rollercoaster", "Ferris Wheel"],
+      ["Pizza", "Calzone"],
+      ["Coffee", "Energy Drink"],
+      ["Vampire", "Werewolf"],
+      ["Camping", "Road Trip"],
+      ["Guitar", "Ukulele"],
+      ["Soccer", "Basketball"],
+      ["Shark", "Dolphin"],
+      ["Submarine", "Cruise Ship"],
+      ["Pancake", "Waffle"],
+      ["Snowboard", "Skateboard"],
+      ["Harry Potter", "Lord of the Rings"],
+      ["Burger", "Taco"],
+      ["Cat", "Fox"],
+      ["Ninja", "Pirate"],
+      ["Hospital", "Pharmacy"],
+      ["Concert", "Movie Theater"],
+      ["Ice Cream", "Frozen Yogurt"],
+      ["Drone", "Helicopter"],
+      ["Telescope", "Binoculars"]
+    ];
+
+    let numPlayers = 3;
+    let spyIndex = 0;
+    let currentIdx = 0;
+    let pair = [];
+    let revealed = false;
+
+    document.querySelectorAll(".num-btn").forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll(".num-btn").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        numPlayers = Number(b.dataset.n);
+      };
+    });
+
+    document.getElementById("start-btn").onclick = () => {
+      pair = PAIRS[Math.floor(Math.random() * PAIRS.length)];
+      spyIndex = Math.floor(Math.random() * numPlayers);
+      currentIdx = 0;
+      document.getElementById("setup-view").style.display = "none";
+      document.getElementById("discuss-view").style.display = "none";
+      document.getElementById("pass-view").style.display = "block";
+      showPassCard();
+    };
+
+    function showPassCard() {
+      revealed = false;
+      document.getElementById("player-label").textContent = `Player ${currentIdx + 1}`;
+      document.getElementById("secret-box").textContent = "TAP TO REVEAL";
+      document.getElementById("secret-box").style.color = "#fff";
+      document.getElementById("next-btn").style.display = "none";
+    }
+
+    document.getElementById("secret-box").onclick = () => {
+      if (revealed) return;
+      revealed = true;
+      const isSpy = currentIdx === spyIndex;
+      const box = document.getElementById("secret-box");
+      box.textContent = isSpy ? pair[1] : pair[0];
+      box.style.color = "#00f59b";
+      document.getElementById("next-btn").style.display = "block";
+    };
+
+    document.getElementById("next-btn").onclick = () => {
+      currentIdx++;
+      if (currentIdx < numPlayers) {
+        showPassCard();
+      } else {
+        document.getElementById("pass-view").style.display = "none";
+        document.getElementById("discuss-view").style.display = "block";
+        document.getElementById("reveal-result").style.display = "none";
+        document.getElementById("again-btn").style.display = "none";
+        document.getElementById("reveal-btn").style.display = "block";
+      }
+    };
+
+    document.getElementById("reveal-btn").onclick = () => {
+      const res = document.getElementById("reveal-result");
+      res.style.display = "block";
+      res.innerHTML = `<div style="font-size:1.3rem;font-weight:950;color:#ff2e93;">Player ${spyIndex + 1} was the Spy!</div><div style="margin-top:6px;">Group word: <strong>${pair[0]}</strong><br>Spy word: <strong>${pair[1]}</strong></div>`;
+      document.getElementById("reveal-btn").style.display = "none";
+      document.getElementById("again-btn").style.display = "block";
+    };
+
+    document.getElementById("again-btn").onclick = () => {
+      document.getElementById("discuss-view").style.display = "none";
+      document.getElementById("setup-view").style.display = "block";
+    };
+  </script>
+</body>
+</html>
