@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Connect Four</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; min-height: 100dvh; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; padding: 14px;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff;
+      background: linear-gradient(135deg, #090d24, #161b46, #0a2540);
+      text-align: center;
+    }
+    h1 {
+      margin: 0 0 6px; font-size: 1.95rem; font-weight: 950;
+      background: linear-gradient(90deg, #ff2e93, #ffbe0b, #00e5ff);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .status {
+      font-size: 1.1rem; font-weight: 850; margin-bottom: 10px;
+      min-height: 28px; color: #00e5ff;
+    }
+    .controls {
+      display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; justify-content: center;
+    }
+    .btn {
+      border: 1px solid rgba(255,255,255,0.22); border-radius: 999px;
+      padding: 8px 15px; font-weight: 800; font-size: 0.88rem; cursor: pointer;
+      color: #fff; background: rgba(255,255,255,0.12);
+      transition: transform 0.1s ease;
+    }
+    .btn:active { transform: scale(0.95); }
+    .btn.active { background: linear-gradient(135deg, #00e5ff, #00f59b); color: #071324; border: none; }
+
+    /* Column Drop Indicators */
+    .drop-bar {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px;
+      width: min(392px, 92vw); padding: 0 10px; margin-bottom: 6px;
+    }
+    .drop-slot {
+      aspect-ratio: 1 / 0.72; display: grid; place-items: center; cursor: pointer;
+    }
+    .preview-disc {
+      width: 68%; aspect-ratio: 1 / 1; border-radius: 50%;
+      opacity: 0; transform: translateY(-4px);
+      transition: opacity 0.14s ease, transform 0.14s ease;
+    }
+    .drop-slot:hover .preview-disc,
+    .drop-slot.active-col .preview-disc {
+      opacity: 0.85; transform: translateY(0);
+    }
+    .preview-disc.p1 { background: #ff2e93; box-shadow: 0 0 12px rgba(255,46,147,0.65); }
+    .preview-disc.p2 { background: #ffbe0b; box-shadow: 0 0 12px rgba(255,190,11,0.65); }
+
+    /* 7x6 Board */
+    .board {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px;
+      width: min(392px, 92vw); padding: 10px; border-radius: 22px;
+      background: linear-gradient(180deg, #1d4ed8, #1e3a8a);
+      border: 2px solid rgba(255,255,255,0.22);
+      box-shadow: 0 18px 42px rgba(0,0,0,0.5);
+    }
+    .cell {
+      aspect-ratio: 1 / 1; border-radius: 50%;
+      background: #090d24;
+      box-shadow: inset 0 4px 10px rgba(0,0,0,0.75);
+      display: grid; place-items: center; cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .cell.p1 {
+      background: radial-gradient(circle at 32% 30%, #ff77b7, #ff2e93 65%, #b81160);
+      box-shadow: 0 0 14px rgba(255,46,147,0.6), inset 0 -3px 6px rgba(0,0,0,0.35);
+      animation: dropPop 0.18s ease-out;
+    }
+    .cell.p2 {
+      background: radial-gradient(circle at 32% 30%, #fff078, #ffbe0b 65%, #c48700);
+      box-shadow: 0 0 14px rgba(255,190,11,0.55), inset 0 -3px 6px rgba(0,0,0,0.35);
+      animation: dropPop 0.18s ease-out;
+    }
+    .cell.win {
+      outline: 3px solid #00f59b;
+      transform: scale(1.06);
+      z-index: 2;
+    }
+    @keyframes dropPop {
+      0% { transform: scale(0.65); }
+      100% { transform: scale(1); }
+    }
+
+    .scores {
+      display: flex; gap: 20px; margin-top: 14px; font-weight: 900; font-size: 1rem;
+    }
+    a.back {
+      color: rgba(255,255,255,0.72); text-decoration: none;
+      font-weight: 700; margin-top: 14px; display: inline-block;
+    }
+  </style>
+</head>
+<body>
+  <h1>Connect Four</h1>
+  <div class="status" id="status">Player 1's Turn (Pink)</div>
+
+  <div class="controls">
+    <button class="btn active" id="mode-2p">2 Players</button>
+    <button class="btn" id="mode-bot">vs. Bot</button>
+    <button class="btn" id="reset-btn">New Round</button>
+  </div>
+
+  <div class="drop-bar" id="drop-bar"></div>
+  <div class="board" id="board"></div>
+
+  <div class="scores">
+    <span style="color:#ff2e93;">Pink (P1): <span id="s1">0</span></span>
+    <span style="color:#ffbe0b;"><span id="p2-label">Yellow (P2)</span>: <span id="s2">0</span></span>
+  </div>
+
+  <a class="back" href="../index.html">← Back to Hub</a>
+
+  <script>
+    const ROWS = 6;
+    const COLS = 7;
+
+    let grid = [];
+    let turn = 1; // 1 = Pink, 2 = Yellow / Bot
+    let gameOver = false;
+    let vsBot = false;
+    let winCells = [];
+    let scores = { 1: 0, 2: 0 };
+
+    function createEmptyGrid() {
+      return Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+    }
+
+    function getDropRow(board, col) {
+      for (let r = ROWS - 1; r >= 0; r--) {
+        if (board[r][col] === 0) return r;
+      }
+      return -1;
+    }
+
+    function checkWinAt(board, r, c, player) {
+      const dirs = [
+        [0, 1],  // horizontal
+        [1, 0],  // vertical
+        [1, 1],  // diag down-right
+        [1, -1]  // diag down-left
+      ];
+      for (const [dr, dc] of dirs) {
+        const line = [[r, c]];
+        for (const sign of [-1, 1]) {
+          let nr = r + dr * sign;
+          let nc = c + dc * sign;
+          while (
+            nr >= 0 && nr < ROWS &&
+            nc >= 0 && nc < COLS &&
+            board[nr][nc] === player
+          ) {
+            line.push([nr, nc]);
+            nr += dr * sign;
+            nc += dc * sign;
+          }
+        }
+        if (line.length >= 4) return line;
+      }
+      return null;
+    }
+
+    function isBoardFull(board) {
+      return board[0].every(val => val !== 0);
+    }
+
+    function setStatus(msg, color = "#00e5ff") {
+      const el = document.getElementById("status");
+      el.textContent = msg;
+      el.style.color = color;
+    }
+
+    function render() {
+      const dropBar = document.getElementById("drop-bar");
+      const boardEl = document.getElementById("board");
+      dropBar.innerHTML = "";
+      boardEl.innerHTML = "";
+
+      const winSet = new Set(winCells.map(([r, c]) => `${r},${c}`));
+      const pClass = turn === 1 ? "p1" : "p2";
+
+      for (let c = 0; c < COLS; c++) {
+        const slot = document.createElement("div");
+        slot.className = "drop-slot";
+        const disc = document.createElement("div");
+        disc.className = `preview-disc ${pClass}`;
+        slot.appendChild(disc);
+        slot.onclick = () => handleColumnClick(c);
+        dropBar.appendChild(slot);
+      }
+
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cell = document.createElement("div");
+          const val = grid[r][c];
+          cell.className = "cell";
+          if (val === 1) cell.classList.add("p1");
+          if (val === 2) cell.classList.add("p2");
+          if (winSet.has(`${r},${c}`)) cell.classList.add("win");
+          cell.onclick = () => handleColumnClick(c);
+          boardEl.appendChild(cell);
+        }
+      }
+    }
+
+    function handleColumnClick(col) {
+      if (gameOver) return;
+      if (vsBot && turn === 2) return;
+      dropPiece(col);
+
+      if (!gameOver && vsBot && turn === 2) {
+        setTimeout(botMove, 320);
+      }
+    }
+
+    function dropPiece(col) {
+      const row = getDropRow(grid, col);
+      if (row === -1) return;
+
+      grid[row][col] = turn;
+      const foundWin = checkWinAt(grid, row, col, turn);
+
+      if (foundWin) {
+        gameOver = true;
+        winCells = foundWin;
+        scores[turn]++;
+        document.getElementById("s1").textContent = scores[1];
+        document.getElementById("s2").textContent = scores[2];
+        const winnerName = turn === 1 ? "Pink (P1)" : (vsBot ? "Bot" : "Yellow (P2)");
+        setStatus(`${winnerName} Wins! 🎉`, "#00f59b");
+        render();
+        return;
+      }
+
+      if (isBoardFull(grid)) {
+        gameOver = true;
+        setStatus("Tie Game — Board Full!", "#ffbe0b");
+        render();
+        return;
+      }
+
+      turn = turn === 1 ? 2 : 1;
+      if (turn === 1) {
+        setStatus("Player 1's Turn (Pink)", "#ff2e93");
+      } else {
+        setStatus(vsBot ? "Bot is thinking..." : "Player 2's Turn (Yellow)", "#ffbe0b");
+      }
+      render();
+    }
+
+    function botMove() {
+      if (gameOver || turn !== 2) return;
+      const validCols = [];
+      for (let c = 0; c < COLS; c++) {
+        if (getDropRow(grid, c) !== -1) validCols.push(c);
+      }
+      if (!validCols.length) return;
+
+      // 1. Check if Bot can win immediately
+      for (const c of validCols) {
+        const r = getDropRow(grid, c);
+        grid[r][c] = 2;
+        const win = checkWinAt(grid, r, c, 2);
+        grid[r][c] = 0;
+        if (win) { dropPiece(c); return; }
+      }
+
+      // 2. Check if Player 1 would win next move and block
+      for (const c of validCols) {
+        const r = getDropRow(grid, c);
+        grid[r][c] = 1;
+        const threat = checkWinAt(grid, r, c, 1);
+        grid[r][c] = 0;
+        if (threat) { dropPiece(c); return; }
+      }
+
+      // 3. Prefer center columns
+      validCols.sort((a, b) => Math.abs(a - 3) - Math.abs(b - 3) + (Math.random() - 0.5) * 1.4);
+      dropPiece(validCols[0]);
+    }
+
+    function resetRound() {
+      grid = createEmptyGrid();
+      turn = 1;
+      gameOver = false;
+      winCells = [];
+      setStatus("Player 1's Turn (Pink)", "#ff2e93");
+      render();
+    }
+
+    document.getElementById("mode-2p").onclick = () => {
+      vsBot = false;
+      document.getElementById("mode-2p").classList.add("active");
+      document.getElementById("mode-bot").classList.remove("active");
+      document.getElementById("p2-label").textContent = "Yellow (P2)";
+      resetRound();
+    };
+
+    document.getElementById("mode-bot").onclick = () => {
+      vsBot = true;
+      document.getElementById("mode-bot").classList.add("active");
+      document.getElementById("mode-2p").classList.remove("active");
+      document.getElementById("p2-label").textContent = "Bot";
+      resetRound();
+    };
+
+    document.getElementById("reset-btn").onclick = resetRound;
+
+    window.addEventListener("keydown", e => {
+      const n = Number(e.key);
+      if (n >= 1 && n <= 7) handleColumnClick(n - 1);
+    });
+
+    resetRound();
+  </script>
+</body>
+</html>
