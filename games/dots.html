@@ -2,197 +2,240 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>Dots & Boxes</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Dots & Boxes — Family Game Night Hub</title>
   <style>
-    * { box-sizing: border-box; user-select: none; }
-    body {
-      margin: 0; min-height: 100dvh; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; padding: 14px;
-      font-family: system-ui, -apple-system, sans-serif; color: #fff;
-      background: linear-gradient(135deg, #0d1b2a, #1b263b, #0f172a);
+    :root {
+      --bg-1: #071926;
+      --bg-2: #0d2b45;
+      --p1: #00f59b;
+      --p2: #ff2e93;
+      --cyan: #00e5ff;
+      --card: rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.18);
     }
-    h1 { margin: 0 0 6px; font-size: 1.9rem; font-weight: 950; color: #00f59b; }
-    .controls { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; justify-content: center; }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100dvh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #fff;
+      background: linear-gradient(135deg, var(--bg-1), var(--bg-2));
+    }
+    .wrap { max-width: 660px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .top, .hud {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 12px 16px;
+    }
     .btn {
-      border: 1px solid rgba(255,255,255,0.22); border-radius: 999px;
-      padding: 7px 14px; font-weight: 800; cursor: pointer;
-      color: #fff; background: rgba(255,255,255,0.12);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 8px 14px; font-weight: 800; font-size: 0.85rem;
+      cursor: pointer; color: #fff; background: rgba(255,255,255,0.12); text-decoration: none;
     }
-    .btn.active { background: #00e5ff; color: #071324; border-color: transparent; }
-    .scores { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; justify-content: center; }
-    .score-pill {
-      padding: 6px 14px; border-radius: 999px; font-weight: 900; font-size: 0.9rem;
-      border: 2px solid transparent; background: rgba(255,255,255,0.1);
+    .btn.primary { background: linear-gradient(135deg, var(--cyan), var(--p1)); color: #071324; border: none; }
+    .scores { display: flex; gap: 14px; font-weight: 900; }
+    .p1-txt { color: var(--p1); }
+    .p2-txt { color: var(--p2); }
+    .arena {
+      background: var(--card); border: 1px solid var(--border); border-radius: 24px;
+      padding: 22px; display: flex; justify-content: center;
     }
-    .score-pill.turn { border-color: #fff; transform: scale(1.06); }
-    canvas {
-      touch-action: none; border-radius: 18px;
-      background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.16);
-      max-width: 94vw;
+    /* 4x4 dots => 7x7 grid: even indices (0,2,4,6) are dots/h-lines, odd indices are v-lines/boxes */
+    .grid {
+      display: grid;
+      grid-template-columns: 16px 76px 16px 76px 16px 76px 16px;
+      grid-template-rows: 16px 76px 16px 76px 16px 76px 16px;
+      align-items: center; justify-items: center;
+      touch-action: manipulation;
     }
-    a.back { color: rgba(255,255,255,0.7); text-decoration: none; font-weight: 700; margin-top: 12px; }
+    .dot { width: 14px; height: 14px; border-radius: 50%; background: #fff; }
+    .line-h {
+      width: 72px; height: 12px; border-radius: 999px; border: none; cursor: pointer;
+      background: rgba(255,255,255,0.14); transition: background 0.12s ease;
+    }
+    .line-v {
+      width: 12px; height: 72px; border-radius: 999px; border: none; cursor: pointer;
+      background: rgba(255,255,255,0.14); transition: background 0.12s ease;
+    }
+    .line-h.p1, .line-v.p1 { background: var(--p1); box-shadow: 0 0 10px rgba(0,245,155,0.6); }
+    .line-h.p2, .line-v.p2 { background: var(--p2); box-shadow: 0 0 10px rgba(255,46,147,0.6); }
+    .box {
+      width: 68px; height: 68px; border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 950; font-size: 1.3rem; background: rgba(0,0,0,0.2);
+    }
+    .box.p1 { background: rgba(0,245,155,0.22); color: var(--p1); }
+    .box.p2 { background: rgba(255,46,147,0.22); color: var(--p2); }
+    @media (max-width: 460px) {
+      .grid {
+        grid-template-columns: 14px 56px 14px 56px 14px 56px 14px;
+        grid-template-rows: 14px 56px 14px 56px 14px 56px 14px;
+      }
+      .line-h { width: 52px; }
+      .line-v { height: 52px; }
+      .box { width: 50px; height: 50px; }
+    }
   </style>
 </head>
 <body>
-  <h1>Dots & Boxes</h1>
-  <div class="controls">
-    <button class="btn active" id="p2-btn">2 Players</button>
-    <button class="btn" id="p3-btn">3 Players</button>
-    <button class="btn" id="new-btn">New Board</button>
+  <div class="wrap">
+    <div class="top">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <a id="back-hub" class="btn" href="../index.html">← Hub</a>
+        <strong>🟦 Dots & Boxes</strong>
+        <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
+      </div>
+      <button id="reset-btn" class="btn primary">New Board</button>
+    </div>
+
+    <div class="hud">
+      <strong id="turn-status">Player 1's Turn</strong>
+      <div class="scores">
+        <span class="p1-txt">P1: <span id="score1">0</span></span>
+        <span class="p2-txt">P2: <span id="score2">0</span></span>
+      </div>
+    </div>
+
+    <div class="arena">
+      <div id="grid" class="grid"></div>
+    </div>
   </div>
-  <div class="scores" id="scores"></div>
-  <canvas id="c" width="360" height="360"></canvas>
-  <a class="back" href="../index.html">← Back to Hub</a>
 
-  <script>
-    const canvas = document.getElementById("c");
-    const ctx = canvas.getContext("2d");
-    const N = 4; // 4x4 boxes (5x5 dots)
-    const PAD = 36;
-    const STEP = (canvas.width - PAD * 2) / N;
-    const COLORS = ["#00e5ff", "#ff2e93", "#ffbe0b"];
-    const NAMES = ["P1", "P2", "P3"];
+  <script type="module">
+    import { db, ref, set, onValue, isFirebaseConfigured, getRoomCodeFromURL } from "../firebase-config.js";
 
-    let numPlayers = 2;
-    let turn = 0;
-    let hLines = [], vLines = [], boxes = [], scores = [0, 0, 0];
+    const N = 3; // 3x3 boxes (4x4 dots)
+    const roomCode = (getRoomCodeFromURL() || "").toUpperCase();
 
-    function init() {
-      hLines = Array.from({ length: N + 1 }, () => Array(N).fill(-1));
-      vLines = Array.from({ length: N }, () => Array(N + 1).fill(-1));
-      boxes = Array.from({ length: N }, () => Array(N).fill(-1));
-      scores = [0, 0, 0];
-      turn = 0;
-      renderScores();
-      draw();
+    function freshState() {
+      return {
+        hLines: Array.from({ length: N + 1 }, () => Array(N).fill(0)),
+        vLines: Array.from({ length: N }, () => Array(N + 1).fill(0)),
+        boxes: Array.from({ length: N }, () => Array(N).fill(0)),
+        turn: 1,
+        updatedAt: Date.now()
+      };
     }
 
-    function renderScores() {
-      const el = document.getElementById("scores");
-      el.innerHTML = "";
-      for (let i = 0; i < numPlayers; i++) {
-        const div = document.createElement("div");
-        div.className = "score-pill" + (i === turn ? " turn" : "");
-        div.style.color = COLORS[i];
-        div.textContent = `${NAMES[i]}: ${scores[i]}`;
-        el.appendChild(div);
+    let state = freshState();
+
+    if (roomCode) {
+      document.getElementById("room-badge").textContent = `Room ${roomCode}`;
+      document.getElementById("back-hub").href = `../index.html?room=${roomCode}`;
+    }
+
+    function syncState() {
+      state.updatedAt = Date.now();
+      render();
+      if (roomCode && isFirebaseConfigured) {
+        set(ref(db, `rooms/${roomCode}/games/dots`), state).catch(() => {});
       }
     }
 
-    function draw() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    function claimLine(type, r, c) {
+      const h = state.hLines.map(row => [...row]);
+      const v = state.vLines.map(row => [...row]);
+      const b = state.boxes.map(row => [...row]);
 
-      // Boxes
-      for (let r = 0; r < N; r++) {
-        for (let c = 0; c < N; c++) {
-          if (boxes[r][c] !== -1) {
-            ctx.fillStyle = COLORS[boxes[r][c]] + "55";
-            ctx.fillRect(PAD + c * STEP + 4, PAD + r * STEP + 4, STEP - 8, STEP - 8);
+      if (type === "h") {
+        if (h[r][c]) return;
+        h[r][c] = state.turn;
+      } else {
+        if (v[r][c]) return;
+        v[r][c] = state.turn;
+      }
+
+      let claimedBox = false;
+      for (let br = 0; br < N; br++) {
+        for (let bc = 0; bc < N; bc++) {
+          if (!b[br][bc] && h[br][bc] && h[br + 1][bc] && v[br][bc] && v[br][bc + 1]) {
+            b[br][bc] = state.turn;
+            claimedBox = true;
           }
         }
       }
 
-      // Horizontal lines
-      for (let r = 0; r <= N; r++) {
-        for (let c = 0; c < N; c++) {
-          ctx.beginPath();
-          ctx.moveTo(PAD + c * STEP, PAD + r * STEP);
-          ctx.lineTo(PAD + (c + 1) * STEP, PAD + r * STEP);
-          ctx.lineWidth = hLines[r][c] !== -1 ? 8 : 4;
-          ctx.strokeStyle = hLines[r][c] !== -1 ? COLORS[hLines[r][c]] : "rgba(255,255,255,0.16)";
-          ctx.stroke();
-        }
-      }
-
-      // Vertical lines
-      for (let r = 0; r < N; r++) {
-        for (let c = 0; c <= N; c++) {
-          ctx.beginPath();
-          ctx.moveTo(PAD + c * STEP, PAD + r * STEP);
-          ctx.lineTo(PAD + c * STEP, PAD + (r + 1) * STEP);
-          ctx.lineWidth = vLines[r][c] !== -1 ? 8 : 4;
-          ctx.strokeStyle = vLines[r][c] !== -1 ? COLORS[vLines[r][c]] : "rgba(255,255,255,0.16)";
-          ctx.stroke();
-        }
-      }
-
-      // Dots
-      for (let r = 0; r <= N; r++) {
-        for (let c = 0; c <= N; c++) {
-          ctx.beginPath();
-          ctx.arc(PAD + c * STEP, PAD + r * STEP, 7, 0, Math.PI * 2);
-          ctx.fillStyle = "#fff";
-          ctx.fill();
-        }
-      }
+      state = {
+        hLines: h,
+        vLines: v,
+        boxes: b,
+        turn: claimedBox ? state.turn : (state.turn === 1 ? 2 : 1),
+        updatedAt: Date.now()
+      };
+      syncState();
     }
 
-    function checkBoxes() {
-      let claimed = 0;
+    document.getElementById("reset-btn").onclick = () => {
+      state = freshState();
+      syncState();
+    };
+
+    function render() {
+      let s1 = 0, s2 = 0;
       for (let r = 0; r < N; r++) {
         for (let c = 0; c < N; c++) {
-          if (boxes[r][c] === -1 &&
-              hLines[r][c] !== -1 && hLines[r + 1][c] !== -1 &&
-              vLines[r][c] !== -1 && vLines[r][c + 1] !== -1) {
-            boxes[r][c] = turn;
-            scores[turn]++;
-            claimed++;
+          if (state.boxes[r][c] === 1) s1++;
+          if (state.boxes[r][c] === 2) s2++;
+        }
+      }
+      document.getElementById("score1").textContent = s1;
+      document.getElementById("score2").textContent = s2;
+
+      const statusEl = document.getElementById("turn-status");
+      if (s1 + s2 === N * N) {
+        statusEl.textContent = s1 === s2 ? "Tie Game!" : (s1 > s2 ? "Player 1 Wins!" : "Player 2 Wins!");
+      } else {
+        statusEl.textContent = state.turn === 1 ? "Player 1's Turn (Green)" : "Player 2's Turn (Pink)";
+      }
+
+      const grid = document.getElementById("grid");
+      grid.innerHTML = "";
+
+      for (let gr = 0; gr < N * 2 + 1; gr++) {
+        for (let gc = 0; gc < N * 2 + 1; gc++) {
+          const rEven = gr % 2 === 0;
+          const cEven = gc % 2 === 0;
+
+          if (rEven && cEven) {
+            const dot = document.createElement("div");
+            dot.className = "dot";
+            grid.appendChild(dot);
+          } else if (rEven && !cEven) {
+            const r = gr / 2, c = (gc - 1) / 2;
+            const val = state.hLines[r][c];
+            const btn = document.createElement("button");
+            btn.className = "line-h" + (val === 1 ? " p1" : val === 2 ? " p2" : "");
+            btn.onclick = () => claimLine("h", r, c);
+            grid.appendChild(btn);
+          } else if (!rEven && cEven) {
+            const r = (gr - 1) / 2, c = gc / 2;
+            const val = state.vLines[r][c];
+            const btn = document.createElement("button");
+            btn.className = "line-v" + (val === 1 ? " p1" : val === 2 ? " p2" : "");
+            btn.onclick = () => claimLine("v", r, c);
+            grid.appendChild(btn);
+          } else {
+            const r = (gr - 1) / 2, c = (gc - 1) / 2;
+            const val = state.boxes[r][c];
+            const box = document.createElement("div");
+            box.className = "box" + (val === 1 ? " p1" : val === 2 ? " p2" : "");
+            box.textContent = val === 1 ? "P1" : val === 2 ? "P2" : "";
+            grid.appendChild(box);
           }
         }
       }
-      return claimed;
     }
 
-    canvas.addEventListener("pointerdown", e => {
-      const rect = canvas.getBoundingClientRect();
-      const x = (e.clientX - rect.left) * (canvas.width / rect.width);
-      const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+    render();
 
-      let best = null;
-      let bestDist = 26;
-
-      for (let r = 0; r <= N; r++) {
-        for (let c = 0; c < N; c++) {
-          if (hLines[r][c] !== -1) continue;
-          const mx = PAD + (c + 0.5) * STEP, my = PAD + r * STEP;
-          const d = Math.hypot(x - mx, y - my);
-          if (d < bestDist) { bestDist = d; best = { type: "h", r, c }; }
+    if (roomCode && isFirebaseConfigured) {
+      onValue(ref(db, `rooms/${roomCode}/games/dots`), snap => {
+        const remote = snap.val();
+        if (remote && Array.isArray(remote.hLines)) {
+          state = { ...freshState(), ...remote };
+          render();
         }
-      }
-      for (let r = 0; r < N; r++) {
-        for (let c = 0; c <= N; c++) {
-          if (vLines[r][c] !== -1) continue;
-          const mx = PAD + c * STEP, my = PAD + (r + 0.5) * STEP;
-          const d = Math.hypot(x - mx, y - my);
-          if (d < bestDist) { bestDist = d; best = { type: "v", r, c }; }
-        }
-      }
-
-      if (!best) return;
-      if (best.type === "h") hLines[best.r][best.c] = turn;
-      else vLines[best.r][best.c] = turn;
-
-      const got = checkBoxes();
-      if (got === 0) turn = (turn + 1) % numPlayers;
-      renderScores();
-      draw();
-    });
-
-    document.getElementById("p2-btn").onclick = () => {
-      numPlayers = 2;
-      document.getElementById("p2-btn").classList.add("active");
-      document.getElementById("p3-btn").classList.remove("active");
-      init();
-    };
-    document.getElementById("p3-btn").onclick = () => {
-      numPlayers = 3;
-      document.getElementById("p3-btn").classList.add("active");
-      document.getElementById("p2-btn").classList.remove("active");
-      init();
-    };
-    document.getElementById("new-btn").onclick = init;
-    init();
+      });
+    }
   </script>
 </body>
 </html>
