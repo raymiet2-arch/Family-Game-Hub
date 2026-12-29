@@ -57,17 +57,21 @@
       font-size: 0.95rem; outline: none; font-weight: 700;
     }
     .room-box {
-      display: none; margin-top: 14px; padding-top: 14px;
-      border-top: 1px solid rgba(255,255,255,0.14);
-      gap: 18px; align-items: center; flex-wrap: wrap;
+      display: flex; gap: 18px; align-items: center; flex-wrap: wrap;
     }
-    .room-box.open { display: flex; }
     .room-code {
       font-size: 2.3rem; font-weight: 950; letter-spacing: 0.12em;
       color: var(--amber); background: rgba(0,0,0,0.35);
       padding: 8px 18px; border-radius: 16px; display: inline-block;
     }
     #qrcode { background: #fff; padding: 8px; border-radius: 12px; }
+    .live-players {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px;
+    }
+    .live-pill {
+      background: rgba(0, 229, 255, 0.16); border: 1px solid rgba(0, 229, 255, 0.45);
+      color: #fff; padding: 5px 12px; border-radius: 999px; font-weight: 800; font-size: 0.85rem;
+    }
     .roster { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .chip {
       display: inline-flex; align-items: center; gap: 8px;
@@ -114,12 +118,20 @@
 
     <!-- ROOM / QR CODE PANEL -->
     <div id="room-panel" class="panel" style="display:none;">
-      <div class="room-box open">
+      <div class="room-box">
         <div id="qrcode"></div>
-        <div>
+        <div style="flex:1;min-width:220px;">
           <div style="font-size:0.82rem;color:var(--cyan);font-weight:800;">ROOM CODE</div>
           <div id="room-code-display" class="room-code">----</div>
           <div id="firebase-status" style="font-size:0.8rem;color:rgba(255,255,255,0.7);margin-top:6px;"></div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+            <input id="phone-name-input" class="field" type="text" maxlength="16" placeholder="Your name on this device..." style="padding:8px 14px;font-size:0.88rem;" />
+            <button id="check-in-btn" class="btn primary" style="padding:8px 14px;font-size:0.88rem;">Check In to Room</button>
+          </div>
+
+          <div style="font-size:0.78rem;color:var(--lime);font-weight:800;margin-top:10px;">CONNECTED IN ROOM:</div>
+          <div id="live-players" class="live-players"></div>
         </div>
       </div>
     </div>
@@ -183,14 +195,24 @@
   </div>
 
   <script type="module">
-    import { db, ref, set, isFirebaseConfigured, generateRoomCode } from "./firebase-config.js";
+    import { db, ref, set, onValue, isFirebaseConfigured, generateRoomCode, getRoomCodeFromURL } from "./firebase-config.js";
 
     const ROSTER_KEY = "family_hub_roster_v1";
+    const DEVICE_ID_KEY = "family_hub_device_id";
+    let deviceId = localStorage.getItem(DEVICE_ID_KEY);
+    if (!deviceId) {
+      deviceId = "dev_" + Math.random().toString(36).slice(2, 9);
+      localStorage.setItem(DEVICE_ID_KEY, deviceId);
+    }
+
     let roster = JSON.parse(localStorage.getItem(ROSTER_KEY) || "null") || [
       { id: "p1", name: "Player 1", score: 0 },
       { id: "p2", name: "Player 2", score: 0 },
       { id: "p3", name: "Player 3", score: 0 }
     ];
+
+    let activeRoom = "";
+    let unsubPlayers = null;
 
     function saveRoster() {
       localStorage.setItem(ROSTER_KEY, JSON.stringify(roster));
@@ -230,7 +252,24 @@
       saveRoster();
     };
 
+    function renderLivePlayers(playersObj) {
+      const el = document.getElementById("live-players");
+      el.innerHTML = "";
+      const entries = Object.values(playersObj || {});
+      if (!entries.length) {
+        el.innerHTML = `<span style="font-size:0.82rem;opacity:0.7;">No devices checked in yet.</span>`;
+        return;
+      }
+      entries.forEach(pl => {
+        const pill = document.createElement("div");
+        pill.className = "live-pill";
+        pill.textContent = pl.name || "Player";
+        el.appendChild(pill);
+      });
+    }
+
     function showRoom(code) {
+      activeRoom = code;
       document.getElementById("room-panel").style.display = "block";
       document.getElementById("room-code-display").textContent = code;
       const qrEl = document.getElementById("qrcode");
@@ -238,14 +277,25 @@
       const url = `${window.location.origin}${window.location.pathname}?room=${code}`;
       new QRCode(qrEl, { text: url, width: 112, height: 112 });
 
-      document.getElementById("firebase-status").textContent = isFirebaseConfigured
-        ? "Connected to Firebase Realtime Database."
-        : "Local mode active — paste your Firebase keys in firebase-config.js to sync phones.";
-
       document.querySelectorAll("a.game-card").forEach(a => {
         const base = a.getAttribute("href").split("?")[0];
         a.setAttribute("href", `${base}?room=${code}`);
       });
+
+      if (unsubPlayers) {
+        unsubPlayers();
+        unsubPlayers = null;
+      }
+
+      if (isFirebaseConfigured) {
+        document.getElementById("firebase-status").textContent = "Connected to Firebase Realtime Database.";
+        unsubPlayers = onValue(ref(db, `rooms/${code}/players`), snap => {
+          renderLivePlayers(snap.val());
+        });
+      } else {
+        document.getElementById("firebase-status").textContent = "Local mode active — paste your Firebase keys in firebase-config.js to sync phones.";
+        renderLivePlayers({});
+      }
     }
 
     document.getElementById("host-room-btn").onclick = () => {
@@ -261,7 +311,20 @@
       if (code.length === 4) showRoom(code);
     };
 
-    const existing = new URLSearchParams(window.location.search).get("room");
+    document.getElementById("check-in-btn").onclick = () => {
+      if (!activeRoom) return;
+      const name = document.getElementById("phone-name-input").value.trim() || "Phone Player";
+      if (isFirebaseConfigured) {
+        set(ref(db, `rooms/${activeRoom}/players/${deviceId}`), {
+          name,
+          joinedAt: Date.now()
+        }).catch(() => {});
+      } else {
+        renderLivePlayers({ [deviceId]: { name } });
+      }
+    };
+
+    const existing = getRoomCodeFromURL();
     if (existing) showRoom(existing.toUpperCase());
   </script>
 </body>
