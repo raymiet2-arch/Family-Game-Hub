@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Neon Tic-Tac-Toe</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    body {
+      margin: 0; min-height: 100dvh; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; padding: 16px;
+      font-family: system-ui, -apple-system, sans-serif; color: #fff;
+      background: linear-gradient(135deg, #0f0722, #1e0b3a, #0b243b);
+    }
+    h1 { margin: 0 0 6px; font-size: 2rem; font-weight: 950; color: #00e5ff; }
+    .status { font-size: 1.15rem; font-weight: 800; margin-bottom: 14px; color: #ffbe0b; }
+    .controls { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; justify-content: center; }
+    .btn {
+      border: 1px solid rgba(255,255,255,0.22); border-radius: 999px;
+      padding: 8px 16px; font-weight: 800; cursor: pointer;
+      color: #fff; background: rgba(255,255,255,0.12);
+    }
+    .btn.active { background: #ff2e93; border-color: transparent; }
+    .board {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+      width: min(340px, 88vw); aspect-ratio: 1 / 1;
+    }
+    .cell {
+      border-radius: 20px; border: 2px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.08); display: grid; place-items: center;
+      font-size: clamp(2.8rem, 12vw, 4.2rem); font-weight: 950; cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.2s ease;
+    }
+    .cell:active { transform: scale(0.95); }
+    .cell.x { color: #00e5ff; text-shadow: 0 0 18px rgba(0,229,255,0.65); }
+    .cell.o { color: #ff2e93; text-shadow: 0 0 18px rgba(255,46,147,0.65); }
+    .cell.fading { opacity: 0.42; border-style: dashed; }
+    .scores { display: flex; gap: 18px; margin-top: 16px; font-weight: 800; font-size: 1rem; }
+    a.back { color: rgba(255,255,255,0.7); text-decoration: none; font-weight: 700; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <h1>Neon Tic-Tac-Toe</h1>
+  <div class="status" id="status">X's Turn</div>
+  <div class="controls">
+    <button class="btn active" id="mode-classic">Classic</button>
+    <button class="btn" id="mode-infinite">Infinite (No Draws!)</button>
+    <button class="btn" id="reset-btn">New Game</button>
+  </div>
+  <div class="board" id="board"></div>
+  <div class="scores">
+    <span style="color:#00e5ff;">X: <span id="sx">0</span></span>
+    <span style="color:#ff2e93;">O: <span id="so">0</span></span>
+  </div>
+  <a class="back" href="../index.html">← Back to Hub</a>
+
+  <script>
+    const WINS = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    let board = Array(9).fill("");
+    let turn = "X";
+    let over = false;
+    let infinite = false;
+    let history = { X: [], O: [] };
+    let score = { X: 0, O: 0 };
+
+    function render() {
+      const el = document.getElementById("board");
+      el.innerHTML = "";
+      const nextFade = infinite && history[turn].length === 3 ? history[turn][0] : -1;
+      board.forEach((val, idx) => {
+        const c = document.createElement("div");
+        c.className = "cell " + val.toLowerCase() + (idx === nextFade ? " fading" : "");
+        c.textContent = val;
+        c.onclick = () => move(idx);
+        el.appendChild(c);
+      });
+    }
+
+    function move(idx) {
+      if (over || board[idx]) return;
+      if (infinite && history[turn].length === 3) {
+        const oldest = history[turn].shift();
+        board[oldest] = "";
+      }
+      board[idx] = turn;
+      history[turn].push(idx);
+
+      if (WINS.some(([a,b,c]) => board[a] && board[a] === board[b] && board[a] === board[c])) {
+        over = true;
+        score[turn]++;
+        document.getElementById("sx").textContent = score.X;
+        document.getElementById("so").textContent = score.O;
+        document.getElementById("status").textContent = `${turn} Wins! 🎉`;
+      } else if (!infinite && board.every(Boolean)) {
+        over = true;
+        document.getElementById("status").textContent = "It's a Draw!";
+      } else {
+        turn = turn === "X" ? "O" : "X";
+        document.getElementById("status").textContent = `${turn}'s Turn`;
+      }
+      render();
+    }
+
+    function reset() {
+      board = Array(9).fill("");
+      history = { X: [], O: [] };
+      turn = "X";
+      over = false;
+      document.getElementById("status").textContent = "X's Turn";
+      render();
+    }
+
+    document.getElementById("mode-classic").onclick = () => {
+      infinite = false;
+      document.getElementById("mode-classic").classList.add("active");
+      document.getElementById("mode-infinite").classList.remove("active");
+      reset();
+    };
+    document.getElementById("mode-infinite").onclick = () => {
+      infinite = true;
+      document.getElementById("mode-infinite").classList.add("active");
+      document.getElementById("mode-classic").classList.remove("active");
+      reset();
+    };
+    document.getElementById("reset-btn").onclick = reset;
+    render();
+  </script>
+</body>
+</html>
