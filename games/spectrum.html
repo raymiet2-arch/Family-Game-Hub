@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>The Spectrum</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    body {
+      margin: 0; min-height: 100dvh; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; padding: 16px;
+      font-family: system-ui, -apple-system, sans-serif; color: #fff;
+      background: linear-gradient(135deg, #0b132b, #1c2541, #2b1055);
+      text-align: center;
+    }
+    .card {
+      width: 100%; max-width: 460px; padding: 24px 20px; border-radius: 26px;
+      background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.2);
+      backdrop-filter: blur(12px); box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+    }
+    h1 { margin: 0 0 6px; font-size: 1.9rem; font-weight: 950; color: #00f59b; }
+    .poles {
+      display: flex; justify-content: space-between; gap: 10px;
+      margin: 14px 0 8px; font-weight: 900; font-size: 0.92rem;
+    }
+    .pole-l { color: #00e5ff; text-align: left; }
+    .pole-r { color: #ff2e93; text-align: right; }
+    canvas {
+      width: 100%; max-width: 380px; height: auto; display: block; margin: 6px auto 12px;
+      touch-action: none; border-radius: 18px; background: rgba(0,0,0,0.3);
+    }
+    .btn {
+      width: 100%; border: none; border-radius: 999px; padding: 13px 18px;
+      font-size: 1rem; font-weight: 900; cursor: pointer; margin-top: 8px;
+      color: #071324; background: linear-gradient(135deg, #00e5ff, #00f59b);
+    }
+    .btn.secondary { background: rgba(255,255,255,0.14); color: #fff; }
+    .btn.pink { background: linear-gradient(135deg, #ff2e93, #ffbe0b); color: #071324; }
+    .result {
+      margin-top: 12px; padding: 12px; border-radius: 16px;
+      background: rgba(0,0,0,0.35); font-weight: 800; display: none;
+    }
+    a.back { color: rgba(255,255,255,0.7); text-decoration: none; font-weight: 700; margin-top: 14px; display: inline-block; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🎯 The Spectrum</h1>
+    <div id="phase-label" style="font-size:0.85rem;font-weight:800;color:#ffbe0b;">PSYCHIC PEEK — GIVE ONE CLUE</div>
+    <div class="poles">
+      <div class="pole-l" id="left-pole">Cold</div>
+      <div class="pole-r" id="right-pole">Hot</div>
+    </div>
+    <canvas id="dial" width="380" height="210"></canvas>
+    <div style="font-size:0.85rem;color:rgba(255,255,255,0.78);margin-bottom:6px;" id="hint-text">
+      Drag the needle to match the secret zone, say your clue out loud, then hand over!
+    </div>
+    <button class="btn secondary" id="peek-btn">Hide Target (Guessers' Turn)</button>
+    <button class="btn pink" id="reveal-btn">Lock In & Reveal Score</button>
+    <button class="btn" id="next-btn" style="display:none;">Next Spectrum Card</button>
+    <div class="result" id="result"></div>
+    <a class="back" href="../index.html">← Back to Hub</a>
+  </div>
+
+  <script>
+    const SPECTRUMS = [
+      ["Cold", "Hot"],
+      ["Underrated Movie", "Overrated Movie"],
+      ["Safe Pet", "Terrible Pet"],
+      ["Snack", "Full Meal"],
+      ["Normal Name for a Cat", "Ridiculous Name for a Cat"],
+      ["Low Effort", "Maximum Effort"],
+      ["Quiet Activity", "Chaotic Activity"],
+      ["Trash Taste", "Elite Taste"],
+      ["Feels Like 10 Seconds", "Feels Like 10 Hours"],
+      ["Bad First Date", "Great First Date"],
+      ["Cheap Gift", "Expensive Gift"],
+      ["Totally Normal", "Un Hinged"]
+    ];
+
+    const canvas = document.getElementById("dial");
+    const ctx = canvas.getContext("2d");
+    const CX = 190, CY = 185, R = 145;
+
+    let cardIdx = 0;
+    let targetAngle = 0.5; // 0 (left/180deg) to 1 (right/0deg)
+    let guessAngle = 0.5;
+    let hideTarget = false;
+    let revealed = false;
+    let dragging = false;
+
+    function pickCard() {
+      cardIdx = Math.floor(Math.random() * SPECTRUMS.length);
+      document.getElementById("left-pole").textContent = SPECTRUMS[cardIdx][0];
+      document.getElementById("right-pole").textContent = SPECTRUMS[cardIdx][1];
+      targetAngle = 0.12 + Math.random() * 0.76;
+      guessAngle = 0.5;
+      hideTarget = false;
+      revealed = false;
+      document.getElementById("phase-label").textContent = "PSYCHIC PEEK — GIVE ONE CLUE";
+      document.getElementById("peek-btn").style.display = "block";
+      document.getElementById("reveal-btn").style.display = "block";
+      document.getElementById("next-btn").style.display = "none";
+      document.getElementById("result").style.display = "none";
+      draw();
+    }
+
+    function angleFromPos(t) {
+      // t in [0..1] -> PI to 0
+      return Math.PI * (1 - t);
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Base semicircle track
+      ctx.beginPath();
+      ctx.arc(CX, CY, R, Math.PI, 0, false);
+      ctx.lineWidth = 28;
+      ctx.strokeStyle = "rgba(255,255,255,0.14)";
+      ctx.stroke();
+
+      // Target scoring zones (if visible or revealed)
+      if (!hideTarget || revealed) {
+        const zones = [
+          { span: 0.22, color: "rgba(255, 190, 11, 0.35)" },
+          { span: 0.13, color: "rgba(0, 229, 255, 0.45)" },
+          { span: 0.06, color: "rgba(0, 245, 155, 0.75)" }
+        ];
+        zones.forEach(z => {
+          const a1 = angleFromPos(Math.min(1, targetAngle + z.span / 2));
+          const a2 = angleFromPos(Math.max(0, targetAngle - z.span / 2));
+          ctx.beginPath();
+          ctx.arc(CX, CY, R, a1, a2, false);
+          ctx.lineWidth = 28;
+          ctx.strokeStyle = z.color;
+          ctx.stroke();
+        });
+      }
+
+      // Guess needle
+      const ga = angleFromPos(guessAngle);
+      const gx = CX + Math.cos(ga) * (R + 6);
+      const gy = CY - Math.sin(ga) * (R + 6);
+      ctx.beginPath();
+      ctx.moveTo(CX, CY);
+      ctx.lineTo(gx, gy);
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = "#ff2e93";
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(CX, CY, 13, 0, Math.PI * 2);
+      ctx.fillStyle = "#fff";
+      ctx.fill();
+    }
+
+    function updateGuessFromPointer(e) {
+      if (!dragging || revealed) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (canvas.width / rect.width) - CX;
+      const y = CY - (e.clientY - rect.top) * (canvas.height / rect.height);
+      let ang = Math.atan2(y, x);
+      if (ang < 0) ang = x < 0 ? Math.PI : 0;
+      ang = Math.max(0, Math.min(Math.PI, ang));
+      guessAngle = 1 - ang / Math.PI;
+      draw();
+    }
+
+    canvas.addEventListener("pointerdown", e => { dragging = true; updateGuessFromPointer(e); });
+    window.addEventListener("pointermove", updateGuessFromPointer);
+    window.addEventListener("pointerup", () => { dragging = false; });
+
+    document.getElementById("peek-btn").onclick = () => {
+      hideTarget = true;
+      guessAngle = 0.5;
+      document.getElementById("phase-label").textContent = "GUESSERS' TURN — DRAG THE NEEDLE";
+      document.getElementById("peek-btn").style.display = "none";
+      draw();
+    };
+
+    document.getElementById("reveal-btn").onclick = () => {
+      revealed = true;
+      draw();
+      const diff = Math.abs(guessAngle - targetAngle);
+      let pts = 0, label = "Missed the zone!";
+      if (diff <= 0.03) { pts = 4; label = "BULLSEYE! (+4 pts)"; }
+      else if (diff <= 0.065) { pts = 3; label = "Direct Hit! (+3 pts)"; }
+      else if (diff <= 0.11) { pts = 2; label = "Close Call! (+2 pts)"; }
+      const res = document.getElementById("result");
+      res.style.display = "block";
+      res.innerHTML = `<div style="font-size:1.2rem;color:#00f59b;">${label}</div><div style="font-size:0.85rem;margin-top:4px;opacity:0.85;">Off by ${Math.round(diff * 100)}%</div>`;
+      document.getElementById("reveal-btn").style.display = "none";
+      document.getElementById("next-btn").style.display = "block";
+    };
+
+    document.getElementById("next-btn").onclick = pickCard;
+    pickCard();
+  </script>
+</body>
+</html>
