@@ -141,18 +141,18 @@
     <div class="grid">
       <a class="game-card" href="games/forehead-frenzy.html" style="background:linear-gradient(135deg,#ff2e93,#ff7b00);">
         <div class="row"><span class="g-emoji">🎉</span><span class="badge">Ready</span></div>
-        <div><div class="g-title">Forehead Frenzy</div><div class="g-desc">Tilt & guess across 12 decks of 75 prompts.</div></div>
+        <div><div class="g-title">Forehead Frenzy</div><div class="g-desc">Tilt & guess across party decks.</div></div>
       </a>
       <a class="game-card" href="games/spy.html" style="background:linear-gradient(135deg,#7209b7,#4361ee);">
         <div class="row"><span class="g-emoji">🕵️</span><span class="badge">Ready</span></div>
         <div><div class="g-title">Who's the Spy?</div><div class="g-desc">One secret word, one undercover impostor.</div></div>
       </a>
       <a class="game-card" href="games/spectrum.html" style="background:linear-gradient(135deg,#00b894,#0984e3);">
-        <div class="row"><span class="g-emoji">🎯</span><span class="badge">Next Batch</span></div>
+        <div class="row"><span class="g-emoji">🎯</span><span class="badge">Ready</span></div>
         <div><div class="g-title">The Spectrum</div><div class="g-desc">Wavelength-style mind-reading dial.</div></div>
       </a>
       <a class="game-card" href="games/panic5.html" style="background:linear-gradient(135deg,#ffbe0b,#fb5607);">
-        <div class="row"><span class="g-emoji">⏱️</span><span class="badge">Next Batch</span></div>
+        <div class="row"><span class="g-emoji">⏱️</span><span class="badge">Ready</span></div>
         <div><div class="g-title">5-Second Panic</div><div class="g-desc">Name 3 things before the buzzer hits.</div></div>
       </a>
     </div>
@@ -171,9 +171,13 @@
         <div class="row"><span class="g-emoji">🟦</span><span class="badge">Ready</span></div>
         <div><div class="g-title">Dots & Boxes</div><div class="g-desc">Claim lines, chain boxes, 2–3 players.</div></div>
       </a>
+      <a class="game-card" href="games/connect4.html" style="background:linear-gradient(135deg,#ff2e93,#2563eb);">
+        <div class="row"><span class="g-emoji">🔴</span><span class="badge">Ready</span></div>
+        <div><div class="g-title">Connect Four</div><div class="g-desc">Drop discs & line up four in a row.</div></div>
+      </a>
       <a class="game-card" href="games/battleship.html" style="background:linear-gradient(135deg,#1d4ed8,#06b6d4);">
-        <div class="row"><span class="g-emoji">🚢</span><span class="badge">Next Batch</span></div>
-        <div><div class="g-title">Battleship</div><div class="g-desc">Hidden fleets, sonar pings & explosions.</div></div>
+        <div class="row"><span class="g-emoji">🚢</span><span class="badge">Ready</span></div>
+        <div><div class="g-title">Battleship</div><div class="g-desc">Hidden fleets, radar shots & explosions.</div></div>
       </a>
     </div>
   </div>
@@ -183,8 +187,8 @@
 
     const ROSTER_KEY = "family_hub_roster_v1";
     let roster = JSON.parse(localStorage.getItem(ROSTER_KEY) || "null") || [
-      { id: "p1", name: "Raymie", score: 0 },
-      { id: "p2", name: "Christy", score: 0 },
+      { id: "p1", name: "Player 1", score: 0 },
+      { id: "p2", name: "Player 2", score: 0 },
       { id: "p3", name: "Player 3", score: 0 }
     ];
 
@@ -226,7 +230,6 @@
       saveRoster();
     };
 
-    // Room Code & QR Code
     function showRoom(code) {
       document.getElementById("room-panel").style.display = "block";
       document.getElementById("room-code-display").textContent = code;
