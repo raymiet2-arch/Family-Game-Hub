@@ -16,7 +16,7 @@
       background: linear-gradient(135deg, var(--bg-1), var(--bg-2));
     }
     .wrap { max-width: 660px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
-    .top, .hud, .seats {
+    .top, .hud, .seats, .colors {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
       background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 12px 16px;
     }
@@ -28,6 +28,13 @@
     .btn.primary { background: linear-gradient(135deg, var(--cyan), var(--p1)); color: #071324; border: none; }
     .btn.claimed { background: rgba(0, 245, 155, 0.22); border-color: var(--p1); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .swatch-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .swatch {
+      width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.35);
+      cursor: pointer; padding: 0;
+    }
+    .swatch.selected { border: 3px solid #fff; transform: scale(1.12); }
+    .swatch:disabled { opacity: 0.25; cursor: not-allowed; }
     .scores { display: flex; gap: 14px; font-weight: 900; }
     .p1-txt { color: var(--p1); }
     .p2-txt { color: var(--p2); }
@@ -48,15 +55,15 @@
       background: rgba(255,255,255,0.14);
     }
     .line-h:disabled, .line-v:disabled { cursor: not-allowed; opacity: 0.75; }
-    .line-h.p1, .line-v.p1 { background: var(--p1); box-shadow: 0 0 10px rgba(0,245,155,0.6); }
-    .line-h.p2, .line-v.p2 { background: var(--p2); box-shadow: 0 0 10px rgba(255,46,147,0.6); }
+    .line-h.p1, .line-v.p1 { background: var(--p1); box-shadow: 0 0 10px var(--p1); }
+    .line-h.p2, .line-v.p2 { background: var(--p2); box-shadow: 0 0 10px var(--p2); }
     .box {
       width: 68px; height: 68px; border-radius: 14px;
       display: flex; align-items: center; justify-content: center;
       font-weight: 950; font-size: 1.3rem; background: rgba(0,0,0,0.2);
     }
-    .box.p1 { background: rgba(0,245,155,0.22); color: var(--p1); }
-    .box.p2 { background: rgba(255,46,147,0.22); color: var(--p2); }
+    .box.p1 { background: color-mix(in srgb, var(--p1) 25%, transparent); color: var(--p1); }
+    .box.p2 { background: color-mix(in srgb, var(--p2) 25%, transparent); color: var(--p2); }
     .meta { font-size: 0.82rem; color: rgba(255,255,255,0.78); }
     @media (max-width: 460px) {
       .grid {
@@ -82,11 +89,22 @@
 
     <div id="seats-box" class="seats" style="display:none;">
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button id="seat-1-btn" class="btn">Claim P1 (Green)</button>
-        <button id="seat-2-btn" class="btn">Claim P2 (Pink)</button>
+        <button id="seat-1-btn" class="btn">Claim P1</button>
+        <button id="seat-2-btn" class="btn">Claim P2</button>
         <button id="clear-seats-btn" class="btn">Reset Seats</button>
       </div>
       <span id="seat-status" class="meta">Claim P1 or P2 on separate devices.</span>
+    </div>
+
+    <div class="colors">
+      <div class="swatch-row">
+        <strong class="meta">P1 Color:</strong>
+        <div id="p1-swatches" class="swatch-row"></div>
+      </div>
+      <div class="swatch-row">
+        <strong class="meta">P2 Color:</strong>
+        <div id="p2-swatches" class="swatch-row"></div>
+      </div>
     </div>
 
     <div class="hud">
@@ -106,8 +124,9 @@
     import { db, ref, set, onValue, isFirebaseConfigured, getRoomCodeFromURL } from "../firebase-config.js";
 
     const N = 3;
+    const PALETTE = ["#00f59b", "#ff2e93", "#00e5ff", "#ffbe0b", "#a855f7", "#ff5454"];
     const roomCode = (getRoomCodeFromURL() || "").toUpperCase();
-    const useRoomSeats = Boolean(roomCode && isFirebaseConfigured);
+    const useRoomSync = Boolean(roomCode && isFirebaseConfigured);
 
     let deviceId = localStorage.getItem("family_hub_device_id");
     if (!deviceId) {
@@ -116,6 +135,7 @@
     }
 
     let seats = { 1: null, 2: null };
+    let colors = { 1: "#00f59b", 2: "#ff2e93" };
 
     function freshState() {
       return {
@@ -133,25 +153,58 @@
       document.getElementById("room-badge").textContent = `Room ${roomCode}`;
       document.getElementById("back-hub").href = `../index.html?room=${roomCode}`;
     }
-    if (useRoomSeats) {
+    if (useRoomSync) {
       document.getElementById("seats-box").style.display = "flex";
     }
 
+    function applyColors() {
+      document.documentElement.style.setProperty("--p1", colors[1] || "#00f59b");
+      document.documentElement.style.setProperty("--p2", colors[2] || "#ff2e93");
+    }
+
+    function pickColor(playerNum, hex) {
+      const other = playerNum === 1 ? 2 : 1;
+      if (colors[other] === hex) return;
+      colors = { ...colors, [playerNum]: hex };
+      applyColors();
+      renderSwatches();
+      if (useRoomSync) {
+        set(ref(db, `rooms/${roomCode}/games/dots/colors`), colors).catch(() => {});
+      }
+    }
+
+    function renderSwatches() {
+      [1, 2].forEach(pNum => {
+        const box = document.getElementById(`p${pNum}-swatches`);
+        const otherHex = colors[pNum === 1 ? 2 : 1];
+        box.innerHTML = "";
+        PALETTE.forEach(hex => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "swatch" + (colors[pNum] === hex ? " selected" : "");
+          btn.style.background = hex;
+          btn.disabled = otherHex === hex;
+          btn.onclick = () => pickColor(pNum, hex);
+          box.appendChild(btn);
+        });
+      });
+    }
+
     function mySeat() {
-      if (!useRoomSeats) return state.turn;
+      if (!useRoomSync) return state.turn;
       if (seats[1] === deviceId) return 1;
       if (seats[2] === deviceId) return 2;
       return 0;
     }
 
     function canActNow() {
-      if (!useRoomSeats) return true;
+      if (!useRoomSync) return true;
       if (!seats[1] || !seats[2]) return false;
       return mySeat() === state.turn;
     }
 
     function claimSeat(seatNum) {
-      if (!useRoomSeats) return;
+      if (!useRoomSync) return;
       const owner = seats[seatNum];
       if (owner && owner !== deviceId) return;
       const next = {
@@ -167,7 +220,7 @@
     document.getElementById("seat-1-btn").onclick = () => claimSeat(1);
     document.getElementById("seat-2-btn").onclick = () => claimSeat(2);
     document.getElementById("clear-seats-btn").onclick = () => {
-      if (!useRoomSeats) return;
+      if (!useRoomSync) return;
       seats = { 1: null, 2: null };
       set(ref(db, `rooms/${roomCode}/games/dots/seats`), seats).catch(() => {});
       render();
@@ -176,7 +229,7 @@
     function syncState() {
       state.updatedAt = Date.now();
       render();
-      if (useRoomSeats) {
+      if (useRoomSync) {
         set(ref(db, `rooms/${roomCode}/games/dots/state`), state).catch(() => {});
       }
     }
@@ -221,18 +274,21 @@
     };
 
     function render() {
+      applyColors();
+      renderSwatches();
+
       const s1Btn = document.getElementById("seat-1-btn");
       const s2Btn = document.getElementById("seat-2-btn");
       const seatStatus = document.getElementById("seat-status");
 
-      if (useRoomSeats) {
+      if (useRoomSync) {
         const s1Mine = seats[1] === deviceId;
         const s2Mine = seats[2] === deviceId;
         const s1Taken = Boolean(seats[1]) && !s1Mine;
         const s2Taken = Boolean(seats[2]) && !s2Mine;
 
-        s1Btn.textContent = s1Mine ? "P1 (Green): You ✓" : (s1Taken ? "P1: Taken" : "Claim P1 (Green)");
-        s2Btn.textContent = s2Mine ? "P2 (Pink): You ✓" : (s2Taken ? "P2: Taken" : "Claim P2 (Pink)");
+        s1Btn.textContent = s1Mine ? "P1: You ✓" : (s1Taken ? "P1: Taken" : "Claim P1");
+        s2Btn.textContent = s2Mine ? "P2: You ✓" : (s2Taken ? "P2: Taken" : "Claim P2");
         s1Btn.classList.toggle("claimed", s1Mine);
         s2Btn.classList.toggle("claimed", s2Mine);
         s1Btn.disabled = s1Taken;
@@ -241,7 +297,7 @@
         const mine = mySeat();
         if (!seats[1] || !seats[2]) seatStatus.textContent = "Need two separate devices to claim P1 & P2.";
         else if (!mine) seatStatus.textContent = "Spectating — P1 and P2 are claimed by other devices.";
-        else seatStatus.textContent = `You control ${mine === 1 ? "P1 (Green)" : "P2 (Pink)"}.`;
+        else seatStatus.textContent = `You control Player ${mine}.`;
       }
 
       let s1 = 0, s2 = 0;
@@ -258,7 +314,7 @@
       if (s1 + s2 === N * N) {
         statusEl.textContent = s1 === s2 ? "Tie Game!" : (s1 > s2 ? "Player 1 Wins!" : "Player 2 Wins!");
       } else {
-        statusEl.textContent = state.turn === 1 ? "Player 1's Turn (Green)" : "Player 2's Turn (Pink)";
+        statusEl.textContent = `Player ${state.turn}'s Turn`;
       }
 
       const allowed = canActNow();
@@ -304,10 +360,17 @@
 
     render();
 
-    if (useRoomSeats) {
+    if (useRoomSync) {
       onValue(ref(db, `rooms/${roomCode}/games/dots/seats`), snap => {
         seats = { 1: null, 2: null, ...(snap.val() || {}) };
         render();
+      });
+      onValue(ref(db, `rooms/${roomCode}/games/dots/colors`), snap => {
+        const remoteColors = snap.val();
+        if (remoteColors) {
+          colors = { 1: remoteColors[1] || "#00f59b", 2: remoteColors[2] || "#ff2e93" };
+          render();
+        }
       });
       onValue(ref(db, `rooms/${roomCode}/games/dots/state`), snap => {
         const remote = snap.val();

@@ -16,7 +16,7 @@
       background: linear-gradient(135deg, var(--bg-1), var(--bg-2));
     }
     .wrap { max-width: 680px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
-    .top, .status, .seats {
+    .top, .status, .seats, .colors {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
       background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 12px 16px;
     }
@@ -29,6 +29,13 @@
     .btn.active { background: linear-gradient(135deg, var(--x-col), #ff9e00); border: none; }
     .btn.claimed { background: rgba(0, 245, 155, 0.22); border-color: var(--lime); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .swatch-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .swatch {
+      width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.35);
+      cursor: pointer; padding: 0;
+    }
+    .swatch.selected { border: 3px solid #fff; transform: scale(1.12); }
+    .swatch:disabled { opacity: 0.25; cursor: not-allowed; }
     .grid-board {
       display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
       background: var(--card); border: 1px solid var(--border); border-radius: 24px; padding: 16px;
@@ -39,8 +46,8 @@
       font-weight: 950; cursor: pointer; display: flex; align-items: center; justify-content: center;
     }
     .sq:disabled { opacity: 0.65; cursor: not-allowed; }
-    .sq.x { color: var(--x-col); text-shadow: 0 0 18px rgba(255,46,147,0.7); }
-    .sq.o { color: var(--o-col); text-shadow: 0 0 18px rgba(0,229,255,0.7); }
+    .sq.x { color: var(--x-col); text-shadow: 0 0 18px var(--x-col); }
+    .sq.o { color: var(--o-col); text-shadow: 0 0 18px var(--o-col); }
     .sq.fading { opacity: 0.45; border-style: dashed; }
     .sq.win { border-color: var(--lime); box-shadow: 0 0 20px rgba(0,245,155,0.45); }
     .meta { font-size: 0.82rem; color: rgba(255,255,255,0.78); }
@@ -70,6 +77,17 @@
       <span id="seat-status" class="meta">Claim X or O on separate devices.</span>
     </div>
 
+    <div class="colors">
+      <div class="swatch-row">
+        <strong class="meta">X Color:</strong>
+        <div id="x-swatches" class="swatch-row"></div>
+      </div>
+      <div class="swatch-row">
+        <strong class="meta">O Color:</strong>
+        <div id="o-swatches" class="swatch-row"></div>
+      </div>
+    </div>
+
     <div class="status">
       <strong id="turn-label">Turn: X</strong>
       <span id="sync-status" class="meta">Tap any square to play.</span>
@@ -81,8 +99,9 @@
   <script type="module">
     import { db, ref, set, onValue, isFirebaseConfigured, getRoomCodeFromURL } from "../firebase-config.js";
 
+    const PALETTE = ["#ff2e93", "#00e5ff", "#00f59b", "#ffbe0b", "#a855f7", "#ff5454"];
     const roomCode = (getRoomCodeFromURL() || "").toUpperCase();
-    const useRoomSeats = Boolean(roomCode && isFirebaseConfigured);
+    const useRoomSync = Boolean(roomCode && isFirebaseConfigured);
     const WINS = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 
     let deviceId = localStorage.getItem("family_hub_device_id");
@@ -92,6 +111,7 @@
     }
 
     let seats = { X: null, O: null };
+    let colors = { X: "#ff2e93", O: "#00e5ff" };
     let state = {
       cells: Array(9).fill(""),
       turn: "X",
@@ -107,13 +127,46 @@
       document.getElementById("room-badge").textContent = `Room ${roomCode}`;
       document.getElementById("back-hub").href = `../index.html?room=${roomCode}`;
     }
-    if (useRoomSeats) {
+    if (useRoomSync) {
       document.getElementById("seats-box").style.display = "flex";
       document.getElementById("sync-status").textContent = `Synced with room ${roomCode}`;
     }
 
+    function applyColors() {
+      document.documentElement.style.setProperty("--x-col", colors.X || "#ff2e93");
+      document.documentElement.style.setProperty("--o-col", colors.O || "#00e5ff");
+    }
+
+    function pickColor(mark, hex) {
+      const other = mark === "X" ? "O" : "X";
+      if (colors[other] === hex) return;
+      colors = { ...colors, [mark]: hex };
+      applyColors();
+      renderSwatches();
+      if (useRoomSync) {
+        set(ref(db, `rooms/${roomCode}/games/tictactoe/colors`), colors).catch(() => {});
+      }
+    }
+
+    function renderSwatches() {
+      [["X", "x-swatches"], ["O", "o-swatches"]].forEach(([mark, id]) => {
+        const box = document.getElementById(id);
+        const otherHex = colors[mark === "X" ? "O" : "X"];
+        box.innerHTML = "";
+        PALETTE.forEach(hex => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "swatch" + (colors[mark] === hex ? " selected" : "");
+          btn.style.background = hex;
+          btn.disabled = otherHex === hex;
+          btn.onclick = () => pickColor(mark, hex);
+          box.appendChild(btn);
+        });
+      });
+    }
+
     function myMark() {
-      if (!useRoomSeats) return state.turn;
+      if (!useRoomSync) return state.turn;
       if (seats.X === deviceId) return "X";
       if (seats.O === deviceId) return "O";
       return "";
@@ -121,13 +174,13 @@
 
     function canActNow() {
       if (state.winner) return false;
-      if (!useRoomSeats) return true;
+      if (!useRoomSync) return true;
       if (!seats.X || !seats.O) return false;
       return myMark() === state.turn;
     }
 
     function claimMark(mark) {
-      if (!useRoomSeats) return;
+      if (!useRoomSync) return;
       const owner = seats[mark];
       if (owner && owner !== deviceId) return;
       const next = {
@@ -143,7 +196,7 @@
     document.getElementById("seat-x-btn").onclick = () => claimMark("X");
     document.getElementById("seat-o-btn").onclick = () => claimMark("O");
     document.getElementById("clear-seats-btn").onclick = () => {
-      if (!useRoomSeats) return;
+      if (!useRoomSync) return;
       seats = { X: null, O: null };
       set(ref(db, `rooms/${roomCode}/games/tictactoe/seats`), seats).catch(() => {});
       render();
@@ -163,7 +216,7 @@
     function syncState() {
       state.updatedAt = Date.now();
       render();
-      if (useRoomSeats) {
+      if (useRoomSync) {
         set(ref(db, `rooms/${roomCode}/games/tictactoe/state`), state).catch(() => {});
       }
     }
@@ -218,11 +271,14 @@
     document.getElementById("reset-btn").onclick = () => newRound(state.mode);
 
     function render() {
+      applyColors();
+      renderSwatches();
+
       const xBtn = document.getElementById("seat-x-btn");
       const oBtn = document.getElementById("seat-o-btn");
       const seatStatus = document.getElementById("seat-status");
 
-      if (useRoomSeats) {
+      if (useRoomSync) {
         const xMine = seats.X === deviceId;
         const oMine = seats.O === deviceId;
         const xTaken = Boolean(seats.X) && !xMine;
@@ -272,10 +328,17 @@
 
     render();
 
-    if (useRoomSeats) {
+    if (useRoomSync) {
       onValue(ref(db, `rooms/${roomCode}/games/tictactoe/seats`), snap => {
         seats = { X: null, O: null, ...(snap.val() || {}) };
         render();
+      });
+      onValue(ref(db, `rooms/${roomCode}/games/tictactoe/colors`), snap => {
+        const remoteColors = snap.val();
+        if (remoteColors) {
+          colors = { X: remoteColors.X || "#ff2e93", O: remoteColors.O || "#00e5ff" };
+          render();
+        }
       });
       onValue(ref(db, `rooms/${roomCode}/games/tictactoe/state`), snap => {
         const remote = snap.val();
