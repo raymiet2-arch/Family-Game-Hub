@@ -149,7 +149,14 @@
     .play-card.green { background: linear-gradient(155deg, #34d399, var(--green-c)); }
     .play-card.yellow { background: linear-gradient(155deg, #facc15, var(--yellow-c)); color: #0f172a; text-shadow: none; }
     .play-card.wild { background: linear-gradient(135deg, #334155, #1e293b); border-color: var(--amber); }
-    .play-card.back { background: linear-gradient(155deg, #3b4970, #1e263b); border-color: rgba(255,255,255,0.45); cursor: pointer; }
+    .play-card.back { background: linear-gradient(155deg, #3b4970, #1e263b); border-color: rgba(255,255,255,0.45); }
+    .play-card.draw-btn { cursor: pointer; }
+    .play-card.hidden-card {
+      width: 64px;
+      height: 92px;
+      font-size: 1rem;
+      opacity: 0.78;
+    }
     .play-card.hand-btn {
       width: 82px;
       height: 118px;
@@ -198,7 +205,7 @@
     <div class="panel table-stage">
       <div style="text-align:center;">
         <div class="meta" style="margin-bottom:6px;">Draw Pile</div>
-        <button id="draw-pile-btn" class="play-card back" type="button">+ DRAW</button>
+        <button id="draw-pile-btn" class="play-card back draw-btn" type="button">+ DRAW</button>
       </div>
 
       <div style="text-align:center;">
@@ -215,8 +222,8 @@
 
     <div class="panel">
       <div class="row">
-        <strong id="hand-title">Your Hand</strong>
-        <span id="hand-hint" class="meta">Match color, number, or symbol—or play a Wild.</span>
+        <strong id="hand-title">Spectator / Host View</strong>
+        <span id="hand-hint" class="meta">Claim a seat to view and play your private hand.</span>
       </div>
       <div id="hand-grid" class="hand-grid"></div>
     </div>
@@ -249,8 +256,8 @@
     }
     applyRoomHeader();
 
-    // Seat 1 is human-ready at start; Seats 2-4 stay empty (Bot Off) until claimed or assigned a bot.
-    let seats = { 1: deviceId, 2: null, 3: null, 4: null };
+    // Unclaimed seats start empty (Bot Off) until claimed or assigned a bot.
+    let seats = { 1: null, 2: null, 3: null, 4: null };
     let botSeats = { 1: false, 2: false, 3: false, 4: false };
 
     function isSeatActive(s) {
@@ -643,26 +650,43 @@
         wildPicker.innerHTML = "";
       }
 
-      const viewSeat = me || firstActiveSeat();
-      const myHand = state.hands[viewSeat] || [];
       const canActNow = Boolean(me) && !state.winner && !state.pendingWildCard && state.turn === me && !isBotControlled(me) && isSeatActive(me);
-
-      document.getElementById("hand-title").textContent = me
-        ? `Your Hand (Seat ${me})`
-        : `Watching Seat ${viewSeat} Hand`;
       document.getElementById("draw-pile-btn").disabled = !canActNow;
 
+      const handTitle = document.getElementById("hand-title");
+      const handHint = document.getElementById("hand-hint");
       const handGrid = document.getElementById("hand-grid");
       handGrid.innerHTML = "";
-      myHand.forEach((card, idx) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = `play-card hand-btn ${card.color}`;
-        btn.textContent = card.val;
-        btn.disabled = !canActNow || !isPlayable(card, state);
-        btn.onclick = () => resolveCardPlay(viewSeat, idx, null);
-        handGrid.appendChild(btn);
-      });
+
+      // Never show another player's cards on a host/unclaimed screen
+      if (!me) {
+        handTitle.textContent = "Host / Spectator View (Hands Hidden)";
+        handHint.textContent = "Card counts per seat are shown above. Tap Take Seat to view your own hand.";
+        const activeCount = (state.hands[state.turn] || []).length;
+        const shownBacks = Math.min(Math.max(activeCount, 1), 7);
+        for (let i = 0; i < shownBacks; i++) {
+          const backEl = document.createElement("div");
+          backEl.className = "play-card back hidden-card";
+          backEl.textContent = "★";
+          handGrid.appendChild(backEl);
+        }
+      } else {
+        const myHand = state.hands[me] || [];
+        handTitle.textContent = `Your Private Hand (Seat ${me})`;
+        handHint.textContent = canActNow
+          ? "Your turn! Match color, number, or symbol—or play a Wild."
+          : "Waiting for your turn.";
+
+        myHand.forEach((card, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `play-card hand-btn ${card.color}`;
+          btn.textContent = card.val;
+          btn.disabled = !canActNow || !isPlayable(card, state);
+          btn.onclick = () => resolveCardPlay(me, idx, null);
+          handGrid.appendChild(btn);
+        });
+      }
 
       scheduleBotTurn();
     }
@@ -685,11 +709,11 @@
             seats = { 1: null, 2: null, 3: null, 4: null, ...(snap.val() || {}) };
             render();
           });
-          mod.onValue(mod.ref(mod.db, `rooms/${roomCode}/games/uno/bots`), snap => {
+          mod.onValue(mod.ref(fb.db, `rooms/${roomCode}/games/uno/bots`), snap => {
             botSeats = { 1: false, 2: false, 3: false, 4: false, ...(snap.val() || {}) };
             render();
           });
-          mod.onValue(mod.ref(mod.db, `rooms/${roomCode}/games/uno/state`), snap => {
+          mod.onValue(mod.ref(fb.db, `rooms/${roomCode}/games/uno/state`), snap => {
             const remote = snap.val();
             if (remote && remote.hands && Array.isArray(remote.discard)) {
               state = { ...makeFreshGame(firstActiveSeat()), ...remote };
