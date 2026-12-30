@@ -2,804 +2,609 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Black Hole Frenzy</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Black Hole Frenzy — Family Game Night Hub</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --panel: rgba(15, 23, 42, 0.82);
-      --border: rgba(255, 255, 255, 0.16);
-      --accent: #00e5ff;
-      --pink: #ff2e93;
+      --bg-1: #060916;
+      --bg-2: #141033;
+      --cyan: #00e5ff;
       --lime: #00f59b;
       --amber: #ffbe0b;
+      --pink: #ff2e93;
+      --card: rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.18);
     }
-
-    * {
-      box-sizing: border-box;
-      user-select: none;
-      -webkit-tap-highlight-color: transparent;
-    }
-
+    * { box-sizing: border-box; }
     html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: var(--bg);
+      margin: 0; padding: 0; min-height: 100dvh;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       color: #fff;
+      background: radial-gradient(circle at top, #1d144d, var(--bg-1) 70%);
       touch-action: none;
     }
-
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
-
-    /* HUD Overlay */
-    .hud {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 10;
-      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-
-    .top-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
-    }
-
-    .stat-pill {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(8px);
-      border-radius: 999px;
-      padding: 8px 16px;
-      font-weight: 800;
-      font-size: 1rem;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-    }
-
-    .leaderboard {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(8px);
-      border-radius: 16px;
-      padding: 10px 12px;
-      min-width: 155px;
-      font-size: 0.85rem;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-    }
-
-    .lb-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      padding: 3px 0;
-      font-weight: 700;
-    }
-
-    .lb-row.me {
-      color: var(--accent);
-    }
-
-    .lb-dot {
-      display: inline-block;
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      margin-right: 6px;
-    }
-
-    /* Overlay Screens */
-    .overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 30;
-      background: rgba(10, 12, 28, 0.78);
+    .wrap { max-width: 900px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .top, .panel {
+      background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 12px 16px;
       backdrop-filter: blur(10px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
     }
-
-    .overlay.hidden {
-      display: none;
-    }
-
-    .card {
-      background: rgba(24, 24, 48, 0.94);
-      border: 1px solid var(--border);
-      border-radius: 26px;
-      padding: 28px 24px;
-      max-width: 420px;
-      width: 100%;
-      text-align: center;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
-    }
-
-    .card h1 {
-      margin: 0 0 8px;
-      font-size: 2.1rem;
-      font-weight: 950;
-      background: linear-gradient(90deg, var(--accent), var(--pink), var(--amber));
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-    }
-
-    .card p {
-      margin: 0 0 18px;
-      color: rgba(255, 255, 255, 0.8);
-      line-height: 1.45;
-      font-size: 0.95rem;
-    }
-
+    .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
     .btn {
-      pointer-events: auto;
-      border: none;
-      border-radius: 999px;
-      padding: 13px 28px;
-      font-size: 1.05rem;
-      font-weight: 900;
-      color: #071324;
-      background: linear-gradient(135deg, var(--accent), var(--lime));
-      cursor: pointer;
-      box-shadow: 0 8px 24px rgba(0, 229, 255, 0.35);
-      transition: transform 0.12s ease;
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 8px 14px; font-weight: 850; font-size: 0.85rem;
+      cursor: pointer; color: #fff; background: rgba(255,255,255,0.12); text-decoration: none;
+      touch-action: manipulation;
     }
-
-    .btn:active {
-      transform: scale(0.95);
+    .btn.primary { background: linear-gradient(135deg, var(--cyan), var(--lime)); color: #071324; border: none; }
+    .btn.claimed { background: rgba(0, 245, 155, 0.22); border-color: var(--lime); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+    .swatch {
+      width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.35);
+      cursor: pointer; padding: 0; transition: transform 0.12s ease; touch-action: manipulation;
     }
-
-    .results-list {
-      text-align: left;
-      margin: 14px 0 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+    .swatch.selected { border: 3px solid #fff; transform: scale(1.15); box-shadow: 0 0 10px rgba(255,255,255,0.5); }
+    .canvas-frame {
+      position: relative; width: 100%; aspect-ratio: 16 / 10; max-height: 460px;
+      border-radius: 22px; overflow: hidden; border: 2px solid rgba(255,255,255,0.22);
+      box-shadow: 0 18px 40px rgba(0,0,0,0.55); background: #091021;
     }
-
-    .result-item {
-      display: flex;
-      justify-content: space-between;
-      padding: 8px 12px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.08);
-      font-weight: 800;
+    canvas#arena { width: 100%; height: 100%; display: block; }
+    .pad-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 4px;
     }
-
-    .result-item.winner {
-      background: rgba(0, 245, 155, 0.2);
-      border: 1px solid var(--lime);
+    .move-btn {
+      padding: 18px 8px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.25);
+      background: rgba(255,255,255,0.12); color: #fff; font-weight: 950; font-size: 1rem;
+      cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none;
     }
-
-    /* Virtual Joystick Indicator */
-    .joystick-ring {
-      position: fixed;
-      width: 96px;
-      height: 96px;
-      border-radius: 50%;
-      border: 2px solid rgba(255, 255, 255, 0.35);
-      background: rgba(255, 255, 255, 0.06);
-      transform: translate(-50%, -50%);
-      pointer-events: none;
-      z-index: 15;
-      display: none;
+    .move-btn.pressed { transform: scale(0.95); background: rgba(0,229,255,0.28); box-shadow: 0 0 0 2px #fff inset; }
+    .scores { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .score-pill {
+      padding: 6px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 850;
+      background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.18);
     }
-
-    .joystick-knob {
-      position: fixed;
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      background: rgba(0, 229, 255, 0.75);
-      transform: translate(-50%, -50%);
-      pointer-events: none;
-      z-index: 16;
-      display: none;
-    }
+    .meta { font-size: 0.82rem; color: rgba(255,255,255,0.8); }
   </style>
 </head>
 <body>
-  <canvas id="game"></canvas>
-
-  <div class="hud">
-    <div class="top-row">
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <div class="stat-pill" id="timer-pill">⏱ 2:00</div>
-        <div class="stat-pill" id="score-pill">⭐ 0</div>
-        <div class="stat-pill" id="size-pill">⚫ Lv.1</div>
+  <div class="wrap">
+    <div class="top">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <a id="back-hub" class="btn" href="../index.html">← Hub</a>
+        <strong>⚫ Black Hole Frenzy</strong>
+        <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
       </div>
-      <div class="leaderboard" id="leaderboard"></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <span class="meta">Clock: <strong id="clock-val" style="color:var(--amber);">90.0s</strong></span>
+        <button id="restart-btn" class="btn primary" type="button">New Frenzy</button>
+      </div>
+    </div>
+
+    <!-- SEAT LOCK + COLOR PICKER -->
+    <div class="panel">
+      <div class="row">
+        <div id="seat-buttons" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+        <div id="color-swatches" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"></div>
+      </div>
+      <div id="seat-msg" class="meta" style="margin-top:8px;">
+        Hold multiple direction buttons at once! Unclaimed seats run as Bots; swallow items smaller than your hole to grow.
+      </div>
+      <div id="scores" class="scores"></div>
+    </div>
+
+    <!-- ARENA CANVAS -->
+    <div class="panel" style="padding:10px;">
+      <div class="canvas-frame">
+        <canvas id="arena"></canvas>
+      </div>
+    </div>
+
+    <!-- MULTI-TOUCH DIRECTION PAD -->
+    <div class="panel">
+      <div class="row" style="margin-bottom:8px;">
+        <strong id="pad-status">Hole Controller</strong>
+        <span id="size-readout" class="meta">Radius: 22</span>
+      </div>
+      <div class="pad-grid">
+        <button id="btn-up" class="move-btn" type="button">▲ Up</button>
+        <button id="btn-down" class="move-btn" type="button">▼ Down</button>
+        <button id="btn-left" class="move-btn" type="button">◀ Left</button>
+        <button id="btn-right" class="move-btn" type="button">Right ▶</button>
+      </div>
     </div>
   </div>
 
-  <div class="joystick-ring" id="joy-ring"></div>
-  <div class="joystick-knob" id="joy-knob"></div>
+  <script type="module">
+    import { db, ref, set, onValue, isFirebaseConfigured, getRoomCodeFromURL } from "../firebase-config.js";
 
-  <!-- START SCREEN -->
-  <div class="overlay" id="start-overlay">
-    <div class="card">
-      <h1>Black Hole Frenzy</h1>
-      <p>
-        Swallow cones, cars, trees, and skyscrapers to grow your hole before the 2-minute timer hits zero.
-        Once you're bigger than a rival hole, <strong>eat them too!</strong>
-      </p>
-      <p style="font-size:0.84rem;color:var(--accent);font-weight:700;">
-        Drag anywhere to steer (touch/mouse) or use WASD / Arrow Keys.
-      </p>
-      <button class="btn" id="start-btn">Start Round</button>
-    </div>
-  </div>
+    const PALETTE = ["#00e5ff", "#ff2e93", "#00f59b", "#ffbe0b", "#a855f7", "#ff6b35"];
+    const DEFAULT_COLORS = { 1: "#00e5ff", 2: "#ff2e93", 3: "#00f59b", 4: "#ffbe0b" };
+    const LOGICAL_W = 880;
+    const LOGICAL_H = 550;
+    const ROUND_MS = 90000;
 
-  <!-- END SCREEN -->
-  <div class="overlay hidden" id="end-overlay">
-    <div class="card">
-      <h1 id="end-title">Round Complete!</h1>
-      <p id="end-sub">Final Standings</p>
-      <div class="results-list" id="results-list"></div>
-      <button class="btn" id="restart-btn">Play Again</button>
-    </div>
-  </div>
-
-  <script>
-    const canvas = document.getElementById("game");
-    const ctx = canvas.getContext("2d");
-
-    const WORLD_SIZE = 2400;
-    const ROUND_TIME = 120; // seconds
-    const BLOCK_SIZE = 320;
-    const ROAD_WIDTH = 72;
-
-    let W = 0, H = 0, DPR = 1;
-    function resize() {
-      DPR = Math.min(window.devicePixelRatio || 1, 2);
-      W = window.innerWidth;
-      H = window.innerHeight;
-      canvas.width = W * DPR;
-      canvas.height = H * DPR;
-      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    }
-    window.addEventListener("resize", resize);
-    resize();
-
-    // Audio Synthesizer
-    let audioCtx = null;
-    function ensureAudio() {
-      if (!audioCtx) {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (Ctx) audioCtx = new Ctx();
-      }
-      if (audioCtx && audioCtx.state === "suspended") {
-        audioCtx.resume().catch(() => {});
-      }
-    }
-
-    function playEatSound(points) {
-      if (!audioCtx) return;
-      const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = "triangle";
-      const baseFreq = Math.max(120, 560 - Math.min(points * 18, 400));
-      osc.frequency.setValueAtTime(baseFreq, now);
-      osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.45, now + 0.08);
-      gain.gain.setValueAtTime(0.09, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(now);
-      osc.stop(now + 0.12);
-    }
-
-    function playLevelUp() {
-      if (!audioCtx) return;
-      const now = audioCtx.currentTime;
-      [440, 554, 659, 880].forEach((f, i) => {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(f, now + i * 0.055);
-        gain.gain.setValueAtTime(0.11, now + i * 0.055);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.18);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(now + i * 0.055);
-        osc.stop(now + i * 0.055 + 0.2);
-      });
-    }
-
-    // Object definitions by tier
-    const PROP_TYPES = [
-      { kind: "cone",      r: 8,  pts: 1,  color: "#ff7b00", shape: "tri" },
-      { kind: "hydrant",   r: 9,  pts: 1,  color: "#ef4444", shape: "circle" },
-      { kind: "bush",      r: 12, pts: 2,  color: "#22c55e", shape: "circle" },
-      { kind: "bench",     r: 16, pts: 3,  color: "#a16207", shape: "rect" },
-      { kind: "lamp",      r: 14, pts: 3,  color: "#fde047", shape: "circle" },
-      { kind: "trash",     r: 13, pts: 2,  color: "#64748b", shape: "circle" },
-      { kind: "car_red",   r: 22, pts: 5,  color: "#f43f5e", shape: "car" },
-      { kind: "car_blue",  r: 22, pts: 5,  color: "#38bdf8", shape: "car" },
-      { kind: "car_amber", r: 22, pts: 5,  color: "#facc15", shape: "car" },
-      { kind: "tree",      r: 24, pts: 6,  color: "#15803d", shape: "tree" },
-      { kind: "bus",       r: 32, pts: 10, color: "#fb923c", shape: "car" },
-      { kind: "house",     r: 44, pts: 18, color: "#e2e8f0", shape: "building" },
-      { kind: "shop",      r: 48, pts: 22, color: "#c084fc", shape: "building" },
-      { kind: "tower",     r: 64, pts: 40, color: "#60a5fa", shape: "building" }
+    const GULP_JOKES = [
+      "NOM NOM NOM!",
+      "Vanished into the void!",
+      "Getting chonky!",
+      "Gravity wins again!",
+      "Bye-bye prop!"
     ];
 
-    let props = [];
-    let holes = [];
-    let floatTexts = [];
-    let gameActive = false;
-    let timeLeft = ROUND_TIME;
-    let lastTimestamp = 0;
+    const roomCode = (getRoomCodeFromURL() || "").toUpperCase();
+    const useFirebase = Boolean(roomCode && isFirebaseConfigured);
 
-    // Input state
-    const keys = {};
-    window.addEventListener("keydown", e => { keys[e.key.toLowerCase()] = true; });
-    window.addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
-
-    let pointer = { active: false, startX: 0, startY: 0, dx: 0, dy: 0 };
-    const joyRing = document.getElementById("joy-ring");
-    const joyKnob = document.getElementById("joy-knob");
-
-    function startDrag(x, y) {
-      if (!gameActive) return;
-      ensureAudio();
-      pointer.active = true;
-      pointer.startX = x;
-      pointer.startY = y;
-      pointer.dx = 0;
-      pointer.dy = 0;
-      joyRing.style.display = "block";
-      joyKnob.style.display = "block";
-      joyRing.style.left = x + "px";
-      joyRing.style.top = y + "px";
-      joyKnob.style.left = x + "px";
-      joyKnob.style.top = y + "px";
+    let deviceId = localStorage.getItem("family_hub_device_id");
+    if (!deviceId) {
+      deviceId = "dev_" + Math.random().toString(36).slice(2, 9);
+      localStorage.setItem("family_hub_device_id", deviceId);
     }
 
-    function moveDrag(x, y) {
-      if (!pointer.active) return;
-      const maxR = 46;
-      let dx = x - pointer.startX;
-      let dy = y - pointer.startY;
-      const dist = Math.hypot(dx, dy);
-      if (dist > maxR) {
-        dx = (dx / dist) * maxR;
-        dy = (dy / dist) * maxR;
-      }
-      pointer.dx = dx / maxR;
-      pointer.dy = dy / maxR;
-      joyKnob.style.left = (pointer.startX + dx) + "px";
-      joyKnob.style.top = (pointer.startY + dy) + "px";
-    }
+    let seats = { 1: null, 2: null, 3: null, 4: null };
+    let holeColors = { ...DEFAULT_COLORS };
 
-    function endDrag() {
-      pointer.active = false;
-      pointer.dx = 0;
-      pointer.dy = 0;
-      joyRing.style.display = "none";
-      joyKnob.style.display = "none";
-    }
-
-    canvas.addEventListener("pointerdown", e => startDrag(e.clientX, e.clientY));
-    window.addEventListener("pointermove", e => moveDrag(e.clientX, e.clientY));
-    window.addEventListener("pointerup", endDrag);
-    window.addEventListener("pointercancel", endDrag);
-
-    function spawnWorld() {
-      props = [];
-      floatTexts = [];
-
-      const counts = [
-        [0, 55], [1, 40], [2, 65],
-        [3, 45], [4, 40], [5, 35],
-        [6, 26], [7, 26], [8, 22], [9, 48],
-        [10, 14],
-        [11, 20], [12, 16],
-        [13, 10]
+    function makeHole(id, idx) {
+      const spots = [
+        [240, 170], [640, 170], [240, 380], [640, 380]
       ];
-
-      counts.forEach(([typeIdx, count]) => {
-        const def = PROP_TYPES[typeIdx];
-        for (let i = 0; i < count; i++) {
-          const x = 80 + Math.random() * (WORLD_SIZE - 160);
-          const y = 80 + Math.random() * (WORLD_SIZE - 160);
-          props.push({
-            ...def,
-            x,
-            y,
-            rot: Math.random() * Math.PI * 2,
-            scale: 1,
-            fallingInto: null,
-            eaten: false
-          });
-        }
-      });
-
-      holes = [
-        createHole("you", "You", "#00e5ff", WORLD_SIZE / 2, WORLD_SIZE / 2, false),
-        createHole("bot1", "Blaze", "#ff2e93", 450, 450, true),
-        createHole("bot2", "Nova", "#ffbe0b", WORLD_SIZE - 450, 480, true),
-        createHole("bot3", "Vortex", "#00f59b", 480, WORLD_SIZE - 450, true)
-      ];
-    }
-
-    function createHole(id, name, color, x, y, isBot) {
+      const [sx, sy] = spots[idx] || [440, 275];
       return {
         id,
-        name,
-        color,
-        x,
-        y,
-        r: 22,
-        targetR: 22,
-        score: 0,
-        level: 1,
-        isBot,
-        dirX: 0,
-        dirY: 0,
-        aiTimer: 0,
-        respawnTimer: 0
+        x: sx,
+        y: sy,
+        vx: 0,
+        vy: 0,
+        radius: 22,
+        score: 0
       };
     }
 
-    function updateLevel(hole) {
-      const prevLevel = hole.level;
-      hole.targetR = 22 + Math.sqrt(hole.score) * 4.2;
-      hole.level = Math.max(1, Math.floor((hole.targetR - 22) / 14) + 1);
-      if (!hole.isBot && hole.level > prevLevel) {
-        playLevelUp();
-        floatTexts.push({ x: hole.x, y: hole.y - hole.r - 12, text: `LEVEL ${hole.level}!`, color: "#ffbe0b", life: 1.1 });
+    let holes = [makeHole(1, 0), makeHole(2, 1), makeHole(3, 2), makeHole(4, 3)];
+    let inputs = {
+      1: { up: false, down: false, left: false, right: false },
+      2: { up: false, down: false, left: false, right: false },
+      3: { up: false, down: false, left: false, right: false },
+      4: { up: false, down: false, left: false, right: false }
+    };
+
+    const ITEM_TYPES = [
+      { kind: "cone", r: 7, pts: 10, fill: "#ff7b00" },
+      { kind: "crate", r: 12, pts: 25, fill: "#ffbe0b" },
+      { kind: "car", r: 19, pts: 50, fill: "#00e5ff" },
+      { kind: "tower", r: 28, pts: 100, fill: "#ff2e93" }
+    ];
+
+    let props = [];
+    let popups = [];
+    let endTime = Date.now() + ROUND_MS;
+
+    function addPopup(x, y, text, color = "#ffbe0b") {
+      popups.push({ x, y, text, color, life: 1.25 });
+    }
+
+    function spawnProps(count = 44) {
+      props = [];
+      for (let i = 0; i < count; i++) {
+        const roll = Math.random();
+        const spec = roll < 0.42 ? ITEM_TYPES[0]
+                   : roll < 0.72 ? ITEM_TYPES[1]
+                   : roll < 0.90 ? ITEM_TYPES[2]
+                   : ITEM_TYPES[3];
+        props.push({
+          id: i,
+          kind: spec.kind,
+          x: 70 + Math.random() * (LOGICAL_W - 140),
+          y: 70 + Math.random() * (LOGICAL_H - 140),
+          r: spec.r,
+          pts: spec.pts,
+          fill: spec.fill
+        });
       }
     }
+    spawnProps();
 
-    function startGame() {
-      ensureAudio();
-      spawnWorld();
-      timeLeft = ROUND_TIME;
-      gameActive = true;
-      document.getElementById("start-overlay").classList.add("hidden");
-      document.getElementById("end-overlay").classList.add("hidden");
-      lastTimestamp = performance.now();
-      requestAnimationFrame(loop);
+    if (roomCode) {
+      document.getElementById("room-badge").textContent = `Room ${roomCode}`;
+      document.getElementById("back-hub").href = `../index.html?room=${roomCode}`;
     }
 
-    function endGame() {
-      gameActive = false;
-      const sorted = [...holes].sort((a, b) => b.score - a.score);
-      const list = document.getElementById("results-list");
-      list.innerHTML = "";
-      sorted.forEach((h, i) => {
-        const div = document.createElement("div");
-        div.className = "result-item" + (i === 0 ? " winner" : "");
-        div.innerHTML = `<span>#${i + 1} ${h.name}</span><span>${h.score} pts</span>`;
-        list.appendChild(div);
+    function mySeat() {
+      for (const s of [1, 2, 3, 4]) {
+        if (seats[s] === deviceId) return s;
+      }
+      return 0;
+    }
+
+    function isBotSeat(seatId) {
+      return !seats[seatId];
+    }
+
+    function claimSeat(s) {
+      const owner = seats[s];
+      if (owner && owner !== deviceId) return;
+      const next = { ...seats };
+      for (const k of [1, 2, 3, 4]) {
+        if (next[k] === deviceId) next[k] = null;
+      }
+      if (owner !== deviceId) next[s] = deviceId;
+      seats = next;
+      if (useFirebase) {
+        set(ref(db, `rooms/${roomCode}/games/blackhole/seats`), seats).catch(() => {});
+      }
+      renderSeatUI();
+    }
+
+    function pickColor(hex) {
+      const s = mySeat() || 1;
+      holeColors = { ...holeColors, [s]: hex };
+      if (useFirebase) {
+        set(ref(db, `rooms/${roomCode}/games/blackhole/colors`), holeColors).catch(() => {});
+      }
+      renderSeatUI();
+    }
+
+    function renderSeatUI() {
+      const seatBox = document.getElementById("seat-buttons");
+      const swatchBox = document.getElementById("color-swatches");
+      const mine = mySeat();
+      seatBox.innerHTML = "";
+
+      [1, 2, 3, 4].forEach(s => {
+        const owner = seats[s];
+        const isMe = owner === deviceId;
+        const taken = Boolean(owner) && !isMe;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn" + (isMe ? " claimed" : "");
+        btn.textContent = isMe ? `Hole ${s}: You ✓` : (taken ? `Hole ${s}: Taken` : `Claim Hole ${s} (Bot)`);
+        btn.disabled = taken;
+        btn.onclick = () => claimSeat(s);
+        seatBox.appendChild(btn);
       });
-      document.getElementById("end-title").textContent = sorted[0].id === "you" ? "You Won! 🏆" : `${sorted[0].name} Wins!`;
-      document.getElementById("end-overlay").classList.remove("hidden");
-    }
 
-    document.getElementById("start-btn").addEventListener("click", startGame);
-    document.getElementById("restart-btn").addEventListener("click", startGame);
+      swatchBox.innerHTML = `<span class="meta">Ring Color:</span>`;
+      const activeColor = holeColors[mine || 1];
+      PALETTE.forEach(hex => {
+        const sw = document.createElement("button");
+        sw.type = "button";
+        sw.className = "swatch" + (activeColor === hex ? " selected" : "");
+        sw.style.background = hex;
+        sw.onclick = () => pickColor(hex);
+        swatchBox.appendChild(sw);
+      });
 
-    function updateAI(bot, dt) {
-      bot.aiTimer -= dt;
-      if (bot.aiTimer <= 0) {
-        bot.aiTimer = 0.6 + Math.random() * 0.8;
-        let best = null;
-        let bestDist = Infinity;
-        for (let i = 0; i < props.length; i++) {
-          const p = props[i];
-          if (p.eaten || p.fallingInto || p.r >= bot.r * 0.92) continue;
-          const d = Math.hypot(p.x - bot.x, p.y - bot.y);
-          if (d < bestDist) {
-            bestDist = d;
-            best = p;
-          }
-        }
-        if (best) {
-          const d = Math.max(1, bestDist);
-          bot.dirX = (best.x - bot.x) / d;
-          bot.dirY = (best.y - bot.y) / d;
-        } else {
-          const ang = Math.random() * Math.PI * 2;
-          bot.dirX = Math.cos(ang);
-          bot.dirY = Math.sin(ang);
-        }
+      const padStatus = document.getElementById("pad-status");
+      const seatMsg = document.getElementById("seat-msg");
+      if (mine) {
+        padStatus.textContent = `Controlling Hole ${mine}`;
+        seatMsg.textContent = `Hole ${mine} locked in! Hold multiple directions at once; unclaimed holes run as Bots.`;
+      } else {
+        padStatus.textContent = "All 4 Holes Active (Bots Driving Unclaimed)";
+        seatMsg.textContent = "Unclaimed holes run as Bots automatically — tap Claim Hole to take over any open seat.";
       }
     }
 
-    function update(dt) {
-      timeLeft -= dt;
-      if (timeLeft <= 0) {
-        timeLeft = 0;
-        endGame();
-        return;
+    function syncDir(seatId, dir, pressed) {
+      inputs[seatId] = { ...(inputs[seatId] || {}), [dir]: pressed };
+      if (useFirebase) {
+        set(ref(db, `rooms/${roomCode}/games/blackhole/inputs/${seatId}`), inputs[seatId]).catch(() => {});
+      }
+    }
+
+    function bindMultiTouchPad(id, dir) {
+      const el = document.getElementById(id);
+      const activePointers = new Set();
+
+      function refresh() {
+        const isDown = activePointers.size > 0;
+        el.classList.toggle("pressed", isDown);
+        const s = mySeat();
+        if (s) syncDir(s, dir, isDown);
       }
 
-      const me = holes[0];
+      el.addEventListener("pointerdown", e => {
+        e.preventDefault();
+        try { el.setPointerCapture(e.pointerId); } catch (_) {}
+        activePointers.add(e.pointerId);
+        refresh();
+      });
+
+      const release = e => {
+        if (!activePointers.has(e.pointerId)) return;
+        activePointers.delete(e.pointerId);
+        refresh();
+      };
+
+      el.addEventListener("pointerup", release);
+      el.addEventListener("pointercancel", release);
+      el.addEventListener("lostpointercapture", release);
+    }
+
+    bindMultiTouchPad("btn-up", "up");
+    bindMultiTouchPad("btn-down", "down");
+    bindMultiTouchPad("btn-left", "left");
+    bindMultiTouchPad("btn-right", "right");
+
+    const pressedKeys = new Set();
+    function applyKeys() {
+      const s = mySeat();
+      if (!s) return;
+      syncDir(s, "up", pressedKeys.has("KeyW") || pressedKeys.has("ArrowUp"));
+      syncDir(s, "down", pressedKeys.has("KeyS") || pressedKeys.has("ArrowDown"));
+      syncDir(s, "left", pressedKeys.has("KeyA") || pressedKeys.has("ArrowLeft"));
+      syncDir(s, "right", pressedKeys.has("KeyD") || pressedKeys.has("ArrowRight"));
+    }
+
+    window.addEventListener("keydown", e => {
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
+      pressedKeys.add(e.code);
+      applyKeys();
+    }, { passive: false });
+
+    window.addEventListener("keyup", e => {
+      pressedKeys.delete(e.code);
+      applyKeys();
+    });
+
+    function computeBotDir(h) {
+      let best = null;
+      let bestScore = Infinity;
+      for (const p of props) {
+        if (h.radius <= p.r * 1.1) continue;
+        const d = Math.hypot(p.x - h.x, p.y - h.y);
+        const weighted = d - p.pts * 1.5;
+        if (weighted < bestScore) {
+          bestScore = weighted;
+          best = p;
+        }
+      }
+      if (!best) {
+        return { up: false, down: false, left: false, right: false };
+      }
+      const dx = best.x - h.x;
+      const dy = best.y - h.y;
+      return {
+        left: dx < -10,
+        right: dx > 10,
+        up: dy < -10,
+        down: dy > 10
+      };
+    }
+
+    function resetFrenzy() {
+      holes = [makeHole(1, 0), makeHole(2, 1), makeHole(3, 2), makeHole(4, 3)];
+      spawnProps(44);
+      popups = [];
+      endTime = Date.now() + ROUND_MS;
+      addPopup(LOGICAL_W / 2, LOGICAL_H / 2, "FRENZY START!", "#00f59b");
+      if (useFirebase) {
+        set(ref(db, `rooms/${roomCode}/games/blackhole/resetAt`), Date.now()).catch(() => {});
+      }
+    }
+    document.getElementById("restart-btn").onclick = resetFrenzy;
+
+    const canvas = document.getElementById("arena");
+    const ctx = canvas.getContext("2d");
+
+    function resizeHD() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      canvas.width = Math.max(1, Math.round(rect.width * dpr));
+      canvas.height = Math.max(1, Math.round(rect.height * dpr));
+      ctx.setTransform(canvas.width / LOGICAL_W, 0, 0, canvas.height / LOGICAL_H, 0, 0);
+    }
+    window.addEventListener("resize", resizeHD);
+    resizeHD();
+
+    function updatePhysics(dt, now) {
+      const remMs = Math.max(0, endTime - now);
+      document.getElementById("clock-val").textContent = `${(remMs / 1000).toFixed(1)}s`;
+      popups = popups.filter(p => {
+        p.y -= 26 * dt;
+        p.life -= dt;
+        return p.life > 0;
+      });
+      if (remMs <= 0) return;
 
       holes.forEach(h => {
-        if (h.respawnTimer > 0) {
-          h.respawnTimer -= dt;
-          return;
-        }
+        const ctrl = isBotSeat(h.id) ? computeBotDir(h) : (inputs[h.id] || {});
+        let ax = 0, ay = 0;
+        if (ctrl.left) ax -= 1;
+        if (ctrl.right) ax += 1;
+        if (ctrl.up) ay -= 1;
+        if (ctrl.down) ay += 1;
+        if (ax && ay) { ax *= 0.7071; ay *= 0.7071; }
 
-        h.r += (h.targetR - h.r) * Math.min(1, dt * 6);
-        const speed = Math.max(120, 250 - h.r * 0.65);
+        const accel = isBotSeat(h.id) ? 490 : 560;
+        h.vx += ax * accel * dt;
+        h.vy += ay * accel * dt;
+        h.vx *= Math.pow(0.08, dt);
+        h.vy *= Math.pow(0.08, dt);
 
-        let mx = 0, my = 0;
-        if (!h.isBot) {
-          if (pointer.active) {
-            mx = pointer.dx;
-            my = pointer.dy;
-          } else {
-            if (keys["w"] || keys["arrowup"]) my -= 1;
-            if (keys["s"] || keys["arrowdown"]) my += 1;
-            if (keys["a"] || keys["arrowleft"]) mx -= 1;
-            if (keys["d"] || keys["arrowright"]) mx += 1;
-            const len = Math.hypot(mx, my);
-            if (len > 1) { mx /= len; my /= len; }
-          }
-        } else {
-          updateAI(h, dt);
-          mx = h.dirX;
-          my = h.dirY;
-        }
+        h.x += h.vx * dt;
+        h.y += h.vy * dt;
 
-        h.x = Math.max(h.r, Math.min(WORLD_SIZE - h.r, h.x + mx * speed * dt));
-        h.y = Math.max(h.r, Math.min(WORLD_SIZE - h.r, h.y + my * speed * dt));
+        const pad = h.radius + 16;
+        h.x = Math.max(pad, Math.min(LOGICAL_W - pad, h.x));
+        h.y = Math.max(pad, Math.min(LOGICAL_H - pad, h.y));
       });
 
-      for (let i = 0; i < props.length; i++) {
-        const p = props[i];
-        if (p.eaten) continue;
-
-        if (p.fallingInto) {
-          const h = p.fallingInto;
-          p.x += (h.x - p.x) * Math.min(1, dt * 11);
-          p.y += (h.y - p.y) * Math.min(1, dt * 11);
-          p.scale -= dt * 3.2;
-          p.rot += dt * 7;
-          if (p.scale <= 0.1) {
-            p.eaten = true;
-            h.score += p.pts;
-            updateLevel(h);
-            if (!h.isBot) {
-              playEatSound(p.pts);
-              floatTexts.push({ x: h.x, y: h.y - h.r, text: `+${p.pts}`, color: "#00f59b", life: 0.7 });
-            }
-          }
-          continue;
-        }
-
-        for (let j = 0; j < holes.length; j++) {
-          const h = holes[j];
-          if (h.respawnTimer > 0) continue;
-          if (p.r < h.r * 0.92) {
-            const dist = Math.hypot(p.x - h.x, p.y - h.y);
-            if (dist < h.r * 0.98) {
-              p.fallingInto = h;
+      const remaining = [];
+      props.forEach(p => {
+        let swallowedBy = null;
+        for (const h of holes) {
+          if (h.radius <= p.r * 1.1) continue;
+          const dx = h.x - p.x;
+          const dy = h.y - p.y;
+          const dist = Math.hypot(dx, dy);
+          const pullRange = h.radius + p.r + 38;
+          if (dist < pullRange && dist > 1) {
+            const pullSpeed = 165 * (1 - dist / pullRange) + 55;
+            p.x += (dx / dist) * pullSpeed * dt;
+            p.y += (dy / dist) * pullSpeed * dt;
+            if (dist < h.radius * 0.72) {
+              swallowedBy = h;
               break;
             }
           }
         }
-      }
-
-      for (let i = 0; i < holes.length; i++) {
-        for (let j = i + 1; j < holes.length; j++) {
-          const a = holes[i], b = holes[j];
-          if (a.respawnTimer > 0 || b.respawnTimer > 0) continue;
-          const dist = Math.hypot(a.x - b.x, a.y - b.y);
-          if (a.r > b.r * 1.18 && dist < a.r * 0.78) {
-            const bonus = Math.max(10, Math.round(b.score * 0.25));
-            a.score += bonus;
-            updateLevel(a);
-            floatTexts.push({ x: a.x, y: a.y - a.r, text: `ATE ${b.name}! +${bonus}`, color: "#ff2e93", life: 1.2 });
-            b.x = 150 + Math.random() * (WORLD_SIZE - 300);
-            b.y = 150 + Math.random() * (WORLD_SIZE - 300);
-            b.respawnTimer = 2.0;
-            if (!a.isBot) playLevelUp();
-          } else if (b.r > a.r * 1.18 && dist < b.r * 0.78) {
-            const bonus = Math.max(10, Math.round(a.score * 0.25));
-            b.score += bonus;
-            updateLevel(b);
-            floatTexts.push({ x: b.x, y: b.y - b.r, text: `ATE ${a.name}! +${bonus}`, color: "#ff2e93", life: 1.2 });
-            a.x = 150 + Math.random() * (WORLD_SIZE - 300);
-            a.y = 150 + Math.random() * (WORLD_SIZE - 300);
-            a.respawnTimer = 2.0;
+        if (swallowedBy) {
+          swallowedBy.score += p.pts;
+          swallowedBy.radius = Math.min(74, swallowedBy.radius + Math.sqrt(p.pts) * 0.45);
+          if (Math.random() < 0.28) {
+            const line = GULP_JOKES[Math.floor(Math.random() * GULP_JOKES.length)];
+            addPopup(swallowedBy.x, swallowedBy.y - swallowedBy.radius - 10, `${line} +${p.pts}`, holeColors[swallowedBy.id] || "#ffbe0b");
           }
+        } else {
+          remaining.push(p);
         }
-      }
-
-      for (let i = floatTexts.length - 1; i >= 0; i--) {
-        floatTexts[i].y -= 42 * dt;
-        floatTexts[i].life -= dt;
-        if (floatTexts[i].life <= 0) floatTexts.splice(i, 1);
-      }
-
-      const mins = Math.floor(timeLeft / 60);
-      const secs = Math.floor(timeLeft % 60).toString().padStart(2, "0");
-      document.getElementById("timer-pill").textContent = `⏱ ${mins}:${secs}`;
-      document.getElementById("score-pill").textContent = `⭐ ${me.score}`;
-      document.getElementById("size-pill").textContent = `⚫ Lv.${me.level}`;
-
-      const sorted = [...holes].sort((a, b) => b.score - a.score);
-      document.getElementById("leaderboard").innerHTML = sorted
-        .map((h, i) => `
-          <div class="lb-row ${h.id === "you" ? "me" : ""}">
-            <span><span class="lb-dot" style="background:${h.color}"></span>${i + 1}. ${h.name}</span>
-            <span>${h.score}</span>
-          </div>
-        `).join("");
+      });
+      props = remaining;
+      if (props.length < 20) spawnProps(28);
     }
 
-    function drawCityGrid() {
-      ctx.fillStyle = "#334155";
-      ctx.fillRect(0, 0, WORLD_SIZE, WORLD_SIZE);
+    function drawScene() {
+      ctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
 
-      for (let x = 0; x < WORLD_SIZE; x += BLOCK_SIZE) {
-        for (let y = 0; y < WORLD_SIZE; y += BLOCK_SIZE) {
-          ctx.fillStyle = "#475569";
-          ctx.fillRect(x + ROAD_WIDTH / 2, y + ROAD_WIDTH / 2, BLOCK_SIZE - ROAD_WIDTH, BLOCK_SIZE - ROAD_WIDTH);
-          ctx.fillStyle = "#3f5368";
-          ctx.fillRect(x + ROAD_WIDTH / 2 + 12, y + ROAD_WIDTH / 2 + 12, BLOCK_SIZE - ROAD_WIDTH - 24, BLOCK_SIZE - ROAD_WIDTH - 24);
-        }
+      ctx.fillStyle = "#0a1124";
+      ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+      ctx.strokeStyle = "rgba(255,255,255,0.05)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= LOGICAL_W; x += 55) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, LOGICAL_H); ctx.stroke();
+      }
+      for (let y = 0; y <= LOGICAL_H; y += 55) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(LOGICAL_W, y); ctx.stroke();
       }
 
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
-      ctx.lineWidth = 3;
-      ctx.setLineDash([18, 18]);
-      for (let x = 0; x <= WORLD_SIZE; x += BLOCK_SIZE) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, WORLD_SIZE);
-        ctx.stroke();
-      }
-      for (let y = 0; y <= WORLD_SIZE; y += BLOCK_SIZE) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(WORLD_SIZE, y);
-        ctx.stroke();
-      }
-      ctx.setLineDash([]);
-
-      ctx.strokeStyle = "#ff2e93";
-      ctx.lineWidth = 8;
-      ctx.strokeRect(0, 0, WORLD_SIZE, WORLD_SIZE);
-    }
-
-    function drawProp(p) {
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.rot);
-      ctx.scale(p.scale, p.scale);
-
-      ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
-      ctx.beginPath();
-      ctx.arc(4, 5, p.r * 0.9, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = p.color;
-      if (p.shape === "circle" || p.shape === "tree") {
+      props.forEach(p => {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.fillStyle = p.fill;
+        ctx.strokeStyle = "rgba(255,255,255,0.5)";
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.arc(0, 0, p.r, 0, Math.PI * 2);
         ctx.fill();
-        if (p.shape === "tree") {
-          ctx.fillStyle = "#22c55e";
-          ctx.beginPath();
-          ctx.arc(-3, -3, p.r * 0.65, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      } else if (p.shape === "tri") {
-        ctx.beginPath();
-        ctx.moveTo(0, -p.r);
-        ctx.lineTo(p.r, p.r);
-        ctx.lineTo(-p.r, p.r);
-        ctx.closePath();
-        ctx.fill();
-      } else if (p.shape === "car") {
-        ctx.fillRect(-p.r * 0.9, -p.r * 0.55, p.r * 1.8, p.r * 1.1);
-        ctx.fillStyle = "rgba(15, 23, 42, 0.6)";
-        ctx.fillRect(-p.r * 0.45, -p.r * 0.42, p.r * 0.9, p.r * 0.84);
-      } else if (p.shape === "rect") {
-        ctx.fillRect(-p.r, -p.r * 0.45, p.r * 2, p.r * 0.9);
-      } else if (p.shape === "building") {
-        ctx.fillRect(-p.r, -p.r, p.r * 2, p.r * 2);
-        ctx.strokeStyle = "rgba(0,0,0,0.35)";
-        ctx.lineWidth = 4;
-        ctx.strokeRect(-p.r, -p.r, p.r * 2, p.r * 2);
-        ctx.fillStyle = "rgba(255,255,255,0.22)";
-        ctx.fillRect(-p.r * 0.65, -p.r * 0.65, p.r * 1.3, p.r * 1.3);
-      }
+        ctx.stroke();
 
-      ctx.restore();
-    }
-
-    function draw() {
-      const me = holes[0];
-      const zoom = Math.max(0.45, Math.min(1.05, 1.0 - (me.r - 22) * 0.0042));
-
-      ctx.fillStyle = "#0f172a";
-      ctx.fillRect(0, 0, W, H);
-
-      ctx.save();
-      ctx.translate(W / 2, H / 2);
-      ctx.scale(zoom, zoom);
-      ctx.translate(-me.x, -me.y);
-
-      drawCityGrid();
+        ctx.fillStyle = "#060916";
+        ctx.font = "900 10px system-ui";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(p.kind[0].toUpperCase(), 0, 0.5);
+        ctx.restore();
+      });
 
       holes.forEach(h => {
-        if (h.respawnTimer > 0) return;
+        const col = holeColors[h.id] || DEFAULT_COLORS[h.id];
         ctx.save();
-        ctx.beginPath();
-        ctx.arc(h.x, h.y, h.r + 5, 0, Math.PI * 2);
-        ctx.fillStyle = h.color;
-        ctx.fill();
+        ctx.translate(h.x, h.y);
 
-        const grad = ctx.createRadialGradient(h.x, h.y, h.r * 0.15, h.x, h.y, h.r);
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(0, 0, h.radius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        const grad = ctx.createRadialGradient(0, 0, h.radius * 0.2, 0, 0, h.radius);
         grad.addColorStop(0, "#000000");
-        grad.addColorStop(0.75, "#05070e");
-        grad.addColorStop(1, "#111827");
-        ctx.beginPath();
-        ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
+        grad.addColorStop(0.85, "#050712");
+        grad.addColorStop(1, col);
         ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, h.radius - 1, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = "#fff";
-        ctx.font = `900 ${Math.max(13, h.r * 0.36)}px system-ui, sans-serif`;
+        const label = isBotSeat(h.id) ? `BOT H${h.id}` : `H${h.id}`;
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 11px system-ui";
         ctx.textAlign = "center";
-        ctx.fillText(h.name, h.x, h.y + h.r + 22);
+        ctx.fillText(label, 0, -h.radius - 8);
         ctx.restore();
       });
 
-      for (let i = 0; i < props.length; i++) {
-        if (!props[i].eaten) drawProp(props[i]);
-      }
-
-      floatTexts.forEach(ft => {
+      popups.forEach(p => {
         ctx.save();
-        ctx.globalAlpha = Math.max(0, ft.life);
-        ctx.fillStyle = ft.color;
-        ctx.font = "900 18px system-ui, sans-serif";
+        ctx.globalAlpha = Math.min(1, p.life);
+        ctx.font = "950 13px system-ui";
         ctx.textAlign = "center";
-        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "rgba(0,0,0,0.85)";
+        ctx.strokeText(p.text, p.x, p.y);
+        ctx.fillStyle = p.color;
+        ctx.fillText(p.text, p.x, p.y);
         ctx.restore();
       });
 
-      ctx.restore();
+      const mine = mySeat();
+      const myHole = holes.find(x => x.id === mine);
+      document.getElementById("size-readout").textContent = myHole
+        ? `Your Hole Radius: ${Math.round(myHole.radius)} • Score: ${myHole.score}`
+        : `Objects in Arena: ${props.length}`;
+
+      const sorted = [...holes].sort((a, b) => b.score - a.score);
+      document.getElementById("scores").innerHTML = sorted.map((h, idx) => {
+        const col = holeColors[h.id] || DEFAULT_COLORS[h.id];
+        const who = isBotSeat(h.id) ? `Bot ${h.id}` : `Hole ${h.id}`;
+        return `<div class="score-pill" style="border-color:${col};">#${idx + 1} ${who}: ${h.score} pts (r=${Math.round(h.radius)})</div>`;
+      }).join("");
     }
 
-    function loop(ts) {
-      if (!gameActive) return;
-      const dt = Math.min(0.05, (ts - lastTimestamp) / 1000);
-      lastTimestamp = ts;
-      update(dt);
-      draw();
+    let lastTime = performance.now();
+    let lastSync = 0;
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      updatePhysics(dt, now);
+      drawScene();
+
+      if (useFirebase && now - lastSync > 120) {
+        lastSync = now;
+        const mine = mySeat();
+        if (mine) {
+          const mineHole = holes.find(x => x.id === mine);
+          if (mineHole) {
+            set(ref(db, `rooms/${roomCode}/games/blackhole/holes/${mine}`), mineHole).catch(() => {});
+          }
+        }
+      }
       requestAnimationFrame(loop);
     }
 
-    spawnWorld();
-    draw();
+    renderSeatUI();
+    requestAnimationFrame(loop);
+
+    if (useFirebase) {
+      onValue(ref(db, `rooms/${roomCode}/games/blackhole/seats`), snap => {
+        seats = { 1: null, 2: null, 3: null, 4: null, ...(snap.val() || {}) };
+        renderSeatUI();
+      });
+      onValue(ref(db, `rooms/${roomCode}/games/blackhole/colors`), snap => {
+        if (snap.val()) {
+          holeColors = { ...DEFAULT_COLORS, ...snap.val() };
+          renderSeatUI();
+        }
+      });
+      onValue(ref(db, `rooms/${roomCode}/games/blackhole/inputs`), snap => {
+        const remInputs = snap.val() || {};
+        const mine = mySeat();
+        [1, 2, 3, 4].forEach(s => {
+          if (s !== mine && remInputs[s]) inputs[s] = remInputs[s];
+        });
+      });
+      onValue(ref(db, `rooms/${roomCode}/games/blackhole/holes`), snap => {
+        const remHoles = snap.val() || {};
+        const mine = mySeat();
+        holes = holes.map(h => {
+          if (h.id !== mine && remHoles[h.id]) return { ...h, ...remHoles[h.id] };
+          return h;
+        });
+      });
+    }
   </script>
 </body>
 </html>
