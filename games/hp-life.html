@@ -812,7 +812,7 @@
         },
         {
           title: "🪄 Fawkes Phoenix Song!",
-          desc: " haunting, healing music echoed through the headmaster's office. +30 House Points and +10 Galleons.",
+          desc: "Healing music echoed through the headmaster's office. +30 House Points and +10 Galleons.",
           apply: p => { p.points += 30; p.galleons += 10; }
         },
         {
@@ -1211,4 +1211,886 @@
         return Array.from({ length: SEAT_COUNT }, (_, idx) => {
           const base = makeSeat(idx);
           const src = arr[idx] || {};
-          const isBot = Boolean(src.isBot
+          const isBot = Boolean(src.isBot);
+          const rawPos = Number(src.pos);
+          const pos = Number.isFinite(rawPos) ? Math.max(0, Math.min(MAX_SPACE_IDX, Math.round(rawPos))) : 0;
+          return {
+            ...base,
+            ...src,
+            id: base.id,
+            isBot,
+            claimedBy: isBot ? "" : (typeof src.claimedBy === "string" ? src.claimedBy : base.claimedBy),
+            name: src.name || (isBot ? DEFAULT_BOT_NAMES[idx % DEFAULT_BOT_NAMES.length] : base.name),
+            pos,
+            salary: Number(src.salary) || base.salary,
+            elves: Array.isArray(src.elves) ? src.elves : [],
+            finished: Boolean(src.finished),
+            started: Boolean(src.started || isBot || pos > 0 || Boolean(src.finished))
+          };
+        });
+      }
+
+      function hydrateState(raw) {
+        const base = freshState();
+        const normalizedPlayers = normalizeFourSeats(raw.players);
+        const allFinished = normalizedPlayers.every(p => p.finished);
+        const gameOver = Boolean(raw.gameOver || allFinished);
+        const winnerIdx = gameOver
+          ? (typeof raw.winnerIdx === "number" && raw.winnerIdx >= 0 ? raw.winnerIdx : findLeaderIndex(normalizedPlayers))
+          : -1;
+        return {
+          ...base,
+          ...raw,
+          players: normalizedPlayers,
+          turnIdx: Math.max(0, Math.min(SEAT_COUNT - 1, Number(raw.turnIdx) || 0)),
+          lastRoll: Number(raw.lastRoll) || 0,
+          pendingEncounterIdx: typeof raw.pendingEncounterIdx === "number" ? raw.pendingEncounterIdx : -1,
+          pendingStopType: typeof raw.pendingStopType === "string" ? raw.pendingStopType : "",
+          retiredCount: Number(raw.retiredCount) || 0,
+          gameOver,
+          winnerIdx,
+          outcomeText: raw.outcomeText || (gameOver && normalizedPlayers[winnerIdx]
+            ? `${normalizedPlayers[winnerIdx].token} ${normalizedPlayers[winnerIdx].name} (${normalizedPlayers[winnerIdx].house}) wins with ${computeScore(normalizedPlayers[winnerIdx])} total points!`
+            : ""),
+          updatedAt: Number(raw.updatedAt) || Date.now()
+        };
+      }
+
+      const savedLocal = loadLocalSnapshot();
+      let state = savedLocal ? hydrateState(savedLocal) : freshState();
+
+      function currentPlayer() {
+        state.players = normalizeFourSeats(state.players);
+        return state.players[state.turnIdx % SEAT_COUNT] || state.players[0];
+      }
+
+      function claimSeat(pIdx) {
+        if (isBusy()) return;
+        ensureMusicPlaying();
+        state.players = normalizeFourSeats(state.players);
+        const p = state.players[pIdx];
+        if (!p) return;
+        p.isBot = false;
+        p.claimedBy = deviceId;
+        if (playerName) p.name = playerName;
+        state.status = `${p.token} ${p.name} claimed Seat ${pIdx + 1}!`;
+        state.updatedAt = Date.now();
+        syncState();
+      }
+
+      function toggleBotSeat(pIdx) {
+        if (isBusy()) return;
+        ensureMusicPlaying();
+        state.players = normalizeFourSeats(state.players);
+        const p = state.players[pIdx];
+        if (!p) return;
+
+        p.isBot = !p.isBot;
+        if (p.isBot) {
+          p.claimedBy = "";
+          if (!p.name || /^Seat \d+$/i.test(p.name) || p.name === playerName) {
+            p.name = DEFAULT_BOT_NAMES[pIdx % DEFAULT_BOT_NAMES.length];
+          }
+          if (!p.started) {
+            p.started = true;
+            p.pathType = pIdx % 2 === 0 ? "Hogwarts" : "Real World";
+          }
+          if (!p.career) {
+            const c = CAREERS[pIdx % CAREERS.length];
+            p.career = c.label;
+            p.salary = c.salary;
+          }
+          state.status = `Bot turned ON for Seat ${pIdx + 1} (${p.name}).`;
+        } else {
+          p.claimedBy = deviceId;
+          p.name = playerName || `Seat ${pIdx + 1}`;
+          state.status = `Bot turned OFF for Seat ${pIdx + 1} (${p.name}).`;
+        }
+        state.updatedAt = Date.now();
+        syncState();
+      }
+
+      function resetSeats() {
+        clearTimers();
+        clearLocalSnapshot();
+        recentEncounterIndices.length = 0;
+        needleDeg = 0;
+        const needleEl = document.getElementById("spinner-needle");
+        if (needleEl) needleEl.style.transform = "rotate(0deg)";
+        const capEl = document.getElementById("spinner-cap");
+        if (capEl) capEl.textContent = "—";
+
+        state = {
+          players: Array.from({ length: SEAT_COUNT }, (_, idx) => makeSeat(idx, "", false)),
+          turnIdx: 0,
+          lastRoll: 0,
+          pendingEncounterIdx: -1,
+          pendingStopType: "",
+          retiredCount: 0,
+          gameOver: false,
+          winnerIdx: -1,
+          outcomeText: "",
+          status: "All 4 seats reset and open to claim! Toggle Bot ON/OFF anytime.",
+          updatedAt: Date.now()
+        };
+        syncState();
+      }
+
+      function adoptNextElf(player) {
+        if (!Array.isArray(player.elves)) player.elves = [];
+        const nextElf = HOUSE_ELVES[player.elves.length % HOUSE_ELVES.length];
+        const label = player.elves.length >= HOUSE_ELVES.length
+          ? `${nextElf} #${player.elves.length + 1}`
+          : nextElf;
+        player.elves.push(label);
+        player.points += 20;
+        player.galleons += 15;
+        return label;
+      }
+
+      function applyPayday(player) {
+        const bonus = player.isTeacher ? 20 : 0;
+        const payout = (Number(player.salary) || 40) + bonus;
+        player.galleons += payout;
+        return ` 🪙 Payday! Collected +${payout}G${bonus ? " (includes +20G Hogwarts Professor pay)" : ""}.`;
+      }
+
+      function applyRetirementPension(player) {
+        if (player.finished) return "";
+        const rankIdx = Math.min(PENSION_TIERS.length - 1, Math.max(0, state.retiredCount || 0));
+        const tier = PENSION_TIERS[rankIdx];
+        const elfStipend = (Array.isArray(player.elves) ? player.elves.length : 0) * 15;
+        const totalPensionG = tier.galleons + elfStipend;
+        const totalPensionP = tier.points;
+
+        player.finished = true;
+        player.retiredOrder = rankIdx + 1;
+        player.pensionGalleons = totalPensionG;
+        player.pensionPoints = totalPensionP;
+        player.galleons += totalPensionG;
+        player.points += totalPensionP;
+        state.retiredCount = (state.retiredCount || 0) + 1;
+
+        return ` Retired (${tier.label}): +${totalPensionG}G Pension & +${totalPensionP} Pts!`;
+      }
+
+      function chooseStartPath(choice) {
+        if (isBusy() || state.gameOver) return;
+        ensureMusicPlaying();
+        const p = currentPlayer();
+        if (!p || p.started || p.finished) return;
+
+        p.pos = 0;
+        if (choice === "hogwarts") {
+          const cost = Math.min(p.galleons, 60);
+          p.galleons -= cost;
+          p.points += 25;
+          p.pathType = "Hogwarts";
+          p.started = true;
+          state.status = `${p.token} ${p.name} enrolled in Hogwarts (-${cost}G, +25 Pts). Spin the wand dial to move!`;
+        } else {
+          p.pathType = "Real World";
+          p.started = true;
+          state.status = `${p.token} ${p.name} took the Real World route (0G cost). Spin the wand dial to move!`;
+        }
+
+        state.updatedAt = Date.now();
+        syncState();
+      }
+
+      function finishGameWithWinner(reasonPrefix = "") {
+        const winIdx = findLeaderIndex(state.players);
+        const winner = state.players[winIdx];
+        const winScore = computeScore(winner);
+        state.gameOver = true;
+        state.winnerIdx = winIdx;
+        state.outcomeText = `${winner.token} ${winner.name} (${winner.house}) wins with ${winScore} total points!`;
+        state.status = `${reasonPrefix}${state.outcomeText}`;
+      }
+
+      function advanceTurn() {
+        const list = state.players;
+        if (list.every(p => p.finished)) {
+          finishGameWithWinner("Journey complete! ");
+          return;
+        }
+
+        let next = (state.turnIdx + 1) % SEAT_COUNT;
+        let guard = 0;
+        while (list[next].finished && guard < SEAT_COUNT) {
+          next = (next + 1) % SEAT_COUNT;
+          guard++;
+        }
+        state.turnIdx = next;
+        const np = list[next];
+        if (!np.started && !np.isBot) {
+          state.status = `${np.token} ${np.name}: Choose Hogwarts Schooling (60G) or Real World (Free)!`;
+        } else {
+          state.status = `${np.token} ${np.name}'s turn (${np.house}).`;
+        }
+      }
+
+      function resolveStopChoice(stopType, optionKey) {
+        if (isBusy() || state.gameOver) return;
+        ensureMusicPlaying();
+        const p = currentPlayer();
+        if (!p) return;
+
+        let summary = "";
+        if (stopType === "career") {
+          const chosen = CAREERS.find(c => c.id === optionKey) || CAREERS[0];
+          p.career = chosen.label;
+          p.salary = chosen.salary;
+          p.points += chosen.pts;
+          summary = `Chose ${chosen.label} (${chosen.salary}G payday, +${chosen.pts} Pts).`;
+        } else if (stopType === "worldcup") {
+          if (optionKey === "box") {
+            const fee = Math.min(p.galleons, 75);
+            p.galleons -= fee;
+            p.points += 40;
+            summary = `Quidditch World Cup Box Office seats (-${fee}G, sitting right by Draco's family, +40 Pts)!`;
+          } else if (optionKey === "mid") {
+            const fee = Math.min(p.galleons, 35);
+            p.galleons -= fee;
+            p.points += 20;
+            summary = `Quidditch World Cup VIP Stands (-${fee}G, +20 Pts).`;
+          } else {
+            const fee = Math.min(p.galleons, 10);
+            p.galleons -= fee;
+            p.points += 10;
+            summary = `Quidditch World Cup Top Tier (-${fee}G, +10 Pts).`;
+          }
+        } else if (stopType === "army") {
+          if (optionKey === "da") {
+            p.faction = "Dumbledore's Army";
+            p.points += 35;
+            p.galleons += 15;
+            summary = `Joined Dumbledore's Army (+35 Pts, +15G)!`;
+          } else {
+            p.faction = "Voldemort's Army";
+            p.galleons += 55;
+            p.points = Math.max(0, p.points - 10);
+            summary = `Joined Voldemort's Army (+55G, -10 Pts).`;
+          }
+        } else if (stopType === "teacher") {
+          if (optionKey === "yes") {
+            p.isTeacher = true;
+            p.career = p.career ? `${p.career} / Hogwarts Professor` : "Hogwarts Professor";
+            p.points += 35;
+            summary = `Became a Hogwarts Teacher (+35 Pts, +20G bonus on Paydays)!`;
+          } else {
+            p.isTeacher = false;
+            p.galleons += 40;
+            summary = `Stayed out of teaching (+40G freelance bonus).`;
+          }
+        }
+
+        state.pendingStopType = "";
+        state.status = `${p.token} ${p.name}: ${summary}`;
+        state.updatedAt = Date.now();
+        advanceTurn();
+        syncState();
+      }
+
+      function resolveEncounterEffect(choiceIdx = 0) {
+        if (isBusy() || state.gameOver) return;
+        ensureMusicPlaying();
+        const card = ENCOUNTER_CARDS[state.pendingEncounterIdx];
+        const p = currentPlayer();
+        if (!card || !p) return;
+
+        if (card.adoptElf) {
+          adoptNextElf(p);
+        }
+        if (Array.isArray(card.choices) && card.choices.length > 0) {
+          const chosen = card.choices[choiceIdx] || card.choices[0];
+          chosen.apply(p);
+        } else if (typeof card.apply === "function") {
+          card.apply(p);
+        }
+
+        state.pendingEncounterIdx = -1;
+        state.updatedAt = Date.now();
+        advanceTurn();
+        syncState();
+      }
+
+      function applyBotStopDecision(p, stopType) {
+        if (stopType === "career") {
+          const c = CAREERS[Math.floor(Math.random() * CAREERS.length)];
+          p.career = c.label;
+          p.salary = c.salary;
+          p.points += c.pts;
+          return ` [Stop 10: ${c.label}]`;
+        }
+        if (stopType === "worldcup") {
+          if (p.galleons >= 75) {
+            p.galleons -= 75;
+            p.points += 40;
+            return " [Stop 30: Quidditch World Cup Box Office -75G, +40 Pts]";
+          }
+          const fee = Math.min(p.galleons, 10);
+          p.galleons -= fee;
+          p.points += 10;
+          return ` [Stop 30: World Cup Top Tier -${fee}G, +10 Pts]`;
+        }
+        if (stopType === "army") {
+          if (Math.random() < 0.5) {
+            p.faction = "Dumbledore's Army";
+            p.points += 35;
+            p.galleons += 15;
+            return " [Stop 60: Dumbledore's Army]";
+          }
+          p.faction = "Voldemort's Army";
+          p.galleons += 55;
+          p.points = Math.max(0, p.points - 10);
+          return " [Stop 60: Voldemort's Army]";
+        }
+        if (stopType === "teacher") {
+          p.isTeacher = true;
+          p.points += 35;
+          return " [Stop 90: Became Hogwarts Teacher +35 Pts]";
+        }
+        return "";
+      }
+
+      function finalizeLanding(pIdx, roll, targetIdx) {
+        state.players = normalizeFourSeats(state.players);
+        const p = state.players[pIdx];
+        if (!p) return;
+        p.pos = targetIdx;
+
+        const sp = BOARD_SPACES[targetIdx];
+        let bonusNote = "";
+
+        if (PAYDAY_SPACES.has(targetIdx)) {
+          bonusNote += applyPayday(p);
+        }
+        if (sp.kind === "elf") {
+          const elfName = adoptNextElf(p);
+          bonusNote += ` Adopted House Elf ${elfName}!`;
+        }
+        if (sp.kind === "finish") {
+          bonusNote += applyRetirementPension(p);
+        }
+
+        const stopKey = FORCED_STOPS[targetIdx] || sp.stopType;
+        const isForcedStop = Boolean(stopKey) && !p.finished;
+        const landedOnEncounter = !isForcedStop && sp.kind === "encounter" && !p.finished;
+        const encounterIdx = landedOnEncounter ? pickEncounterCardIndex() : -1;
+
+        if (p.isBot) {
+          if (isForcedStop) {
+            bonusNote += applyBotStopDecision(p, stopKey);
+          } else if (landedOnEncounter && ENCOUNTER_CARDS[encounterIdx]) {
+            const card = ENCOUNTER_CARDS[encounterIdx];
+            if (card.adoptElf) adoptNextElf(p);
+            if (Array.isArray(card.choices) && card.choices.length > 0) {
+              card.choices[card.choices.length - 1].apply(p);
+            } else if (typeof card.apply === "function") {
+              card.apply(p);
+            }
+            bonusNote += ` [${card.title}]`;
+          }
+          state.pendingEncounterIdx = -1;
+          state.pendingStopType = "";
+          state.status = `${p.token} ${p.name} spun ${roll} → Space ${targetIdx} / ${MAX_SPACE_IDX}.${bonusNote}`;
+          state.updatedAt = Date.now();
+          advanceTurn();
+          syncState();
+        } else if (isForcedStop) {
+          state.pendingEncounterIdx = -1;
+          state.pendingStopType = stopKey;
+          state.status = `${p.token} ${p.name} STOPPED at Space ${targetIdx}! Choose an option to continue.${bonusNote}`;
+          state.updatedAt = Date.now();
+          syncState();
+        } else if (landedOnEncounter) {
+          state.pendingEncounterIdx = encounterIdx;
+          state.pendingStopType = "";
+          state.status = `${p.token} ${p.name} spun ${roll} → Encounter at Space ${targetIdx}!${bonusNote}`;
+          state.updatedAt = Date.now();
+          syncState();
+        } else {
+          state.pendingEncounterIdx = -1;
+          state.pendingStopType = "";
+          state.status = `${p.token} ${p.name} spun ${roll} → Space ${targetIdx} / ${MAX_SPACE_IDX}.${bonusNote}`;
+          state.updatedAt = Date.now();
+          advanceTurn();
+          syncState();
+        }
+      }
+
+      function finishSpinMove(roll, seqAtStart) {
+        if (seqAtStart !== moveSeq) return;
+        if (hopTimer) {
+          clearTimeout(hopTimer);
+          hopTimer = null;
+        }
+        state.players = normalizeFourSeats(state.players);
+        const pIdx = state.turnIdx;
+        const p = state.players[pIdx];
+        if (!p || p.finished || state.gameOver) return;
+
+        if (!p.started) {
+          if (p.isBot && p.galleons >= 60 && roll >= 4) {
+            p.galleons -= 60;
+            p.points += 25;
+            p.pathType = "Hogwarts";
+          } else {
+            p.pathType = "Real World";
+          }
+          p.started = true;
+        }
+
+        const startIdx = Math.max(0, Math.min(MAX_SPACE_IDX, Math.round(Number(p.pos) || 0)));
+        let targetIdx = Math.min(MAX_SPACE_IDX, startIdx + roll);
+
+        for (let step = startIdx + 1; step <= targetIdx; step++) {
+          if (FORCED_STOPS[step]) {
+            targetIdx = step;
+            break;
+          }
+        }
+
+        let stepPos = startIdx;
+        function hopNext() {
+          if (seqAtStart !== moveSeq) return;
+          if (stepPos < targetIdx) {
+            stepPos += 1;
+            state.players[pIdx].pos = stepPos;
+            hoppingPlayerIdx = pIdx;
+            render();
+            hopTimer = setTimeout(hopNext, 130);
+          } else {
+            hopTimer = null;
+            hoppingPlayerIdx = -1;
+            finalizeLanding(pIdx, roll, targetIdx);
+          }
+        }
+        hopNext();
+      }
+
+      function performSpin() {
+        if (state.gameOver || state.pendingEncounterIdx >= 0 || state.pendingStopType || isBusy()) return;
+        ensureMusicPlaying();
+        const p = currentPlayer();
+        if (!p || p.finished) return;
+        if (!p.started && !p.isBot) return;
+
+        const seq = ++moveSeq;
+        const roll = Math.floor(Math.random() * 6) + 1;
+        state.lastRoll = roll;
+        state.updatedAt = Date.now();
+
+        const targetSectorDeg = (roll - 0.5) * 60;
+        const extraSpins = 3 * 360;
+        const currentMod = ((needleDeg % 360) + 360) % 360;
+        const delta = ((targetSectorDeg - currentMod + 360) % 360) + extraSpins;
+        needleDeg += delta;
+
+        const needleEl = document.getElementById("spinner-needle");
+        const capEl = document.getElementById("spinner-cap");
+        if (needleEl) needleEl.style.transform = `rotate(${needleDeg}deg)`;
+        if (capEl) capEl.textContent = "⚡";
+        render();
+
+        spinAnimTimer = setTimeout(() => {
+          if (seq !== moveSeq) return;
+          spinAnimTimer = null;
+          if (capEl) capEl.textContent = String(roll);
+          finishSpinMove(roll, seq);
+        }, 860);
+      }
+
+      function cycleHouse(pIdx) {
+        if (isBusy()) return;
+        const p = state.players[pIdx];
+        if (!p) return;
+        const curIdx = HOUSES.findIndex(h => h.name === p.house);
+        const nextH = HOUSES[(curIdx + 1) % HOUSES.length];
+        p.house = nextH.name;
+        p.badge = nextH.badge;
+        state.updatedAt = Date.now();
+        syncState();
+      }
+
+      function cycleToken(pIdx) {
+        if (isBusy()) return;
+        const p = state.players[pIdx];
+        if (!p) return;
+        const curIdx = HP_ICONS.indexOf(p.token);
+        p.token = HP_ICONS[(curIdx + 1) % HP_ICONS.length];
+        state.updatedAt = Date.now();
+        syncState();
+      }
+
+      function scheduleBotTurn() {
+        if (botTimer) {
+          clearTimeout(botTimer);
+          botTimer = null;
+        }
+        if (state.gameOver || state.pendingEncounterIdx >= 0 || state.pendingStopType || isBusy()) return;
+        const p = currentPlayer();
+        if (!p || !p.isBot || p.finished) return;
+
+        botTimer = setTimeout(() => {
+          if (state.gameOver || state.pendingEncounterIdx >= 0 || state.pendingStopType || isBusy()) return;
+          const cur = currentPlayer();
+          if (!cur || !cur.isBot || cur.finished) return;
+          performSpin();
+        }, 650);
+      }
+
+      function syncState() {
+        lastLocalPushAt = Date.now();
+        saveLocalSnapshot(state);
+        render();
+        if (window.__hpSync && typeof window.__hpSync.push === "function") {
+          window.__hpSync.push(state);
+        }
+      }
+
+      function renderBoardOnce() {
+        const d = WAYPOINTS.map((pt, i) => `${i === 0 ? "M" : "L"} ${pt[0]} ${pt[1]}`).join(" ");
+        const bEl = document.getElementById("track-border");
+        const rEl = document.getElementById("track-road");
+        const dEl = document.getElementById("track-dash");
+        if (bEl) bEl.setAttribute("d", d);
+        if (rEl) rEl.setAttribute("d", d);
+        if (dEl) dEl.setAttribute("d", d);
+
+        const decorLayer = document.getElementById("map-decor");
+        if (decorLayer && decorLayer.dataset.done !== "1") {
+          decorLayer.dataset.done = "1";
+          decorLayer.innerHTML = DECOR_SPOTS.map(ds =>
+            `<div class="hp-landmark" style="left:${ds.x}%;top:${ds.y}%;">${HP_LANDMARKS[ds.svg % HP_LANDMARKS.length]}</div>`
+          ).join("");
+        }
+
+        const nodesLayer = document.getElementById("map-nodes");
+        if (nodesLayer && nodesLayer.dataset.done !== "1") {
+          nodesLayer.dataset.done = "1";
+          nodesLayer.innerHTML = BOARD_SPACES.map((sp, idx) => {
+            const leftPct = (sp.x / 1200) * 100;
+            const topPct = (sp.y / 900) * 100;
+            const symbol = sp.icon === "•" ? "" : sp.icon;
+            const label = sp.kind === "stop"
+              ? `STOP! Space ${idx}`
+              : sp.kind === "payday"
+                ? `Payday Space ${idx}`
+                : `Space ${idx}`;
+            return `<div class="map-node ${sp.kind}" style="left:${leftPct}%;top:${topPct}%;" title="${label}">${symbol}</div>`;
+          }).join("");
+        }
+      }
+
+      function renderTokensLayer(players) {
+        const tokensLayer = document.getElementById("map-tokens");
+        if (!tokensLayer) return;
+        const offsets = [
+          [-10, -10],
+          [10, -10],
+          [-10, 10],
+          [10, 10]
+        ];
+        tokensLayer.innerHTML = players.map((pl, idx) => {
+          const clampedPos = Math.max(0, Math.min(MAX_SPACE_IDX, Math.round(Number(pl.pos) || 0)));
+          const sp = BOARD_SPACES[clampedPos] || BOARD_SPACES[0];
+          const hInfo = getHouseInfo(pl.house);
+          const [ox, oy] = offsets[idx % offsets.length];
+          const leftPct = Math.max(2, Math.min(98, ((sp.x + ox) / 1200) * 100));
+          const topPct = Math.max(2, Math.min(98, ((sp.y + oy) / 900) * 100));
+          const activeCls = idx === state.turnIdx && !state.gameOver ? " active-pin" : "";
+          const hopCls = idx === hoppingPlayerIdx ? " hopping" : "";
+          return `<div id="hp-token-${idx}" data-pos="${clampedPos}" class="player-icon-pin ${hInfo.cls}${activeCls}${hopCls}" style="left:${leftPct}%;top:${topPct}%;">${pl.token}</div>`;
+        }).join("");
+      }
+
+      function renderStopPanel(eventTitle, eventDesc, eventChoices, cur) {
+        const st = state.pendingStopType;
+        if (st === "career") {
+          eventTitle.textContent = "🛑 STOP! Choose Your Wizarding Career";
+          eventDesc.textContent = "Pick your profession in the wizarding world to lock in your Payday Galleons and House Points:";
+          CAREERS.forEach(c => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "btn primary";
+            b.textContent = `${c.label} (${c.salary}G Payday, +${c.pts} Pts)`;
+            b.disabled = isBusy();
+            b.onclick = () => resolveStopChoice("career", c.id);
+            eventChoices.appendChild(b);
+          });
+        } else if (st === "worldcup") {
+          eventTitle.textContent = "🛑 STOP! Quidditch World Cup";
+          eventDesc.textContent = "Pick your seats for the match—go up to the 75G Box Office right beside Draco's family!";
+          [
+            { key: "box", label: "👑 Box Office Seats (-75G, +40 Pts)", cost: 75 },
+            { key: "mid", label: "🎟️ VIP Stands (-35G, +20 Pts)", cost: 35 },
+            { key: "low", label: "🏟️ Top Tier (-10G, +10 Pts)", cost: 10 }
+          ].forEach(tier => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = tier.key === "box" ? "btn primary" : "btn";
+            b.textContent = tier.label;
+            b.disabled = isBusy() || (cur && cur.galleons < tier.cost);
+            b.onclick = () => resolveStopChoice("worldcup", tier.key);
+            eventChoices.appendChild(b);
+          });
+        } else if (st === "army") {
+          eventTitle.textContent = "🛑 STOP! Big Life Decision";
+          eventDesc.textContent = "Choose your side in the wizarding war:";
+          const daBtn = document.createElement("button");
+          daBtn.type = "button";
+          daBtn.className = "btn alt";
+          daBtn.textContent = "⚡ Dumbledore's Army (+35 Pts, +15G)";
+          daBtn.disabled = isBusy();
+          daBtn.onclick = () => resolveStopChoice("army", "da");
+
+          const vaBtn = document.createElement("button");
+          vaBtn.type = "button";
+          vaBtn.className = "btn";
+          vaBtn.textContent = "🐍 Voldemort's Army (+55G, -10 Pts)";
+          vaBtn.disabled = isBusy();
+          vaBtn.onclick = () => resolveStopChoice("army", "va");
+
+          eventChoices.appendChild(daBtn);
+          eventChoices.appendChild(vaBtn);
+        } else if (st === "teacher") {
+          eventTitle.textContent = "🛑 STOP! Become a Hogwarts Teacher?";
+          eventDesc.textContent = "Join the Hogwarts faculty for +35 Pts & +20G on every Payday, or stay outside for +40G now?";
+          const yesBtn = document.createElement("button");
+          yesBtn.type = "button";
+          yesBtn.className = "btn primary";
+          yesBtn.textContent = "🏰 Become Hogwarts Teacher (+35 Pts, +20G/Payday)";
+          yesBtn.disabled = isBusy();
+          yesBtn.onclick = () => resolveStopChoice("teacher", "yes");
+
+          const noBtn = document.createElement("button");
+          noBtn.type = "button";
+          noBtn.className = "btn alt";
+          noBtn.textContent = "🌍 Stay Outside (+40G)";
+          noBtn.disabled = isBusy();
+          noBtn.onclick = () => resolveStopChoice("teacher", "no");
+
+          eventChoices.appendChild(yesBtn);
+          eventChoices.appendChild(noBtn);
+        }
+      }
+
+      function render() {
+        renderBoardOnce();
+
+        state.players = normalizeFourSeats(state.players);
+        const players = state.players;
+        const cur = currentPlayer();
+
+        const winBanner = document.getElementById("win-banner");
+        const winTitle = document.getElementById("win-banner-title");
+        const winSub = document.getElementById("win-banner-sub");
+        if (winBanner && winTitle && winSub) {
+          if (state.gameOver) {
+            const winIdx = state.winnerIdx >= 0 ? state.winnerIdx : findLeaderIndex(players);
+            const w = players[winIdx];
+            winBanner.classList.add("show");
+            winTitle.textContent = `🏆 Journey Complete — ${w ? `${w.token} ${w.name} (${w.house})` : "Winner"} Leads!`;
+            winSub.textContent = state.outcomeText || `Final Score: ${w ? computeScore(w) : 0} pts (Galleons + House Points + Elf Stipends).`;
+          } else {
+            winBanner.classList.remove("show");
+          }
+        }
+
+        const turnEl = document.getElementById("turn-heading");
+        const statusEl = document.getElementById("status-text");
+        if (turnEl) {
+          turnEl.textContent = state.gameOver
+            ? "Game Over — Winner Crowned!"
+            : `${cur ? `${cur.token} ${cur.name}` : "Seat 1"}'s Turn`;
+        }
+        if (statusEl) statusEl.textContent = state.status || "";
+
+        const capEl = document.getElementById("spinner-cap");
+        if (capEl && !spinAnimTimer) {
+          capEl.textContent = state.lastRoll ? String(state.lastRoll) : "—";
+        }
+
+        const grid = document.getElementById("players-grid");
+        if (grid) {
+          grid.innerHTML = "";
+          const topIdx = state.gameOver ? (state.winnerIdx >= 0 ? state.winnerIdx : findLeaderIndex(players)) : -1;
+          players.forEach((p, idx) => {
+            const icon = p.token || HP_ICONS[idx % HP_ICONS.length];
+            const hInfo = getHouseInfo(p.house);
+            p.house = hInfo.name;
+            p.badge = hInfo.badge;
+            const elves = Array.isArray(p.elves) ? p.elves : [];
+            p.token = icon;
+            p.elves = elves;
+
+            const isMine = Boolean(!p.isBot && p.claimedBy && p.claimedBy === deviceId);
+            const seatLabel = p.isBot ? "Bot Wizard" : (isMine ? "Your Seat" : (p.claimedBy ? "Claimed" : "Open Seat"));
+            const totalScore = computeScore(p);
+
+            const card = document.createElement("div");
+            card.className = `p-card${idx === state.turnIdx && !state.gameOver ? " active-turn" : ""}${p.finished ? " retired-card" : ""}${idx === topIdx ? " winner-card" : ""}`;
+            card.innerHTML = `
+              <div class="row">
+                <strong>${idx === topIdx ? "🏆 " : ""}${icon} ${p.name}</strong>
+                <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                  <button type="button" class="btn claim-btn" style="padding:3px 8px;font-size:0.72rem;" ${isMine ? "disabled" : ""}>Claim Seat</button>
+                  <button type="button" class="btn bot-toggle-btn${p.isBot ? " bot-on" : ""}" style="padding:3px 8px;font-size:0.72rem;">${p.isBot ? "Bot: ON" : "Bot: OFF"}</button>
+                  <button type="button" class="btn tok-btn" style="padding:3px 8px;font-size:0.74rem;border-color:${hInfo.ring};" title="Change Token">${icon}</button>
+                  <button type="button" class="btn house-btn ${hInfo.cls}" style="padding:3px 9px;font-size:0.74rem;">${p.badge} ${p.house}</button>
+                </div>
+              </div>
+              <div class="stats-line">
+                <span class="pill">${seatLabel}</span>
+                <span class="pill">🪙 ${p.galleons}G</span>
+                <span class="pill">⭐ ${p.points} Pts</span>
+                <span class="pill">🧦 Elves: ${elves.length}</span>
+                <span class="pill">🏅 ${totalScore}</span>
+              </div>
+              <div class="meta" style="font-size:0.74rem;">
+                ${p.finished
+                  ? `Retired (#${p.retiredOrder}) • Pension: +${p.pensionGalleons}G / +${p.pensionPoints} Pts`
+                  : `Space ${p.pos} / ${MAX_SPACE_IDX} • ${p.career || "No Career Yet"}${p.faction ? ` • ${p.faction}` : ""}`}
+              </div>
+            `;
+            card.querySelector(".claim-btn").onclick = () => claimSeat(idx);
+            card.querySelector(".bot-toggle-btn").onclick = () => toggleBotSeat(idx);
+            card.querySelector(".tok-btn").onclick = () => cycleToken(idx);
+            card.querySelector(".house-btn").onclick = () => cycleHouse(idx);
+            grid.appendChild(card);
+          });
+        }
+
+        const eventBox = document.getElementById("event-box");
+        const eventTitle = document.getElementById("event-title");
+        const eventDesc = document.getElementById("event-desc");
+        const eventChoices = document.getElementById("event-choices");
+        if (eventBox && eventTitle && eventDesc && eventChoices) {
+          eventChoices.innerHTML = "";
+          const needsStartChoice = Boolean(!state.gameOver && cur && !cur.isBot && !cur.finished && !cur.started && state.pendingEncounterIdx < 0 && !state.pendingStopType);
+
+          if (needsStartChoice) {
+            eventBox.style.display = "block";
+            eventTitle.textContent = "🚂 Choose Your Starting Route";
+            eventDesc.textContent = "Attend Hogwarts Schooling (60 Galleons, +25 House Points) or Take the Real World Route (0 Galleons).";
+
+            const hogBtn = document.createElement("button");
+            hogBtn.type = "button";
+            hogBtn.className = "btn primary";
+            hogBtn.textContent = "🏰 Hogwarts (60G)";
+            hogBtn.disabled = isBusy() || cur.galleons < 60;
+            hogBtn.onclick = () => chooseStartPath("hogwarts");
+
+            const realBtn = document.createElement("button");
+            realBtn.type = "button";
+            realBtn.className = "btn alt";
+            realBtn.textContent = "🌍 Real World (Free)";
+            realBtn.disabled = isBusy();
+            realBtn.onclick = () => chooseStartPath("real");
+
+            eventChoices.appendChild(hogBtn);
+            eventChoices.appendChild(realBtn);
+          } else if (!state.gameOver && state.pendingStopType && cur && !cur.isBot) {
+            eventBox.style.display = "block";
+            renderStopPanel(eventTitle, eventDesc, eventChoices, cur);
+          } else if (!state.gameOver && state.pendingEncounterIdx >= 0 && ENCOUNTER_CARDS[state.pendingEncounterIdx]) {
+            const c = ENCOUNTER_CARDS[state.pendingEncounterIdx];
+            eventBox.style.display = "block";
+            eventTitle.textContent = c.title;
+            eventDesc.textContent = c.desc;
+
+            if (Array.isArray(c.choices) && c.choices.length > 0) {
+              c.choices.forEach((ch, cIdx) => {
+                const b = document.createElement("button");
+                b.type = "button";
+                b.className = "btn primary";
+                b.textContent = ch.label;
+                b.disabled = isBusy();
+                b.onclick = () => resolveEncounterEffect(cIdx);
+                eventChoices.appendChild(b);
+              });
+            } else {
+              const ok = document.createElement("button");
+              ok.type = "button";
+              ok.className = "btn primary";
+              ok.textContent = "Continue";
+              ok.disabled = isBusy();
+              ok.onclick = () => resolveEncounterEffect(0);
+              eventChoices.appendChild(ok);
+            }
+          } else {
+            eventBox.style.display = "none";
+          }
+
+          const spinBtn = document.getElementById("spin-btn");
+          if (spinBtn) {
+            spinBtn.disabled = Boolean(
+              state.gameOver ||
+              state.pendingEncounterIdx >= 0 ||
+              Boolean(state.pendingStopType) ||
+              isBusy() ||
+              needsStartChoice ||
+              (cur && cur.isBot)
+            );
+          }
+        }
+
+        renderTokensLayer(players);
+        scheduleBotTurn();
+      }
+
+      document.getElementById("spin-btn").onclick = () => performSpin();
+      document.getElementById("reset-seats-btn").onclick = () => resetSeats();
+      document.getElementById("new-game-btn").onclick = () => resetSeats();
+      document.getElementById("play-again-btn").onclick = () => resetSeats();
+
+      window.__hpApplyRemoteState = function (remote) {
+        if (isBusy() || !remote || !Array.isArray(remote.players) || remote.players.length === 0) return;
+        if (Date.now() - lastLocalPushAt < 500 && initialRemoteApplied) return;
+        const remoteTs = Number(remote.updatedAt) || 0;
+        const localTs = Number(state.updatedAt) || 0;
+        if (initialRemoteApplied && remoteTs > 0 && localTs > 0 && remoteTs <= localTs) return;
+        initialRemoteApplied = true;
+        state = hydrateState(remote);
+        saveLocalSnapshot(state);
+        render();
+      };
+
+      render();
+    })();
+  </script>
+
+  <script type="module">
+    try {
+      const mod = await import("../firebase-config.js");
+      if (mod && typeof mod.ref === "function" && typeof mod.onValue === "function") {
+        const params = new URLSearchParams(window.location.search);
+        let rawCode = "";
+        for (const [k, v] of params.entries()) {
+          if (k.toLowerCase() === "room") rawCode = (v || "").trim().toUpperCase();
+        }
+        const code = rawCode || (typeof mod.getRoomCodeFromURL === "function"
+          ? (mod.getRoomCodeFromURL() || "").toUpperCase()
+          : "");
+        const active = Boolean(code && mod.isFirebaseConfigured && mod.db);
+        window.__hpSync = {
+          push(nextState) {
+            if (active && typeof mod.set === "function") {
+              mod.set(mod.ref(mod.db, `rooms/${code}/games/hp_life/state`), nextState).catch(() => {});
+            }
+          }
+        };
+        if (active) {
+          mod.onValue(mod.ref(mod.db, `rooms/${code}/games/hp_life/state`), snap => {
+            if (typeof window.__hpApplyRemoteState === "function") {
+              window.__hpApplyRemoteState(snap.val());
+            }
+          });
+        }
+      }
+    } catch (_) {}
+  </script>
+</body>
+</html>
