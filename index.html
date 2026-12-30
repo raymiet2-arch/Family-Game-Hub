@@ -22,7 +22,7 @@
       color: #fff;
       background: radial-gradient(circle at top, #211559, var(--bg-1) 70%);
     }
-    .wrap { max-width: 980px; margin: 0 auto; padding: 18px; display: flex; flex-direction: column; gap: 16px; }
+    .wrap { max-width: 1020px; margin: 0 auto; padding: 18px; display: flex; flex-direction: column; gap: 16px; }
     .hero, .panel {
       background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 16px 18px;
       backdrop-filter: blur(10px);
@@ -32,7 +32,7 @@
     .sub { margin: 4px 0 0; color: rgba(255,255,255,0.78); font-size: 0.92rem; }
     .room-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     input.code-input {
-      width: 120px; text-transform: uppercase; letter-spacing: 0.12em; font-weight: 900;
+      width: 118px; text-transform: uppercase; letter-spacing: 0.12em; font-weight: 900;
       text-align: center; padding: 10px 12px; border-radius: 999px;
       border: 1px solid var(--border); background: rgba(0,0,0,0.35); color: #fff; outline: none;
     }
@@ -43,6 +43,25 @@
     }
     .btn.primary { background: linear-gradient(135deg, var(--cyan), var(--lime)); color: #071324; border: none; }
     .btn.pink { background: linear-gradient(135deg, var(--pink), var(--amber)); color: #190714; border: none; }
+    .btn.tv { background: rgba(0, 229, 255, 0.18); border-color: var(--cyan); color: #fff; }
+    .room-layout {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 16px;
+      align-items: center;
+    }
+    @media (max-width: 720px) {
+      .room-layout { grid-template-columns: 1fr; }
+    }
+    .qr-box {
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      background: rgba(0,0,0,0.32); border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 18px; padding: 12px 14px; min-width: 176px; text-align: center;
+    }
+    .qr-box img {
+      width: 148px; height: 148px; border-radius: 12px; background: #fff; padding: 6px;
+      display: block;
+    }
     .players-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .p-badge {
       padding: 6px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 800;
@@ -65,7 +84,10 @@
     }
     .game-title { margin: 0; font-size: 1.15rem; font-weight: 900; }
     .game-desc { margin: 6px 0 0; font-size: 0.86rem; color: rgba(255,255,255,0.78); line-height: 1.4; }
-    .meta { font-size: 0.82rem; color: rgba(255,255,255,0.75); }
+    .meta { font-size: 0.82rem; color: rgba(255,255,255,0.75); word-break: break-all; }
+    body.tv-mode .wrap { max-width: 1240px; }
+    body.tv-mode h1 { font-size: clamp(2rem, 4.8vw, 3rem); }
+    body.tv-mode .qr-box img { width: 184px; height: 184px; }
   </style>
 </head>
 <body>
@@ -78,18 +100,31 @@
 
       <div class="room-controls">
         <input id="room-input" class="code-input" type="text" maxlength="6" placeholder="ROOM" />
-        <button id="join-room-btn" class="btn primary" type="button">Join / Create Room</button>
-        <input id="name-input" class="code-input" style="width:140px;text-transform:none;letter-spacing:normal;" type="text" maxlength="16" placeholder="Your Name" />
+        <button id="join-room-btn" class="btn primary" type="button">Host / Join Room</button>
+        <button id="host-tv-btn" class="btn tv" type="button">📺 Host on TV</button>
+        <input id="name-input" class="code-input" style="width:136px;text-transform:none;letter-spacing:normal;" type="text" maxlength="16" placeholder="Your Name" />
         <button id="checkin-btn" class="btn pink" type="button">Check In</button>
       </div>
     </div>
 
-    <div class="panel">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-        <strong id="room-status">Room: None Selected</strong>
-        <span id="firebase-status" class="meta">Checking room connection...</span>
+    <div class="panel room-layout">
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <strong id="room-status" style="font-size:1.15rem;">Room: None Selected</strong>
+          <span id="firebase-status" class="meta">Checking room connection...</span>
+        </div>
+        <p id="join-url-text" class="meta" style="margin:6px 0 0;">Create or join a room code to generate a phone join QR code.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
+          <button id="copy-link-btn" class="btn" type="button">📋 Copy Phone Join Link</button>
+        </div>
+        <div id="players-bar" class="players-bar"></div>
       </div>
-      <div id="players-bar" class="players-bar"></div>
+
+      <div id="qr-card" class="qr-box">
+        <strong id="qr-code-label" style="color:var(--lime);letter-spacing:0.08em;">SCAN TO JOIN</strong>
+        <img id="qr-img" alt="Room Join QR Code" src="" />
+        <span class="meta">Point phone camera at TV</span>
+      </div>
     </div>
 
     <div id="games-grid" class="grid"></div>
@@ -124,7 +159,7 @@
         id: "racer",
         title: "Stick Kart Racer",
         tag: "Up to 4P • HD Stick Figures",
-        desc: "Stick-figure drivers, seat locking, color picks, and power-ups (Turbo, Shock Bomb, Shield, Slick).",
+        desc: "Stick-figure drivers, seat locking, color picks, bot fill, track physics, and power-ups.",
         href: "games/spectrum.html"
       },
       {
@@ -181,6 +216,17 @@
       return `${baseHref}${sep}room=${encodeURIComponent(currentRoom)}`;
     }
 
+    function updateQR() {
+      const joinUrl = window.location.href;
+      const qrImg = document.getElementById("qr-img");
+      const qrLabel = document.getElementById("qr-code-label");
+      const urlText = document.getElementById("join-url-text");
+
+      qrLabel.textContent = currentRoom ? `ROOM ${currentRoom}` : "SCAN TO OPEN";
+      qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(joinUrl)}`;
+      urlText.textContent = `Phone Join URL: ${joinUrl}`;
+    }
+
     function renderGames() {
       const grid = document.getElementById("games-grid");
       grid.innerHTML = "";
@@ -215,9 +261,10 @@
       history.replaceState({}, "", url.toString());
 
       document.getElementById("room-status").textContent = clean
-        ? `Active Room: ${clean}`
+        ? `Hosting Room: ${clean}`
         : "Room: None Selected";
 
+      updateQR();
       renderGames();
 
       if (typeof unsubPlayers === "function") {
@@ -243,6 +290,30 @@
       const entered = roomInput.value.trim().toUpperCase();
       const code = entered || Math.random().toString(36).slice(2, 6).toUpperCase();
       attachRoom(code);
+    };
+
+    document.getElementById("host-tv-btn").onclick = async () => {
+      if (!currentRoom) {
+        attachRoom(Math.random().toString(36).slice(2, 6).toUpperCase());
+      }
+      document.body.classList.toggle("tv-mode");
+      try {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen();
+        } else if (document.fullscreenElement && document.exitFullscreen) {
+          await document.exitFullscreen();
+        }
+      } catch (_) {}
+    };
+
+    document.getElementById("copy-link-btn").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        document.getElementById("copy-link-btn").textContent = "✓ Join Link Copied";
+        setTimeout(() => {
+          document.getElementById("copy-link-btn").textContent = "📋 Copy Phone Join Link";
+        }, 1600);
+      } catch (_) {}
     };
 
     document.getElementById("checkin-btn").onclick = () => {
