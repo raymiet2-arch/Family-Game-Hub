@@ -465,7 +465,7 @@
     <div class="panel">
       <div class="row">
         <strong>4 Wizard Seats — Toggle Seats ON/OFF, Claim, or Use Bots</strong>
-        <span id="deck-counter-label" class="meta">Stops at 10, 30, 60, 90 • Paydays = Galleons + Money Joke • 150 Non-Repeating Events</span>
+        <span id="deck-counter-label" class="meta">Stops at 10, 30, 60, 90 • Retirement Spins: Odd +25G/+15 Pts • Even +15G/+25 Pts</span>
       </div>
       <div id="players-grid" class="players-grid"></div>
     </div>
@@ -525,6 +525,12 @@
       const DEFAULT_BOT_NAMES = ["Harry Bot", "Hermione Bot", "Ron Bot", "Luna Bot"];
       const TRACK_FILE_NAME = "Harry Potter - Top 10 Musical Themes.mp3";
       const DEFAULT_BGM_SRC = `./${encodeURIComponent(TRACK_FILE_NAME)}`;
+
+      // Retirement spin rewards: Odd rolls give extra Galleons; Even rolls give extra House Points.
+      const RETIREMENT_ODD_GALLEONS = 25;
+      const RETIREMENT_ODD_POINTS = 15;
+      const RETIREMENT_EVEN_GALLEONS = 15;
+      const RETIREMENT_EVEN_POINTS = 25;
 
       const HOUSES = [
         { name: "Gryffindor", badge: "🦁", cls: "house-gryffindor", ring: "#dc2626" },
@@ -744,7 +750,6 @@
         { title: "Great Hall Feast Finale!", desc: "Floating candles and platters of feast food celebrate your journey! +30G and +20 Pts.", apply: p => { p.galleons += 30; p.points += 20; } }
       ];
 
-      // Build 100 additional unique wizarding events so the full deck reaches 150 distinct encounters.
       const EXPANDED_EVENT_TEMPLATES = [
         ["Wingardium Leviosa Quill Lift", "Your feather quill hovered neatly over your parchment in Charms class!", 15, 15],
         ["Reparo Cracked Teacup", "A quick wand flick mended a cracked teacup before tea time.", 20, 10],
@@ -924,7 +929,6 @@
         return result;
       }
 
-      // Draws the next card from the shuffled 150-card play-through deck so no card ever repeats.
       function drawUniqueEncounterIndex() {
         state.encounterDeck = sanitizeDeck(state.encounterDeck);
         let cursor = Math.max(0, Math.min(state.encounterDeck.length, Number(state.encounterCursor) || 0));
@@ -1142,7 +1146,10 @@
           finished: false,
           retiredOrder: 0,
           pensionGalleons: 0,
-          pensionPoints: 0
+          pensionPoints: 0,
+          retirementSpins: 0,
+          retirementBonusGalleons: 0,
+          retirementBonusPoints: 0
         };
       }
 
@@ -1194,7 +1201,10 @@
           const src = arr[idx] || {};
           const isBot = Boolean(src.isBot);
           const rawPos = Number(src.pos);
-          const pos = Number.isFinite(rawPos) ? Math.max(0, Math.min(MAX_SPACE_IDX, Math.round(rawPos))) : 0;
+          const finished = Boolean(src.finished);
+          const pos = finished
+            ? MAX_SPACE_IDX
+            : (Number.isFinite(rawPos) ? Math.max(0, Math.min(MAX_SPACE_IDX, Math.round(rawPos))) : 0);
           return {
             ...base,
             ...src,
@@ -1206,8 +1216,11 @@
             pos,
             salary: Number(src.salary) || base.salary,
             elves: Array.isArray(src.elves) ? src.elves : [],
-            finished: Boolean(src.finished),
-            started: Boolean(src.started || isBot || pos > 0 || Boolean(src.finished))
+            finished,
+            retirementSpins: Number(src.retirementSpins) || 0,
+            retirementBonusGalleons: Number(src.retirementBonusGalleons) || 0,
+            retirementBonusPoints: Number(src.retirementBonusPoints) || 0,
+            started: Boolean(src.started || isBot || pos > 0 || finished)
           };
         });
         if (!normalized.some(p => p.enabled)) {
@@ -1220,14 +1233,9 @@
         const list = state.players;
         if (!list.length) return;
         const cur = list[state.turnIdx];
-        if (cur && cur.enabled && !cur.finished) return;
-        const nextIdx = list.findIndex(p => p.enabled && !p.finished);
-        if (nextIdx >= 0) {
-          state.turnIdx = nextIdx;
-        } else {
-          const firstEnabled = list.findIndex(p => p.enabled);
-          state.turnIdx = firstEnabled >= 0 ? firstEnabled : 0;
-        }
+        if (cur && cur.enabled) return;
+        const nextIdx = list.findIndex(p => p.enabled);
+        state.turnIdx = nextIdx >= 0 ? nextIdx : 0;
       }
 
       function hydrateState(raw, preserveLocalDeck = false) {
@@ -1286,7 +1294,7 @@
       }
 
       function isCurrentTurnOwnedByMe(seat = currentPlayer()) {
-        if (!seat || !seat.enabled || seat.finished) return false;
+        if (!seat || !seat.enabled) return false;
         if (seat.isBot) return false;
         if (!seat.claimedBy) return true;
         return seat.claimedBy === deviceId;
@@ -1485,6 +1493,7 @@
         const totalPensionG = tier.galleons + elfStipend;
         const totalPensionP = tier.points;
 
+        player.pos = MAX_SPACE_IDX;
         player.finished = true;
         player.retiredOrder = rankIdx + 1;
         player.pensionGalleons = totalPensionG;
@@ -1493,7 +1502,36 @@
         player.points += totalPensionP;
         state.retiredCount = (state.retiredCount || 0) + 1;
 
-        return ` Retired (${tier.label}): +${totalPensionG}G Pension & +${totalPensionP} Pts!`;
+        return ` Retired (${tier.label}): +${totalPensionG}G Pension & +${totalPensionP} Pts! Spins each turn for Odd/Even bonuses until all active players retire.`;
+      }
+
+      // Resolves a spin taken while already in retirement (odd vs even rewards).
+      function resolveRetiredSpin(pIdx, roll) {
+        state.players = normalizeFourSeats(state.players);
+        const p = state.players[pIdx];
+        if (!p || !p.enabled) return;
+        p.pos = MAX_SPACE_IDX;
+        p.finished = true;
+        p.retirementSpins = (Number(p.retirementSpins) || 0) + 1;
+
+        const isOdd = roll % 2 === 1;
+        const gainG = isOdd ? RETIREMENT_ODD_GALLEONS : RETIREMENT_EVEN_GALLEONS;
+        const gainP = isOdd ? RETIREMENT_ODD_POINTS : RETIREMENT_EVEN_POINTS;
+
+        p.galleons += gainG;
+        p.points += gainP;
+        p.retirementBonusGalleons = (Number(p.retirementBonusGalleons) || 0) + gainG;
+        p.retirementBonusPoints = (Number(p.retirementBonusPoints) || 0) + gainP;
+
+        const parityLabel = isOdd ? "ODD" : "EVEN";
+        state.pendingEncounterIdx = -1;
+        state.pendingStopType = "";
+        state.pendingCareerOffer = null;
+        state.pendingPaydayCard = null;
+        state.status = `🏖️ Retirement Spin (${roll} — ${parityLabel}) for ${p.token} ${p.name}: +${gainG}G & +${gainP} Pts!`;
+        state.updatedAt = Date.now();
+        advanceTurn();
+        syncState();
       }
 
       function chooseStartPath(choice) {
@@ -1535,18 +1573,20 @@
         const list = state.players;
         const activePlayers = list.filter(p => p.enabled);
         if (activePlayers.length === 0 || activePlayers.every(p => p.finished)) {
-          finishGameWithWinner("Journey complete! ");
+          finishGameWithWinner("All active wizards have retired! ");
           return;
         }
         let next = (state.turnIdx + 1) % SEAT_COUNT;
         let guard = 0;
-        while ((!list[next].enabled || list[next].finished) && guard < SEAT_COUNT) {
+        while (!list[next].enabled && guard < SEAT_COUNT) {
           next = (next + 1) % SEAT_COUNT;
           guard++;
         }
         state.turnIdx = next;
         const np = list[next];
-        if (!np.started && !np.isBot) {
+        if (np.finished) {
+          state.status = `${np.token} ${np.name} is Retired — spin for ODD (+${RETIREMENT_ODD_GALLEONS}G, +${RETIREMENT_ODD_POINTS} Pts) or EVEN (+${RETIREMENT_EVEN_GALLEONS}G, +${RETIREMENT_EVEN_POINTS} Pts)!`;
+        } else if (!np.started && !np.isBot) {
           state.status = `${np.token} ${np.name}: Choose Hogwarts Schooling (60G) or Real World (Free)!`;
         } else {
           state.status = `${np.token} ${np.name}'s turn (${np.house}).`;
@@ -1788,7 +1828,12 @@
         state.players = normalizeFourSeats(state.players);
         const pIdx = state.turnIdx;
         const p = state.players[pIdx];
-        if (!p || !p.enabled || p.finished || state.gameOver) return;
+        if (!p || !p.enabled || state.gameOver) return;
+
+        if (p.finished) {
+          resolveRetiredSpin(pIdx, roll);
+          return;
+        }
 
         if (!p.started) {
           if (p.isBot && p.galleons >= 60 && roll >= 6) {
@@ -1833,8 +1878,8 @@
         if (state.gameOver || state.pendingEncounterIdx >= 0 || state.pendingStopType || state.pendingPaydayCard || isBusy()) return;
         ensureMusicPlaying();
         const p = currentPlayer();
-        if (!p || !p.enabled || p.finished) return;
-        if (!p.started && !p.isBot) return;
+        if (!p || !p.enabled) return;
+        if (!p.finished && !p.started && !p.isBot) return;
         if (!p.isBot && !isCurrentTurnOwnedByMe(p)) return;
 
         const seq = ++moveSeq;
@@ -1888,12 +1933,12 @@
         if (botTimer) { clearTimeout(botTimer); botTimer = null; }
         if (state.gameOver || state.pendingEncounterIdx >= 0 || state.pendingStopType || state.pendingPaydayCard || isBusy()) return;
         const p = currentPlayer();
-        if (!p || !p.enabled || !p.isBot || p.finished) return;
+        if (!p || !p.enabled || !p.isBot) return;
 
         botTimer = setTimeout(() => {
           if (state.gameOver || state.pendingEncounterIdx >= 0 || state.pendingStopType || state.pendingPaydayCard || isBusy()) return;
           const cur = currentPlayer();
-          if (!cur || !cur.enabled || !cur.isBot || cur.finished) return;
+          if (!cur || !cur.enabled || !cur.isBot) return;
           performSpin();
         }, 650);
       }
@@ -2049,7 +2094,7 @@
         const deckLbl = document.getElementById("deck-counter-label");
         if (deckLbl) {
           const remaining = Math.max(0, ENCOUNTER_CARDS.length - state.encounterCursor);
-          deckLbl.textContent = `Stops at 10, 30, 60, 90 • Paydays = Galleons + Money Joke • Unique Events Left: ${remaining}/${ENCOUNTER_CARDS.length} (No Repeats)`;
+          deckLbl.textContent = `Stops at 10, 30, 60, 90 • Retire Odd: +${RETIREMENT_ODD_GALLEONS}G/+${RETIREMENT_ODD_POINTS} Pts • Retire Even: +${RETIREMENT_EVEN_GALLEONS}G/+${RETIREMENT_EVEN_POINTS} Pts • Events Left: ${remaining}/${ENCOUNTER_CARDS.length}`;
         }
 
         const winBanner = document.getElementById("win-banner");
@@ -2072,7 +2117,7 @@
         if (turnEl) {
           turnEl.textContent = state.gameOver
             ? "Game Over — Winner Crowned!"
-            : `${cur ? `${cur.token} ${cur.name}` : "Seat 1"}'s Turn`;
+            : `${cur ? `${cur.token} ${cur.name}` : "Seat 1"}'s Turn${cur && cur.finished ? " (Retired)" : ""}`;
         }
         if (statusEl) {
           const lockNote = (!state.gameOver && cur && cur.enabled && !cur.isBot && !myTurn)
@@ -2083,6 +2128,13 @@
 
         const capEl = document.getElementById("spinner-cap");
         if (capEl && !spinAnimTimer) capEl.textContent = state.lastRoll ? String(state.lastRoll) : "—";
+
+        const spinBtn = document.getElementById("spin-btn");
+        if (spinBtn) {
+          spinBtn.textContent = (cur && cur.finished && !state.gameOver)
+            ? "🏖️ Retirement Spin (Odd/Even)"
+            : "🪄 Spin Wand Dial (1–10)";
+        }
 
         const grid = document.getElementById("players-grid");
         if (grid) {
@@ -2130,7 +2182,7 @@
                 ${!isEnabled
                   ? "Turned off — click 'Seat: OFF' anytime to bring this seat back in."
                   : (p.finished
-                    ? `Retired (#${p.retiredOrder}) • Pension: +${p.pensionGalleons}G / +${p.pensionPoints} Pts`
+                    ? `Retired (#${p.retiredOrder}) • Pension: +${p.pensionGalleons}G / +${p.pensionPoints} Pts • Ret. Spins: ${p.retirementSpins || 0} (+${p.retirementBonusGalleons || 0}G / +${p.retirementBonusPoints || 0} Pts)`
                     : `Space ${p.pos} / ${MAX_SPACE_IDX} • ${p.career || "No Career Yet"}${p.faction ? ` • ${p.faction}` : ""}`)}
               </div>
             `;
@@ -2216,11 +2268,14 @@
               ok.onclick = () => resolveEncounterEffect(0);
               eventChoices.appendChild(ok);
             }
+          } else if (!state.gameOver && cur && cur.enabled && cur.finished) {
+            eventBox.style.display = "block";
+            eventTitle.textContent = "🏖️ Retired — Bonus Spin Mode";
+            eventDesc.textContent = `Spin on your turn to earn rewards until every active player retires: Odd (1, 3, 5, 7, 9) = +${RETIREMENT_ODD_GALLEONS}G & +${RETIREMENT_ODD_POINTS} Pts • Even (2, 4, 6, 8, 10) = +${RETIREMENT_EVEN_GALLEONS}G & +${RETIREMENT_EVEN_POINTS} Pts.`;
           } else {
             eventBox.style.display = "none";
           }
 
-          const spinBtn = document.getElementById("spin-btn");
           if (spinBtn) {
             spinBtn.disabled = Boolean(
               state.gameOver ||
