@@ -652,6 +652,35 @@
       let hoppingPlayerIdx = -1;
       let needleDeg = 0;
       let moveSeq = 0;
+      let lastLocalPushAt = 0;
+
+      function storageKey() {
+        return `hp_life_state_v1_${roomCode || "local"}`;
+      }
+
+      function saveLocalSnapshot(st) {
+        try {
+          localStorage.setItem(storageKey(), JSON.stringify(st));
+        } catch (_) {}
+      }
+
+      function loadLocalSnapshot() {
+        try {
+          const raw = localStorage.getItem(storageKey());
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.players) && parsed.players.length > 0) {
+            return parsed;
+          }
+        } catch (_) {}
+        return null;
+      }
+
+      function clearLocalSnapshot() {
+        try {
+          localStorage.removeItem(storageKey());
+        } catch (_) {}
+      }
 
       function isBusy() {
         return Boolean(spinAnimTimer || hopTimer);
@@ -725,7 +754,33 @@
         };
       }
 
-      let state = freshState();
+      function hydrateState(raw) {
+        const base = freshState();
+        const normalizedPlayers = normalizeFourSeats(raw.players);
+        const allFinished = normalizedPlayers.every(p => p.finished);
+        const gameOver = Boolean(raw.gameOver || allFinished);
+        const winnerIdx = gameOver
+          ? (typeof raw.winnerIdx === "number" && raw.winnerIdx >= 0 ? raw.winnerIdx : findLeaderIndex(normalizedPlayers))
+          : -1;
+        return {
+          ...base,
+          ...raw,
+          players: normalizedPlayers,
+          turnIdx: Math.max(0, Math.min(SEAT_COUNT - 1, Number(raw.turnIdx) || 0)),
+          lastRoll: Number(raw.lastRoll) || 0,
+          pendingEncounterIdx: typeof raw.pendingEncounterIdx === "number" ? raw.pendingEncounterIdx : -1,
+          retiredCount: Number(raw.retiredCount) || 0,
+          gameOver,
+          winnerIdx,
+          outcomeText: raw.outcomeText || (gameOver && normalizedPlayers[winnerIdx]
+            ? `${normalizedPlayers[winnerIdx].token} ${normalizedPlayers[winnerIdx].name} (${normalizedPlayers[winnerIdx].house}) wins with ${computeScore(normalizedPlayers[winnerIdx])} total points!`
+            : ""),
+          updatedAt: Number(raw.updatedAt) || Date.now()
+        };
+      }
+
+      const savedLocal = loadLocalSnapshot();
+      let state = savedLocal ? hydrateState(savedLocal) : freshState();
 
       function computeScore(p) {
         const elvesCount = Array.isArray(p.elves) ? p.elves.length : 0;
@@ -758,7 +813,8 @@
             name: src.name || (isBot ? DEFAULT_BOT_NAMES[idx % DEFAULT_BOT_NAMES.length] : base.name),
             pos: Math.max(0, Math.min(MAX_SPACE_IDX, Number(src.pos) || 0)),
             elves: Array.isArray(src.elves) ? src.elves : [],
-            finished: Boolean(src.finished)
+            finished: Boolean(src.finished),
+            started: Boolean(src.started || isBot || (Number(src.pos) || 0) > 0 || Boolean(src.finished))
           };
         });
       }
@@ -809,6 +865,7 @@
 
       function resetSeats() {
         clearTimers();
+        clearLocalSnapshot();
         needleDeg = 0;
         const needleEl = document.getElementById("spinner-needle");
         if (needleEl) needleEl.style.transform = "rotate(0deg)";
@@ -1099,6 +1156,8 @@
       }
 
       function syncState() {
+        lastLocalPushAt = Date.now();
+        saveLocalSnapshot(state);
         render();
         if (window.__hpSync && typeof window.__hpSync.push === "function") {
           window.__hpSync.push(state);
@@ -1320,25 +1379,16 @@
       document.getElementById("new-game-btn").onclick = () => resetSeats();
       document.getElementById("play-again-btn").onclick = () => resetSeats();
 
+      let initialRemoteApplied = false;
       window.__hpApplyRemoteState = function (remote) {
         if (isBusy() || !remote || !Array.isArray(remote.players) || remote.players.length === 0) return;
-        if ((Number(remote.updatedAt) || 0) <= (Number(state.updatedAt) || 0)) return;
-        const normalizedPlayers = normalizeFourSeats(remote.players);
-        const allFinished = normalizedPlayers.every(p => p.finished);
-        const gameOver = Boolean(remote.gameOver || allFinished);
-        const winnerIdx = gameOver
-          ? (typeof remote.winnerIdx === "number" && remote.winnerIdx >= 0 ? remote.winnerIdx : findLeaderIndex(normalizedPlayers))
-          : -1;
-        state = {
-          ...freshState(),
-          ...remote,
-          players: normalizedPlayers,
-          gameOver,
-          winnerIdx,
-          outcomeText: remote.outcomeText || (gameOver && normalizedPlayers[winnerIdx]
-            ? `${normalizedPlayers[winnerIdx].token} ${normalizedPlayers[winnerIdx].name} (${normalizedPlayers[winnerIdx].house}) wins with ${computeScore(normalizedPlayers[winnerIdx])} total points!`
-            : "")
-        };
+        if (Date.now() - lastLocalPushAt < 400 && initialRemoteApplied) return;
+        const remoteTs = Number(remote.updatedAt) || 0;
+        const localTs = Number(state.updatedAt) || 0;
+        if (initialRemoteApplied && remoteTs > 0 && localTs > 0 && remoteTs <= localTs) return;
+        initialRemoteApplied = true;
+        state = hydrateState(remote);
+        saveLocalSnapshot(state);
         render();
       };
 
@@ -1362,3 +1412,19 @@
         window.__hpSync = {
           push(nextState) {
             if (active && typeof mod.set === "function") {
+              mod.set(mod.ref(mod.db, `rooms/${code}/games/hp_life/state`), nextState).catch(() => {});
+            }
+          }
+        };
+        if (active) {
+          mod.onValue(mod.ref(mod.db, `rooms/${code}/games/hp_life/state`), snap => {
+            if (typeof window.__hpApplyRemoteState === "function") {
+              window.__hpApplyRemoteState(snap.val());
+            }
+          });
+        }
+      }
+    } catch (_) {}
+  </script>
+</body>
+</html>
