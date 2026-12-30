@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mancala — Family Game Night Hub</title>
+  <style>
+    :root {
+      --bg-1: #1e263b;
+      --bg-2: #2f3b5c;
+      --cyan: #38bdf8;
+      --lime: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --wood-1: #452717;
+      --wood-2: #2c170d;
+      --card: rgba(255, 255, 255, 0.11);
+      --border: rgba(255, 255, 255, 0.22);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100dvh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #f8fafc;
+      background: linear-gradient(160deg, var(--bg-1), var(--bg-2));
+      touch-action: pan-y;
+    }
+    .wrap {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .top, .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 16px;
+      backdrop-filter: blur(8px);
+    }
+    .top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .top-actions, .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.14);
+      text-decoration: none;
+      touch-action: manipulation;
+    }
+    .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.22); }
+    .btn.primary { background: linear-gradient(135deg, var(--cyan), var(--lime)); color: #0f172a; border: none; }
+    .btn.claimed { background: rgba(52, 211, 153, 0.24); border-color: var(--lime); }
+    .btn.bot-on { background: rgba(251, 191, 36, 0.24); border-color: var(--amber); color: var(--amber); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .meta { font-size: 0.84rem; color: rgba(248, 250, 252, 0.85); }
+    .seats-roster {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .seat-slot {
+      background: rgba(15, 23, 42, 0.46);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .seat-slot.active-turn { border-color: var(--amber); box-shadow: 0 0 12px rgba(251, 191, 36, 0.35); }
+    .seat-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+    .mancala-board {
+      margin-top: 12px;
+      background: linear-gradient(145deg, var(--wood-1), var(--wood-2));
+      border: 3px solid rgba(251, 191, 36, 0.35);
+      border-radius: 26px;
+      padding: 14px;
+      display: grid;
+      grid-template-columns: 76px 1fr 76px;
+      gap: 12px;
+      align-items: center;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.42), inset 0 2px 6px rgba(255, 255, 255, 0.12);
+    }
+    @media (max-width: 600px) {
+      .mancala-board {
+        grid-template-columns: 56px 1fr 56px;
+        padding: 10px;
+        gap: 8px;
+      }
+    }
+    .store-well {
+      height: 100%;
+      min-height: 156px;
+      border-radius: 28px;
+      background: rgba(12, 7, 4, 0.58);
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      box-shadow: inset 0 6px 14px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 4px;
+      text-align: center;
+    }
+    .store-count {
+      font-size: 1.55rem;
+      font-weight: 950;
+      color: var(--amber);
+    }
+    .store-label {
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: rgba(248, 250, 252, 0.78);
+      text-transform: uppercase;
+    }
+    .rows-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .pits-row {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+    }
+    .pit-btn {
+      aspect-ratio: 1 / 1;
+      min-height: 46px;
+      border-radius: 50%;
+      background: rgba(12, 7, 4, 0.56);
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      box-shadow: inset 0 5px 12px rgba(0, 0, 0, 0.65);
+      color: #f8fafc;
+      font-size: clamp(1rem, 3.6vw, 1.35rem);
+      font-weight: 950;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+    }
+    .pit-btn.playable {
+      border-color: var(--lime);
+      background: rgba(52, 211, 153, 0.18);
+      cursor: pointer;
+    }
+    .pit-btn.playable:hover {
+      transform: translateY(-2px);
+      background: rgba(52, 211, 153, 0.3);
+    }
+    .pit-btn:disabled {
+      cursor: default;
+      opacity: 0.85;
+    }
+    .side-tag {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: rgba(248, 250, 252, 0.75);
+      display: flex;
+      justify-content: space-between;
+      padding: 0 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <a id="back-hub" class="btn" href="../index.html">← Hub</a>
+        <strong>🫘 Mancala</strong>
+        <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
+      </div>
+      <div class="top-actions">
+        <button id="reset-seats-btn" class="btn" type="button">Reset Seats</button>
+        <button id="new-game-btn" class="btn primary" type="button">New Game</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="row">
+        <strong>Seats &amp; Bot Assignment</strong>
+        <span class="meta">Land in your store for a free turn • Empty pit captures opposite seeds</span>
+      </div>
+      <div id="seats-roster" class="seats-roster"></div>
+    </div>
+
+    <div class="panel">
+      <div class="row">
+        <strong id="turn-label">Player 1's Turn</strong>
+        <span id="status-label" class="meta" style="font-weight:800;color:var(--amber);">Pick one of your pits to sow seeds</span>
+      </div>
+
+      <div id="board" class="mancala-board" role="group" aria-label="Mancala board"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    // Pits 0..5 = Player 1 (bottom, left-to-right), 6 = Player 1 Store (right)
+    // Pits 7..12 = Player 2 (top, right-to-left visually), 13 = Player 2 Store (left)
+    const P1_PITS = [0, 1, 2, 3, 4, 5];
+    const P2_PITS = [7, 8, 9, 10, 11, 12];
+    const P1_STORE = 6;
+    const P2_STORE = 13;
+    const SEATS = [1, 2];
+    const SEAT_NAMES = { 1: "Player 1", 2: "Player 2" };
+
+    const params = new URLSearchParams(window.location.search);
+    const urlRoom = (params.get("room") || "").trim().toUpperCase();
+    let playerName = (params.get("name") || "").trim();
+    if (!playerName) {
+      try { playerName = (localStorage.getItem("family_hub_player_name") || "").trim(); } catch (_) {}
+    }
+
+    let deviceId = "dev_local";
+    try {
+      deviceId = localStorage.getItem("family_hub_device_id") || ("dev_" + Math.random().toString(36).slice(2, 9));
+      localStorage.setItem("family_hub_device_id", deviceId);
+    } catch (_) {}
+
+    let roomCode = urlRoom;
+    let fb = null;
+    let useRoomSync = false;
+
+    function applyRoomHeader() {
+      const badge = document.getElementById("room-badge");
+      const hubLink = document.getElementById("back-hub");
+      if (roomCode) {
+        if (badge) badge.textContent = playerName ? `Room ${roomCode} • ${playerName}` : `Room ${roomCode}`;
+        const qs = new URLSearchParams({ room: roomCode });
+        if (playerName) qs.set("name", playerName);
+        if (hubLink) hubLink.href = `../index.html?${qs.toString()}`;
+      } else {
+        if (badge) badge.textContent = playerName ? `Local • ${playerName}` : "Local Mode";
+        if (hubLink) hubLink.href = playerName ? `../index.html?name=${encodeURIComponent(playerName)}` : "../index.html";
+      }
+    }
+    applyRoomHeader();
+
+    let seats = { 1: null, 2: null };
+    let botSeats = { 1: false, 2: false };
+    let botTimer = null;
+
+    function isBotControlled(seatNum) { return Boolean(botSeats[seatNum]); }
+
+    function canHumanControlSeat(seatNum) {
+      if (isBotControlled(seatNum)) return false;
+      const owner = seats[seatNum];
+      if (!useRoomSync) {
+        const anyClaimed = Boolean(seats[1] || seats[2]);
+        return !anyClaimed || (owner && owner.id === deviceId);
+      }
+      return Boolean(owner && owner.id === deviceId);
+    }
+
+    function amBotDriver() {
+      if (!useRoomSync) return true;
+      const humans = SEATS
+        .filter(s => seats[s] && !botSeats[s])
+        .map(s => seats[s].id)
+        .sort();
+      return humans.length === 0 || humans[0] === deviceId;
+    }
+
+    function initialPits() {
+      return [4, 4, 4, 4, 4, 4, 0, 4, 4, 4, 4, 4, 4, 0];
+    }
+
+    function freshState() {
+      return {
+        pits: initialPits(),
+        turn: 1,
+        gameOver: false,
+        status: "Player 1's turn — pick a pit.",
+        updatedAt: Date.now()
+      };
+    }
+
+    let state = freshState();
+
+    function ownPitsFor(seatNum) { return seatNum === 1 ? P1_PITS : P2_PITS; }
+    function ownStoreFor(seatNum) { return seatNum === 1 ? P1_STORE : P2_STORE; }
+    function oppStoreFor(seatNum) { return seatNum === 1 ? P2_STORE : P1_STORE; }
+    function oppositePit(idx) {
+      if (idx >= 0 && idx <= 5) return 12 - idx;
+      if (idx >= 7 && idx <= 12) return 12 - idx;
+      return -1;
+    }
+
+    function isSideEmpty(pits, seatNum) {
+      return ownPitsFor(seatNum).every(i => (pits[i] || 0) === 0);
+    }
+
+    function normalizePits(raw) {
+      const base = initialPits();
+      if (!Array.isArray(raw) || raw.length !== 14) return base;
+      for (let i = 0; i < 14; i++) {
+        const n = Number(raw[i]);
+        base[i] = Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+      }
+      return base;
+    }
+
+    function makeMove(seatNum, pitIdx) {
+      if (state.gameOver || state.turn !== seatNum) return false;
+      const allowedPits = ownPitsFor(seatNum);
+      if (!allowedPits.includes(pitIdx)) return false;
+
+      const pits = normalizePits(state.pits);
+      let seeds = pits[pitIdx];
+      if (seeds <= 0) return false;
+
+      pits[pitIdx] = 0;
+      const oppStore = oppStoreFor(seatNum);
+      const ownStore = ownStoreFor(seatNum);
+      let cur = pitIdx;
+
+      while (seeds > 0) {
+        cur = (cur + 1) % 14;
+        if (cur === oppStore) continue;
+        pits[cur] += 1;
+        seeds--;
+      }
+
+      let extraTurn = cur === ownStore;
+      let statusText = `${SEAT_NAMES[seatNum === 1 ? 2 : 1]}'s turn`;
+
+      if (extraTurn) {
+        statusText = `${SEAT_NAMES[seatNum]} landed in their store — extra turn!`;
+      } else if (allowedPits.includes(cur) && pits[cur] === 1) {
+        const oppIdx = oppositePit(cur);
+        if (oppIdx >= 0 && pits[oppIdx] > 0) {
+          const captured = pits[oppIdx] + pits[cur];
+          pits[oppIdx] = 0;
+          pits[cur] = 0;
+          pits[ownStore] += captured;
+          statusText = `${SEAT_NAMES[seatNum]} captured ${captured} seeds!`;
+        }
+      }
+
+      let gameOver = false;
+      if (isSideEmpty(pits, 1) || isSideEmpty(pits, 2)) {
+        for (const i of P1_PITS) {
+          pits[P1_STORE] += pits[i];
+          pits[i] = 0;
+        }
+        for (const i of P2_PITS) {
+          pits[P2_STORE] += pits[i];
+          pits[i] = 0;
+        }
+        gameOver = true;
+        extraTurn = false;
+        if (pits[P1_STORE] > pits[P2_STORE]) {
+          statusText = `🏆 Player 1 wins (${pits[P1_STORE]} to ${pits[P2_STORE]})!`;
+        } else if (pits[P2_STORE] > pits[P1_STORE]) {
+          statusText = `🏆 Player 2 wins (${pits[P2_STORE]} to ${pits[P1_STORE]})!`;
+        } else {
+          statusText = `🤝 Tie game (${pits[P1_STORE]} to ${pits[P2_STORE]})!`;
+        }
+      }
+
+      const nextTurn = gameOver ? state.turn : (extraTurn ? seatNum : (seatNum === 1 ? 2 : 1));
+      if (!gameOver && !extraTurn) {
+        statusText = `${SEAT_NAMES[nextTurn]}'s turn — ${statusText.includes("captured") ? statusText + " " : ""}pick a pit.`;
+      }
+
+      state = {
+        ...state,
+        pits,
+        turn: nextTurn,
+        gameOver,
+        status: statusText,
+        updatedAt: Date.now()
+      };
+      syncState();
+      return true;
+    }
+
+    function onPitClick(pitIdx) {
+      if (state.gameOver) return;
+      const curTurn = state.turn;
+      if (!canHumanControlSeat(curTurn)) return;
+      makeMove(curTurn, pitIdx);
+    }
+
+    function scheduleBotTurn() {
+      if (botTimer) {
+        clearTimeout(botTimer);
+        botTimer = null;
+      }
+      const curTurn = state.turn;
+      if (state.gameOver || !isBotControlled(curTurn)) return;
+      if (useRoomSync && !amBotDriver()) return;
+
+      botTimer = setTimeout(() => {
+        if (state.gameOver || !isBotControlled(state.turn)) return;
+        if (useRoomSync && !amBotDriver()) return;
+        const pits = normalizePits(state.pits);
+        const candidates = ownPitsFor(state.turn).filter(i => pits[i] > 0);
+        if (!candidates.length) return;
+
+        // Prefer moves that land in own store
+        const ownStore = ownStoreFor(state.turn);
+        const oppStore = oppStoreFor(state.turn);
+        let best = candidates[0];
+        let bestScore = -999;
+
+        for (const idx of candidates) {
+          let seeds = pits[idx];
+          let pos = idx;
+          while (seeds > 0) {
+            pos = (pos + 1) % 14;
+            if (pos === oppStore) continue;
+            seeds--;
+          }
+          let sc = Math.random() * 1.5;
+          if (pos === ownStore) sc += 5;
+          if (ownPitsFor(state.turn).includes(pos) && pits[pos] === 0 && pits[oppositePit(pos)] > 0) {
+            sc += pits[oppositePit(pos)] + 2;
+          }
+          if (sc > bestScore) { bestScore = sc; best = idx; }
+        }
+        makeMove(state.turn, best);
+      }, 420);
+    }
+
+    function syncRoster() {
+      if (useRoomSync && fb && typeof fb.set === "function" && typeof fb.ref === "function") {
+        fb.set(fb.ref(fb.db, `rooms/${roomCode}/games/mancala/seats`), seats).catch(() => {});
+        fb.set(fb.ref(fb.db, `rooms/${roomCode}/games/mancala/bots`), botSeats).catch(() => {});
+      }
+    }
+
+    function syncState() {
+      render();
+      if (useRoomSync && fb && typeof fb.set === "function" && typeof fb.ref === "function") {
+        fb.set(fb.ref(fb.db, `rooms/${roomCode}/games/mancala/state`), state).catch(() => {});
+      }
+    }
+
+    function resetAllSeats() {
+      if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+      seats = { 1: null, 2: null };
+      botSeats = { 1: false, 2: false };
+      syncRoster();
+      render();
+    }
+
+    function toggleClaimSeat(seatNum) {
+      const owner = seats[seatNum];
+      if (owner && owner.id !== deviceId) return;
+      const nextSeats = { ...seats };
+      const nextBots = { ...botSeats };
+
+      if (owner && owner.id === deviceId) {
+        nextSeats[seatNum] = null;
+      } else {
+        SEATS.forEach(s => {
+          if (nextSeats[s] && nextSeats[s].id === deviceId) nextSeats[s] = null;
+        });
+        nextSeats[seatNum] = { id: deviceId, name: playerName || SEAT_NAMES[seatNum] };
+        nextBots[seatNum] = false;
+      }
+      seats = nextSeats;
+      botSeats = nextBots;
+      syncRoster();
+      render();
+    }
+
+    function toggleBotSeat(seatNum) {
+      const nextBots = { ...botSeats, [seatNum]: !botSeats[seatNum] };
+      const nextSeats = { ...seats };
+      if (nextBots[seatNum] && nextSeats[seatNum] && nextSeats[seatNum].id === deviceId) {
+        nextSeats[seatNum] = null;
+      }
+      botSeats = nextBots;
+      seats = nextSeats;
+      syncRoster();
+      render();
+    }
+
+    function renderSeatsRoster() {
+      const roster = document.getElementById("seats-roster");
+      if (!roster) return;
+      roster.innerHTML = "";
+
+      SEATS.forEach(seatNum => {
+        const owner = seats[seatNum];
+        const isMe = Boolean(owner && owner.id === deviceId);
+        const takenByOther = Boolean(owner && owner.id !== deviceId);
+        const botOn = Boolean(botSeats[seatNum]);
+
+        let statusText = "Open Seat";
+        if (botOn) statusText = "Bot Assigned";
+        else if (isMe) statusText = `You (${owner.name || playerName || "Human"})`;
+        else if (takenByOther) statusText = `Claimed by ${owner.name || "Player"}`;
+
+        const card = document.createElement("div");
+        card.className = `seat-slot${state.turn === seatNum && !state.gameOver ? " active-turn" : ""}`;
+        card.innerHTML = `
+          <div class="row">
+            <strong>${seatNum === 1 ? "🟢 Player 1 (Bottom)" : "🔵 Player 2 (Top)"}</strong>
+            <span class="meta" style="font-weight:800;color:${botOn ? "var(--amber)" : isMe ? "var(--lime)" : "rgba(248,250,252,0.7)"};">${statusText}</span>
+          </div>
+          <div class="seat-controls" data-seat="${seatNum}"></div>
+        `;
+
+        const controls = card.querySelector(".seat-controls");
+
+        const claimBtn = document.createElement("button");
+        claimBtn.type = "button";
+        claimBtn.className = "btn" + (isMe ? " claimed" : "");
+        claimBtn.textContent = isMe ? "Release Seat" : (takenByOther ? "Taken" : "Take Seat");
+        claimBtn.disabled = takenByOther;
+        claimBtn.onclick = () => toggleClaimSeat(seatNum);
+
+        const botBtn = document.createElement("button");
+        botBtn.type = "button";
+        botBtn.className = "btn" + (botOn ? " bot-on" : "");
+        botBtn.textContent = botOn ? "Bot: On" : "Bot: Off";
+        botBtn.disabled = takenByOther;
+        botBtn.onclick = () => toggleBotSeat(seatNum);
+
+        controls.appendChild(claimBtn);
+        controls.appendChild(botBtn);
+        roster.appendChild(card);
+      });
+    }
+
+    function render() {
+      const boardEl = document.getElementById("board");
+      const turnLabel = document.getElementById("turn-label");
+      const statusLabel = document.getElementById("status-label");
+      const pits = normalizePits(state.pits);
+
+      renderSeatsRoster();
+
+      const sideName = SEAT_NAMES[state.turn];
+      const botTag = isBotControlled(state.turn) ? " (Bot)" : "";
+      turnLabel.textContent = state.gameOver ? "Game Over" : `${sideName}'s Turn${botTag}`;
+
+      const humanCanAct = !state.gameOver && canHumanControlSeat(state.turn);
+      const lockHint = !state.gameOver && !humanCanAct && !isBotControlled(state.turn)
+        ? ` — Waiting for ${sideName} seat`
+        : "";
+      statusLabel.textContent = (state.status || "") + lockHint;
+
+      boardEl.innerHTML = "";
+
+      // Left store: Player 2 Store (index 13)
+      const leftStore = document.createElement("div");
+      leftStore.className = "store-well";
+      leftStore.innerHTML = `<span class="store-label">P2 Store</span><span class="store-count">${pits[P2_STORE]}</span>`;
+      boardEl.appendChild(leftStore);
+
+      // Center rows: P2 pits top (12..7 left-to-right), P1 pits bottom (0..5 left-to-right)
+      const stack = document.createElement("div");
+      stack.className = "rows-stack";
+
+      const p2Header = document.createElement("div");
+      p2Header.className = "side-tag";
+      p2Header.innerHTML = `<span>Player 2 (Top Row)</span><span>Seeds: ${P2_PITS.reduce((a, i) => a + pits[i], 0)}</span>`;
+      stack.appendChild(p2Header);
+
+      const topRow = document.createElement("div");
+      topRow.className = "pits-row";
+      [12, 11, 10, 9, 8, 7].forEach(idx => {
+        const playable = humanCanAct && state.turn === 2 && pits[idx] > 0;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pit-btn" + (playable ? " playable" : "");
+        btn.textContent = String(pits[idx]);
+        btn.disabled = !playable;
+        btn.onclick = () => onPitClick(idx);
+        topRow.appendChild(btn);
+      });
+      stack.appendChild(topRow);
+
+      const bottomRow = document.createElement("div");
+      bottomRow.className = "pits-row";
+      P1_PITS.forEach(idx => {
+        const playable = humanCanAct && state.turn === 1 && pits[idx] > 0;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pit-btn" + (playable ? " playable" : "");
+        btn.textContent = String(pits[idx]);
+        btn.disabled = !playable;
+        btn.onclick = () => onPitClick(idx);
+        bottomRow.appendChild(btn);
+      });
+      stack.appendChild(bottomRow);
+
+      const p1Header = document.createElement("div");
+      p1Header.className = "side-tag";
+      p1Header.innerHTML = `<span>Player 1 (Bottom Row)</span><span>Seeds: ${P1_PITS.reduce((a, i) => a + pits[i], 0)}</span>`;
+      stack.appendChild(p1Header);
+
+      boardEl.appendChild(stack);
+
+      // Right store: Player 1 Store (index 6)
+      const rightStore = document.createElement("div");
+      rightStore.className = "store-well";
+      rightStore.innerHTML = `<span class="store-label">P1 Store</span><span class="store-count">${pits[P1_STORE]}</span>`;
+      boardEl.appendChild(rightStore);
+
+      scheduleBotTurn();
+    }
+
+    document.getElementById("reset-seats-btn").onclick = () => resetAllSeats();
+
+    document.getElementById("new-game-btn").onclick = () => {
+      if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+      state = freshState();
+      syncState();
+    };
+
+    render();
+
+    import("../firebase-config.js")
+      .then(mod => {
+        if (!mod || typeof mod.ref !== "function" || typeof mod.onValue !== "function") return;
+        fb = mod;
+        const parsed = typeof mod.getRoomCodeFromURL === "function"
+          ? (mod.getRoomCodeFromURL() || "").toUpperCase()
+          : urlRoom;
+        if (parsed) roomCode = parsed;
+        applyRoomHeader();
+        useRoomSync = Boolean(roomCode && mod.isFirebaseConfigured && mod.db);
+        render();
+        if (useRoomSync) {
+          mod.onValue(mod.ref(fb.db, `rooms/${roomCode}/games/mancala/seats`), snap => {
+            seats = { 1: null, 2: null, ...(snap.val() || {}) };
+            render();
+          });
+          mod.onValue(mod.ref(fb.db, `rooms/${roomCode}/games/mancala/bots`), snap => {
+            botSeats = { 1: false, 2: false, ...(snap.val() || {}) };
+            render();
+          });
+          mod.onValue(mod.ref(fb.db, `rooms/${roomCode}/games/mancala/state`), snap => {
+            const remote = snap.val();
+            if (remote && Array.isArray(remote.pits) && remote.pits.length === 14) {
+              state = { ...freshState(), ...remote, pits: normalizePits(remote.pits) };
+              render();
+            }
+          });
+        }
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>
