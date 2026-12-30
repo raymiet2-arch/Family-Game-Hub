@@ -68,10 +68,14 @@
       color: #0f172a;
       border: none;
     }
-    .btn.active-mode {
-      background: rgba(56, 189, 248, 0.25);
-      border-color: var(--cyan);
-      color: var(--cyan);
+    .btn.claimed {
+      background: rgba(52, 211, 153, 0.24);
+      border-color: var(--lime);
+    }
+    .btn.bot-on {
+      background: rgba(251, 191, 36, 0.24);
+      border-color: var(--amber);
+      color: var(--amber);
     }
     .btn:disabled {
       opacity: 0.42;
@@ -94,7 +98,7 @@
       gap: 10px;
       margin-top: 8px;
     }
-    @media (max-width: 600px) {
+    @media (max-width: 680px) {
       .series-bar { grid-template-columns: 1fr; }
     }
     .score-card {
@@ -104,15 +108,24 @@
       padding: 10px 12px;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 6px;
     }
     .score-card.lead {
       border-color: var(--lime);
     }
+    .score-card.active-role {
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.3);
+    }
     .score-num {
-      font-size: 1.3rem;
+      font-size: 1.25rem;
       font-weight: 950;
       color: var(--lime);
+    }
+    .spot-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
     }
     .stage {
       display: grid;
@@ -234,7 +247,7 @@
 
     <div class="panel">
       <div class="row">
-        <strong>Best of 3 Match (First to 2 Wins)</strong>
+        <strong>Players &amp; Best-of-3 Score (First to 2 Wins)</strong>
         <span id="round-badge" class="meta" style="font-weight:800;color:var(--amber);">Round 1 of 3</span>
       </div>
       <div class="series-bar">
@@ -243,21 +256,32 @@
             <strong>Player 1</strong>
             <span id="p1-role" class="meta"></span>
           </div>
-          <div id="p1-score" class="score-num">0 Wins</div>
+          <div class="row">
+            <span id="p1-score" class="score-num">0 Wins</span>
+            <span id="p1-owner-label" class="meta">Open Spot</span>
+          </div>
+          <div id="p1-controls" class="spot-controls"></div>
         </div>
+
         <div id="p2-card" class="score-card">
           <div class="row">
             <strong>Player 2</strong>
             <span id="p2-role" class="meta"></span>
           </div>
-          <div id="p2-score" class="score-num">0 Wins</div>
+          <div class="row">
+            <span id="p2-score" class="score-num">0 Wins</span>
+            <span id="p2-owner-label" class="meta">Open Spot</span>
+          </div>
+          <div id="p2-controls" class="spot-controls"></div>
         </div>
+
         <div class="score-card">
           <div class="row">
             <strong>Round Status</strong>
             <span id="wrong-badge" class="meta">0 / 6 Wrong</span>
           </div>
           <div id="role-summary" class="meta" style="font-weight:800;color:#fff;margin-top:4px;">Setting Word</div>
+          <div id="my-spot-summary" class="meta">Pass-and-play or claim a spot</div>
         </div>
       </div>
     </div>
@@ -291,17 +315,11 @@
             <line x1="55" y1="185" x2="55" y2="18" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" />
             <line x1="55" y1="18" x2="125" y2="18" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" />
             <line x1="125" y1="18" x2="125" y2="42" stroke="#94a3b8" stroke-width="4" stroke-linecap="round" />
-            <!-- 1: Head -->
             <circle id="part-1" cx="125" cy="60" r="17" fill="none" stroke="#f8fafc" stroke-width="4" style="display:none;" />
-            <!-- 2: Body -->
             <line id="part-2" x1="125" y1="77" x2="125" y2="125" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" style="display:none;" />
-            <!-- 3: Left Arm -->
             <line id="part-3" x1="125" y1="90" x2="100" y2="112" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" style="display:none;" />
-            <!-- 4: Right Arm -->
             <line id="part-4" x1="125" y1="90" x2="150" y2="112" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" style="display:none;" />
-            <!-- 5: Left Leg -->
             <line id="part-5" x1="125" y1="125" x2="104" y2="158" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" style="display:none;" />
-            <!-- 6: Right Leg -->
             <line id="part-6" x1="125" y1="125" x2="146" y2="158" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" style="display:none;" />
           </svg>
           <div id="hint-text" class="meta" style="text-align:center;">Hint: None</div>
@@ -320,13 +338,30 @@
     const MAX_WRONG = 6;
     const WINS_NEEDED = 2;
     const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+    const BOT_WORD_BANK = [
+      { word: "GALAXY", hint: "Space • Millions of stars" },
+      { word: "CAMPFIRE", hint: "Outdoors • Marshmallows & sparks" },
+      { word: "SOLSTICE", hint: "Calendar • Longest or shortest day" },
+      { word: "COMPASS", hint: "Navigation • Points north" },
+      { word: "MARATHON", hint: "Running • Long distance race" },
+      { word: "VOLCANO", hint: "Earth • Molten rock & ash" }
+    ];
 
     const urlRoom = (new URLSearchParams(window.location.search).get("room") || "").trim().toUpperCase();
     let roomCode = urlRoom;
     let fb = null;
     let useRoomSync = false;
 
+    let deviceId = "dev_local";
+    try {
+      deviceId = localStorage.getItem("family_hub_device_id") || ("dev_" + Math.random().toString(36).slice(2, 9));
+      localStorage.setItem("family_hub_device_id", deviceId);
+    } catch (_) {}
+
+    let seats = { 1: null, 2: null };
+    let botSeats = { 1: false, 2: false };
     let hideSecretInput = true;
+    let botTimer = null;
 
     function applyRoomHeader() {
       const badge = document.getElementById("room-badge");
@@ -341,13 +376,31 @@
     }
     applyRoomHeader();
 
+    function mySpot() {
+      if (seats[1] === deviceId && !botSeats[1]) return 1;
+      if (seats[2] === deviceId && !botSeats[2]) return 2;
+      return 0;
+    }
+
+    function anyHumanClaimed() {
+      return Boolean((seats[1] && !botSeats[1]) || (seats[2] && !botSeats[2]));
+    }
+
+    function canActAsRole(roleSeat) {
+      if (botSeats[roleSeat]) return false;
+      const me = mySpot();
+      if (me) return me === roleSeat;
+      if (useRoomSync && anyHumanClaimed()) return false;
+      return true;
+    }
+
     function freshRound(roundNum, setterSeat, scores, matchWinner = 0) {
       const guesserSeat = setterSeat === 1 ? 2 : 1;
       return {
         round: roundNum,
         setter: setterSeat,
         guesser: guesserSeat,
-        phase: "setting", // "setting" | "guessing" | "roundOver" | "matchOver"
+        phase: "setting",
         word: "",
         hint: "",
         guessed: [],
@@ -361,6 +414,13 @@
     }
 
     let state = freshRound(1, 1, { 1: 0, 2: 0 }, 0);
+
+    function syncRoster() {
+      if (useRoomSync && fb && typeof fb.set === "function" && typeof fb.ref === "function") {
+        fb.set(fb.ref(fb.db, "rooms/" + roomCode + "/games/hangman/seats"), seats).catch(() => {});
+        fb.set(fb.ref(fb.db, "rooms/" + roomCode + "/games/hangman/bots"), botSeats).catch(() => {});
+      }
+    }
 
     function syncState() {
       render();
@@ -377,8 +437,9 @@
         .trim();
     }
 
-    function startRoundWithWord(rawWord, rawHint) {
+    function startRoundWithWord(rawWord, rawHint, byBot = false) {
       if (state.matchWinner || state.phase !== "setting") return;
+      if (!byBot && !canActAsRole(state.setter)) return;
       const cleanWord = sanitizeWord(rawWord);
       if (!/[A-Z]/.test(cleanWord)) {
         state = {
@@ -401,8 +462,10 @@
         status: `Round ${state.round}: Player ${state.guesser}'s turn to guess!`,
         updatedAt: Date.now()
       };
-      document.getElementById("secret-word-input").value = "";
-      document.getElementById("secret-hint-input").value = "";
+      const wordInp = document.getElementById("secret-word-input");
+      const hintInp = document.getElementById("secret-hint-input");
+      if (wordInp) wordInp.value = "";
+      if (hintInp) hintInp.value = "";
       syncState();
     }
 
@@ -414,8 +477,9 @@
       return true;
     }
 
-    function guessLetter(ch) {
+    function guessLetter(ch, byBot = false) {
       if (state.phase !== "guessing" || state.matchWinner) return;
+      if (!byBot && !canActAsRole(state.guesser)) return;
       const letter = (ch || "").toUpperCase();
       if (!/^[A-Z]$/.test(letter)) return;
       if ((state.guessed || []).includes(letter)) return;
@@ -490,17 +554,95 @@
       syncState();
     }
 
+    function toggleClaimSpot(spot) {
+      const owner = seats[spot];
+      if (owner && owner !== deviceId) return;
+      const other = spot === 1 ? 2 : 1;
+      const nextSeats = { ...seats };
+      const nextBots = { ...botSeats };
+
+      if (owner === deviceId) {
+        nextSeats[spot] = null;
+      } else {
+        if (nextSeats[other] === deviceId) nextSeats[other] = null;
+        nextSeats[spot] = deviceId;
+        nextBots[spot] = false;
+      }
+
+      seats = nextSeats;
+      botSeats = nextBots;
+      syncRoster();
+      render();
+    }
+
+    function toggleBotSpot(spot) {
+      const owner = seats[spot];
+      if (owner && owner !== deviceId) return;
+      const nextBotOn = !botSeats[spot];
+      const nextBots = { ...botSeats, [spot]: nextBotOn };
+      const nextSeats = { ...seats };
+      if (nextBotOn && nextSeats[spot] === deviceId) {
+        nextSeats[spot] = null;
+      }
+      botSeats = nextBots;
+      seats = nextSeats;
+      syncRoster();
+      render();
+    }
+
+    function pickBotLetter(guessedList) {
+      const used = new Set(guessedList || []);
+      const priority = "ETAOINSHRDLCUMWFGYPBVKJXQZ".split("");
+      for (const ch of priority) {
+        if (!used.has(ch)) return ch;
+      }
+      return ALPHABET.find(ch => !used.has(ch)) || "A";
+    }
+
+    function amBotDriver() {
+      if (!useRoomSync) return true;
+      const candidates = [1, 2]
+        .filter(s => Boolean(botSeats[s]) && typeof seats[s] === "string" && seats[s].startsWith("dev_"))
+        .map(s => seats[s])
+        .sort();
+      return candidates.length > 0 && candidates[0] === deviceId;
+    }
+
+    function scheduleBotTurn() {
+      if (botTimer) {
+        clearTimeout(botTimer);
+        botTimer = null;
+      }
+      if (state.matchWinner) return;
+      if (useRoomSync && !amBotDriver()) return;
+
+      if (state.phase === "setting" && botSeats[state.setter]) {
+        botTimer = setTimeout(() => {
+          if (state.matchWinner || state.phase !== "setting" || !botSeats[state.setter]) return;
+          const pick = BOT_WORD_BANK[Math.floor(Math.random() * BOT_WORD_BANK.length)];
+          startRoundWithWord(pick.word, pick.hint, true);
+        }, 550);
+      } else if (state.phase === "guessing" && botSeats[state.guesser]) {
+        botTimer = setTimeout(() => {
+          if (state.matchWinner || state.phase !== "guessing" || !botSeats[state.guesser]) return;
+          const letter = pickBotLetter(state.guessed);
+          guessLetter(letter, true);
+        }, 620);
+      }
+    }
+
     document.getElementById("start-round-btn").onclick = () => {
       const w = document.getElementById("secret-word-input").value;
       const h = document.getElementById("secret-hint-input").value;
-      startRoundWithWord(w, h);
+      startRoundWithWord(w, h, false);
     };
 
     document.getElementById("secret-word-input").addEventListener("keydown", e => {
       if (e.key === "Enter") {
         startRoundWithWord(
           document.getElementById("secret-word-input").value,
-          document.getElementById("secret-hint-input").value
+          document.getElementById("secret-hint-input").value,
+          false
         );
       }
     });
@@ -508,9 +650,9 @@
     document.getElementById("quick-category").addEventListener("change", e => {
       const val = e.target.value;
       if (!val) return;
-      const [cat, word, hint] = val.split("|");
+      const [, word, hint] = val.split("|");
       document.getElementById("secret-word-input").value = word || "";
-      document.getElementById("secret-hint-input").value = hint || cat || "";
+      document.getElementById("secret-hint-input").value = hint || "";
       e.target.value = "";
     });
 
@@ -528,9 +670,43 @@
     window.addEventListener("keydown", e => {
       if (document.activeElement && ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
       if (/^[a-zA-Z]$/.test(e.key)) {
-        guessLetter(e.key.toUpperCase());
+        guessLetter(e.key.toUpperCase(), false);
       }
     });
+
+    function renderSpotControls(spot) {
+      const container = document.getElementById(`p${spot}-controls`);
+      const ownerLabel = document.getElementById(`p${spot}-owner-label`);
+      if (!container || !ownerLabel) return;
+      container.innerHTML = "";
+
+      const owner = seats[spot];
+      const isMe = owner === deviceId;
+      const takenByOther = Boolean(owner) && !isMe;
+      const botOn = Boolean(botSeats[spot]);
+
+      if (botOn) ownerLabel.textContent = "Bot";
+      else if (isMe) ownerLabel.textContent = "You";
+      else if (takenByOther) ownerLabel.textContent = "Claimed";
+      else ownerLabel.textContent = "Open Spot";
+
+      const claimBtn = document.createElement("button");
+      claimBtn.type = "button";
+      claimBtn.className = "btn" + (isMe ? " claimed" : "");
+      claimBtn.textContent = isMe ? "Release Spot" : (takenByOther ? "Claimed" : "Claim Spot");
+      claimBtn.disabled = takenByOther;
+      claimBtn.onclick = () => toggleClaimSpot(spot);
+
+      const botBtn = document.createElement("button");
+      botBtn.type = "button";
+      botBtn.className = "btn" + (botOn ? " bot-on" : "");
+      botBtn.textContent = botOn ? "Bot: On" : "Bot: Off";
+      botBtn.disabled = takenByOther;
+      botBtn.onclick = () => toggleBotSpot(spot);
+
+      container.appendChild(claimBtn);
+      container.appendChild(botBtn);
+    }
 
     function render() {
       document.getElementById("round-badge").textContent = `Round ${state.round} of 3`;
@@ -545,6 +721,18 @@
       document.getElementById("p1-card").classList.toggle("lead", (state.scores[1] || 0) > (state.scores[2] || 0));
       document.getElementById("p2-card").classList.toggle("lead", (state.scores[2] || 0) > (state.scores[1] || 0));
 
+      const activeSeat = state.phase === "setting" ? state.setter : state.guesser;
+      document.getElementById("p1-card").classList.toggle("active-role", !state.matchWinner && activeSeat === 1);
+      document.getElementById("p2-card").classList.toggle("active-role", !state.matchWinner && activeSeat === 2);
+
+      renderSpotControls(1);
+      renderSpotControls(2);
+
+      const me = mySpot();
+      document.getElementById("my-spot-summary").textContent = me
+        ? `You claimed Player ${me}`
+        : "No spot claimed (Pass-and-play or Bot)";
+
       document.getElementById("role-summary").textContent =
         state.phase === "setting"
           ? `P${state.setter} Picking • P${state.guesser} Guessing`
@@ -554,9 +742,14 @@
               ? `Match Won by P${state.matchWinner}`
               : `Round ${state.round} Complete`;
 
+      const setterCanType = canActAsRole(state.setter);
       document.getElementById("setter-panel").style.display = state.phase === "setting" && !state.matchWinner ? "block" : "none";
       document.getElementById("setter-heading").textContent =
         `Player ${state.setter}: Choose a Secret Word for Player ${state.guesser}`;
+      document.getElementById("secret-word-input").disabled = !setterCanType;
+      document.getElementById("secret-hint-input").disabled = !setterCanType;
+      document.getElementById("quick-category").disabled = !setterCanType;
+      document.getElementById("start-round-btn").disabled = !setterCanType;
 
       document.getElementById("next-round-btn").disabled = state.phase !== "roundOver" || Boolean(state.matchWinner);
       document.getElementById("swap-roles-btn").disabled = state.phase !== "setting" || Boolean(state.matchWinner);
@@ -599,6 +792,7 @@
         }
       }
 
+      const guesserCanType = canActAsRole(state.guesser);
       const keypad = document.getElementById("keypad");
       keypad.innerHTML = "";
       ALPHABET.forEach(ch => {
@@ -610,10 +804,12 @@
         if (already) {
           btn.classList.add(state.word.includes(ch) ? "good" : "bad");
         }
-        btn.disabled = state.phase !== "guessing" || already || Boolean(state.matchWinner);
-        btn.onclick = () => guessLetter(ch);
+        btn.disabled = state.phase !== "guessing" || !guesserCanType || already || Boolean(state.matchWinner);
+        btn.onclick = () => guessLetter(ch, false);
         keypad.appendChild(btn);
       });
+
+      scheduleBotTurn();
     }
 
     render();
@@ -631,6 +827,14 @@
         render();
 
         if (useRoomSync) {
+          mod.onValue(mod.ref(mod.db, "rooms/" + roomCode + "/games/hangman/seats"), snap => {
+            seats = { 1: null, 2: null, ...(snap.val() || {}) };
+            render();
+          });
+          mod.onValue(mod.ref(mod.db, "rooms/" + roomCode + "/games/hangman/bots"), snap => {
+            botSeats = { 1: false, 2: false, ...(snap.val() || {}) };
+            render();
+          });
           mod.onValue(mod.ref(mod.db, "rooms/" + roomCode + "/games/hangman/state"), snap => {
             const remote = snap.val();
             if (remote && remote.scores) {
