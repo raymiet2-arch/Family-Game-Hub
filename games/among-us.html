@@ -29,7 +29,7 @@
       touch-action: manipulation;
     }
     .wrap {
-      max-width: 1240px;
+      max-width: 1280px;
       margin: 0 auto;
       padding: 12px;
       display: flex;
@@ -73,6 +73,10 @@
       gap: 6px;
       user-select: none;
     }
+    .btn.mini {
+      padding: 4px 8px;
+      font-size: 0.72rem;
+    }
     .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.2); }
     .btn.primary {
       background: linear-gradient(135deg, var(--amber), #f59e0b);
@@ -93,6 +97,16 @@
       background: linear-gradient(135deg, var(--rose), #e11d48);
       color: #fff;
       border: none;
+    }
+    .btn.bot-on {
+      background: rgba(56, 189, 248, 0.24);
+      border-color: var(--cyan);
+      color: #bae6fd;
+    }
+    .btn.seat-off-btn {
+      background: rgba(251, 113, 133, 0.22);
+      border-color: var(--rose);
+      color: #fecdd3;
     }
     .btn.active-mode {
       border-color: var(--amber);
@@ -128,11 +142,11 @@
     /* TV Layout */
     .tv-layout {
       display: grid;
-      grid-template-columns: 1fr 310px;
+      grid-template-columns: 1fr 350px;
       gap: 12px;
       align-items: start;
     }
-    @media (max-width: 960px) {
+    @media (max-width: 1000px) {
       .tv-layout { grid-template-columns: 1fr; }
     }
     .arena-wrap {
@@ -167,23 +181,26 @@
     .roster-list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
       margin-top: 8px;
     }
     .roster-item {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      flex-direction: column;
+      gap: 5px;
       padding: 8px 10px;
       border-radius: 12px;
-      background: rgba(2, 6, 23, 0.6);
+      background: rgba(2, 6, 23, 0.62);
       border: 1px solid rgba(255, 255, 255, 0.12);
-      font-size: 0.84rem;
+      font-size: 0.82rem;
+    }
+    .roster-item.seat-off {
+      opacity: 0.55;
+      border-style: dashed;
+      background: rgba(2, 6, 23, 0.35);
     }
     .roster-item.dead {
-      opacity: 0.52;
-      border-style: dashed;
+      opacity: 0.56;
     }
     .roster-item.winner {
       border-color: var(--amber);
@@ -271,7 +288,8 @@
         <button id="view-tv-btn" class="btn cyan" type="button">📺 TV Screen</button>
         <button id="view-phone-btn" class="btn" type="button">📱 Phone Pad</button>
         <button id="start-match-btn" class="btn primary" type="button">▶ Start 3-Round Match</button>
-        <button id="reset-match-btn" class="btn" type="button">↺ Reset</button>
+        <button id="reset-seats-btn" class="btn" type="button">🪑 Reset Seats</button>
+        <button id="reset-match-btn" class="btn" type="button">↺ Reset Match</button>
       </div>
     </div>
 
@@ -281,7 +299,7 @@
         <div class="hud-strip">
           <div>
             <div id="tv-round-label" class="hud-big">Lobby — Waiting for Players</div>
-            <div id="tv-phase-sub" class="meta">3 Rounds total • Move icons on TV, Bad Guy strikes secretly, everyone guesses at round end!</div>
+            <div id="tv-phase-sub" class="meta">All rooms &amp; hallways are wide open • Move icons together on TV, Bad Guy strikes nearby, everyone guesses at round end!</div>
           </div>
           <div class="row">
             <span id="tv-timer-badge" class="badge" style="font-size:1rem;">⏱ --s</span>
@@ -302,11 +320,11 @@
 
       <aside class="panel">
         <div class="row">
-          <strong>Players &amp; Scores</strong>
+          <strong>8 Wizard Seats &amp; Scores</strong>
           <span class="meta">3 Rounds</span>
         </div>
         <div class="meta" style="margin-top:4px;">
-          Join on phones with room code <strong id="tv-room-code-inline" style="color:var(--amber);">LOCAL</strong>.
+          Room <strong id="tv-room-code-inline" style="color:var(--amber);">LOCAL</strong> • Claim seats, toggle Seat ON/OFF or Bot ON/OFF.
         </div>
         <div id="tv-roster" class="roster-list"></div>
         <div class="panel" style="margin-top:12px;padding:10px;background:rgba(2,6,23,0.55);">
@@ -340,8 +358,8 @@
           </div>
 
           <div class="row" style="margin-top:10px;">
-            <button id="join-seat-btn" class="btn cyan" type="button">Join / Update Player</button>
-            <button id="add-bot-btn" class="btn" type="button">+ Add Bot Player</button>
+            <button id="join-seat-btn" class="btn cyan" type="button">Claim / Update Seat</button>
+            <button id="add-bot-btn" class="btn" type="button">+ Enable Next Bot Seat</button>
           </div>
 
           <div id="role-panel" class="role-card" style="margin-top:12px;">
@@ -360,7 +378,7 @@
             <strong>🕹️ Smooth Icon Movement</strong>
             <span id="phone-phase-badge" class="badge">Lobby</span>
           </div>
-          <div class="meta" style="margin-top:4px;">Hold a direction button to move smoothly across the TV map.</div>
+          <div class="meta" style="margin-top:4px;">Hold a direction button to move smoothly through open doorways and hallways.</div>
 
           <div class="dpad" aria-label="Movement controls">
             <div class="pad-empty"></div>
@@ -387,17 +405,17 @@
 
   <script>
     (function () {
+      const SEAT_COUNT = 8;
       const MAX_ROUNDS = 3;
       const MOVE_SECONDS = 28;
       const GUESS_SECONDS = 16;
-      const SPEED = 195; // px per second in 960x600 space
-      const KILL_RANGE = 58;
-      const KILL_COOLDOWN_MS = 6500;
+      const SPEED = 215; // px per second in 960x600 space
+      const KILL_RANGE = 78;
+      const KILL_COOLDOWN_MS = 5000;
 
       const AVATARS = ["🚀", "🪐", "👾", "🦊", "🐉", "⚡", "🎩", "🦉"];
       const COLORS = ["#38bdf8", "#fb7185", "#34d399", "#fbbf24", "#c084fc", "#fb923c", "#2dd4bf", "#f472b6"];
 
-      // Connected rooms & hallways inside 960x600 canvas
       const ROOMS = [
         { name: "Reactor", x: 60, y: 70, w: 220, h: 170, fill: "rgba(30, 58, 138, 0.35)", stroke: "#60a5fa" },
         { name: "MedBay", x: 680, y: 70, w: 220, h: 170, fill: "rgba(6, 95, 70, 0.35)", stroke: "#34d399" },
@@ -407,23 +425,36 @@
       ];
 
       const HALLWAYS = [
-        { x: 280, y: 135, w: 400, h: 40 },
-        { x: 280, y: 430, w: 400, h: 40 },
-        { x: 150, y: 240, w: 40, h: 125 },
-        { x: 770, y: 240, w: 40, h: 125 },
-        { x: 280, y: 280, w: 80, h: 40 },
-        { x: 600, y: 280, w: 80, h: 40 }
+        { x: 268, y: 128, w: 424, h: 54 },
+        { x: 268, y: 423, w: 424, h: 54 },
+        { x: 142, y: 228, w: 56, h: 149 },
+        { x: 762, y: 228, w: 56, h: 149 },
+        { x: 268, y: 272, w: 104, h: 56 },
+        { x: 588, y: 272, w: 104, h: 56 }
+      ];
+
+      const DOORWAYS = [
+        { x: 272, y: 132, w: 16, h: 46 },
+        { x: 672, y: 132, w: 16, h: 46 },
+        { x: 272, y: 427, w: 16, h: 46 },
+        { x: 672, y: 427, w: 16, h: 46 },
+        { x: 147, y: 232, w: 46, h: 16 },
+        { x: 147, y: 357, w: 46, h: 16 },
+        { x: 767, y: 232, w: 46, h: 16 },
+        { x: 767, y: 357, w: 46, h: 16 },
+        { x: 352, y: 277, w: 16, h: 46 },
+        { x: 592, y: 277, w: 16, h: 46 }
       ];
 
       const SPAWN_POINTS = [
         { x: 480, y: 300 },
+        { x: 445, y: 285 },
+        { x: 515, y: 285 },
         { x: 170, y: 155 },
         { x: 790, y: 155 },
         { x: 170, y: 450 },
         { x: 790, y: 450 },
-        { x: 430, y: 265 },
-        { x: 530, y: 335 },
-        { x: 170, y: 305 }
+        { x: 480, y: 340 }
       ];
 
       function getQueryParam(name) {
@@ -456,46 +487,97 @@
       let lastLocalMoveSentAt = 0;
       const heldDirs = { up: false, down: false, left: false, right: false };
 
-      function defaultState() {
-        const p0 = {
-          id: myClientId,
-          name: playerName || "Player 1",
-          avatar: AVATARS[0],
-          color: COLORS[0],
-          isBot: false,
+      function makeSeat(idx, opts = {}) {
+        const sp = SPAWN_POINTS[idx % SPAWN_POINTS.length];
+        const enabled = opts.enabled !== undefined ? Boolean(opts.enabled) : idx < 3;
+        const isBot = Boolean(opts.isBot);
+        const claimedBy = isBot ? "" : (opts.claimedBy || "");
+        const defaultName = isBot
+          ? `Crew Bot ${idx + 1}`
+          : (claimedBy && playerName ? playerName : `Seat ${idx + 1}`);
+        return {
+          id: `seat_${idx + 1}`,
+          seatNum: idx + 1,
+          enabled,
+          claimedBy,
+          isBot,
+          name: opts.name || defaultName,
+          avatar: opts.avatar || AVATARS[idx % AVATARS.length],
+          color: opts.color || COLORS[idx % COLORS.length],
           alive: true,
-          x: SPAWN_POINTS[0].x,
-          y: SPAWN_POINTS[0].y,
+          x: sp.x,
+          y: sp.y,
           vx: 0,
           vy: 0,
-          score: 0,
-          lastKillAt: 0
-        };
-        const p1 = {
-          id: "bot_1",
-          name: "Crew Bot",
-          avatar: AVATARS[1],
-          color: COLORS[1],
-          isBot: true,
-          alive: true,
-          x: SPAWN_POINTS[1].x,
-          y: SPAWN_POINTS[1].y,
-          vx: 0,
-          vy: 0,
-          score: 0,
+          score: Number(opts.score) || 0,
           lastKillAt: 0,
-          botTarget: SPAWN_POINTS[2]
+          botTarget: SPAWN_POINTS[(idx + 2) % SPAWN_POINTS.length]
         };
+      }
+
+      function makeEightSeats(seedMySeat = true) {
+        return Array.from({ length: SEAT_COUNT }, (_, idx) => {
+          if (idx === 0 && seedMySeat) {
+            return makeSeat(idx, { enabled: true, claimedBy: myClientId, name: playerName || "Seat 1" });
+          }
+          if (idx === 1 && seedMySeat) {
+            return makeSeat(idx, { enabled: true, isBot: true, name: "Crew Bot" });
+          }
+          if (idx === 2 && seedMySeat) {
+            return makeSeat(idx, { enabled: true, isBot: false, name: "Seat 3" });
+          }
+          return makeSeat(idx, { enabled: false, isBot: false, name: `Seat ${idx + 1}` });
+        });
+      }
+
+      function normalizeSeats(list, seedMySeat = false) {
+        const arr = Array.isArray(list) ? list : [];
+        const base = makeEightSeats(seedMySeat);
+        const seats = Array.from({ length: SEAT_COUNT }, (_, idx) => {
+          const src = arr[idx] || {};
+          const fallback = base[idx];
+          const isBot = Boolean(src.isBot);
+          const enabled = src.enabled !== undefined ? Boolean(src.enabled) : fallback.enabled;
+          const claimedBy = isBot ? "" : (typeof src.claimedBy === "string" ? src.claimedBy : fallback.claimedBy);
+          const sp = SPAWN_POINTS[idx % SPAWN_POINTS.length];
+          return {
+            ...fallback,
+            ...src,
+            id: `seat_${idx + 1}`,
+            seatNum: idx + 1,
+            enabled,
+            isBot,
+            claimedBy,
+            name: src.name || (isBot ? `Crew Bot ${idx + 1}` : `Seat ${idx + 1}`),
+            avatar: src.avatar || AVATARS[idx % AVATARS.length],
+            color: src.color || COLORS[idx % COLORS.length],
+            alive: src.alive !== undefined ? Boolean(src.alive) : true,
+            x: Number.isFinite(Number(src.x)) ? Number(src.x) : sp.x,
+            y: Number.isFinite(Number(src.y)) ? Number(src.y) : sp.y,
+            vx: Number(src.vx) || 0,
+            vy: Number(src.vy) || 0,
+            score: Number(src.score) || 0,
+            lastKillAt: Number(src.lastKillAt) || 0,
+            botTarget: src.botTarget || SPAWN_POINTS[(idx + 2) % SPAWN_POINTS.length]
+          };
+        });
+        if (!seats.some(s => s.enabled)) {
+          seats[0].enabled = true;
+        }
+        return seats;
+      }
+
+      function defaultState(seedMySeat = true) {
         return {
           round: 0, // 0 = lobby, 1..3 = active rounds, 4 = final results
           phase: "lobby", // "lobby" | "move" | "guess" | "ended"
           phaseEndsAt: 0,
           imposterId: "",
-          players: [p0, p1],
-          bodies: [], // { id, x, y, round } — shown on TV without naming killer
-          guesses: {}, // { voterId: targetId }
+          players: makeEightSeats(seedMySeat),
+          bodies: [],
+          guesses: {},
           roundScored: false,
-          statusText: "Join on your phones, then press Start 3-Round Match!",
+          statusText: "8 seats ready — Claim a seat, toggle Seat ON/OFF or Bot ON/OFF, and start!",
           updatedAt: Date.now()
         };
       }
@@ -509,7 +591,13 @@
           const raw = localStorage.getItem(storageKey());
           if (raw) {
             const parsed = JSON.parse(raw);
-            if (parsed && Array.isArray(parsed.players)) return parsed;
+            if (parsed && Array.isArray(parsed.players)) {
+              return {
+                ...defaultState(false),
+                ...parsed,
+                players: normalizeSeats(parsed.players, false)
+              };
+            }
           }
         } catch (_) {}
         return null;
@@ -519,7 +607,7 @@
         try { localStorage.setItem(storageKey(), JSON.stringify(st)); } catch (_) {}
       }
 
-      let state = loadLocal() || defaultState();
+      let state = loadLocal() || defaultState(true);
 
       function pushState(force = false) {
         state.updatedAt = Date.now();
@@ -532,81 +620,160 @@
       }
 
       function isWalkable(x, y) {
-        const pad = 16;
+        const pad = 12;
         for (const r of ROOMS) {
           if (x >= r.x + pad && x <= r.x + r.w - pad && y >= r.y + pad && y <= r.y + r.h - pad) {
             return true;
           }
         }
         for (const h of HALLWAYS) {
-          if (x >= h.x + 8 && x <= h.x + h.w - 8 && y >= h.y + 8 && y <= h.y + h.h - 8) {
+          if (x >= h.x + 4 && x <= h.x + h.w - 4 && y >= h.y + 4 && y <= h.y + h.h - 4) {
+            return true;
+          }
+        }
+        for (const d of DOORWAYS) {
+          if (x >= d.x - 4 && x <= d.x + d.w + 4 && y >= d.y - 4 && y <= d.y + d.h + 4) {
             return true;
           }
         }
         return false;
       }
 
-      function ensureMeInRoster(customName) {
+      function getMySeat() {
+        return state.players.find(p => p.enabled && p.claimedBy === myClientId) || null;
+      }
+
+      function ensureMeInRoster(customName, preferredSeatIdx = -1) {
         const cleanName = (customName || playerName || "").trim();
         if (cleanName) {
           playerName = cleanName;
           try { localStorage.setItem("family_hub_player_name", cleanName); } catch (_) {}
         }
-        let me = state.players.find(p => p.id === myClientId);
-        if (!me) {
-          const idx = state.players.length;
-          const sp = SPAWN_POINTS[idx % SPAWN_POINTS.length];
-          me = {
-            id: myClientId,
-            name: cleanName || `Player ${idx + 1}`,
-            avatar: AVATARS[idx % AVATARS.length],
-            color: COLORS[idx % COLORS.length],
-            isBot: false,
-            alive: true,
-            x: sp.x,
-            y: sp.y,
-            vx: 0,
-            vy: 0,
-            score: 0,
-            lastKillAt: 0
-          };
-          state.players.push(me);
-        } else if (cleanName) {
-          me.name = cleanName;
+
+        let targetIdx = preferredSeatIdx;
+        if (targetIdx < 0 || targetIdx >= SEAT_COUNT) {
+          const existingIdx = state.players.findIndex(p => p.claimedBy === myClientId);
+          if (existingIdx >= 0) {
+            targetIdx = existingIdx;
+          } else {
+            const openIdx = state.players.findIndex(p => !p.isBot && !p.claimedBy);
+            targetIdx = openIdx >= 0 ? openIdx : 0;
+          }
         }
-        return me;
+
+        state.players.forEach((p, idx) => {
+          if (idx !== targetIdx && p.claimedBy === myClientId) {
+            p.claimedBy = "";
+            if (!p.isBot && (!p.name || p.name === cleanName)) {
+              p.name = `Seat ${idx + 1}`;
+            }
+          }
+        });
+
+        const seat = state.players[targetIdx];
+        seat.enabled = true;
+        seat.isBot = false;
+        seat.claimedBy = myClientId;
+        seat.name = cleanName || seat.name || `Seat ${targetIdx + 1}`;
+        return seat;
+      }
+
+      function claimSeatAt(idx) {
+        if (idx < 0 || idx >= SEAT_COUNT) return;
+        const inp = document.getElementById("phone-name-input");
+        const typed = inp ? inp.value.trim() : "";
+        const seat = ensureMeInRoster(typed || playerName, idx);
+        state.statusText = `${seat.avatar} ${seat.name} claimed Seat ${idx + 1}!`;
+        pushState(true);
+      }
+
+      function toggleSeatOnOff(idx) {
+        if (idx < 0 || idx >= SEAT_COUNT) return;
+        const seat = state.players[idx];
+        if (!seat) return;
+
+        if (seat.enabled) {
+          const activeCount = state.players.filter(p => p.enabled).length;
+          if (activeCount <= 1) {
+            state.statusText = "At least 1 seat must stay ON.";
+            renderUI();
+            return;
+          }
+          seat.enabled = false;
+          seat.isBot = false;
+          seat.claimedBy = "";
+          seat.vx = 0;
+          seat.vy = 0;
+          state.statusText = `Seat ${idx + 1} turned OFF.`;
+        } else {
+          seat.enabled = true;
+          seat.alive = true;
+          const sp = SPAWN_POINTS[idx % SPAWN_POINTS.length];
+          seat.x = sp.x;
+          seat.y = sp.y;
+          state.statusText = `Seat ${idx + 1} turned ON!`;
+        }
+        pushState(true);
+      }
+
+      function toggleBotOnOff(idx) {
+        if (idx < 0 || idx >= SEAT_COUNT) return;
+        const seat = state.players[idx];
+        if (!seat) return;
+
+        if (!seat.isBot) {
+          seat.enabled = true;
+          seat.isBot = true;
+          seat.claimedBy = "";
+          seat.alive = true;
+          if (/^Seat \d+$/i.test(seat.name) || seat.name === playerName) {
+            seat.name = `Crew Bot ${idx + 1}`;
+          }
+          state.statusText = `Bot turned ON for Seat ${idx + 1} (${seat.name}).`;
+        } else {
+          seat.isBot = false;
+          seat.vx = 0;
+          seat.vy = 0;
+          if (!seat.claimedBy) {
+            seat.name = `Seat ${idx + 1}`;
+          }
+          state.statusText = `Bot turned OFF for Seat ${idx + 1}.`;
+        }
+        pushState(true);
       }
 
       function addBotPlayer() {
-        if (state.players.length >= 8) return;
-        const idx = state.players.length;
-        const sp = SPAWN_POINTS[idx % SPAWN_POINTS.length];
-        state.players.push({
-          id: "bot_" + Date.now() + "_" + idx,
-          name: `Crew Bot ${idx}`,
-          avatar: AVATARS[idx % AVATARS.length],
-          color: COLORS[idx % COLORS.length],
-          isBot: true,
-          alive: true,
-          x: sp.x,
-          y: sp.y,
-          vx: 0,
-          vy: 0,
-          score: 0,
-          lastKillAt: 0,
-          botTarget: SPAWN_POINTS[(idx + 2) % SPAWN_POINTS.length]
-        });
-        state.statusText = `Added ${state.players[state.players.length - 1].name}!`;
+        const targetIdx = state.players.findIndex(p => !p.enabled || (!p.isBot && !p.claimedBy && /^Seat \d+$/i.test(p.name)));
+        if (targetIdx < 0) return;
+        const seat = state.players[targetIdx];
+        seat.enabled = true;
+        seat.isBot = true;
+        seat.claimedBy = "";
+        seat.alive = true;
+        seat.name = `Crew Bot ${targetIdx + 1}`;
+        state.statusText = `Enabled ${seat.name} in Seat ${targetIdx + 1}!`;
+        pushState(true);
+      }
+
+      function resetSeats() {
+        state.players = makeEightSeats(false);
+        state.players[0].enabled = true;
+        state.players[0].claimedBy = myClientId;
+        state.players[0].name = playerName || "Seat 1";
+        state.bodies = [];
+        state.guesses = {};
+        state.statusText = "All 8 seats reset — Seat 1 claimed, Seats 2–8 open/bot-ready.";
         pushState(true);
       }
 
       function startMatch() {
-        ensureMeInRoster();
-        if (state.players.length < 2) {
+        const activeSeats = state.players.filter(p => p.enabled);
+        if (activeSeats.length < 2) {
           addBotPlayer();
         }
-        const candidates = state.players.filter(p => !p.isBot);
-        const pool = candidates.length > 0 ? candidates : state.players;
+        const enabledList = state.players.filter(p => p.enabled);
+        const candidates = enabledList.filter(p => !p.isBot);
+        const pool = candidates.length > 0 ? candidates : enabledList;
         const imposter = pool[Math.floor(Math.random() * pool.length)];
 
         state.players.forEach((p, i) => {
@@ -622,12 +789,12 @@
 
         state.round = 1;
         state.phase = "move";
-        state.imposterId = imposter ? imposter.id : state.players[0].id;
+        state.imposterId = imposter ? imposter.id : enabledList[0].id;
         state.bodies = [];
         state.guesses = {};
         state.roundScored = false;
         state.phaseEndsAt = Date.now() + MOVE_SECONDS * 1000;
-        state.statusText = "Round 1 of 3 — Move around the station! Bad Guy strikes secretly.";
+        state.statusText = `Round 1 of 3 (${enabledList.length} active seats) — Walk through open doorways to meet up!`;
         pushState(true);
       }
 
@@ -644,12 +811,13 @@
         if (state.phase === "guess") {
           if (!state.roundScored) {
             state.roundScored = true;
-            const imp = state.players.find(p => p.id === state.imposterId);
+            const imp = state.players.find(p => p.enabled && p.id === state.imposterId);
             const roundKills = state.bodies.filter(b => b.round === state.round).length;
             if (imp && imp.alive) {
               imp.score += 15 + roundKills * 10;
             }
             state.players.forEach(p => {
+              if (!p.enabled) return;
               if (p.id !== state.imposterId && p.alive) {
                 p.score += 15;
               }
@@ -687,13 +855,13 @@
 
       function attemptKill() {
         if (state.phase !== "move") return;
-        const me = state.players.find(p => p.id === myClientId);
+        const me = getMySeat();
         if (!me || !me.alive || me.id !== state.imposterId) return;
         const now = Date.now();
         if (now - (me.lastKillAt || 0) < KILL_COOLDOWN_MS) return;
 
         const target = state.players.find(
-          p => p.id !== me.id && p.alive && Math.hypot(p.x - me.x, p.y - me.y) <= KILL_RANGE
+          p => p.enabled && p.id !== me.id && p.alive && Math.hypot(p.x - me.x, p.y - me.y) <= KILL_RANGE
         );
         if (!target) return;
 
@@ -714,7 +882,7 @@
 
       function submitGuess(targetId) {
         if (state.phase !== "guess") return;
-        const me = ensureMeInRoster();
+        const me = getMySeat() || ensureMeInRoster();
         state.guesses[me.id] = targetId;
         pushState(true);
       }
@@ -732,7 +900,7 @@
       }
 
       function updateLocalInputVelocity() {
-        const me = state.players.find(p => p.id === myClientId);
+        const me = getMySeat();
         if (!me) return;
         if (state.phase !== "move" || !me.alive) {
           if (me.vx !== 0 || me.vy !== 0) {
@@ -764,15 +932,15 @@
 
         let changed = false;
         for (const p of state.players) {
-          if (!p.alive) continue;
+          if (!p.enabled || !p.alive) continue;
 
           if (p.isBot) {
-            if (!p.botTarget || Math.hypot(p.botTarget.x - p.x, p.botTarget.y - p.y) < 18) {
+            if (!p.botTarget || Math.hypot(p.botTarget.x - p.x, p.botTarget.y - p.y) < 22) {
               p.botTarget = SPAWN_POINTS[Math.floor(Math.random() * SPAWN_POINTS.length)];
             }
             const ang = Math.atan2(p.botTarget.y - p.y, p.botTarget.x - p.x);
-            p.vx = Math.cos(ang) * (SPEED * 0.65);
-            p.vy = Math.sin(ang) * (SPEED * 0.65);
+            p.vx = Math.cos(ang) * (SPEED * 0.6);
+            p.vy = Math.sin(ang) * (SPEED * 0.6);
           }
 
           if (p.vx !== 0 || p.vy !== 0) {
@@ -801,20 +969,17 @@
       function drawMapAndTokens(ctx) {
         ctx.clearRect(0, 0, 960, 600);
 
-        // Starfield backdrop
         ctx.fillStyle = "#081222";
         ctx.fillRect(0, 0, 960, 600);
 
-        // Hallways
         for (const h of HALLWAYS) {
-          ctx.fillStyle = "rgba(30, 41, 59, 0.85)";
+          ctx.fillStyle = "rgba(30, 41, 59, 0.92)";
           ctx.fillRect(h.x, h.y, h.w, h.h);
-          ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+          ctx.strokeStyle = "rgba(148, 163, 184, 0.4)";
           ctx.lineWidth = 2;
           ctx.strokeRect(h.x, h.y, h.w, h.h);
         }
 
-        // Rooms
         for (const r of ROOMS) {
           ctx.fillStyle = r.fill;
           ctx.strokeStyle = r.stroke;
@@ -826,10 +991,18 @@
 
           ctx.fillStyle = "#e2e8f0";
           ctx.font = "700 14px system-ui, sans-serif";
+          ctx.textAlign = "left";
           ctx.fillText(r.name, r.x + 14, r.y + 24);
         }
 
-        // Elimination markers (do NOT reveal killer identity on TV)
+        for (const d of DOORWAYS) {
+          ctx.fillStyle = "#1e293b";
+          ctx.fillRect(d.x, d.y, d.w, d.h);
+          ctx.strokeStyle = "rgba(251, 191, 36, 0.55)";
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(d.x, d.y, d.w, d.h);
+        }
+
         for (const b of state.bodies) {
           ctx.save();
           ctx.font = "24px system-ui, sans-serif";
@@ -839,8 +1012,8 @@
           ctx.restore();
         }
 
-        // Moving player icons
         for (const p of state.players) {
+          if (!p.enabled) continue;
           ctx.save();
           ctx.globalAlpha = p.alive ? 1 : 0.38;
 
@@ -909,31 +1082,49 @@
         }
         phaseSub.textContent = state.statusText || "";
 
-        // Roster
+        // 8 Seats Roster
         const rosterEl = document.getElementById("tv-roster");
-        const sorted = [...state.players].sort((a, b) => b.score - a.score);
-        const topScore = sorted.length ? sorted[0].score : 0;
+        const enabledSeats = state.players.filter(p => p.enabled);
+        const topScore = enabledSeats.length ? Math.max(...enabledSeats.map(p => p.score)) : 0;
         rosterEl.innerHTML = "";
-        state.players.forEach(p => {
+
+        state.players.forEach((p, idx) => {
           const row = document.createElement("div");
-          const isWinner = state.phase === "ended" && p.score === topScore;
-          row.className = `roster-item${p.alive ? "" : " dead"}${isWinner ? " winner" : ""}`;
-          const guessTag = state.phase === "guess" && state.guesses[p.id] ? " • Guessed ✓" : "";
+          const isWinner = state.phase === "ended" && p.enabled && p.score === topScore;
+          const isMine = p.enabled && !p.isBot && p.claimedBy === myClientId;
+          row.className = `roster-item${!p.enabled ? " seat-off" : ""}${p.enabled && !p.alive ? " dead" : ""}${isWinner ? " winner" : ""}`;
+
+          const statusTxt = !p.enabled
+            ? "Seat OFF"
+            : (p.isBot ? "Bot" : (isMine ? "Claimed (You)" : (p.claimedBy ? "Claimed" : "Open"))) +
+              (!p.alive ? " • Out" : "") +
+              (state.phase === "guess" && state.guesses[p.id] ? " • Guessed ✓" : "");
+
           row.innerHTML = `
-            <div><strong>${p.avatar} ${p.name}</strong> <span class="meta">${p.alive ? "Active" : "Eliminated"}${guessTag}</span></div>
-            <div style="font-weight:900;color:var(--amber);">${p.score} pts</div>
+            <div class="row" style="gap:6px;">
+              <div><strong>S${idx + 1}: ${p.avatar} ${p.name}</strong> <span class="meta">${statusTxt}</span></div>
+              <div style="font-weight:900;color:var(--amber);">${p.enabled ? `${p.score} pts` : "—"}</div>
+            </div>
+            <div class="row" style="justify-content:flex-start;gap:5px;">
+              <button type="button" class="btn mini claim-seat-btn" ${!p.enabled || isMine ? "disabled" : ""}>Claim</button>
+              <button type="button" class="btn mini seat-onoff-btn${!p.enabled ? " seat-off-btn" : ""}" ${p.enabled && enabledSeats.length <= 1 ? "disabled" : ""}>${p.enabled ? "Seat: ON" : "Seat: OFF"}</button>
+              <button type="button" class="btn mini bot-onoff-btn${p.isBot ? " bot-on" : ""}">${p.isBot ? "Bot: ON" : "Bot: OFF"}</button>
+            </div>
           `;
+          row.querySelector(".claim-seat-btn").onclick = () => claimSeatAt(idx);
+          row.querySelector(".seat-onoff-btn").onclick = () => toggleSeatOnOff(idx);
+          row.querySelector(".bot-onoff-btn").onclick = () => toggleBotOnOff(idx);
           rosterEl.appendChild(row);
         });
 
         // 3-Round Winner Banner
         const winBox = document.getElementById("tv-winner-box");
-        if (state.phase === "ended" && sorted.length) {
+        if (state.phase === "ended" && enabledSeats.length) {
           winBox.style.display = "block";
-          const winners = sorted.filter(p => p.score === topScore);
+          const winners = enabledSeats.filter(p => p.score === topScore);
           const names = winners.map(w => `${w.avatar} ${w.name} (${w.score} pts)`).join(" & ");
           document.getElementById("tv-winner-summary").textContent = `Winner: ${names}`;
-          const imp = state.players.find(p => p.id === state.imposterId);
+          const imp = state.players.find(p => p.enabled && p.id === state.imposterId);
           document.getElementById("tv-imposter-reveal").textContent = imp
             ? `The Bad Guy was ${imp.avatar} ${imp.name}.`
             : "";
@@ -945,7 +1136,7 @@
         document.getElementById("phone-phase-badge").textContent =
           state.phase === "lobby" ? "Lobby" : state.phase === "ended" ? "3 Rounds Done" : `R${state.round}/3 • ${state.phase.toUpperCase()}`;
 
-        const me = state.players.find(p => p.id === myClientId);
+        const me = getMySeat();
         const roleCard = document.getElementById("role-panel");
         const roleText = document.getElementById("role-status-text");
         const killBtn = document.getElementById("kill-btn");
@@ -956,18 +1147,18 @@
 
         roleCard.classList.remove("bad-guy", "crew");
         if (!me || state.phase === "lobby" || state.phase === "ended") {
-          roleText.textContent = me ? `${me.avatar} ${me.name} • Score: ${me.score} pts` : "Join a player slot to begin";
+          roleText.textContent = me ? `${me.avatar} ${me.name} (Seat ${me.seatNum}) • Score: ${me.score} pts` : "Claim a seat to begin";
           killBtn.disabled = true;
           killFb.textContent = "";
         } else if (!isPeeking) {
-          roleText.textContent = `${me.avatar} ${me.name} • Role Hidden`;
+          roleText.textContent = `${me.avatar} ${me.name} (Seat ${me.seatNum}) • Role Hidden`;
           killBtn.disabled = true;
           killFb.textContent = "Tap 'Hold / Tap to Peek Role' to check if you are the Bad Guy.";
         } else if (isImposter) {
           roleCard.classList.add("bad-guy");
           roleText.textContent = "🔪 YOU ARE THE BAD GUY!";
           const nearVictim = me.alive && state.phase === "move" && state.players.some(
-            p => p.id !== me.id && p.alive && Math.hypot(p.x - me.x, p.y - me.y) <= KILL_RANGE
+            p => p.enabled && p.id !== me.id && p.alive && Math.hypot(p.x - me.x, p.y - me.y) <= KILL_RANGE
           );
           const cdLeft = Math.max(0, Math.ceil((KILL_COOLDOWN_MS - (Date.now() - (me.lastKillAt || 0))) / 1000));
           killBtn.disabled = !nearVictim || cdLeft > 0;
@@ -975,7 +1166,7 @@
             ? `Cooldown: ${cdLeft}s`
             : nearVictim
               ? "Target in range! Press Eliminate Nearby."
-              : "Move next to another icon on the TV map to eliminate.";
+              : "Walk through open doorways to get right next to another icon.";
         } else {
           roleCard.classList.add("crew");
           roleText.textContent = "🛡️ YOU ARE CREW — Spot the Bad Guy!";
@@ -992,7 +1183,7 @@
         const canGuess = state.phase === "guess" && Boolean(me);
         const myVote = me ? state.guesses[me.id] : "";
 
-        state.players.forEach(p => {
+        enabledSeats.forEach(p => {
           if (me && p.id === me.id) return;
           const b = document.createElement("button");
           b.type = "button";
@@ -1004,7 +1195,7 @@
         });
 
         if (state.phase === "guess") {
-          const picked = state.players.find(p => p.id === myVote);
+          const picked = enabledSeats.find(p => p.id === myVote);
           guessStatus.textContent = picked ? `Locked in guess: ${picked.avatar} ${picked.name}` : "Tap a player above to lock in your guess!";
         } else {
           guessStatus.textContent = "";
@@ -1025,8 +1216,22 @@
         renderUI();
       };
       document.getElementById("start-match-btn").onclick = () => startMatch();
+      document.getElementById("reset-seats-btn").onclick = () => resetSeats();
       document.getElementById("reset-match-btn").onclick = () => {
-        state = defaultState();
+        const preservedSeats = state.players.map((p, idx) => ({
+          ...p,
+          alive: true,
+          x: SPAWN_POINTS[idx % SPAWN_POINTS.length].x,
+          y: SPAWN_POINTS[idx % SPAWN_POINTS.length].y,
+          vx: 0,
+          vy: 0,
+          score: 0,
+          lastKillAt: 0
+        }));
+        state = {
+          ...defaultState(false),
+          players: preservedSeats
+        };
         pushState(true);
       };
       document.getElementById("tv-advance-btn").onclick = () => scoreRoundAndAdvance();
@@ -1047,8 +1252,8 @@
             window.__shadowSync.setRoom(roomCode);
           }
         }
-        ensureMeInRoster(typedName);
-        state.statusText = `${playerName || "Player"} joined Room ${roomCode}!`;
+        const seat = ensureMeInRoster(typedName);
+        state.statusText = `${seat.name} claimed Seat ${seat.seatNum} in Room ${roomCode}!`;
         pushState(true);
       };
 
@@ -1116,10 +1321,10 @@
         const remoteTs = Number(remote.updatedAt) || 0;
         if (remoteTs <= (Number(state.updatedAt) || 0) && Date.now() - lastLocalMoveSentAt < 250) return;
 
-        // Preserve local smooth position for our own icon if we're actively moving
-        const localMe = state.players.find(p => p.id === myClientId);
-        const mergedPlayers = remote.players.map(rp => {
-          if (localMe && rp.id === myClientId && (heldDirs.up || heldDirs.down || heldDirs.left || heldDirs.right)) {
+        const normalizedRemoteSeats = normalizeSeats(remote.players, false);
+        const localMe = getMySeat();
+        const mergedPlayers = normalizedRemoteSeats.map(rp => {
+          if (localMe && rp.id === localMe.id && (heldDirs.up || heldDirs.down || heldDirs.left || heldDirs.right)) {
             return { ...rp, x: localMe.x, y: localMe.y, vx: localMe.vx, vy: localMe.vy };
           }
           return rp;
