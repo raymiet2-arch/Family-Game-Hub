@@ -461,7 +461,7 @@
     <div class="panel">
       <div class="row">
         <strong>4 Wizard Seats — Toggle Seats ON/OFF, Claim, or Use Bots</strong>
-        <span class="meta">Stops at 10, 30, 60, 90 • Paydays every ~10 tiles • Yellow = Random HP Event</span>
+        <span class="meta">Stops at 10, 30, 60, 90 • Paydays every ~10 tiles • Yellow = 50 Random HP Events</span>
       </div>
       <div id="players-grid" class="players-grid"></div>
     </div>
@@ -649,16 +649,56 @@
       });
 
       const ENCOUNTER_CARDS = [
-        { title: "🪄 Crimson Howler at Breakfast!", desc: "A screaming red envelope calls you out in front of the whole Great Hall for 'borrowing' a flying car. Pay 15 Galleons for hush money or take a dramatic bow (+15 Pts).", choices: [{ label: "Hush Money (-15G)", apply: p => { p.galleons = Math.max(0, p.galleons - 15); } }, { label: "Dramatic Bow (+15 Pts)", apply: p => { p.points += 15; } }] },
-        { title: "🪄 Bertie Bott's Earwax Surprise!", desc: "Ron swore it was toasted marshmallow. It was definitely earwax. Courage under fire earns +25 Galleons and +15 House Points!", apply: p => { p.galleons += 25; p.points += 15; } },
-        { title: "🪄 Lockhart's Pop Quiz Ambush!", desc: "Gilderoy asks your favorite color—which happens to be his own robes. You survive with +20 Galleons and +15 House Points!", apply: p => { p.galleons += 20; p.points += 15; } },
-        { title: "🪄 Weasleys' Puking Pastilles!", desc: "You faked a sudden illness to skip Potions and sold the spare half at Diagon Alley! Gain +35 Galleons and +10 House Points.", apply: p => { p.galleons += 35; p.points += 10; } },
-        { title: "🪄 Filch Caught You Out of Bed!", desc: "Mrs. Norris spots your glow stick in the hallway and Filch wants 20 Galleons for 'polishing chains'—or you blame Peeves (+10 Pts).", choices: [{ label: "Pay Filch (-20G)", apply: p => { p.galleons = Math.max(0, p.galleons - 20); } }, { label: "Blame Peeves (+10 Pts)", apply: p => { p.points += 10; } }] },
-        { title: "🪄 Trelawney's Dramatic Doom Prediction!", desc: "Professor Trelawney gasps that you have 'the Grim'—turns out it's just a stray dog with a smudge on its nose. +25 House Points and +15 Galleons!", apply: p => { p.points += 25; p.galleons += 15; } },
-        { title: "🪄 Snitch Hit You in the Nose!", desc: "You looked away for half a second and the Golden Snitch bounced right off your forehead. Quidditch chaos earns +30 Galleons and +15 House Points!", apply: p => { p.galleons += 30; p.points += 15; } },
-        { title: "🪄 Grateful House Elf Delivery!", desc: "A loyal house elf sneaks you a mountain of treacle tart and volunteers to help around your quarters! (+20 Pts, +15G).", adoptElf: true, apply: p => { p.points += 20; p.galleons += 15; } },
-        { title: "🪄 Malfoy's 'My Father Will Hear About This'!", desc: "Draco threatens to write home because you got a higher mark in Potions. Keep your cool (+20 Pts) or toss him 15 Galleons to buy a shiny new broom polish.", choices: [{ label: "Keep Cool (+20 Pts)", apply: p => { p.points += 20; } }, { label: "Toss 15G (-15G)", apply: p => { p.galleons = Math.max(0, p.galleons - 15); } }] },
-        { title: "🪄 Staircase Decided to Move Mid-Step!", desc: "The Grand Staircase shifted to the third floor while you were halfway up. You land safely with +20 Galleons and +10 House Points.", apply: p => { p.galleons += 20; p.points += 10; } }
+        { title: "🪄 1. Crimson Howler at Breakfast!", desc: "A screaming red envelope calls you out in front of the Great Hall for 'borrowing' a flying car. Pay 15G or take a dramatic bow (+15 Pts).", choices: [{ label: "Hush Money (-15G)", apply: p => { p.galleons = Math.max(0, p.galleons - 15); } }, { label: "Dramatic Bow (+15 Pts)", apply: p => { p.points += 15; } }] },
+        { title: "🪄 2. Bertie Bott's Earwax Surprise!", desc: "Ron swore it was toasted marshmallow. It was definitely earwax. Courage under fire earns +25G and +15 Pts!", apply: p => { p.galleons += 25; p.points += 15; } },
+        { title: "🪄 3. Lockhart's Pop Quiz Ambush!", desc: "Gilderoy asks your favorite color—which happens to be his own robes. You survive with +20G and +15 Pts!", apply: p => { p.galleons += 20; p.points += 15; } },
+        { title: "🪄 4. Weasleys' Puking Pastilles!", desc: "You faked a sudden illness to skip Potions and sold the spare half at Diagon Alley! Gain +35G and +10 Pts.", apply: p => { p.galleons += 35; p.points += 10; } },
+        { title: "🪄 5. Filch Caught You Out of Bed!", desc: "Mrs. Norris spots your glow stick and Filch wants 20G for 'polishing chains'—or blame Peeves (+10 Pts).", choices: [{ label: "Pay Filch (-20G)", apply: p => { p.galleons = Math.max(0, p.galleons - 20); } }, { label: "Blame Peeves (+10 Pts)", apply: p => { p.points += 10; } }] },
+        { title: "🪄 6. Trelawney's Dramatic Doom Prediction!", desc: "Professor Trelawney gasps that you have 'the Grim'—turns out it's just a stray dog. +25 Pts and +15G!", apply: p => { p.points += 25; p.galleons += 15; } },
+        { title: "🪄 7. Snitch Hit You in the Nose!", desc: "You looked away for half a second and the Golden Snitch bounced off your forehead. +30G and +15 Pts!", apply: p => { p.galleons += 30; p.points += 15; } },
+        { title: "🪄 8. Grateful House Elf Delivery!", desc: "A loyal house elf sneaks you treacle tart and offers to help around your quarters! (+20 Pts, +15G).", adoptElf: true, apply: p => { p.points += 20; p.galleons += 15; } },
+        { title: "🪄 9. Malfoy's 'My Father Will Hear About This'!", desc: "Draco threatens to write home over Potions marks. Keep cool (+20 Pts) or toss him 15G for broom polish.", choices: [{ label: "Keep Cool (+20 Pts)", apply: p => { p.points += 20; } }, { label: "Toss 15G (-15G)", apply: p => { p.galleons = Math.max(0, p.galleons - 15); } }] },
+        { title: "🪄 10. Grand Staircase Shifted Mid-Step!", desc: "The stairs swung away while you were halfway up. You land safely with +20G and +10 Pts.", apply: p => { p.galleons += 20; p.points += 10; } },
+        { title: "🪄 11. Mandrake Earmuff Slip!", desc: "A baby Mandrake wailed when your earmuff slipped! Plug your ears (+15 Pts) or buy potion tonic (-15G).", choices: [{ label: "Plug Ears (+15 Pts)", apply: p => { p.points += 15; } }, { label: "Buy Tonic (-15G)", apply: p => { p.galleons = Math.max(0, p.galleons - 15); } }] },
+        { title: "🪄 12. Chocolate Frog Famous Wizard Card!", desc: "You pulled a rare Dumbledore card and traded duplicates in the common room! +20G and +15 Pts.", apply: p => { p.galleons += 20; p.points += 15; } },
+        { title: "🪄 13. Peeves's Chalkboard Eraser Trap!", desc: "Peeves rigged a chalkboard eraser over the doorway. Dodge it (+15 Pts) or laugh it off (+10G).", choices: [{ label: "Dodge & Roll (+15 Pts)", apply: p => { p.points += 15; } }, { label: "Laugh Along (+10G)", apply: p => { p.galleons += 10; } }] },
+        { title: "🪄 14. Room of Requirement Appeared!", desc: "Just what you needed popped right out of the wall—extra practice space and supplies! +25 Pts and +20G.", apply: p => { p.points += 25; p.galleons += 20; } },
+        { title: "🪄 15. Bludger Dodged by an Inch!", desc: "A rogue Bludger tore past your sleeve during Quidditch practice! +20 Pts and +25G.", apply: p => { p.points += 20; p.galleons += 25; } },
+        { title: "🪄 16. Honeydukes Sugar Quill Stash!", desc: "You snuck back from Hogsmeade with a Sugar Quill and Fizzing Whizzbees! +15 Pts and +15G.", apply: p => { p.points += 15; p.galleons += 15; } },
+        { title: "🪄 17. Boggart in the Wardrobe!", desc: "A Boggart tried to spook you—you turned it into something ridiculous! +25 Pts.", apply: p => { p.points += 25; } },
+        { title: "🪄 18. Leaky Cauldron Hearth Warmth!", desc: "Tom pours a warm butterbeer by the fire after a rainy trek. +20G and +10 Pts.", apply: p => { p.galleons += 20; p.points += 10; } },
+        { title: "🪄 19. Niffler Raided Your Pouch!", desc: "A shiny-loving Niffler made off with a few coins before you caught it! Pay 15G or chase it (+10 Pts).", choices: [{ label: "Chase Niffler (+10 Pts)", apply: p => { p.points += 10; } }, { label: "Shake Loose (-15G)", apply: p => { p.galleons = Math.max(0, p.galleons - 15); } }] },
+        { title: "🪄 20. Felix Felicis Lucky Morning!", desc: "Everything lines up in your favor today—every charm lands cleanly! +30G and +20 Pts.", apply: p => { p.galleons += 30; p.points += 20; } },
+        { title: "🪄 21. Patronus Charm Spark!", desc: "You conjured a steady silver wisp in Defense class! +25 Pts.", apply: p => { p.points += 25; } },
+        { title: "🪄 22. Ollivanders Wand Core Resonance!", desc: "Your wand sent a shower of golden sparks across the shop! +20G and +15 Pts.", apply: p => { p.galleons += 20; p.points += 15; } },
+        { title: "🪄 23. Cornish Pixies Chaos!", desc: "Pixies lifted a classmate's bag to the chandelier! Help rescue it (+20 Pts) or duck for cover (+10G).", choices: [{ label: "Rescue Bag (+20 Pts)", apply: p => { p.points += 20; } }, { label: "Duck & Cover (+10G)", apply: p => { p.galleons += 10; } }] },
+        { title: "🪄 24. Gringotts Vault Cart Ride!", desc: "A wild underground mine-cart ride ends with a small silver tip! +35G.", apply: p => { p.galleons += 35; } },
+        { title: "🪄 25. Three Broomsticks Butterbeer Round!", desc: "Good company and warm mugs lift everyone's spirits! +15G and +15 Pts.", apply: p => { p.galleons += 15; p.points += 15; } },
+        { title: "🪄 26. Pensieve Memory Glimpse!", desc: "Watching an ancient duel sharpens your strategy! +25 Pts.", apply: p => { p.points += 25; } },
+        { title: "🪄 27. Fireworks in the Courtyard!", desc: "Dr. Filibuster's Fabulous No-Heat Wet-Start Fireworks light up the sky! +20G and +15 Pts.", apply: p => { p.galleons += 20; p.points += 15; } },
+        { title: "🪄 28. Owl Post Express Delivery!", desc: "A snowy owl arrives with an urgent parchment and a small reward! +25G and +10 Pts.", apply: p => { p.galleons += 25; p.points += 10; } },
+        { title: "🪄 29. Polyjuice Potion Bubble!", desc: "Your cauldron bubbled a lively turquoise instead of turning to sludge! +20 Pts and +15G.", apply: p => { p.points += 20; p.galleons += 15; } },
+        { title: "🪄 30. Quidditch Keeper Save!", desc: "You blocked a tough shot right before the buzzer! +25 Pts and +15G.", apply: p => { p.points += 25; p.galleons += 15; } },
+        { title: "🪄 31. Forbidden Forest Glow!", desc: "You stayed on the marked path and spotted glowing mooncalves! +20 Pts and +10G.", apply: p => { p.points += 20; p.galleons += 10; } },
+        { title: "🪄 32. Zonko's Joke Shop Bargain!", desc: "Picked up trick wands and sneezing powder at a discount! +20G and +10 Pts.", apply: p => { p.galleons += 20; p.points += 10; } },
+        { title: "🪄 33. Time-Turner Double Check!", desc: "You double-checked your notes and caught a tiny mistake! +25 Pts.", apply: p => { p.points += 25; } },
+        { title: "🪄 34. Floo Network Ash Sneeze!", desc: "Green flames flared a little too brightly—dust off and keep rolling! +15G and +10 Pts.", apply: p => { p.galleons += 15; p.points += 10; } },
+        { title: "🪄 35. Sorting Hat Whisper!", desc: "A quiet word of encouragement boosts your confidence! +20 Pts and +15G.", apply: p => { p.points += 20; p.galleons += 15; } },
+        { title: "🪄 36. Hippogriff Bow of Respect!", desc: "You bowed low and waited—the Hippogriff bowed right back! +30 Pts and +15G.", apply: p => { p.points += 30; p.galleons += 15; } },
+        { title: "🪄 37. Mirror of Erised Reflection!", desc: "A moment of focus reminds you what you're playing for! +20 Pts.", apply: p => { p.points += 20; } },
+        { title: "🪄 38. Shrieking Shack Echo!", desc: "Strange creaks echoed through the floorboards—keep moving briskly! +15G and +15 Pts.", apply: p => { p.galleons += 15; p.points += 15; } },
+        { title: "🪄 39. Goblet of Fire Spark!", desc: "Blue-white flames flared brightly as you passed the trophy room! +25 Pts and +15G.", apply: p => { p.points += 25; p.galleons += 15; } },
+        { title: "🪄 40. Remembrall Reminder!", desc: "You remembered where you left your spellbook just in time! +15 Pts and +20G.", apply: p => { p.points += 15; p.galleons += 20; } },
+        { title: "🪄 41. Lake Monster Ripples!", desc: "Large ripples disturbed the Black Lake near the boathouse! +20G and +15 Pts.", apply: p => { p.galleons += 20; p.points += 15; } },
+        { title: "🪄 42. Dragon Egg Warmth!", desc: "Careful handling in Care of Magical Creatures earns praise! +25 Pts and +20G.", apply: p => { p.points += 25; p.galleons += 20; } },
+        { title: "🪄 43. Weasleys' Wizard Wheezes Display!", desc: "Vibrant purple-and-gold boxes catch your eye in Diagon Alley! +25G and +15 Pts.", apply: p => { p.galleons += 25; p.points += 15; } },
+        { title: "🪄 44. Portkey Tug!", desc: "A sudden pull behind the navel—and you're right back on your feet! +20 Pts and +15G.", apply: p => { p.points += 20; p.galleons += 15; } },
+        { title: "🪄 45. Dementor Chill Fended Off!", desc: "Warm memories and steady focus keep the chill away! +30 Pts.", apply: p => { p.points += 30; } },
+        { title: "🪄 46. Elder Wand Lore!", desc: "You read up on wand woods and cores in the library! +20 Pts and +15G.", apply: p => { p.points += 20; p.galleons += 15; } },
+        { title: "🪄 47. Phoenix Feather Gleam!", desc: "A single warm golden feather shimmers beside your inkwell! +25 Pts and +25G.", apply: p => { p.points += 25; p.galleons += 25; } },
+        { title: "🪄 48. House Cup Cheer!", desc: "Your House table cheers your latest spellwork! +20 Pts and +20G.", apply: p => { p.points += 20; p.galleons += 20; } },
+        { title: "🪄 49. Midnight Astronomy Tower!", desc: "Clear skies reveal bright constellations above the castle! +20 Pts and +15G.", apply: p => { p.points += 20; p.galleons += 15; } },
+        { title: "🪄 50. Great Hall Feast Finale!", desc: "Floating candles and platters of feast food celebrate your journey! +30G and +20 Pts.", apply: p => { p.galleons += 30; p.points += 20; } }
       ];
 
       const recentEncounterIndices = [];
@@ -666,8 +706,15 @@
 
       function pickEncounterCardIndex() {
         const total = ENCOUNTER_CARDS.length;
-        const idx = Math.floor(Math.random() * total);
+        const avoidSet = new Set(recentEncounterIndices.slice(-25));
+        const candidates = [];
+        for (let i = 0; i < total; i++) {
+          if (!avoidSet.has(i)) candidates.push(i);
+        }
+        const pool = candidates.length > 0 ? candidates : Array.from({ length: total }, (_, i) => i);
+        const idx = pool[Math.floor(Math.random() * pool.length)];
         recentEncounterIndices.push(idx);
+        if (recentEncounterIndices.length > 40) recentEncounterIndices.shift();
         return idx;
       }
 
@@ -997,7 +1044,6 @@
         return state.players[state.turnIdx % SEAT_COUNT] || state.players[0];
       }
 
-      // Only the mobile/device that claimed the active human seat can execute turn actions for that seat
       function isCurrentTurnOwnedByMe(seat = currentPlayer()) {
         if (!seat || !seat.enabled || seat.finished) return false;
         if (seat.isBot) return false;
