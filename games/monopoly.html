@@ -765,7 +765,7 @@
           '<div class="tile-name">' + t.name + '</div>' +
           (infoLine ? '<div class="tile-sub">' + infoLine + '</div>' : "") +
           '<div class="tile-foot">' +
-            '<span class="owner-tag">' + (own ? "S" + own.owner : "") + '</span>' +
+            '<span class="owner-tag">' + (own ? "P" + own.owner : "") + '</span>' +
             '<div class="tokens">' + hereSeats.map(s => '<span class="tok s' + s + '">P' + s + '</span>').join("") + '</div>' +
           '</div>';
         grid.insertBefore(el, center);
