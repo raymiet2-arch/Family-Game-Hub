@@ -138,22 +138,22 @@
       {
         id: "connect4",
         title: "Connect Four",
-        tag: "2P • Seat Lock & Colors",
-        desc: "Drop discs into columns with seat locking so one phone can't hog both turns, plus custom player colors.",
+        tag: "2P • Seat Lock & Bots",
+        desc: "Drop discs into columns with seat locking, bot fill for open seats, and custom player colors.",
         href: "games/connect4.html"
       },
       {
         id: "tictactoe",
         title: "Neon Tic-Tac-Toe",
         tag: "2P • Classic & Infinite",
-        desc: "Classic 3-in-a-row or Infinite 3-Mark mode with X/O seat lock and custom color picks.",
+        desc: "Classic 3-in-a-row or Infinite 3-Mark mode with X/O seat lock, bot fill, and custom color picks.",
         href: "games/tictactoe.html"
       },
       {
         id: "dots",
-        title: "Dots & Boxes",
-        tag: "2P • Territory Grid",
-        desc: "Claim edges, box in territory, and take bonus turns on seat-locked devices with custom colors.",
+        title: "Dots & Boxes (9×9)",
+        tag: "2P • 9×9 Territory Grid",
+        desc: "Claim edges on a 9×9 grid, box in territory, take bonus turns, and let bots fill open seats.",
         href: "games/dots.html"
       },
       {
@@ -169,6 +169,13 @@
         tag: "Up to 4P • Arena Growth",
         desc: "Steer your black hole around the arena, pull in smaller objects, and grow bigger before time runs out.",
         href: "games/black-hole.html"
+      },
+      {
+        id: "battleship",
+        title: "Battleship",
+        tag: "2P • Fleet & Radar Bots",
+        desc: "Deploy your fleet, lock in your board, and fire on enemy radar with bot AI for unclaimed seats.",
+        href: "games/battleship.html"
       },
       {
         id: "spy",
@@ -188,151 +195,4 @@
         id: "forehead",
         title: "Forehead Frenzy",
         tag: "Party • Clue & Guess",
-        desc: "Fast-paced word guessing round with decks, score tracking, buttons, and optional phone tilt.",
-        href: "games/forehead-frenzy.html"
-      }
-    ];
-
-    let deviceId = localStorage.getItem("family_hub_device_id");
-    if (!deviceId) {
-      deviceId = "dev_" + Math.random().toString(36).slice(2, 9);
-      localStorage.setItem("family_hub_device_id", deviceId);
-    }
-
-    const savedName = localStorage.getItem("family_hub_player_name") || "";
-    const nameInput = document.getElementById("name-input");
-    nameInput.value = savedName;
-
-    const roomInput = document.getElementById("room-input");
-    let currentRoom = (getRoomCodeFromURL() || localStorage.getItem("family_hub_room") || "").toUpperCase();
-    roomInput.value = currentRoom;
-
-    document.getElementById("firebase-status").textContent = isFirebaseConfigured
-      ? "Firebase Realtime Sync: Ready"
-      : "Local / Fallback Mode (Configure firebase-config.js for multi-device rooms)";
-
-    function buildGameUrl(baseHref) {
-      if (!currentRoom) return baseHref;
-      const sep = baseHref.includes("?") ? "&" : "?";
-      return `${baseHref}${sep}room=${encodeURIComponent(currentRoom)}`;
-    }
-
-    function updateQR() {
-      const joinUrl = window.location.href;
-      const qrImg = document.getElementById("qr-img");
-      const qrLabel = document.getElementById("qr-code-label");
-      const urlText = document.getElementById("join-url-text");
-
-      qrLabel.textContent = currentRoom ? `ROOM ${currentRoom}` : "SCAN TO OPEN";
-      qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(joinUrl)}`;
-      urlText.textContent = `Phone Join URL: ${joinUrl}`;
-    }
-
-    function renderGames() {
-      const grid = document.getElementById("games-grid");
-      grid.innerHTML = "";
-      GAMES.forEach(g => {
-        const card = document.createElement("div");
-        card.className = "game-card";
-        card.innerHTML = `
-          <div>
-            <span class="tag">${g.tag}</span>
-            <h2 class="game-title">${g.title}</h2>
-            <p class="game-desc">${g.desc}</p>
-          </div>
-          <div>
-            <a class="btn primary" href="${buildGameUrl(g.href)}">Play ${g.title} →</a>
-          </div>
-        `;
-        grid.appendChild(card);
-      });
-    }
-
-    let unsubPlayers = null;
-
-    function attachRoom(code) {
-      const clean = (code || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
-      currentRoom = clean;
-      roomInput.value = clean;
-      localStorage.setItem("family_hub_room", clean);
-
-      const url = new URL(window.location.href);
-      if (clean) url.searchParams.set("room", clean);
-      else url.searchParams.delete("room");
-      history.replaceState({}, "", url.toString());
-
-      document.getElementById("room-status").textContent = clean
-        ? `Hosting Room: ${clean}`
-        : "Room: None Selected";
-
-      updateQR();
-      renderGames();
-
-      if (typeof unsubPlayers === "function") {
-        unsubPlayers();
-        unsubPlayers = null;
-      }
-
-      const bar = document.getElementById("players-bar");
-      bar.innerHTML = "";
-
-      if (clean && isFirebaseConfigured) {
-        unsubPlayers = onValue(ref(db, `rooms/${clean}/players`), snap => {
-          const obj = snap.val() || {};
-          const list = Object.values(obj).filter(Boolean);
-          bar.innerHTML = list.length
-            ? list.map(p => `<span class="p-badge">📱 ${p.name}</span>`).join("")
-            : `<span class="meta">No players checked into room ${clean} yet.</span>`;
-        });
-      }
-    }
-
-    document.getElementById("join-room-btn").onclick = () => {
-      const entered = roomInput.value.trim().toUpperCase();
-      const code = entered || Math.random().toString(36).slice(2, 6).toUpperCase();
-      attachRoom(code);
-    };
-
-    document.getElementById("host-tv-btn").onclick = async () => {
-      if (!currentRoom) {
-        attachRoom(Math.random().toString(36).slice(2, 6).toUpperCase());
-      }
-      document.body.classList.toggle("tv-mode");
-      try {
-        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-          await document.documentElement.requestFullscreen();
-        } else if (document.fullscreenElement && document.exitFullscreen) {
-          await document.exitFullscreen();
-        }
-      } catch (_) {}
-    };
-
-    document.getElementById("copy-link-btn").onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(window.location.href);
-        document.getElementById("copy-link-btn").textContent = "✓ Join Link Copied";
-        setTimeout(() => {
-          document.getElementById("copy-link-btn").textContent = "📋 Copy Phone Join Link";
-        }, 1600);
-      } catch (_) {}
-    };
-
-    document.getElementById("checkin-btn").onclick = () => {
-      const pName = nameInput.value.trim();
-      if (!pName) return;
-      localStorage.setItem("family_hub_player_name", pName);
-      if (!currentRoom) {
-        attachRoom(Math.random().toString(36).slice(2, 6).toUpperCase());
-      }
-      if (currentRoom && isFirebaseConfigured) {
-        set(ref(db, `rooms/${currentRoom}/players/${deviceId}`), {
-          name: pName,
-          joinedAt: Date.now()
-        }).catch(() => {});
-      }
-    };
-
-    attachRoom(currentRoom);
-  </script>
-</body>
-</html>
+        desc: "Fast-paced word guessing round with decks, score tracking, buttons,
