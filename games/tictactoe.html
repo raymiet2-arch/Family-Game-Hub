@@ -70,11 +70,11 @@
 
     <div id="seats-box" class="seats" style="display:none;">
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button id="seat-x-btn" class="btn">Claim X</button>
-        <button id="seat-o-btn" class="btn">Claim O</button>
+        <button id="seat-x-btn" class="btn">Claim X (Bot)</button>
+        <button id="seat-o-btn" class="btn">Claim O (Bot)</button>
         <button id="clear-seats-btn" class="btn">Reset Seats</button>
       </div>
-      <span id="seat-status" class="meta">Claim X or O on separate devices.</span>
+      <span id="seat-status" class="meta">Unclaimed seats run as Bots automatically.</span>
     </div>
 
     <div class="colors">
@@ -90,7 +90,7 @@
 
     <div class="status">
       <strong id="turn-label">Turn: X</strong>
-      <span id="sync-status" class="meta">Tap any square to play.</span>
+      <span id="sync-status" class="meta">Tap any square to play (unclaimed seats are Bots).</span>
     </div>
 
     <div id="board" class="grid-board"></div>
@@ -129,7 +129,7 @@
     }
     if (useRoomSync) {
       document.getElementById("seats-box").style.display = "flex";
-      document.getElementById("sync-status").textContent = `Synced with room ${roomCode}`;
+      document.getElementById("sync-status").textContent = `Synced with room ${roomCode} • Unclaimed = Bot`;
     }
 
     function applyColors() {
@@ -165,17 +165,26 @@
       });
     }
 
+    function isBotMark(mark) {
+      if (!useRoomSync) {
+        // In local mode, if neither seat is claimed, let O be a bot so you can play X vs Bot immediately
+        if (!seats.X && !seats.O) return mark === "O";
+        return !seats[mark];
+      }
+      return !seats[mark];
+    }
+
     function myMark() {
-      if (!useRoomSync) return state.turn;
       if (seats.X === deviceId) return "X";
       if (seats.O === deviceId) return "O";
+      if (!useRoomSync && !seats.X && !seats.O) return state.turn === "X" ? "X" : "";
       return "";
     }
 
-    function canActNow() {
+    function canHumanActNow() {
       if (state.winner) return false;
+      if (isBotMark(state.turn)) return false;
       if (!useRoomSync) return true;
-      if (!seats.X || !seats.O) return false;
       return myMark() === state.turn;
     }
 
@@ -213,16 +222,10 @@
       return { winner: "", winLine: [] };
     }
 
-    function syncState() {
-      state.updatedAt = Date.now();
-      render();
-      if (useRoomSync) {
-        set(ref(db, `rooms/${roomCode}/games/tictactoe/state`), state).catch(() => {});
-      }
-    }
+    function applyMove(idx, allowBot = false) {
+      if (state.winner || state.cells[idx]) return;
+      if (!allowBot && !canHumanActNow()) return;
 
-    function playSquare(idx) {
-      if (!canActNow() || state.cells[idx]) return;
       const nextCells = [...state.cells];
       const qX = [...(state.queueX || [])];
       const qO = [...(state.queueO || [])];
@@ -246,12 +249,80 @@
         queueO: qO,
         turn: player === "X" ? "O" : "X",
         winner: res.winner,
-        winLine: res.winLine
+        winLine: res.winLine,
+        updatedAt: Date.now()
       };
-      syncState();
+      render();
+      if (useRoomSync) {
+        set(ref(db, `rooms/${roomCode}/games/tictactoe/state`), state).catch(() => {});
+      }
+    }
+
+    function simulateCandidate(cells, qX, qO, mode, mark, idx) {
+      const c = [...cells];
+      const nqX = [...qX];
+      const nqO = [...qO];
+      c[idx] = mark;
+      if (mode === "infinite") {
+        const q = mark === "X" ? nqX : nqO;
+        q.push(idx);
+        if (q.length > 3) {
+          const oldest = q.shift();
+          c[oldest] = "";
+        }
+      }
+      return evalWinner(c).winner === mark;
+    }
+
+    function pickBotSquare() {
+      const avail = [];
+      for (let i = 0; i < 9; i++) {
+        if (!state.cells[i]) avail.push(i);
+      }
+      if (!avail.length) return -1;
+
+      const botMark = state.turn;
+      const oppMark = botMark === "X" ? "O" : "X";
+      const qX = state.queueX || [];
+      const qO = state.queueO || [];
+
+      // 1. Immediate win
+      for (const idx of avail) {
+        if (simulateCandidate(state.cells, qX, qO, state.mode, botMark, idx)) return idx;
+      }
+      // 2. Immediate block
+      for (const idx of avail) {
+        if (simulateCandidate(state.cells, qX, qO, state.mode, oppMark, idx)) return idx;
+      }
+      // 3. Center or corner preference
+      if (avail.includes(4)) return 4;
+      const corners = [0, 2, 6, 8].filter(i => avail.includes(i));
+      if (corners.length) return corners[Math.floor(Math.random() * corners.length)];
+      return avail[Math.floor(Math.random() * avail.length)];
+    }
+
+    let botTimer = null;
+    function scheduleBotIfNeeded() {
+      if (botTimer) {
+        clearTimeout(botTimer);
+        botTimer = null;
+      }
+      if (state.winner) return;
+      if (!isBotMark(state.turn)) return;
+      // In synced rooms, let the first connected client (or unclaimed seat owner) run the bot move
+      botTimer = setTimeout(() => {
+        if (!state.winner && isBotMark(state.turn)) {
+          const sq = pickBotSquare();
+          if (sq >= 0) applyMove(sq, true);
+        }
+      }, 360);
     }
 
     function newRound(modeOverride) {
+      if (botTimer) {
+        clearTimeout(botTimer);
+        botTimer = null;
+      }
       const mode = modeOverride || state.mode || "classic";
       state = {
         cells: Array(9).fill(""),
@@ -263,7 +334,10 @@
         winLine: [],
         updatedAt: Date.now()
       };
-      syncState();
+      render();
+      if (useRoomSync) {
+        set(ref(db, `rooms/${roomCode}/games/tictactoe/state`), state).catch(() => {});
+      }
     }
 
     document.getElementById("mode-classic-btn").onclick = () => newRound("classic");
@@ -284,31 +358,32 @@
         const xTaken = Boolean(seats.X) && !xMine;
         const oTaken = Boolean(seats.O) && !oMine;
 
-        xBtn.textContent = xMine ? "X: You ✓" : (xTaken ? "X: Taken" : "Claim X");
-        oBtn.textContent = oMine ? "O: You ✓" : (oTaken ? "O: Taken" : "Claim O");
+        xBtn.textContent = xMine ? "X: You ✓" : (xTaken ? "X: Taken" : "Claim X (Bot)");
+        oBtn.textContent = oMine ? "O: You ✓" : (oTaken ? "O: Taken" : "Claim O (Bot)");
         xBtn.classList.toggle("claimed", xMine);
         oBtn.classList.toggle("claimed", oMine);
         xBtn.disabled = xTaken;
         oBtn.disabled = oTaken;
 
         const mine = myMark();
-        if (!seats.X || !seats.O) seatStatus.textContent = "Need two separate devices to claim X & O.";
-        else if (!mine) seatStatus.textContent = "Spectating — X and O are claimed by other devices.";
-        else seatStatus.textContent = `You are playing as ${mine}.`;
+        if (!seats.X && !seats.O) seatStatus.textContent = "Both X & O running as Bots — claim a seat to take control!";
+        else if (!mine) seatStatus.textContent = "Spectating — unclaimed seat runs as a Bot.";
+        else seatStatus.textContent = `You are playing ${mine} (unclaimed seat is a Bot).`;
       }
 
       document.getElementById("mode-classic-btn").classList.toggle("active", state.mode === "classic");
       document.getElementById("mode-infinite-btn").classList.toggle("active", state.mode === "infinite");
 
       const turnLabel = document.getElementById("turn-label");
+      const botTag = isBotMark(state.turn) ? " [Bot]" : "";
       if (state.winner === "DRAW") turnLabel.textContent = "It's a Draw!";
       else if (state.winner) turnLabel.textContent = `Winner: ${state.winner}!`;
-      else turnLabel.textContent = `Turn: ${state.turn} (${state.mode === "infinite" ? "3-Mark Limit" : "Classic"})`;
+      else turnLabel.textContent = `Turn: ${state.turn}${botTag} (${state.mode === "infinite" ? "3-Mark Limit" : "Classic"})`;
 
       const nextFadeX = state.mode === "infinite" && (state.queueX || []).length >= 3 ? state.queueX[0] : -1;
       const nextFadeO = state.mode === "infinite" && (state.queueO || []).length >= 3 ? state.queueO[0] : -1;
       const winSet = new Set(state.winLine || []);
-      const allowed = canActNow();
+      const allowed = canHumanActNow();
 
       const board = document.getElementById("board");
       board.innerHTML = "";
@@ -321,9 +396,11 @@
         if ((state.turn === "X" && i === nextFadeX) || (state.turn === "O" && i === nextFadeO)) btn.classList.add("fading");
         btn.textContent = val;
         btn.disabled = !allowed || Boolean(val);
-        btn.onclick = () => playSquare(i);
+        btn.onclick = () => applyMove(i, false);
         board.appendChild(btn);
       });
+
+      scheduleBotIfNeeded();
     }
 
     render();
