@@ -702,6 +702,7 @@
             isBot,
             claimedBy: isBot ? "" : (typeof src.claimedBy === "string" ? src.claimedBy : base.claimedBy),
             name: src.name || (isBot ? DEFAULT_BOT_NAMES[idx % DEFAULT_BOT_NAMES.length] : base.name),
+            pos: Math.max(0, Math.min(TOTAL_SPACES - 1, Number(src.pos) || 0)),
             elves: Array.isArray(src.elves) ? src.elves : []
           };
         });
@@ -808,29 +809,22 @@
         const p = currentPlayer();
         if (!p || p.started || p.finished) return;
 
+        p.pos = 0;
         if (choice === "hogwarts") {
           const cost = Math.min(p.galleons, 60);
           p.galleons -= cost;
           p.points += 25;
           p.pathType = "Hogwarts";
           p.started = true;
-          p.pos = 1;
-          state.status = `${p.token} ${p.name} enrolled in Hogwarts (-${cost}G, +25 Pts) and hopped past Platform 9¾!`;
+          state.status = `${p.token} ${p.name} enrolled in Hogwarts (-${cost}G, +25 Pts). Spin the wand dial to move!`;
         } else {
           p.pathType = "Real World";
           p.started = true;
-          p.pos = 1;
-          state.status = `${p.token} ${p.name} took the Real World route (0G cost) and hopped onto the trail!`;
+          state.status = `${p.token} ${p.name} took the Real World route (0G cost). Spin the wand dial to move!`;
         }
 
-        hoppingPlayerIdx = state.turnIdx;
         state.updatedAt = Date.now();
         syncState();
-        hopTimer = setTimeout(() => {
-          hopTimer = null;
-          hoppingPlayerIdx = -1;
-          render();
-        }, 170);
       }
 
       function advanceTurn() {
@@ -908,22 +902,26 @@
             bonusNote += ` [${card.title}]`;
           }
           state.pendingEncounterIdx = -1;
-          state.status = `${p.token} ${p.name} spun ${roll} → Stop #${targetIdx + 1}.${bonusNote}`;
+          state.status = `${p.token} ${p.name} spun ${roll} and moved ${roll} spaces → Stop #${targetIdx + 1}.${bonusNote}`;
           advanceTurn();
           syncState();
         } else if (landedOnEncounter) {
           state.pendingEncounterIdx = encounterIdx;
-          state.status = `${p.token} ${p.name} spun ${roll} → Wizard Encounter at #${targetIdx + 1}!`;
+          state.status = `${p.token} ${p.name} spun ${roll} and moved ${roll} spaces → Wizard Encounter at #${targetIdx + 1}!`;
           syncState();
         } else {
           state.pendingEncounterIdx = -1;
-          state.status = `${p.token} ${p.name} spun ${roll} → Stop #${targetIdx + 1}.${bonusNote}`;
+          state.status = `${p.token} ${p.name} spun ${roll} and moved ${roll} spaces → Stop #${targetIdx + 1}.${bonusNote}`;
           advanceTurn();
           syncState();
         }
       }
 
       function finishSpinMove(roll) {
+        if (hopTimer) {
+          clearTimeout(hopTimer);
+          hopTimer = null;
+        }
         const pIdx = state.turnIdx;
         const p = currentPlayer();
         if (!p || p.finished) return;
@@ -939,9 +937,8 @@
           p.started = true;
         }
 
-        const stepBoost = p.pathType === "Hogwarts" ? 1 : 0;
-        const moveTotal = roll + stepBoost;
-        const startIdx = Math.max(0, Math.min(TOTAL_SPACES - 1, p.pos || 0));
+        const moveTotal = roll;
+        const startIdx = Math.max(0, Math.min(TOTAL_SPACES - 1, Number(p.pos) || 0));
         const targetIdx = Math.min(TOTAL_SPACES - 1, startIdx + moveTotal);
 
         let stepPos = startIdx;
@@ -955,6 +952,7 @@
           } else {
             hopTimer = null;
             hoppingPlayerIdx = -1;
+            p.pos = targetIdx;
             finalizeLanding(p, roll, targetIdx);
           }
         }
@@ -1059,7 +1057,7 @@
             const leftPct = (sp.x / 1200) * 100;
             const topPct = (sp.y / 900) * 100;
             const symbol = sp.icon === "•" ? "" : sp.icon;
-            return `<div class="map-node ${sp.kind}" style="left:${leftPct}%;top:${topPct}%;" title="#${idx + 1}">${symbol}</div>`;
+            return `<div class="map-node ${sp.kind}" style="left:${leftPct}%;top:${topPct}%;" title="Space ${idx}">${symbol}</div>`;
           }).join("");
         }
       }
@@ -1122,7 +1120,7 @@
                   <span class="pill">🏅 ${totalScore}</span>
                 </div>
                 <div class="meta" style="font-size:0.74rem;">
-                  ${p.finished ? `Retired (#${p.retiredOrder}) • Pension: +${p.pensionGalleons}G / +${p.pensionPoints} Pts` : `Route: ${p.pathType || "Start"} • Elves: ${elves.length ? elves.join(", ") : "None yet"}`}
+                  ${p.finished ? `Retired (#${p.retiredOrder}) • Pension: +${p.pensionGalleons}G / +${p.pensionPoints} Pts` : `Space ${p.pos} • Route: ${p.pathType || "Start"} • Elves: ${elves.length ? elves.join(", ") : "None yet"}`}
                 </div>
               `;
               card.querySelector(".claim-btn").onclick = () => claimSeat(idx);
@@ -1144,7 +1142,7 @@
             if (needsStartChoice) {
               eventBox.style.display = "block";
               eventTitle.textContent = "🚂 Choose Your Starting Route";
-              eventDesc.textContent = "Attend Hogwarts Schooling (60 Galleons, +25 House Points & +1 step boost) or Take the Real World Route (0 Galleons).";
+              eventDesc.textContent = "Attend Hogwarts Schooling (60 Galleons, +25 House Points) or Take the Real World Route (0 Galleons).";
 
               const hogBtn = document.createElement("button");
               hogBtn.type = "button";
@@ -1212,7 +1210,7 @@
               [8, 8]
             ];
             tokensLayer.innerHTML = players.map((pl, idx) => {
-              const sp = BOARD_SPACES[Math.max(0, Math.min(TOTAL_SPACES - 1, pl.pos || 0))];
+              const sp = BOARD_SPACES[Math.max(0, Math.min(TOTAL_SPACES - 1, Number(pl.pos) || 0))];
               const hInfo = getHouseInfo(pl.house);
               const [ox, oy] = offsets[idx % offsets.length];
               const leftPct = ((sp.x + ox) / 1200) * 100;
