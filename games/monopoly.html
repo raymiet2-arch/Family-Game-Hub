@@ -263,7 +263,7 @@
 
     <div class="board-stage">
       <div class="board-grid" id="board-grid">
-        <div class="center-well">
+        <div class="center-well" id="center-well">
           <div>
             <div class="row">
               <strong style="font-size:1.05rem;">🏙️ Tycoon Central</strong>
@@ -280,7 +280,7 @@
             <button id="end-turn-btn" class="btn" type="button" disabled>End Turn →</button>
           </div>
 
-          <div id="log-banner" class="log-box"></div>
+          <div id="log-banner" class="log-box">Loading board...</div>
         </div>
       </div>
     </div>
@@ -315,24 +315,25 @@
     let fb = null;
     let useRoomSync = false;
 
-    let deviceId = localStorage.getItem("family_hub_device_id");
-    if (!deviceId) {
-      deviceId = "dev_" + Math.random().toString(36).slice(2, 9);
+    let deviceId = "dev_local";
+    try {
+      deviceId = localStorage.getItem("family_hub_device_id") || ("dev_" + Math.random().toString(36).slice(2, 9));
       localStorage.setItem("family_hub_device_id", deviceId);
-    }
+    } catch (_) {}
 
     function applyRoomHeader() {
+      const badge = document.getElementById("room-badge");
+      const hubLink = document.getElementById("back-hub");
       if (roomCode) {
-        document.getElementById("room-badge").textContent = `Room ${roomCode}`;
-        document.getElementById("back-hub").href = `../index.html?room=${roomCode}`;
+        if (badge) badge.textContent = `Room ${roomCode}`;
+        if (hubLink) hubLink.href = `../index.html?room=${encodeURIComponent(roomCode)}`;
       } else {
-        document.getElementById("room-badge").textContent = "Local Mode";
-        document.getElementById("back-hub").href = "../index.html";
+        if (badge) badge.textContent = "Local Mode";
+        if (hubLink) hubLink.href = "../index.html";
       }
     }
     applyRoomHeader();
 
-    // Seat 1 is human-ready at start; Seats 2-4 start empty (Bot Off) until claimed or assigned a bot.
     let seats = { 1: deviceId, 2: null, 3: null, 4: null };
     let botSeats = { 1: false, 2: false, 3: false, 4: false };
 
@@ -556,7 +557,7 @@
     }
 
     function syncRoster() {
-      if (useRoomSync && fb) {
+      if (useRoomSync && fb && typeof fb.set === "function" && typeof fb.ref === "function") {
         fb.set(fb.ref(fb.db, `rooms/${roomCode}/games/monopoly/seats`), seats).catch(() => {});
         fb.set(fb.ref(fb.db, `rooms/${roomCode}/games/monopoly/bots`), botSeats).catch(() => {});
       }
@@ -564,7 +565,7 @@
 
     function syncState() {
       render();
-      if (useRoomSync && fb) {
+      if (useRoomSync && fb && typeof fb.set === "function" && typeof fb.ref === "function") {
         fb.set(fb.ref(fb.db, `rooms/${roomCode}/games/monopoly/state`), state).catch(() => {});
       }
     }
@@ -645,9 +646,10 @@
 
     function renderBoardTiles() {
       const grid = document.getElementById("board-grid");
-      const center = grid.querySelector(".center-well");
-      grid.innerHTML = "";
+      const center = document.getElementById("center-well");
+      if (!grid || !center) return;
 
+      grid.innerHTML = "";
       const activeSpot = state.players[state.turn]?.pos ?? 0;
 
       TILES.forEach(t => {
@@ -683,6 +685,7 @@
 
     function renderSeatsRoster() {
       const roster = document.getElementById("seats-roster");
+      if (!roster) return;
       roster.innerHTML = "";
 
       SEATS.forEach(s => {
@@ -734,45 +737,54 @@
     }
 
     function render() {
-      renderSeatsRoster();
+      try {
+        renderSeatsRoster();
 
-      const d = state.dice || [0, 0];
-      document.getElementById("dice-readout").textContent =
-        d[0] ? `🎲 Dice: ${d[0]} + ${d[1]} = ${d[0] + d[1]}` : "🎲 Dice: —";
+        const d = state.dice || [0, 0];
+        const diceEl = document.getElementById("dice-readout");
+        if (diceEl) {
+          diceEl.textContent = d[0] ? `🎲 Dice: ${d[0]} + ${d[1]} = ${d[0] + d[1]}` : "🎲 Dice: —";
+        }
 
-      const me = mySeat();
-      const myTurn = Boolean(me) && !state.winner && state.turn === me && !isBotControlled(me) && isSeatActive(me);
-      const pendingTile = state.pendingBuyTile !== null ? TILES[state.pendingBuyTile] : null;
-      const myCash = me ? (state.players[me]?.cash || 0) : 0;
-      const myPosTile = me ? TILES[state.players[me]?.pos || 0] : null;
-      const myOwn = myPosTile ? state.owners[myPosTile.id] : null;
-      const canUpgrade = Boolean(
-        myTurn &&
-        state.pendingBuyTile === null &&
-        myPosTile &&
-        myPosTile.type === "prop" &&
-        myOwn &&
-        myOwn.owner === me &&
-        (myOwn.houses || 0) < 3 &&
-        myCash >= myPosTile.houseCost
-      );
+        const me = mySeat();
+        const myTurn = Boolean(me) && !state.winner && state.turn === me && !isBotControlled(me) && isSeatActive(me);
+        const pendingTile = state.pendingBuyTile !== null ? TILES[state.pendingBuyTile] : null;
+        const myCash = me ? (state.players[me]?.cash || 0) : 0;
+        const myPosTile = me ? TILES[state.players[me]?.pos || 0] : null;
+        const myOwn = myPosTile ? state.owners[myPosTile.id] : null;
+        const canUpgrade = Boolean(
+          myTurn &&
+          state.pendingBuyTile === null &&
+          myPosTile &&
+          myPosTile.type === "prop" &&
+          myOwn &&
+          myOwn.owner === me &&
+          (myOwn.houses || 0) < 3 &&
+          myCash >= myPosTile.houseCost
+        );
 
-      document.getElementById("roll-btn").disabled = !myTurn || state.hasRolled || state.pendingBuyTile !== null;
-      document.getElementById("buy-btn").disabled = !myTurn || !pendingTile || myCash < pendingTile.price;
-      document.getElementById("pass-buy-btn").disabled = !myTurn || !pendingTile;
-      document.getElementById("upgrade-btn").disabled = !canUpgrade;
-      document.getElementById("end-turn-btn").disabled = !myTurn || !state.hasRolled || state.pendingBuyTile !== null;
+        document.getElementById("roll-btn").disabled = !myTurn || state.hasRolled || state.pendingBuyTile !== null;
+        document.getElementById("buy-btn").disabled = !myTurn || !pendingTile || myCash < pendingTile.price;
+        document.getElementById("pass-buy-btn").disabled = !myTurn || !pendingTile;
+        document.getElementById("upgrade-btn").disabled = !canUpgrade;
+        document.getElementById("end-turn-btn").disabled = !myTurn || !state.hasRolled || state.pendingBuyTile !== null;
 
-      document.getElementById("log-banner").textContent = state.lastLog || "";
+        const logEl = document.getElementById("log-banner");
+        if (logEl) logEl.textContent = state.lastLog || "";
 
-      renderBoardTiles();
-      scheduleBotTurn();
+        renderBoardTiles();
+        scheduleBotTurn();
+      } catch (err) {
+        const logEl = document.getElementById("log-banner");
+        if (logEl) logEl.textContent = `Render error: ${err && err.message ? err.message : err}`;
+      }
     }
 
     render();
 
     import("../firebase-config.js")
       .then(mod => {
+        if (!mod || typeof mod.ref !== "function" || typeof mod.onValue !== "function") return;
         fb = mod;
         const parsedRoom = typeof mod.getRoomCodeFromURL === "function"
           ? (mod.getRoomCodeFromURL() || "").toUpperCase()
