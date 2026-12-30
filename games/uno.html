@@ -178,10 +178,23 @@
       gap: 10px;
       margin-top: 10px;
     }
+    .wild-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: rgba(251, 191, 36, 0.16);
+      border: 1px solid var(--amber);
+      margin-top: 10px;
+    }
     .color-chip {
-      padding: 8px 14px;
+      padding: 8px 15px;
       border-radius: 999px;
       font-weight: 900;
+      font-size: 0.85rem;
       border: 2px solid #fff;
       cursor: pointer;
       color: #fff;
@@ -234,6 +247,10 @@
       <div class="row">
         <strong id="hand-title">Host / Spectator View (Hands Hidden)</strong>
         <span id="hand-hint" class="meta">Card counts per seat are shown above. Tap Take Seat to view your own hand.</span>
+      </div>
+      <div id="wild-banner" class="wild-banner">
+        <strong style="color:var(--amber);">🎨 Choose Wild Color:</strong>
+        <div id="wild-banner-buttons" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
       </div>
       <div id="hand-grid" class="hand-grid"></div>
     </div>
@@ -403,11 +420,17 @@
 
       state = {
         ...state,
-        pendingWildCard: { seatNum, cardIdx },
+        pendingWildCard: { seatNum: Number(seatNum), cardIdx: Number(cardIdx) },
         lastAction: `Seat ${seatNum} played ${card.val} — pick a color!`,
         updatedAt: Date.now()
       };
       syncState();
+    }
+
+    function applyChosenWildColor(chosenColor) {
+      const pending = state.pendingWildCard;
+      if (!pending || !COLORS.includes(chosenColor)) return;
+      resolveCardPlay(Number(pending.seatNum), Number(pending.cardIdx), chosenColor);
     }
 
     function resolveCardPlay(seatNum, cardIdx, chosenWildColor = null) {
@@ -418,7 +441,7 @@
         discard: [...state.discard],
         hands: Object.fromEntries(SEATS.map(s => [s, [...(state.hands[s] || [])]]))
       };
-      const hand = g.hands[seatNum];
+      const hand = g.hands[seatNum] || [];
       const card = hand[cardIdx];
       if (!card) return;
 
@@ -681,6 +704,8 @@
         colorLabel.style.color = colorMap[state.activeColor] || "#f8fafc";
 
         const wildPicker = document.getElementById("wild-picker");
+        const wildBanner = document.getElementById("wild-banner");
+        const wildBannerButtons = document.getElementById("wild-banner-buttons");
         const me = mySeat();
         const pending = state.pendingWildCard;
         const canPickWild = Boolean(
@@ -689,17 +714,25 @@
           !isBotControlled(me) &&
           isSeatActive(me)
         );
+
+        const buildColorChipsHtml = () => COLORS.map(c =>
+          `<button type="button" class="color-chip" data-wild-color="${c}" style="background:${colorMap[c]};color:${c === "yellow" ? "#0f172a" : "#fff"};">${c.toUpperCase()}</button>`
+        ).join("");
+
         if (canPickWild) {
           wildPicker.style.display = "flex";
-          wildPicker.innerHTML = COLORS.map(c =>
-            `<button type="button" class="color-chip" style="background:${colorMap[c]};color:${c === "yellow" ? "#0f172a" : "#fff"};" data-c="${c}">${c.toUpperCase()}</button>`
-          ).join("");
-          wildPicker.querySelectorAll("button").forEach(b => {
-            b.onclick = () => resolveCardPlay(Number(pending.seatNum), Number(pending.cardIdx), b.dataset.c);
+          wildPicker.innerHTML = buildColorChipsHtml();
+          wildBanner.style.display = "flex";
+          wildBannerButtons.innerHTML = buildColorChipsHtml();
+
+          document.querySelectorAll("[data-wild-color]").forEach(b => {
+            b.onclick = () => applyChosenWildColor(b.dataset.wildColor);
           });
         } else {
           wildPicker.style.display = "none";
           wildPicker.innerHTML = "";
+          wildBanner.style.display = "none";
+          wildBannerButtons.innerHTML = "";
         }
 
         const canActNow = Boolean(me) && !state.winner && !state.pendingWildCard && state.turn === me && !isBotControlled(me) && isSeatActive(me);
@@ -774,7 +807,19 @@
           mod.onValue(mod.ref(mod.db, `rooms/${roomCode}/games/uno/state`), snap => {
             const remote = snap.val();
             if (remote && remote.hands && Array.isArray(remote.discard)) {
-              state = { ...makeFreshGame(firstActiveSeat()), ...remote };
+              const incomingPending = remote.pendingWildCard !== undefined ? remote.pendingWildCard : null;
+              if (
+                state.pendingWildCard &&
+                !incomingPending &&
+                (remote.updatedAt || 0) <= (state.updatedAt || 0)
+              ) {
+                return;
+              }
+              state = {
+                ...makeFreshGame(firstActiveSeat()),
+                ...remote,
+                pendingWildCard: incomingPending
+              };
               render();
             }
           });
