@@ -185,6 +185,7 @@
       border: 2px solid #fff;
       cursor: pointer;
       color: #fff;
+      touch-action: manipulation;
     }
   </style>
 </head>
@@ -222,7 +223,7 @@
         <div id="discard-card" class="play-card red">7</div>
       </div>
 
-      <div style="min-width:170px;">
+      <div style="min-width:190px;">
         <div class="meta">Active Color</div>
         <div id="active-color-label" style="font-size:1.25rem;font-weight:950;margin:4px 0 10px;">RED</div>
         <div id="wild-picker" style="display:none;flex-wrap:wrap;gap:6px;"></div>
@@ -394,6 +395,21 @@
       syncState();
     }
 
+    function startWildColorChoice(seatNum, cardIdx) {
+      if (!isSeatActive(seatNum) || state.winner || state.turn !== seatNum) return;
+      const hand = state.hands[seatNum] || [];
+      const card = hand[cardIdx];
+      if (!card || card.color !== "wild") return;
+
+      state = {
+        ...state,
+        pendingWildCard: { seatNum, cardIdx },
+        lastAction: `Seat ${seatNum} played ${card.val} — pick a color!`,
+        updatedAt: Date.now()
+      };
+      syncState();
+    }
+
     function resolveCardPlay(seatNum, cardIdx, chosenWildColor = null) {
       if (!isSeatActive(seatNum)) return;
       const g = {
@@ -404,19 +420,21 @@
       };
       const hand = g.hands[seatNum];
       const card = hand[cardIdx];
-      if (!card || !isPlayable(card, g)) return;
+      if (!card) return;
 
       if (card.color === "wild" && !chosenWildColor) {
-        g.pendingWildCard = { seatNum, cardIdx };
-        state = g;
-        render();
+        startWildColorChoice(seatNum, cardIdx);
         return;
       }
+
+      if (!chosenWildColor && !isPlayable(card, g)) return;
 
       hand.splice(cardIdx, 1);
       g.discard.push(card);
       g.pendingWildCard = null;
-      g.activeColor = card.color === "wild" ? (chosenWildColor || "red") : card.color;
+      g.activeColor = card.color === "wild" && COLORS.includes(chosenWildColor)
+        ? chosenWildColor
+        : (COLORS.includes(card.color) ? card.color : (chosenWildColor || g.activeColor || "red"));
 
       if (hand.length === 0) {
         g.winner = seatNum;
@@ -664,9 +682,10 @@
 
         const wildPicker = document.getElementById("wild-picker");
         const me = mySeat();
+        const pending = state.pendingWildCard;
         const canPickWild = Boolean(
-          state.pendingWildCard &&
-          me === state.pendingWildCard.seatNum &&
+          pending &&
+          Number(pending.seatNum) === me &&
           !isBotControlled(me) &&
           isSeatActive(me)
         );
@@ -676,7 +695,7 @@
             `<button type="button" class="color-chip" style="background:${colorMap[c]};color:${c === "yellow" ? "#0f172a" : "#fff"};" data-c="${c}">${c.toUpperCase()}</button>`
           ).join("");
           wildPicker.querySelectorAll("button").forEach(b => {
-            b.onclick = () => resolveCardPlay(state.pendingWildCard.seatNum, state.pendingWildCard.cardIdx, b.dataset.c);
+            b.onclick = () => resolveCardPlay(Number(pending.seatNum), Number(pending.cardIdx), b.dataset.c);
           });
         } else {
           wildPicker.style.display = "none";
@@ -705,9 +724,11 @@
         } else {
           const myHand = state.hands[me] || [];
           handTitle.textContent = `Your Private Hand (Seat ${me})`;
-          handHint.textContent = canActNow
-            ? "Your turn! Match color, number, or symbol—or play a Wild."
-            : "Waiting for your turn.";
+          handHint.textContent = state.pendingWildCard
+            ? "Choose a Wild color above to finish your play."
+            : (canActNow
+              ? "Your turn! Match color, number, or symbol—or play a Wild."
+              : "Waiting for your turn.");
 
           myHand.forEach((card, idx) => {
             const btn = document.createElement("button");
