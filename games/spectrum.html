@@ -2,200 +2,773 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>The Spectrum</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Stick Kart Racer — Family Game Night Hub</title>
   <style>
-    * { box-sizing: border-box; user-select: none; }
-    body {
-      margin: 0; min-height: 100dvh; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; padding: 16px;
-      font-family: system-ui, -apple-system, sans-serif; color: #fff;
-      background: linear-gradient(135deg, #0b132b, #1c2541, #2b1055);
-      text-align: center;
+    :root {
+      --bg-1: #070a1c;
+      --bg-2: #17103d;
+      --cyan: #00e5ff;
+      --lime: #00f59b;
+      --amber: #ffbe0b;
+      --pink: #ff2e93;
+      --card: rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.18);
     }
-    .card {
-      width: 100%; max-width: 460px; padding: 24px 20px; border-radius: 26px;
-      background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.2);
-      backdrop-filter: blur(12px); box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100dvh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #fff;
+      background: radial-gradient(circle at top, #1f1452, var(--bg-1) 70%);
+      touch-action: manipulation;
     }
-    h1 { margin: 0 0 6px; font-size: 1.9rem; font-weight: 950; color: #00f59b; }
-    .poles {
-      display: flex; justify-content: space-between; gap: 10px;
-      margin: 14px 0 8px; font-weight: 900; font-size: 0.92rem;
+    .wrap { max-width: 900px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .top, .panel {
+      background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 12px 16px;
+      backdrop-filter: blur(10px);
     }
-    .pole-l { color: #00e5ff; text-align: left; }
-    .pole-r { color: #ff2e93; text-align: right; }
-    canvas {
-      width: 100%; max-width: 380px; height: auto; display: block; margin: 6px auto 12px;
-      touch-action: none; border-radius: 18px; background: rgba(0,0,0,0.3);
-    }
+    .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
     .btn {
-      width: 100%; border: none; border-radius: 999px; padding: 13px 18px;
-      font-size: 1rem; font-weight: 900; cursor: pointer; margin-top: 8px;
-      color: #071324; background: linear-gradient(135deg, #00e5ff, #00f59b);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 8px 14px; font-weight: 850; font-size: 0.85rem;
+      cursor: pointer; color: #fff; background: rgba(255,255,255,0.12); text-decoration: none;
     }
-    .btn.secondary { background: rgba(255,255,255,0.14); color: #fff; }
-    .btn.pink { background: linear-gradient(135deg, #ff2e93, #ffbe0b); color: #071324; }
-    .result {
-      margin-top: 12px; padding: 12px; border-radius: 16px;
-      background: rgba(0,0,0,0.35); font-weight: 800; display: none;
+    .btn.primary { background: linear-gradient(135deg, var(--cyan), var(--lime)); color: #071324; border: none; }
+    .btn.claimed { background: rgba(0, 245, 155, 0.22); border-color: var(--lime); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+    .swatch {
+      width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.35);
+      cursor: pointer; padding: 0; transition: transform 0.12s ease;
     }
-    a.back { color: rgba(255,255,255,0.7); text-decoration: none; font-weight: 700; margin-top: 14px; display: inline-block; }
+    .swatch.selected { border: 3px solid #fff; transform: scale(1.15); box-shadow: 0 0 10px rgba(255,255,255,0.5); }
+    .canvas-frame {
+      position: relative; width: 100%; aspect-ratio: 16 / 10; max-height: 460px;
+      border-radius: 22px; overflow: hidden; border: 2px solid rgba(255,255,255,0.22);
+      box-shadow: 0 18px 40px rgba(0,0,0,0.55); background: #0a1326;
+    }
+    canvas#track { width: 100%; height: 100%; display: block; }
+    .controls-grid { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; margin-top: 4px; }
+    .drive-btn {
+      padding: 18px 8px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.25);
+      background: rgba(255,255,255,0.12); color: #fff; font-weight: 950; font-size: 1rem;
+      cursor: pointer; user-select: none; -webkit-user-select: none;
+    }
+    .drive-btn.gas { background: linear-gradient(135deg, #00c853, var(--lime)); color: #052010; border: none; }
+    .drive-btn.item { background: linear-gradient(135deg, var(--amber), var(--pink)); color: #190714; border: none; }
+    .drive-btn:active, .drive-btn.pressed { transform: scale(0.95); filter: brightness(1.15); }
+    .standings { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .rank-pill {
+      padding: 6px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 850;
+      background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.18);
+    }
+    .meta { font-size: 0.82rem; color: rgba(255,255,255,0.8); }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>🎯 The Spectrum</h1>
-    <div id="phase-label" style="font-size:0.85rem;font-weight:800;color:#ffbe0b;">PSYCHIC PEEK — GIVE ONE CLUE</div>
-    <div class="poles">
-      <div class="pole-l" id="left-pole">Cold</div>
-      <div class="pole-r" id="right-pole">Hot</div>
+  <div class="wrap">
+    <div class="top">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <a id="back-hub" class="btn" href="../index.html">← Hub</a>
+        <strong>🏃 Stick Kart Racer</strong>
+        <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="restart-race-btn" class="btn primary">Restart 3-Lap Race</button>
+      </div>
     </div>
-    <canvas id="dial" width="380" height="210"></canvas>
-    <div style="font-size:0.85rem;color:rgba(255,255,255,0.78);margin-bottom:6px;" id="hint-text">
-      Drag the needle to match the secret zone, say your clue out loud, then hand over!
+
+    <!-- SEAT LOCK + COLOR PICKER -->
+    <div class="panel">
+      <div class="row">
+        <div id="seat-buttons" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+        <div id="color-swatches" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"></div>
+      </div>
+      <div id="seat-msg" class="meta" style="margin-top:8px;">
+        Claim a stick-racer seat on your phone, pick your color, snag `?` orbs, and race! (WASD / Arrows + Space for Item)
+      </div>
+      <div id="standings" class="standings"></div>
     </div>
-    <button class="btn secondary" id="peek-btn">Hide Target (Guessers' Turn)</button>
-    <button class="btn pink" id="reveal-btn">Lock In & Reveal Score</button>
-    <button class="btn" id="next-btn" style="display:none;">Next Spectrum Card</button>
-    <div class="result" id="result"></div>
-    <a class="back" href="../index.html">← Back to Hub</a>
+
+    <!-- HD TRACK CANVAS -->
+    <div class="panel" style="padding:10px;">
+      <div class="canvas-frame">
+        <canvas id="track"></canvas>
+      </div>
+    </div>
+
+    <!-- PHONE CONTROLLER PAD -->
+    <div class="panel">
+      <div class="row" style="margin-bottom:8px;">
+        <strong id="pad-status">Stick Controller</strong>
+        <span id="item-readout" class="meta">Item: None (Hit ? orbs on track!)</span>
+      </div>
+      <div class="controls-grid">
+        <button id="btn-left" class="drive-btn">◀ Left</button>
+        <button id="btn-right" class="drive-btn">Right ▶</button>
+        <button id="btn-gas" class="drive-btn gas">▲ Gas</button>
+        <button id="btn-item" class="drive-btn item">💥 Item</button>
+      </div>
+    </div>
   </div>
 
-  <script>
-    const SPECTRUMS = [
-      ["Cold", "Hot"],
-      ["Underrated Movie", "Overrated Movie"],
-      ["Safe Pet", "Terrible Pet"],
-      ["Snack", "Full Meal"],
-      ["Normal Name for a Cat", "Ridiculous Name for a Cat"],
-      ["Low Effort", "Maximum Effort"],
-      ["Quiet Activity", "Chaotic Activity"],
-      ["Trash Taste", "Elite Taste"],
-      ["Feels Like 10 Seconds", "Feels Like 10 Hours"],
-      ["Bad First Date", "Great First Date"],
-      ["Cheap Gift", "Expensive Gift"],
-      ["Totally Normal", "Un Hinged"]
+  <script type="module">
+    import { db, ref, set, onValue, isFirebaseConfigured, getRoomCodeFromURL } from "../firebase-config.js";
+
+    const PALETTE = ["#ff2e93", "#00e5ff", "#00f59b", "#ffbe0b", "#a855f7", "#ff6b35"];
+    const ITEMS = [
+      { id: "turbo", label: "⚡ Turbo", icon: "⚡", joke: "NYOOOM! Stick arms flailing!" },
+      { id: "bomb", label: "💣 Shock Bomb", icon: "💣", joke: "FIRE IN THE STICK-HOLE!" },
+      { id: "shield", label: "🛡️ Shield", icon: "🛡️", joke: "Bubble boy activated!" },
+      { id: "slick", label: "🍌 Slick", icon: "🍌", joke: "Oops, who dropped potassium?!" }
     ];
 
-    const canvas = document.getElementById("dial");
-    const ctx = canvas.getContext("2d");
-    const CX = 190, CY = 185, R = 145;
+    const LAPS_TO_WIN = 3;
+    const LOGICAL_W = 880;
+    const LOGICAL_H = 550;
+    const CX = 440, CY = 275, RX = 285, RY = 160;
 
-    let cardIdx = 0;
-    let targetAngle = 0.5; // 0 (left/180deg) to 1 (right/0deg)
-    let guessAngle = 0.5;
-    let hideTarget = false;
-    let revealed = false;
-    let dragging = false;
+    const roomCode = (getRoomCodeFromURL() || "").toUpperCase();
+    const useFirebase = Boolean(roomCode && isFirebaseConfigured);
 
-    function pickCard() {
-      cardIdx = Math.floor(Math.random() * SPECTRUMS.length);
-      document.getElementById("left-pole").textContent = SPECTRUMS[cardIdx][0];
-      document.getElementById("right-pole").textContent = SPECTRUMS[cardIdx][1];
-      targetAngle = 0.12 + Math.random() * 0.76;
-      guessAngle = 0.5;
-      hideTarget = false;
-      revealed = false;
-      document.getElementById("phase-label").textContent = "PSYCHIC PEEK — GIVE ONE CLUE";
-      document.getElementById("peek-btn").style.display = "block";
-      document.getElementById("reveal-btn").style.display = "block";
-      document.getElementById("next-btn").style.display = "none";
-      document.getElementById("result").style.display = "none";
-      draw();
+    let deviceId = localStorage.getItem("family_hub_device_id");
+    if (!deviceId) {
+      deviceId = "dev_" + Math.random().toString(36).slice(2, 9);
+      localStorage.setItem("family_hub_device_id", deviceId);
     }
 
-    function angleFromPos(t) {
-      // t in [0..1] -> PI to 0
-      return Math.PI * (1 - t);
+    const DEFAULT_COLORS = { 1: "#ff2e93", 2: "#00e5ff", 3: "#00f59b", 4: "#ffbe0b" };
+    let seats = { 1: null, 2: null, 3: null, 4: null };
+    let kartColors = { ...DEFAULT_COLORS };
+
+    function createOrbSpots() {
+      const angles = [-2.35, -1.15, 0.65, 1.85, 2.85];
+      return angles.map((ang, i) => ({
+        id: i,
+        x: CX + Math.cos(ang) * RX,
+        y: CY + Math.sin(ang) * RY,
+        active: true,
+        respawnAt: 0
+      }));
     }
 
-    function draw() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    let orbs = createOrbSpots();
+    let projectiles = [];
+    let slicks = [];
+    let skids = [];
+    let popups = [];
 
-      // Base semicircle track
-      ctx.beginPath();
-      ctx.arc(CX, CY, R, Math.PI, 0, false);
-      ctx.lineWidth = 28;
-      ctx.strokeStyle = "rgba(255,255,255,0.14)";
-      ctx.stroke();
+    function addPopup(x, y, text, color = "#ffbe0b") {
+      popups.push({ x, y, text, color, life: 1.35 });
+    }
 
-      // Target scoring zones (if visible or revealed)
-      if (!hideTarget || revealed) {
-        const zones = [
-          { span: 0.22, color: "rgba(255, 190, 11, 0.35)" },
-          { span: 0.13, color: "rgba(0, 229, 255, 0.45)" },
-          { span: 0.06, color: "rgba(0, 245, 155, 0.75)" }
-        ];
-        zones.forEach(z => {
-          const a1 = angleFromPos(Math.min(1, targetAngle + z.span / 2));
-          const a2 = angleFromPos(Math.max(0, targetAngle - z.span / 2));
-          ctx.beginPath();
-          ctx.arc(CX, CY, R, a1, a2, false);
-          ctx.lineWidth = 28;
-          ctx.strokeStyle = z.color;
-          ctx.stroke();
+    function makeKart(id, idx) {
+      const startY = CY - 40 + idx * 26;
+      return {
+        id,
+        x: CX + RX,
+        y: startY,
+        vx: 0,
+        vy: 0,
+        angle: -Math.PI / 2,
+        lean: 0,
+        lap: 1,
+        prevAngle: Math.atan2(startY - CY, (CX + RX) - CX),
+        totalProgress: 0,
+        item: null,
+        boostTimer: 0,
+        shieldTimer: 0,
+        spinTimer: 0,
+        finished: false
+      };
+    }
+
+    let karts = [makeKart(1, 0), makeKart(2, 1), makeKart(3, 2), makeKart(4, 3)];
+    let inputs = {
+      1: { left: false, right: false, gas: false },
+      2: { left: false, right: false, gas: false },
+      3: { left: false, right: false, gas: false },
+      4: { left: false, right: false, gas: false }
+    };
+
+    if (roomCode) {
+      document.getElementById("room-badge").textContent = `Room ${roomCode}`;
+      document.getElementById("back-hub").href = `../index.html?room=${roomCode}`;
+    }
+
+    function mySeat() {
+      for (const s of [1, 2, 3, 4]) {
+        if (seats[s] === deviceId) return s;
+      }
+      return 0;
+    }
+
+    function claimSeat(s) {
+      const owner = seats[s];
+      if (owner && owner !== deviceId) return;
+      const next = { ...seats };
+      for (const k of [1, 2, 3, 4]) {
+        if (next[k] === deviceId) next[k] = null;
+      }
+      if (owner !== deviceId) next[s] = deviceId;
+      seats = next;
+      if (useFirebase) {
+        set(ref(db, `rooms/${roomCode}/games/racer/seats`), seats).catch(() => {});
+      }
+      renderSeatUI();
+    }
+
+    function pickColor(hex) {
+      const s = mySeat() || 1;
+      kartColors = { ...kartColors, [s]: hex };
+      if (useFirebase) {
+        set(ref(db, `rooms/${roomCode}/games/racer/colors`), kartColors).catch(() => {});
+      }
+      renderSeatUI();
+    }
+
+    function renderSeatUI() {
+      const seatBox = document.getElementById("seat-buttons");
+      const swatchBox = document.getElementById("color-swatches");
+      const mine = mySeat();
+      seatBox.innerHTML = "";
+
+      [1, 2, 3, 4].forEach(s => {
+        const owner = seats[s];
+        const isMe = owner === deviceId;
+        const taken = Boolean(owner) && !isMe;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn" + (isMe ? " claimed" : "");
+        btn.textContent = isMe ? `Stick ${s}: You ✓` : (taken ? `Stick ${s}: Taken` : `Claim Stick ${s}`);
+        btn.disabled = taken;
+        btn.onclick = () => claimSeat(s);
+        seatBox.appendChild(btn);
+      });
+
+      swatchBox.innerHTML = `<span class="meta">Stick Color:</span>`;
+      const activeColor = kartColors[mine || 1];
+      PALETTE.forEach(hex => {
+        const sw = document.createElement("button");
+        sw.type = "button";
+        sw.className = "swatch" + (activeColor === hex ? " selected" : "");
+        sw.style.background = hex;
+        sw.onclick = () => pickColor(hex);
+        swatchBox.appendChild(sw);
+      });
+
+      const padStatus = document.getElementById("pad-status");
+      const seatMsg = document.getElementById("seat-msg");
+      if (mine) {
+        padStatus.textContent = `Controlling Stick ${mine}`;
+        seatMsg.textContent = `Stick ${mine} locked in — steer, hit Gas, grab ? orbs, and launch 💥 items!`;
+      } else {
+        padStatus.textContent = "Spectating (Claim a Stick seat above)";
+        seatMsg.textContent = "Claim Stick 1–4 above so your phone drives that stick racer.";
+      }
+    }
+
+    function useItemForKart(k) {
+      if (!k.item) return;
+      const itemType = k.item;
+      const info = ITEMS.find(it => it.id === itemType);
+      k.item = null;
+      if (info) addPopup(k.x, k.y - 24, info.joke, kartColors[k.id] || "#ffbe0b");
+
+      if (itemType === "turbo") {
+        k.boostTimer = 1.4;
+      } else if (itemType === "shield") {
+        k.shieldTimer = 4.5;
+      } else if (itemType === "bomb") {
+        projectiles.push({
+          x: k.x + Math.cos(k.angle) * 26,
+          y: k.y + Math.sin(k.angle) * 26,
+          vx: Math.cos(k.angle) * 460,
+          vy: Math.sin(k.angle) * 460,
+          ownerId: k.id,
+          life: 2.2
+        });
+      } else if (itemType === "slick") {
+        slicks.push({
+          x: k.x - Math.cos(k.angle) * 28,
+          y: k.y - Math.sin(k.angle) * 28,
+          ownerId: k.id,
+          expiresAt: Date.now() + 12000
         });
       }
+    }
 
-      // Guess needle
-      const ga = angleFromPos(guessAngle);
-      const gx = CX + Math.cos(ga) * (R + 6);
-      const gy = CY - Math.sin(ga) * (R + 6);
+    function setLocalControl(key, val) {
+      const s = mySeat();
+      if (!s) return;
+      if (key === "item" && val) {
+        const mineKart = karts.find(x => x.id === s);
+        if (mineKart) useItemForKart(mineKart);
+        return;
+      }
+      inputs[s] = { ...(inputs[s] || {}), [key]: val };
+      if (useFirebase) {
+        set(ref(db, `rooms/${roomCode}/games/racer/inputs/${s}`), inputs[s]).catch(() => {});
+      }
+    }
+
+    function bindHoldButton(id, key) {
+      const el = document.getElementById(id);
+      const down = e => { e.preventDefault(); el.classList.add("pressed"); setLocalControl(key, true); };
+      const up = e => { e.preventDefault(); el.classList.remove("pressed"); setLocalControl(key, false); };
+      el.addEventListener("pointerdown", down);
+      el.addEventListener("pointerup", up);
+      el.addEventListener("pointerleave", up);
+      el.addEventListener("pointercancel", up);
+    }
+
+    bindHoldButton("btn-left", "left");
+    bindHoldButton("btn-right", "right");
+    bindHoldButton("btn-gas", "gas");
+    bindHoldButton("btn-item", "item");
+
+    window.addEventListener("keydown", e => {
+      if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") setLocalControl("left", true);
+      if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") setLocalControl("right", true);
+      if (e.key === "ArrowUp" || e.key.toLowerCase() === "w") setLocalControl("gas", true);
+      if (e.key === " ") setLocalControl("item", true);
+    });
+    window.addEventListener("keyup", e => {
+      if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") setLocalControl("left", false);
+      if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") setLocalControl("right", false);
+      if (e.key === "ArrowUp" || e.key.toLowerCase() === "w") setLocalControl("gas", false);
+      if (e.key === " ") setLocalControl("item", false);
+    });
+
+    function resetRace() {
+      karts = [makeKart(1, 0), makeKart(2, 1), makeKart(3, 2), makeKart(4, 3)];
+      orbs = createOrbSpots();
+      projectiles = [];
+      slicks = [];
+      skids = [];
+      popups = [];
+      addPopup(CX, CY, "3... 2... STICK KART RACER!", "#00f59b");
+      if (useFirebase) {
+        set(ref(db, `rooms/${roomCode}/games/racer/state`), { karts, resetAt: Date.now() }).catch(() => {});
+      }
+    }
+    document.getElementById("restart-race-btn").onclick = resetRace;
+
+    const canvas = document.getElementById("track");
+    const ctx = canvas.getContext("2d");
+
+    function resizeHD() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      canvas.width = Math.max(1, Math.round(rect.width * dpr));
+      canvas.height = Math.max(1, Math.round(rect.height * dpr));
+      ctx.setTransform(canvas.width / LOGICAL_W, 0, 0, canvas.height / LOGICAL_H, 0, 0);
+    }
+    window.addEventListener("resize", resizeHD);
+    resizeHD();
+
+    function updatePhysics(dt, now) {
+      orbs.forEach(o => {
+        if (!o.active && now >= o.respawnAt) o.active = true;
+      });
+      slicks = slicks.filter(sl => now < sl.expiresAt);
+      popups = popups.filter(p => {
+        p.y -= 28 * dt;
+        p.life -= dt;
+        return p.life > 0;
+      });
+      skids.forEach(s => { s.alpha -= 0.25 * dt; });
+      skids = skids.filter(s => s.alpha > 0.03);
+
+      karts.forEach(k => {
+        if (k.finished) return;
+        const ctrl = inputs[k.id] || {};
+        k.boostTimer = Math.max(0, (k.boostTimer || 0) - dt);
+        k.shieldTimer = Math.max(0, (k.shieldTimer || 0) - dt);
+        k.spinTimer = Math.max(0, (k.spinTimer || 0) - dt);
+
+        if (k.spinTimer > 0) {
+          k.angle += 10.5 * dt;
+          k.lean = 0.5;
+        } else {
+          const turnRate = 3.35;
+          k.lean = 0;
+          if (ctrl.left) { k.angle -= turnRate * dt; k.lean = -0.42; }
+          if (ctrl.right) { k.angle += turnRate * dt; k.lean = 0.42; }
+        }
+
+        let thrust = 0;
+        if (ctrl.gas) thrust += 275;
+        if (k.boostTimer > 0) thrust += 245;
+
+        k.vx += Math.cos(k.angle) * thrust * dt;
+        k.vy += Math.sin(k.angle) * thrust * dt;
+        k.vx *= Math.pow(0.18, dt);
+        k.vy *= Math.pow(0.18, dt);
+
+        k.x += k.vx * dt;
+        k.y += k.vy * dt;
+
+        const speed = Math.hypot(k.vx, k.vy);
+        if (speed > 130 && (Math.abs(k.lean) > 0.2 || k.spinTimer > 0)) {
+          skids.push({ x: k.x, y: k.y, color: kartColors[k.id] || DEFAULT_COLORS[k.id], alpha: 0.35 });
+        }
+
+        k.x = Math.max(46, Math.min(LOGICAL_W - 46, k.x));
+        k.y = Math.max(46, Math.min(LOGICAL_H - 46, k.y));
+
+        orbs.forEach(o => {
+          if (!o.active) return;
+          if (Math.hypot(k.x - o.x, k.y - o.y) < 28 && !k.item) {
+            const picked = ITEMS[Math.floor(Math.random() * ITEMS.length)];
+            k.item = picked.id;
+            o.active = false;
+            o.respawnAt = now + 6500;
+            addPopup(k.x, k.y - 22, `${picked.icon} Got ${picked.label}!`, "#00e5ff");
+          }
+        });
+
+        slicks.forEach(sl => {
+          if (sl.ownerId === k.id) return;
+          if (Math.hypot(k.x - sl.x, k.y - sl.y) < 24) {
+            if (k.shieldTimer > 0) {
+              k.shieldTimer = 0;
+              addPopup(k.x, k.y - 22, "SHIELD BLOCKED!", "#00e5ff");
+            } else if (k.spinTimer <= 0) {
+              k.spinTimer = 1.2;
+              addPopup(k.x, k.y - 22, "WHOOPSIE BANANA!", "#ffbe0b");
+            }
+          }
+        });
+
+        const ang = Math.atan2(k.y - CY, k.x - CX);
+        let deltaAng = ang - k.prevAngle;
+        if (deltaAng > Math.PI) deltaAng -= Math.PI * 2;
+        if (deltaAng < -Math.PI) deltaAng += Math.PI * 2;
+        k.totalProgress += deltaAng;
+        k.prevAngle = ang;
+
+        const completedLaps = Math.floor(k.totalProgress / (Math.PI * 2));
+        const newLap = Math.max(1, Math.min(LAPS_TO_WIN, completedLaps + 1));
+        if (newLap > k.lap) {
+          addPopup(k.x, k.y - 24, `LAP ${newLap}!`, "#00f59b");
+        }
+        k.lap = newLap;
+        if (completedLaps >= LAPS_TO_WIN && !k.finished) {
+          k.finished = true;
+          addPopup(k.x, k.y - 28, `STICK ${k.id} WINS!`, "#ff2e93");
+        }
+      });
+
+      projectiles = projectiles.filter(p => {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        if (p.life <= 0) return false;
+
+        for (const k of karts) {
+          if (k.id === p.ownerId) continue;
+          if (Math.hypot(k.x - p.x, k.y - p.y) < 24) {
+            if (k.shieldTimer > 0) {
+              k.shieldTimer = 0;
+              addPopup(k.x, k.y - 22, "BOUNCED OFF SHIELD!", "#00e5ff");
+            } else {
+              k.spinTimer = 1.3;
+              addPopup(k.x, k.y - 22, "KABOOM! DIZZY STICK!", "#ff2e93");
+            }
+            return false;
+          }
+        }
+        return true;
+      });
+    }
+
+    function drawHDStickDriver(col, lean, hasBoost, isSpinning, isShielded) {
+      ctx.fillStyle = "rgba(0,0,0,0.4)";
       ctx.beginPath();
-      ctx.moveTo(CX, CY);
-      ctx.lineTo(gx, gy);
-      ctx.lineWidth = 6;
-      ctx.strokeStyle = "#ff2e93";
+      ctx.ellipse(0, 6, 20, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = col;
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-18, -11, 36, 22, 8);
+      ctx.fill();
       ctx.stroke();
 
+      ctx.save();
+      ctx.translate(-2, lean * 8);
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 3;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
       ctx.beginPath();
-      ctx.arc(CX, CY, 13, 0, Math.PI * 2);
-      ctx.fillStyle = "#fff";
+      if (hasBoost || isSpinning) {
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-4, -14);
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-4, 14);
+      } else {
+        ctx.moveTo(0, 0);
+        ctx.lineTo(10, -7);
+        ctx.moveTo(0, 0);
+        ctx.lineTo(10, 7);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(0, 0, 6.5, 0, Math.PI * 2);
       ctx.fill();
+
+      ctx.fillStyle = "#090e24";
+      ctx.beginPath();
+      ctx.arc(2.5, -2.2, 1.4, 0, Math.PI * 2);
+      ctx.arc(2.5, 2.2, 1.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (hasBoost) {
+        ctx.strokeStyle = "#ffbe0b";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-18, -6);
+        ctx.lineTo(-30, 0);
+        ctx.lineTo(-18, 6);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      if (isShielded) {
+        ctx.strokeStyle = "rgba(0, 229, 255, 0.9)";
+        ctx.fillStyle = "rgba(0, 229, 255, 0.14)";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
     }
 
-    function updateGuessFromPointer(e) {
-      if (!dragging || revealed) return;
-      const rect = canvas.getBoundingClientRect();
-      const x = (e.clientX - rect.left) * (canvas.width / rect.width) - CX;
-      const y = CY - (e.clientY - rect.top) * (canvas.height / rect.height);
-      let ang = Math.atan2(y, x);
-      if (ang < 0) ang = x < 0 ? Math.PI : 0;
-      ang = Math.max(0, Math.min(Math.PI, ang));
-      guessAngle = 1 - ang / Math.PI;
-      draw();
+    function drawScene(now) {
+      ctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+      const bgGrad = ctx.createRadialGradient(CX, CY, 60, CX, CY, 500);
+      bgGrad.addColorStop(0, "#13293d");
+      bgGrad.addColorStop(1, "#08101e");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+      ctx.save();
+      ctx.fillStyle = "rgba(255,255,255,0.06)";
+      ctx.font = "900 28px system-ui";
+      ctx.textAlign = "center";
+      ctx.fillText("STICK KART RACER", CX, CY - 6);
+      ctx.font = "700 14px system-ui";
+      ctx.fillText("GRAB '?' ORBS • DON'T TRUST ANYONE", CX, CY + 18);
+      ctx.restore();
+
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "#1f293d";
+      ctx.lineWidth = 108;
+      ctx.beginPath();
+      ctx.ellipse(CX, CY, RX, RY, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(255,255,255,0.12)";
+      ctx.lineWidth = 98;
+      ctx.beginPath();
+      ctx.ellipse(CX, CY, RX, RY, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(0, 229, 255, 0.45)";
+      ctx.setLineDash([16, 16]);
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(CX, CY, RX, RY, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const sqSize = 10;
+      for (let i = -5; i < 5; i++) {
+        ctx.fillStyle = (i + 5) % 2 === 0 ? "#ffffff" : "#090e24";
+        ctx.fillRect(CX + RX - 10, CY + i * sqSize, 10, sqSize);
+        ctx.fillRect(CX + RX, CY + i * sqSize, 10, sqSize);
+      }
+
+      skids.forEach(s => {
+        ctx.fillStyle = s.color;
+        ctx.globalAlpha = Math.max(0, s.alpha);
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+
+      slicks.forEach(sl => {
+        ctx.save();
+        ctx.translate(sl.x, sl.y);
+        ctx.fillStyle = "#ffbe0b";
+        ctx.beginPath();
+        ctx.arc(0, 0, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#190714";
+        ctx.font = "900 11px system-ui";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("🍌", 0, 1);
+        ctx.restore();
+      });
+
+      orbs.forEach(o => {
+        if (!o.active) return;
+        const bob = Math.sin(now / 170 + o.id) * 3;
+        ctx.save();
+        ctx.translate(o.x, o.y + bob);
+        ctx.fillStyle = "rgba(255, 46, 147, 0.32)";
+        ctx.beginPath();
+        ctx.arc(0, 0, 19, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffbe0b";
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#090e24";
+        ctx.font = "950 13px system-ui";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("?", 0, 1);
+        ctx.restore();
+      });
+
+      projectiles.forEach(p => {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.fillStyle = "#ff2e93";
+        ctx.beginPath();
+        ctx.arc(0, 0, 8.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#ffbe0b";
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      karts.forEach(k => {
+        const col = kartColors[k.id] || DEFAULT_COLORS[k.id];
+        ctx.save();
+        ctx.translate(k.x, k.y);
+        ctx.rotate(k.angle);
+        drawHDStickDriver(
+          col,
+          k.lean || 0,
+          (k.boostTimer || 0) > 0,
+          (k.spinTimer || 0) > 0,
+          (k.shieldTimer || 0) > 0
+        );
+        ctx.restore();
+
+        ctx.fillStyle = "rgba(0,0,0,0.65)";
+        ctx.beginPath();
+        ctx.roundRect(k.x - 32, k.y - 34, 64, 16, 8);
+        ctx.fill();
+
+        ctx.fillStyle = "#fff";
+        ctx.font = "800 11px system-ui";
+        ctx.textAlign = "center";
+        ctx.fillText(`S${k.id} • L${k.lap}`, k.x, k.y - 22);
+      });
+
+      popups.forEach(p => {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, p.life);
+        ctx.font = "950 14px system-ui";
+        ctx.textAlign = "center";
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "rgba(0,0,0,0.85)";
+        ctx.strokeText(p.text, p.x, p.y);
+        ctx.fillStyle = p.color;
+        ctx.fillText(p.text, p.x, p.y);
+        ctx.restore();
+      });
+
+      ctx.restore();
+
+      const mine = mySeat();
+      const myKart = karts.find(x => x.id === mine);
+      const itemInfo = myKart && myKart.item ? ITEMS.find(it => it.id === myKart.item) : null;
+      document.getElementById("item-readout").textContent = itemInfo
+        ? `Held Item: ${itemInfo.label} (Press 💥 Item!)`
+        : `Item: None • Laps: ${LAPS_TO_WIN}`;
+
+      const sorted = [...karts].sort((a, b) => b.totalProgress - a.totalProgress);
+      document.getElementById("standings").innerHTML = sorted.map((k, idx) => {
+        const col = kartColors[k.id] || DEFAULT_COLORS[k.id];
+        const tag = k.finished ? "🏆 FINISHED!" : `Lap ${k.lap}/${LAPS_TO_WIN}`;
+        return `<div class="rank-pill" style="border-color:${col};">#${idx + 1} Stick ${k.id} • ${tag}</div>`;
+      }).join("");
     }
 
-    canvas.addEventListener("pointerdown", e => { dragging = true; updateGuessFromPointer(e); });
-    window.addEventListener("pointermove", updateGuessFromPointer);
-    window.addEventListener("pointerup", () => { dragging = false; });
+    let lastTime = performance.now();
+    let lastSync = 0;
 
-    document.getElementById("peek-btn").onclick = () => {
-      hideTarget = true;
-      guessAngle = 0.5;
-      document.getElementById("phase-label").textContent = "GUESSERS' TURN — DRAG THE NEEDLE";
-      document.getElementById("peek-btn").style.display = "none";
-      draw();
-    };
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      updatePhysics(dt, now);
+      drawScene(now);
 
-    document.getElementById("reveal-btn").onclick = () => {
-      revealed = true;
-      draw();
-      const diff = Math.abs(guessAngle - targetAngle);
-      let pts = 0, label = "Missed the zone!";
-      if (diff <= 0.03) { pts = 4; label = "BULLSEYE! (+4 pts)"; }
-      else if (diff <= 0.065) { pts = 3; label = "Direct Hit! (+3 pts)"; }
-      else if (diff <= 0.11) { pts = 2; label = "Close Call! (+2 pts)"; }
-      const res = document.getElementById("result");
-      res.style.display = "block";
-      res.innerHTML = `<div style="font-size:1.2rem;color:#00f59b;">${label}</div><div style="font-size:0.85rem;margin-top:4px;opacity:0.85;">Off by ${Math.round(diff * 100)}%</div>`;
-      document.getElementById("reveal-btn").style.display = "none";
-      document.getElementById("next-btn").style.display = "block";
-    };
+      if (useFirebase && now - lastSync > 120) {
+        lastSync = now;
+        const mine = mySeat();
+        if (mine) {
+          const mineKart = karts.find(x => x.id === mine);
+          if (mineKart) {
+            set(ref(db, `rooms/${roomCode}/games/racer/karts/${mine}`), mineKart).catch(() => {});
+          }
+        }
+      }
+      requestAnimationFrame(loop);
+    }
 
-    document.getElementById("next-btn").onclick = pickCard;
-    pickCard();
+    renderSeatUI();
+    requestAnimationFrame(loop);
+
+    if (useFirebase) {
+      onValue(ref(db, `rooms/${roomCode}/games/racer/seats`), snap => {
+        seats = { 1: null, 2: null, 3: null, 4: null, ...(snap.val() || {}) };
+        renderSeatUI();
+      });
+      onValue(ref(db, `rooms/${roomCode}/games/racer/colors`), snap => {
+        if (snap.val()) {
+          kartColors = { ...DEFAULT_COLORS, ...snap.val() };
+          renderSeatUI();
+        }
+      });
+      onValue(ref(db, `rooms/${roomCode}/games/racer/inputs`), snap => {
+        const remInputs = snap.val() || {};
+        const mine = mySeat();
+        [1, 2, 3, 4].forEach(s => {
+          if (s !== mine && remInputs[s]) inputs[s] = remInputs[s];
+        });
+      });
+      onValue(ref(db, `rooms/${roomCode}/games/racer/karts`), snap => {
+        const remKarts = snap.val() || {};
+        const mine = mySeat();
+        karts = karts.map(k => {
+          if (k.id !== mine && remKarts[k.id]) return { ...k, ...remKarts[k.id] };
+          return k;
+        });
+      });
+    }
   </script>
 </body>
 </html>
