@@ -255,7 +255,6 @@
       font-weight: 800;
       color: var(--lime);
     }
-    /* Modal gate when joining a room without a name */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -451,10 +450,30 @@
         <div class="game-desc">Roll five dice, hold keepers, chase straights and Yahtzees, and play solo, with bots, or in room sync.</div>
         <div class="game-tags">Up to 4P • Dice &amp; Scorecard</div>
       </a>
+
+      <a class="game-card" href="games/chess.html">
+        <div class="game-icon">♟️</div>
+        <div class="game-title">Chess</div>
+        <div class="game-desc">Outsmart your opponent across 64 squares with castling, en passant, promotion, checkmate, and bot play.</div>
+        <div class="game-tags">2P • Strategy &amp; Bot</div>
+      </a>
+
+      <a class="game-card" href="games/checkers.html">
+        <div class="game-icon">🔴⚫</div>
+        <div class="game-title">Checkers</div>
+        <div class="game-desc">Jump across diagonal squares, chain multi-captures, crown kings, and play head-to-head or vs a bot.</div>
+        <div class="game-tags">2P • Jumps &amp; Kings</div>
+      </a>
+
+      <a class="game-card" href="games/mancala.html">
+        <div class="game-icon">🫘</div>
+        <div class="game-title">Mancala</div>
+        <div class="game-desc">Sow seeds around the board, earn bonus turns in your store, capture on empty pits, and beat the bot.</div>
+        <div class="game-tags">2P • Seeds &amp; Captures</div>
+      </a>
     </main>
   </div>
 
-  <!-- Required Name Gate when joining a room via link or button without a name -->
   <div id="name-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <form id="modal-name-form" class="modal-card">
       <h2 id="modal-title">Enter Your Name to Join</h2>
@@ -773,6 +792,17 @@
         : "Room sync idle (No room code)";
     }
 
+    function syncGameCardLinks(clean, playerName) {
+      document.querySelectorAll("#games-grid .game-card").forEach(card => {
+        const baseHref = card.getAttribute("href").split("?")[0];
+        const qs = new URLSearchParams();
+        if (clean) qs.set("room", clean);
+        if (playerName) qs.set("name", playerName);
+        const query = qs.toString();
+        card.setAttribute("href", query ? `${baseHref}?${query}` : baseHref);
+      });
+    }
+
     function applyRoom(code, explicitName = null) {
       const clean = normalizeCode(code);
       const playerName = normalizeName(explicitName !== null ? explicitName : nameInputEl.value);
@@ -805,16 +835,7 @@
       inputEl.value = clean;
       try { window.history.replaceState({}, "", url.toString()); } catch (_) {}
 
-      document.querySelectorAll("#games-grid .game-card").forEach(card => {
-        const baseHref = card.getAttribute("href").split("?")[0];
-        if (!clean) {
-          card.setAttribute("href", baseHref);
-        } else {
-          const qs = new URLSearchParams({ room: clean, name: playerName });
-          card.setAttribute("href", `${baseHref}?${qs.toString()}`);
-        }
-      });
-
+      syncGameCardLinks(clean, playerName);
       updateRoomPass(clean, url);
       updateSyncIndicator(clean);
       renderPlayersAndChat();
@@ -830,7 +851,12 @@
           statusEl.textContent = `Room ${activeRoom} • ${cleanName}`;
           syncPresenceToRoom(activeRoom, cleanName);
           applyRoom(activeRoom, cleanName);
+        } else {
+          statusEl.textContent = `Local Mode • ${cleanName}`;
+          syncGameCardLinks("", cleanName);
         }
+      } else {
+        syncGameCardLinks(activeRoom, "");
       }
     });
 
@@ -935,7 +961,6 @@
       } catch (_) {}
     });
 
-    // Load saved name and initial room code from ?room= query param or localStorage
     const params = new URLSearchParams(window.location.search);
     const urlName = normalizeName(params.get("name"));
     const savedName = urlName || getSavedName();
@@ -958,6 +983,7 @@
       }
     } else if (savedName) {
       statusEl.textContent = `Local Mode • ${savedName}`;
+      syncGameCardLinks("", savedName);
     }
 
     import("./firebase-config.js")
