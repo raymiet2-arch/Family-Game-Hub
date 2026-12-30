@@ -6,15 +6,15 @@
   <title>Wizarding Life — Family Game Night Hub</title>
   <style>
     :root {
-      --bg-1: #13192b;
-      --bg-2: #24304d;
+      --bg-1: #0f291e;
+      --bg-2: #163828;
       --cyan: #38bdf8;
       --lime: #34d399;
       --amber: #fbbf24;
       --rose: #fb7185;
       --purple: #c084fc;
-      --card: rgba(255, 255, 255, 0.1);
-      --border: rgba(255, 255, 255, 0.22);
+      --card: rgba(15, 23, 42, 0.72);
+      --border: rgba(255, 255, 255, 0.24);
     }
     * { box-sizing: border-box; }
     html, body {
@@ -25,7 +25,7 @@
       touch-action: pan-y;
     }
     .wrap {
-      max-width: 1160px;
+      max-width: 1180px;
       margin: 0 auto;
       padding: 14px;
       display: flex;
@@ -77,7 +77,7 @@
       border: none;
     }
     .btn:disabled { opacity: 0.42; cursor: not-allowed; }
-    .meta { font-size: 0.82rem; color: rgba(248, 250, 252, 0.84); }
+    .meta { font-size: 0.82rem; color: rgba(248, 250, 252, 0.86); }
 
     .players-grid {
       display: grid;
@@ -86,7 +86,7 @@
       margin-top: 8px;
     }
     .p-card {
-      background: rgba(15, 23, 42, 0.58);
+      background: rgba(15, 23, 42, 0.62);
       border: 1px solid rgba(255, 255, 255, 0.18);
       border-radius: 14px;
       padding: 10px 12px;
@@ -100,7 +100,7 @@
     }
     .p-card.retired-card {
       border-color: var(--lime);
-      background: rgba(6, 78, 59, 0.34);
+      background: rgba(6, 78, 59, 0.42);
     }
     .stats-line {
       display: flex;
@@ -118,11 +118,11 @@
 
     .play-layout {
       display: grid;
-      grid-template-columns: 280px 1fr;
+      grid-template-columns: 270px 1fr;
       gap: 12px;
       align-items: start;
     }
-    @media (max-width: 860px) {
+    @media (max-width: 880px) {
       .play-layout {
         grid-template-columns: 1fr;
       }
@@ -137,7 +137,7 @@
       gap: 10px;
       text-align: center;
     }
-    @media (max-width: 860px) {
+    @media (max-width: 880px) {
       .dial-panel { position: static; }
     }
     .spinner-wheel {
@@ -198,7 +198,7 @@
 
     .event-box {
       width: 100%;
-      background: rgba(15, 23, 42, 0.78);
+      background: rgba(15, 23, 42, 0.82);
       border: 1px solid rgba(251, 191, 36, 0.45);
       border-radius: 12px;
       padding: 10px 12px;
@@ -211,23 +211,19 @@
       margin-top: 8px;
     }
 
-    /* Winding 124-Stop Road Board */
-    .road-board {
+    /* Classic Winding Board Map Canvas */
+    .life-map {
       position: relative;
       width: 100%;
-      height: 1720px;
+      aspect-ratio: 4 / 3;
+      min-height: 540px;
       border-radius: 22px;
-      background:
-        radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.14), transparent 34%),
-        radial-gradient(circle at 82% 38%, rgba(192, 132, 252, 0.14), transparent 36%),
-        radial-gradient(circle at 22% 72%, rgba(251, 191, 36, 0.13), transparent 35%),
-        radial-gradient(circle at 78% 92%, rgba(52, 211, 153, 0.14), transparent 36%),
-        rgba(11, 17, 32, 0.86);
-      border: 2px solid rgba(251, 191, 36, 0.3);
+      border: 4px solid #22c55e;
       overflow: hidden;
-      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+      background: #38a158;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
     }
-    .road-svg {
+    .life-map-svg {
       position: absolute;
       inset: 0;
       width: 100%;
@@ -239,78 +235,87 @@
       position: absolute;
       transform: translate(-50%, -50%);
       pointer-events: none;
-      z-index: 1;
-      opacity: 0.88;
-      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.4));
+      z-index: 2;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
     }
-    .road-stop {
+    .map-node {
       position: absolute;
       transform: translate(-50%, -50%);
-      z-index: 2;
-      min-width: 74px;
-      max-width: 96px;
-      padding: 4px 6px;
-      border-radius: 10px;
-      background: rgba(24, 34, 56, 0.94);
-      border: 1.5px solid rgba(255, 255, 255, 0.24);
-      box-shadow: 0 5px 12px rgba(0, 0, 0, 0.42);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      gap: 1px;
-    }
-    .road-stop.start {
-      border-color: var(--cyan);
-      background: rgba(14, 116, 144, 0.94);
-    }
-    .road-stop.milestone {
-      border-color: var(--purple);
-      background: rgba(88, 28, 135, 0.94);
-    }
-    .road-stop.elf {
-      border-color: var(--amber);
-      background: rgba(120, 53, 15, 0.94);
-    }
-    .road-stop.encounter {
-      border-color: var(--rose);
-      background: rgba(136, 19, 55, 0.94);
-    }
-    .road-stop.finish {
-      border-color: var(--lime);
-      background: rgba(6, 95, 70, 0.96);
-    }
-    .stop-head {
-      display: flex;
-      align-items: center;
-      gap: 2px;
-      font-size: 0.6rem;
-      font-weight: 900;
-      color: rgba(248, 250, 252, 0.88);
-    }
-    .stop-label {
-      font-size: 0.6rem;
-      font-weight: 800;
-      line-height: 1.08;
-      color: #f8fafc;
-    }
-    .stop-tokens {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 2px;
-      margin-top: 2px;
       z-index: 3;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #f59e0b;
+      border: 2px solid #fffbeb;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      line-height: 1;
     }
-    .token-badge {
-      padding: 1px 5px;
-      border-radius: 999px;
-      background: var(--amber);
-      color: #0f172a;
-      font-size: 0.68rem;
-      font-weight: 950;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
-      white-space: nowrap;
+    .map-node.start {
+      background: #0284c7;
+      width: 30px;
+      height: 30px;
+      font-size: 0.9rem;
+    }
+    .map-node.milestone {
+      background: #7e22ce;
+      width: 28px;
+      height: 28px;
+      font-size: 0.85rem;
+    }
+    .map-node.elf {
+      background: #d97706;
+      width: 28px;
+      height: 28px;
+      font-size: 0.85rem;
+    }
+    .map-node.encounter {
+      background: #e11d48;
+      width: 28px;
+      height: 28px;
+      font-size: 0.85rem;
+    }
+    .map-node.finish {
+      background: #059669;
+      width: 32px;
+      height: 32px;
+      font-size: 0.95rem;
+    }
+
+    @keyframes tokenHop {
+      0% { transform: translate(-50%, -50%) scale(1); }
+      45% { transform: translate(-50%, -88%) scale(1.24); }
+      100% { transform: translate(-50%, -50%) scale(1); }
+    }
+
+    /* Icon-only player tokens on the board */
+    .player-icon-pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      z-index: 5;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #0f172a;
+      border: 3px solid #fbbf24;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      line-height: 1;
+      transition: left 0.12s ease-out, top 0.12s ease-out;
+    }
+    .player-icon-pin.active-pin {
+      border-color: #38bdf8;
+      z-index: 6;
+    }
+    .player-icon-pin.hopping {
+      animation: tokenHop 0.16s ease-out;
+      z-index: 7;
     }
   </style>
 </head>
@@ -319,13 +324,13 @@
     <div class="top">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <a id="back-hub" class="btn" href="../index.html">← Hub</a>
-        <strong>⚡ Wizarding Life Road (124 Stops)</strong>
+        <strong>⚡ Wizarding Life Board</strong>
         <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
       </div>
       <div class="top-actions">
         <button id="add-bot-btn" class="btn" type="button">+ Add Bot</button>
         <button id="reset-seats-btn" class="btn" type="button">Reset Seats</button>
-        <button id="new-game-btn" class="btn primary" type="button">New Road</button>
+        <button id="new-game-btn" class="btn primary" type="button">New Board</button>
       </div>
     </div>
 
@@ -362,13 +367,23 @@
         </div>
       </div>
 
-      <div id="road-board" class="road-board" role="region" aria-label="124-stop winding Wizarding Life road">
-        <svg id="road-svg" class="road-svg" viewBox="0 0 1000 2800" preserveAspectRatio="none">
-          <path id="road-outer" fill="none" stroke="rgba(148, 163, 184, 0.34)" stroke-width="32" stroke-linecap="round" stroke-linejoin="round" />
-          <path id="road-center" fill="none" stroke="rgba(251, 191, 36, 0.58)" stroke-width="4" stroke-dasharray="10 12" stroke-linecap="round" stroke-linejoin="round" />
+      <div id="life-map" class="life-map" role="region" aria-label="Wizarding Life winding board">
+        <svg class="life-map-svg" viewBox="0 0 1200 900" preserveAspectRatio="none">
+          <rect x="0" y="0" width="1200" height="900" fill="#3da35d" />
+          <path d="M 0 780 Q 320 710 620 790 T 1200 740 L 1200 900 L 0 900 Z" fill="#2b8cbe" opacity="0.65" />
+          <path d="M 520 0 Q 590 220 510 450 T 580 900" fill="none" stroke="#2b8cbe" stroke-width="54" opacity="0.45" />
+          <ellipse cx="180" cy="140" rx="140" ry="70" fill="#8d7b68" opacity="0.72" />
+          <ellipse cx="1010" cy="210" rx="135" ry="65" fill="#8d7b68" opacity="0.72" />
+          <ellipse cx="640" cy="430" rx="145" ry="85" fill="#6b7280" opacity="0.58" />
+          <ellipse cx="230" cy="730" rx="150" ry="68" fill="#8d7b68" opacity="0.72" />
+
+          <path id="track-border" fill="none" stroke="#fffbeb" stroke-width="44" stroke-linecap="round" stroke-linejoin="round" />
+          <path id="track-road" fill="none" stroke="#f59e0b" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" />
+          <path id="track-dash" fill="none" stroke="#fef3c7" stroke-width="3" stroke-dasharray="10 12" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
-        <div id="cartoon-layer"></div>
-        <div id="road-stops"></div>
+        <div id="map-decor"></div>
+        <div id="map-nodes"></div>
+        <div id="map-tokens"></div>
       </div>
     </div>
   </div>
@@ -392,7 +407,7 @@
     ];
 
     const CARTOON_SVGS = [
-      `<svg width="78" height="78" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+      `<svg width="64" height="64" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
         <circle cx="40" cy="40" r="36" fill="#fef08a" stroke="#78350f" stroke-width="3"/>
         <circle cx="28" cy="36" r="10" fill="none" stroke="#1e293b" stroke-width="3"/>
         <circle cx="52" cy="36" r="10" fill="none" stroke="#1e293b" stroke-width="3"/>
@@ -400,7 +415,7 @@
         <path d="M40 16 L34 30 L43 30 L37 44 L48 27 L39 27 Z" fill="#f59e0b" stroke="#78350f" stroke-width="1.5"/>
         <path d="M29 53 Q40 62 51 53" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
       </svg>`,
-      `<svg width="78" height="78" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+      `<svg width="64" height="64" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
         <ellipse cx="40" cy="44" rx="22" ry="26" fill="#e2e8f0" stroke="#1e293b" stroke-width="3"/>
         <polygon points="22,22 28,34 35,28" fill="#cbd5e1" stroke="#1e293b" stroke-width="2.5"/>
         <polygon points="58,22 52,34 45,28" fill="#cbd5e1" stroke="#1e293b" stroke-width="2.5"/>
@@ -410,18 +425,18 @@
         <circle cx="48" cy="36" r="3" fill="#0f172a"/>
         <polygon points="40,40 36,47 44,47" fill="#f97316" stroke="#1e293b" stroke-width="2"/>
       </svg>`,
-      `<svg width="82" height="82" viewBox="0 0 84 84" xmlns="http://www.w3.org/2000/svg">
+      `<svg width="68" height="68" viewBox="0 0 84 84" xmlns="http://www.w3.org/2000/svg">
         <path d="M16 54 L66 20 L69 24 L19 58 Z" fill="#92400e" stroke="#451a03" stroke-width="2.5"/>
         <path d="M18 53 Q8 46 6 56 Q10 62 4 68 Q14 68 20 60 Z" fill="#eab308" stroke="#713f12" stroke-width="2.5"/>
         <circle cx="62" cy="18" r="4" fill="#fef08a"/>
         <path d="M52 12 L54 17 L59 19 L54 21 L52 26 L50 21 L45 19 L50 17 Z" fill="#fde047"/>
       </svg>`,
-      `<svg width="78" height="78" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+      `<svg width="64" height="64" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
         <path d="M18 54 L62 54 L52 24 L28 24 Z" fill="#7c2d12" stroke="#292524" stroke-width="3" stroke-linejoin="round"/>
         <rect x="12" y="52" width="56" height="8" rx="4" fill="#9a3412" stroke="#292524" stroke-width="3"/>
         <path d="M27 38 Q34 45 40 38 Q46 31 53 38" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>
       </svg>`,
-      `<svg width="78" height="78" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+      `<svg width="64" height="64" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
         <path d="M24 34 L24 58 Q24 66 40 66 Q56 66 56 58 L56 34 Z" fill="#475569" stroke="#0f172a" stroke-width="3"/>
         <ellipse cx="40" cy="34" rx="16" ry="5" fill="#94a3b8" stroke="#0f172a" stroke-width="2.5"/>
         <circle cx="35" cy="24" r="5" fill="#34d399" opacity="0.9"/>
@@ -430,63 +445,59 @@
       </svg>`
     ];
 
-    const SCATTERED_PROPS = [
-      { x: 14, y: 8, svgIdx: 0 },
-      { x: 86, y: 15, svgIdx: 1 },
-      { x: 13, y: 26, svgIdx: 2 },
-      { x: 87, y: 35, svgIdx: 3 },
-      { x: 14, y: 47, svgIdx: 4 },
-      { x: 86, y: 58, svgIdx: 0 },
-      { x: 13, y: 70, svgIdx: 1 },
-      { x: 87, y: 81, svgIdx: 2 },
-      { x: 15, y: 92, svgIdx: 3 }
+    const DECOR_SPOTS = [
+      { x: 14, y: 15, svg: 0 },
+      { x: 86, y: 22, svg: 1 },
+      { x: 53, y: 47, svg: 2 },
+      { x: 18, y: 81, svg: 3 },
+      { x: 84, y: 82, svg: 4 }
     ];
 
-    const STOPS_CATALOG = [
-      { title: "Crossroads", icon: "🛤️", kind: "start" },
-      { title: "Diagon Alley", icon: "🛍️", kind: "event" },
-      { title: "Ollivanders", icon: "🪄", kind: "event" },
-      { title: "Charms Hall", icon: "✨", kind: "event" },
-      { title: "Potions Lab", icon: "🧪", kind: "event" },
-      { title: "Hogsmeade", icon: "🍺", kind: "event" },
-      { title: "Library Wing", icon: "📚", kind: "event" },
-      { title: "Dueling Ring", icon: "⚡", kind: "event" },
-      { title: "Room of Req.", icon: "🚪", kind: "event" },
-      { title: "Triwizard Task", icon: "🐉", kind: "event" },
-      { title: "Gringotts", icon: "🪙", kind: "event" },
-      { title: "Ministry", icon: "🏛️", kind: "event" }
+    const WAYPOINTS = [
+      [1080, 560], [1080, 220], [880, 120], [740, 250], [820, 420],
+      [620, 420], [600, 130], [420, 110], [430, 360], [250, 360],
+      [250, 130], [100, 160], [110, 460], [340, 490], [350, 660],
+      [110, 670], [130, 820], [420, 810], [460, 610], [720, 610],
+      [740, 820], [1080, 810]
     ];
 
-    const TOTAL_STOPS = 124;
-    const ROAD_STOPS = Array.from({ length: TOTAL_STOPS }, (_, idx) => {
-      if (idx === 0) return { title: "Crossroads", icon: "🛤️", kind: "start" };
-      if (idx === TOTAL_STOPS - 1) return { title: "Wizarding Legacy", icon: "🏆", kind: "finish" };
-      if (idx % 14 === 0) return { title: "Adopt House Elf", icon: "🧦", kind: "elf" };
-      if (idx % 18 === 0) return { title: "Grand Milestone", icon: "📜", kind: "milestone" };
-      if (idx % 5 === 0) {
-        return {
-          title: "Wizard Encounter",
-          icon: "🪄",
-          kind: "encounter"
-        };
+    const TOTAL_SPACES = 124;
+
+    function interpolatePolyline(pts, t) {
+      if (pts.length === 1) return { x: pts[0][0], y: pts[0][1] };
+      const segLengths = [];
+      let totalLen = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const dx = pts[i + 1][0] - pts[i][0];
+        const dy = pts[i + 1][1] - pts[i][1];
+        const len = Math.hypot(dx, dy);
+        segLengths.push(len);
+        totalLen += len;
       }
-      const base = STOPS_CATALOG[idx % STOPS_CATALOG.length];
-      return {
-        title: base.title,
-        icon: base.icon,
-        kind: "event"
-      };
-    });
-
-    function roadPoint(idx, total = TOTAL_STOPS) {
-      const t = idx / Math.max(1, total - 1);
-      const y = 65 + t * 2670;
-      const wave = Math.sin(t * Math.PI * 13.5);
-      const x = 500 + wave * 340;
-      return { x, y };
+      let target = Math.max(0, Math.min(1, t)) * totalLen;
+      for (let i = 0; i < segLengths.length; i++) {
+        if (target <= segLengths[i] || i === segLengths.length - 1) {
+          const ratio = segLengths[i] > 0 ? target / segLengths[i] : 0;
+          return {
+            x: pts[i][0] + (pts[i + 1][0] - pts[i][0]) * ratio,
+            y: pts[i][1] + (pts[i + 1][1] - pts[i][1]) * ratio
+          };
+        }
+        target -= segLengths[i];
+      }
+      return { x: pts[pts.length - 1][0], y: pts[pts.length - 1][1] };
     }
 
-    // Only revealed when a player actually lands on a Wizard Encounter stop
+    const BOARD_SPACES = Array.from({ length: TOTAL_SPACES }, (_, idx) => {
+      const pt = interpolatePolyline(WAYPOINTS, idx / (TOTAL_SPACES - 1));
+      if (idx === 0) return { ...pt, icon: "🛤️", kind: "start" };
+      if (idx === TOTAL_SPACES - 1) return { ...pt, icon: "🏆", kind: "finish" };
+      if (idx % 14 === 0) return { ...pt, icon: "🧦", kind: "elf" };
+      if (idx % 18 === 0) return { ...pt, icon: "📜", kind: "milestone" };
+      if (idx % 5 === 0) return { ...pt, icon: "🪄", kind: "encounter" };
+      return { ...pt, icon: "•", kind: "event" };
+    });
+
     const ENCOUNTER_CARDS = [
       {
         title: "🪄 Wizard Encounter: Screaming Howler!",
@@ -542,7 +553,20 @@
     let useRoomSync = false;
     let botTimer = null;
     let spinAnimTimer = null;
+    let hopTimer = null;
+    let hoppingPlayerIdx = -1;
     let needleDeg = 0;
+
+    function isBusy() {
+      return Boolean(spinAnimTimer || hopTimer);
+    }
+
+    function clearTimers() {
+      if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+      if (spinAnimTimer) { clearTimeout(spinAnimTimer); spinAnimTimer = null; }
+      if (hopTimer) { clearTimeout(hopTimer); hopTimer = null; }
+      hoppingPlayerIdx = -1;
+    }
 
     function applyRoomHeader() {
       const badge = document.getElementById("room-badge");
@@ -606,6 +630,7 @@
     }
 
     function claimSeat(pIdx) {
+      if (isBusy()) return;
       const p = state.players[pIdx];
       if (!p) return;
       p.isBot = false;
@@ -616,6 +641,7 @@
     }
 
     function resetSeats() {
+      if (isBusy()) return;
       const botNames = ["Wizard Bot 1", "Hermione Bot", "Ron Bot", "Luna Bot"];
       state.players = state.players.map((pl, idx) => {
         const base = makePlayer(idx, idx === 0 ? (playerName || "Player 1") : botNames[idx % botNames.length], idx > 0);
@@ -667,6 +693,7 @@
     }
 
     function chooseStartPath(choice) {
+      if (isBusy()) return;
       const p = currentPlayer();
       if (!p || p.started) return;
 
@@ -677,16 +704,22 @@
         p.pathType = "Hogwarts";
         p.started = true;
         p.pos = 1;
-        state.status = `${p.token} ${p.name} enrolled in Hogwarts (-${cost}G, +25 Pts) and stepped onto the 124-stop road!`;
+        state.status = `${p.token} ${p.name} enrolled in Hogwarts (-${cost}G, +25 Pts) and hopped to #2!`;
       } else {
         p.pathType = "Real World";
         p.started = true;
         p.pos = 1;
-        state.status = `${p.token} ${p.name} jumped straight into the Real World (0G cost) and hit the road!`;
+        state.status = `${p.token} ${p.name} jumped straight into the Real World (0G cost) and hopped to #2!`;
       }
 
+      hoppingPlayerIdx = state.turnIdx;
       state.updatedAt = Date.now();
       syncState();
+      hopTimer = setTimeout(() => {
+        hopTimer = null;
+        hoppingPlayerIdx = -1;
+        render();
+      }, 170);
     }
 
     function advanceTurn() {
@@ -715,6 +748,7 @@
     }
 
     function resolveEncounterEffect(choiceIdx = 0) {
+      if (isBusy()) return;
       const card = ENCOUNTER_CARDS[state.pendingEncounterIdx];
       const p = currentPlayer();
       if (!card || !p) return;
@@ -734,7 +768,52 @@
       syncState();
     }
 
+    function finalizeLanding(p, roll, targetIdx) {
+      const sp = BOARD_SPACES[targetIdx];
+      let bonusNote = "";
+      if (sp.kind === "elf") {
+        const elfName = adoptNextElf(p);
+        bonusNote += ` Adopted House Elf ${elfName}!`;
+      } else if (sp.kind === "milestone") {
+        p.points += 25;
+        p.galleons += 35;
+      }
+      if (sp.kind === "finish") {
+        bonusNote += applyRetirementPension(p);
+      }
+
+      const landedOnEncounter = sp.kind === "encounter";
+      const encounterIdx = landedOnEncounter ? Math.floor(Math.random() * ENCOUNTER_CARDS.length) : -1;
+
+      if (p.isBot) {
+        if (landedOnEncounter && ENCOUNTER_CARDS[encounterIdx]) {
+          const card = ENCOUNTER_CARDS[encounterIdx];
+          if (card.adoptElf) adoptNextElf(p);
+          if (Array.isArray(card.choices) && card.choices.length > 0) {
+            card.choices[card.choices.length - 1].apply(p);
+          } else if (typeof card.apply === "function") {
+            card.apply(p);
+          }
+          bonusNote += ` [${card.title}]`;
+        }
+        state.pendingEncounterIdx = -1;
+        state.status = `${p.token} ${p.name} spun ${roll} → Space #${targetIdx + 1}.${bonusNote}`;
+        advanceTurn();
+        syncState();
+      } else if (landedOnEncounter) {
+        state.pendingEncounterIdx = encounterIdx;
+        state.status = `${p.token} ${p.name} spun ${roll} → Wizard Encounter at #${targetIdx + 1}!`;
+        syncState();
+      } else {
+        state.pendingEncounterIdx = -1;
+        state.status = `${p.token} ${p.name} spun ${roll} → Space #${targetIdx + 1}.${bonusNote}`;
+        advanceTurn();
+        syncState();
+      }
+    }
+
     function finishSpinMove(roll) {
+      const pIdx = state.turnIdx;
       const p = currentPlayer();
       if (!p || p.finished) return;
 
@@ -751,54 +830,28 @@
 
       const stepBoost = p.pathType === "Hogwarts" ? 1 : 0;
       const moveTotal = roll + stepBoost;
-      const targetIdx = Math.min(TOTAL_STOPS - 1, p.pos + moveTotal);
-      p.pos = targetIdx;
+      const startIdx = Math.max(0, Math.min(TOTAL_SPACES - 1, p.pos || 0));
+      const targetIdx = Math.min(TOTAL_SPACES - 1, startIdx + moveTotal);
 
-      const stop = ROAD_STOPS[targetIdx];
-      let bonusNote = "";
-      if (stop.kind === "elf") {
-        const elfName = adoptNextElf(p);
-        bonusNote += ` Adopted House Elf ${elfName}!`;
-      } else if (stop.kind === "milestone") {
-        p.points += 25;
-        p.galleons += 35;
-      }
-      if (stop.kind === "finish") {
-        bonusNote += applyRetirementPension(p);
-      }
-
-      const landedOnEncounter = stop.kind === "encounter";
-      const encounterIdx = landedOnEncounter ? Math.floor(Math.random() * ENCOUNTER_CARDS.length) : -1;
-
-      if (p.isBot) {
-        if (landedOnEncounter && ENCOUNTER_CARDS[encounterIdx]) {
-          const card = ENCOUNTER_CARDS[encounterIdx];
-          if (card.adoptElf) adoptNextElf(p);
-          if (Array.isArray(card.choices) && card.choices.length > 0) {
-            card.choices[card.choices.length - 1].apply(p);
-          } else if (typeof card.apply === "function") {
-            card.apply(p);
-          }
-          bonusNote += ` [${card.title}]`;
+      let stepPos = startIdx;
+      function hopNext() {
+        if (stepPos < targetIdx) {
+          stepPos += 1;
+          p.pos = stepPos;
+          hoppingPlayerIdx = pIdx;
+          render();
+          hopTimer = setTimeout(hopNext, 145);
+        } else {
+          hopTimer = null;
+          hoppingPlayerIdx = -1;
+          finalizeLanding(p, roll, targetIdx);
         }
-        state.pendingEncounterIdx = -1;
-        state.status = `${p.token} ${p.name} spun ${roll} → #${targetIdx + 1} ${stop.title}.${bonusNote}`;
-        advanceTurn();
-        syncState();
-      } else if (landedOnEncounter) {
-        state.pendingEncounterIdx = encounterIdx;
-        state.status = `${p.token} ${p.name} spun ${roll} → #${targetIdx + 1} Wizard Encounter! Reveal your encounter below.`;
-        syncState();
-      } else {
-        state.pendingEncounterIdx = -1;
-        state.status = `${p.token} ${p.name} spun ${roll} → #${targetIdx + 1} ${stop.title}.${bonusNote}`;
-        advanceTurn();
-        syncState();
       }
+      hopNext();
     }
 
     function performSpin() {
-      if (state.gameOver || state.pendingEncounterIdx >= 0 || spinAnimTimer) return;
+      if (state.gameOver || state.pendingEncounterIdx >= 0 || isBusy()) return;
       const p = currentPlayer();
       if (!p || p.finished) return;
       if (!p.started && !p.isBot) return;
@@ -816,6 +869,7 @@
       const capEl = document.getElementById("spinner-cap");
       if (needleEl) needleEl.style.transform = `rotate(${needleDeg}deg)`;
       if (capEl) capEl.textContent = "⚡";
+      render();
 
       spinAnimTimer = setTimeout(() => {
         spinAnimTimer = null;
@@ -825,7 +879,7 @@
     }
 
     function addBotPlayer() {
-      if (state.players.length >= 4) return;
+      if (isBusy() || state.players.length >= 4) return;
       const idx = state.players.length;
       const botNames = ["Ron Bot", "Luna Bot", "Neville Bot", "Ginny Bot"];
       state.players.push(makePlayer(idx, botNames[idx % botNames.length], true));
@@ -834,6 +888,7 @@
     }
 
     function cycleHouse(pIdx) {
+      if (isBusy()) return;
       const p = state.players[pIdx];
       if (!p) return;
       const curIdx = HOUSES.findIndex(h => h.name === p.house);
@@ -845,6 +900,7 @@
     }
 
     function cycleToken(pIdx) {
+      if (isBusy()) return;
       const p = state.players[pIdx];
       if (!p) return;
       const curIdx = HP_ICONS.indexOf(p.token);
@@ -865,39 +921,46 @@
         clearTimeout(botTimer);
         botTimer = null;
       }
-      if (state.gameOver || state.pendingEncounterIdx >= 0 || spinAnimTimer) return;
+      if (state.gameOver || state.pendingEncounterIdx >= 0 || isBusy()) return;
       const p = currentPlayer();
       if (!p || !p.isBot || p.finished) return;
 
       botTimer = setTimeout(() => {
-        if (state.gameOver || state.pendingEncounterIdx >= 0 || spinAnimTimer) return;
+        if (state.gameOver || state.pendingEncounterIdx >= 0 || isBusy()) return;
         const cur = currentPlayer();
         if (!cur || !cur.isBot || cur.finished) return;
         performSpin();
       }, 650);
     }
 
-    function renderCartoons() {
-      const layer = document.getElementById("cartoon-layer");
-      if (!layer || layer.dataset.rendered === "1") return;
-      layer.dataset.rendered = "1";
-      layer.innerHTML = SCATTERED_PROPS.map(pr => {
-        const art = CARTOON_SVGS[pr.svgIdx % CARTOON_SVGS.length];
-        return `<div class="cartoon-prop" style="left:${pr.x}%;top:${pr.y}%;">${art}</div>`;
-      }).join("");
-    }
+    function renderBoardOnce() {
+      const d = WAYPOINTS.map((pt, i) => `${i === 0 ? "M" : "L"} ${pt[0]} ${pt[1]}`).join(" ");
+      document.getElementById("track-border").setAttribute("d", d);
+      document.getElementById("track-road").setAttribute("d", d);
+      document.getElementById("track-dash").setAttribute("d", d);
 
-    function renderRoadPath() {
-      const points = ROAD_STOPS.map((_, idx) => roadPoint(idx, TOTAL_STOPS));
-      const d = points.map((pt, i) => `${i === 0 ? "M" : "L"} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`).join(" ");
-      const outer = document.getElementById("road-outer");
-      const center = document.getElementById("road-center");
-      if (outer) outer.setAttribute("d", d);
-      if (center) center.setAttribute("d", d);
+      const decorLayer = document.getElementById("map-decor");
+      if (decorLayer && decorLayer.dataset.done !== "1") {
+        decorLayer.dataset.done = "1";
+        decorLayer.innerHTML = DECOR_SPOTS.map(ds =>
+          `<div class="cartoon-prop" style="left:${ds.x}%;top:${ds.y}%;">${CARTOON_SVGS[ds.svg % CARTOON_SVGS.length]}</div>`
+        ).join("");
+      }
+
+      const nodesLayer = document.getElementById("map-nodes");
+      if (nodesLayer && nodesLayer.dataset.done !== "1") {
+        nodesLayer.dataset.done = "1";
+        nodesLayer.innerHTML = BOARD_SPACES.map((sp, idx) => {
+          const leftPct = (sp.x / 1200) * 100;
+          const topPct = (sp.y / 900) * 100;
+          const symbol = sp.icon === "•" ? "" : sp.icon;
+          return `<div class="map-node ${sp.kind}" style="left:${leftPct}%;top:${topPct}%;" title="#${idx + 1}">${symbol}</div>`;
+        }).join("");
+      }
     }
 
     function render() {
-      renderCartoons();
+      renderBoardOnce();
 
       const players = Array.isArray(state.players) && state.players.length ? state.players : freshState().players;
       state.players = players;
@@ -971,13 +1034,14 @@
         hogBtn.type = "button";
         hogBtn.className = "btn primary";
         hogBtn.textContent = "🏰 Hogwarts (60G)";
-        hogBtn.disabled = cur.galleons < 60;
+        hogBtn.disabled = isBusy() || cur.galleons < 60;
         hogBtn.onclick = () => chooseStartPath("hogwarts");
 
         const realBtn = document.createElement("button");
         realBtn.type = "button";
         realBtn.className = "btn alt";
         realBtn.textContent = "🌍 Real World (Free)";
+        realBtn.disabled = isBusy();
         realBtn.onclick = () => chooseStartPath("real");
 
         eventChoices.appendChild(hogBtn);
@@ -994,6 +1058,7 @@
             b.type = "button";
             b.className = "btn primary";
             b.textContent = ch.label;
+            b.disabled = isBusy();
             b.onclick = () => resolveEncounterEffect(cIdx);
             eventChoices.appendChild(b);
           });
@@ -1002,6 +1067,7 @@
           ok.type = "button";
           ok.className = "btn primary";
           ok.textContent = "Continue";
+          ok.disabled = isBusy();
           ok.onclick = () => resolveEncounterEffect(0);
           eventChoices.appendChild(ok);
         }
@@ -1013,84 +1079,17 @@
       spinBtn.disabled = Boolean(
         state.gameOver ||
         state.pendingEncounterIdx >= 0 ||
-        spinAnimTimer ||
+        isBusy() ||
         needsStartChoice ||
         (cur && cur.isBot)
       );
 
-      renderRoadPath();
-      const stopsEl = document.getElementById("road-stops");
-      stopsEl.innerHTML = "";
-
-      ROAD_STOPS.forEach((sp, idx) => {
-        const pt = roadPoint(idx, TOTAL_STOPS);
-        const leftPct = (pt.x / 1000) * 100;
-        const topPct = (pt.y / 2800) * 100;
-        const here = players.filter(pl => pl.pos === idx);
-
-        const node = document.createElement("div");
-        node.className = `road-stop ${sp.kind || ""}`;
-        node.style.left = `${leftPct}%`;
-        node.style.top = `${topPct}%`;
-
-        node.innerHTML = `
-          <div class="stop-head">
-            <span>#${idx + 1}</span>
-            <span>${sp.icon}</span>
-          </div>
-          <div class="stop-label">${sp.title}</div>
-          <div class="stop-tokens">
-            ${here.map(pl => `<span class="token-badge">${pl.token} ${pl.name.split(" ")[0]}</span>`).join("")}
-          </div>
-        `;
-        stopsEl.appendChild(node);
-      });
-
-      scheduleBotTurn();
-    }
-
-    document.getElementById("spin-btn").onclick = () => performSpin();
-    document.getElementById("add-bot-btn").onclick = () => addBotPlayer();
-    document.getElementById("reset-seats-btn").onclick = () => resetSeats();
-    document.getElementById("new-game-btn").onclick = () => {
-      if (botTimer) { clearTimeout(botTimer); botTimer = null; }
-      if (spinAnimTimer) { clearTimeout(spinAnimTimer); spinAnimTimer = null; }
-      needleDeg = 0;
-      const needleEl = document.getElementById("spinner-needle");
-      if (needleEl) needleEl.style.transform = "rotate(0deg)";
-      state = freshState();
-      syncState();
-    };
-
-    render();
-
-    import("../firebase-config.js")
-      .then(mod => {
-        if (!mod || typeof mod.ref !== "function" || typeof mod.onValue !== "function") return;
-        fb = mod;
-        const parsed = typeof mod.getRoomCodeFromURL === "function"
-          ? (mod.getRoomCodeFromURL() || "").toUpperCase()
-          : urlRoom;
-        if (parsed) roomCode = parsed;
-        applyRoomHeader();
-        useRoomSync = Boolean(roomCode && mod.isFirebaseConfigured && mod.db);
-        render();
-        if (useRoomSync) {
-          mod.onValue(mod.ref(fb.db, `rooms/${roomCode}/games/hp_life/state`), snap => {
-            const remote = snap.val();
-            if (remote && Array.isArray(remote.players) && remote.players.length > 0) {
-              const cleanPlayers = remote.players.map((pl, i) => ({
-                ...makePlayer(i, pl.name, pl.isBot),
-                ...pl,
-                elves: Array.isArray(pl.elves) ? pl.elves : []
-              }));
-              state = { ...freshState(), ...remote, players: cleanPlayers };
-              render();
-            }
-          });
-        }
-      })
-      .catch(() => {});
-  </script>
-</body>
-</html>
+      const tokensLayer = document.getElementById("map-tokens");
+      const offsets = [
+        [-8, -8],
+        [8, -8],
+        [-8, 8],
+        [8, 8]
+      ];
+      tokensLayer.innerHTML = players.map((pl, idx) => {
+        const sp = BOARD_SPACES[Math.max(0, Math.min(TOTAL_SPACES
