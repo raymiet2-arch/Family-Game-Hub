@@ -577,50 +577,76 @@
         return { x: pts[pts.length - 1][0], y: pts[pts.length - 1][1] };
       }
 
+      // Every standard space on the winding track is a yellow encounter node so landing on any yellow space triggers a random wizard encounter
       const BOARD_SPACES = Array.from({ length: TOTAL_SPACES }, (_, idx) => {
         const pt = interpolatePolyline(WAYPOINTS, idx / MAX_SPACE_IDX);
         if (idx === 0) return { ...pt, icon: "🚂", kind: "start" };
         if (idx === MAX_SPACE_IDX) return { ...pt, icon: "🏆", kind: "finish" };
         if (idx % 14 === 0) return { ...pt, icon: "🧦", kind: "elf" };
         if (idx % 18 === 0) return { ...pt, icon: "📜", kind: "milestone" };
-        if (idx % 5 === 0) return { ...pt, icon: "🪄", kind: "encounter" };
-        return { ...pt, icon: "•", kind: "event" };
+        return { ...pt, icon: "•", kind: "encounter" };
       });
 
       const ENCOUNTER_CARDS = [
         {
-          title: "🪄 Wizard Encounter: Crimson Howler!",
-          desc: "A fiery red letter howls across the Great Hall! Pay 15 Galleons or take a dramatic bow for +15 House Points.",
+          title: "🪄 Crimson Howler at Breakfast!",
+          desc: "A screaming red envelope calls you out in front of the whole Great Hall for 'borrowing' a flying car. Pay 15 Galleons for hush money or take a dramatic bow (+15 Pts).",
           choices: [
-            { label: "Pay 15 Galleons", apply: p => { p.galleons = Math.max(0, p.galleons - 15); } },
+            { label: "Hush Money (-15G)", apply: p => { p.galleons = Math.max(0, p.galleons - 15); } },
             { label: "Dramatic Bow (+15 Pts)", apply: p => { p.points += 15; } }
           ]
         },
         {
-          title: "🪄 Wizard Encounter: Bertie Bott's Every Flavour Bean",
-          desc: "You braved a mystery bean and scored a sweet win! Gain +30 Galleons and +15 House Points.",
+          title: "🪄 Bertie Bott's Earwax Surprise!",
+          desc: "Ron swore it was toasted marshmallow. It was definitely earwax. Courage under fire earns +25 Galleons and +15 House Points!",
+          apply: p => { p.galleons += 25; p.points += 15; }
+        },
+        {
+          title: "🪄 Lockhart's Pop Quiz Ambush!",
+          desc: "Gilderoy asks your favorite color—which happens to be his own robes. You survive with +20 Galleons and +15 House Points!",
+          apply: p => { p.galleons += 20; p.points += 15; }
+        },
+        {
+          title: "🪄 Weasleys' Puking Pastilles!",
+          desc: "You faked a sudden illness to skip Potions and sold the spare half at Diagon Alley! Gain +35 Galleons and +10 House Points.",
+          apply: p => { p.galleons += 35; p.points += 10; }
+        },
+        {
+          title: "🪄 Filch Caught You Out of Bed!",
+          desc: "Mrs. Norris spots your glow stick in the hallway and Filch wants 20 Galleons for 'polishing chains'—or you blame Peeves (+10 Pts).",
+          choices: [
+            { label: "Pay Filch (-20G)", apply: p => { p.galleons = Math.max(0, p.galleons - 20); } },
+            { label: "Blame Peeves (+10 Pts)", apply: p => { p.points += 10; } }
+          ]
+        },
+        {
+          title: "🪄 Trelawney's Dramatic Doom Prediction!",
+          desc: "Professor Trelawney gasps that you have 'the Grim'—turns out it's just a stray dog with a smudge on its nose. +25 House Points and +15 Galleons!",
+          apply: p => { p.points += 25; p.galleons += 15; }
+        },
+        {
+          title: "🪄 Snitch Hit You in the Nose!",
+          desc: "You looked away for half a second and the Golden Snitch bounced right off your forehead. Quidditch chaos earns +30 Galleons and +15 House Points!",
           apply: p => { p.galleons += 30; p.points += 15; }
         },
         {
-          title: "🪄 Wizard Encounter: Weasleys' Wizard Wheezes",
-          desc: "Extendable Ears and Portable Swamp stock sell out in Diagon Alley! Gain +40 Galleons and +10 House Points.",
-          apply: p => { p.galleons += 40; p.points += 10; }
-        },
-        {
-          title: "🪄 Wizard Encounter: Grateful House Elf",
-          desc: "A loyal house elf brings warm butterbeer and joins your household! (+20 Pts, +15G).",
+          title: "🪄 Grateful House Elf Delivery!",
+          desc: "A loyal house elf sneaks you a mountain of treacle tart and volunteers to help around your quarters! (+20 Pts, +15G).",
           adoptElf: true,
           apply: p => { p.points += 20; p.galleons += 15; }
         },
         {
-          title: "🪄 Wizard Encounter: Peeves's Dungbomb",
-          desc: "Peeves drops a dungbomb near the dungeons! Pay 20 Galleons to clear the corridor.",
-          apply: p => { p.galleons = Math.max(0, p.galleons - 20); }
+          title: "🪄 Malfoy's 'My Father Will Hear About This'!",
+          desc: "Draco threatens to write home because you got a higher mark in Potions. Keep your cool (+20 Pts) or toss him 15 Galleons to buy a shiny new broom polish.",
+          choices: [
+            { label: "Keep Cool (+20 Pts)", apply: p => { p.points += 20; } },
+            { label: "Toss 15G (-15G)", apply: p => { p.galleons = Math.max(0, p.galleons - 15); } }
+          ]
         },
         {
-          title: "🪄 Wizard Encounter: Famous Wizard Chocolate Frog",
-          desc: "You open a Chocolate Frog and pull a rare wizard card! Gain +25 Galleons and +15 House Points.",
-          apply: p => { p.galleons += 25; p.points += 15; }
+          title: "🪄 Staircase Decided to Move Mid-Step!",
+          desc: "The Grand Staircase shifted to the third floor while you were halfway up. You land safely with +20 Galleons and +10 House Points.",
+          apply: p => { p.galleons += 20; p.points += 10; }
         }
       ];
 
