@@ -130,16 +130,16 @@
     .board-stage {
       width: 100%;
       overflow-x: auto;
-      padding-bottom: 4px;
+      padding-bottom: 6px;
     }
     .board-grid {
       display: grid;
       grid-template-columns: 1.25fr repeat(9, 1fr) 1.25fr;
       grid-template-rows: 1.25fr repeat(9, 1fr) 1.25fr;
       gap: 3px;
-      width: 960px;
-      min-width: 960px;
-      height: 960px;
+      width: 920px;
+      min-width: 920px;
+      height: 920px;
       margin: 0 auto;
       background: rgba(15, 23, 42, 0.62);
       border: 2px solid rgba(255, 255, 255, 0.28);
@@ -176,10 +176,10 @@
       flex-shrink: 0;
     }
     .tile-icon { font-size: 0.95rem; line-height: 1; }
-    .tile.corner .tile-icon { font-size: 1.25rem; }
+    .tile.corner .tile-icon { font-size: 1.2rem; }
     .tile-name { font-weight: 900; font-size: 0.6rem; line-height: 1.05; word-break: break-word; }
-    .tile.corner .tile-name { font-size: 0.7rem; }
-    .tile-sub { font-size: 0.56rem; color: rgba(248, 250, 252, 0.82); line-height: 1; }
+    .tile.corner .tile-name { font-size: 0.68rem; }
+    .tile-sub { font-size: 0.55rem; color: rgba(248, 250, 252, 0.82); line-height: 1; }
     .tile-foot { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 1px; }
     .owner-tag { font-size: 0.55rem; font-weight: 850; color: var(--lime); line-height: 1; }
     .tokens { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
@@ -194,25 +194,26 @@
     .center-well {
       grid-column: 2 / 11;
       grid-row: 2 / 11;
-      background: rgba(15, 23, 42, 0.72);
+      background: rgba(15, 23, 42, 0.78);
       border: 1px solid rgba(255, 255, 255, 0.2);
       border-radius: 16px;
-      padding: 18px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 12px;
+      justify-content: center;
+      gap: 14px;
+      min-height: 0;
     }
     .badges-right { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .dice-box {
       display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
       background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.2);
-      font-weight: 950; font-size: 0.9rem; color: var(--amber);
+      font-weight: 950; font-size: 0.88rem; color: var(--amber);
     }
     .pot-box {
       display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
       background: rgba(52, 211, 153, 0.14); border: 1px solid rgba(52, 211, 153, 0.45);
-      font-weight: 950; font-size: 0.9rem; color: var(--lime);
+      font-weight: 950; font-size: 0.88rem; color: var(--lime);
     }
     .action-row { display: flex; flex-wrap: wrap; gap: 8px; }
     .log-box {
@@ -272,7 +273,7 @@
     </div>
   </div>
 
-  <script>
+  <script type="module">
     const SEATS = [1, 2, 3, 4];
     const START_CASH = 1500;
     const GO_SALARY = 200;
@@ -350,7 +351,7 @@
 
     const urlRoom = (new URLSearchParams(window.location.search).get("room") || "").trim().toUpperCase();
     let roomCode = urlRoom;
-    let fb = null;
+    let fbMod = null;
     let useRoomSync = false;
 
     let deviceId = "dev_local";
@@ -678,16 +679,16 @@
     }
 
     function syncRoster() {
-      if (useRoomSync && fb && typeof fb.set === "function" && typeof fb.ref === "function") {
-        fb.set(fb.ref(fb.db, "rooms/" + roomCode + "/games/monopoly/seats"), seats).catch(() => {});
-        fb.set(fb.ref(fb.db, "rooms/" + roomCode + "/games/monopoly/bots"), botSeats).catch(() => {});
+      if (useRoomSync && fbMod && typeof fbMod.set === "function" && typeof fbMod.ref === "function") {
+        fbMod.set(fbMod.ref(fbMod.db, "rooms/" + roomCode + "/games/monopoly/seats"), seats).catch(() => {});
+        fbMod.set(fbMod.ref(fbMod.db, "rooms/" + roomCode + "/games/monopoly/bots"), botSeats).catch(() => {});
       }
     }
 
     function syncState() {
       render();
-      if (useRoomSync && fb && typeof fb.set === "function" && typeof fb.ref === "function") {
-        fb.set(fb.ref(fb.db, "rooms/" + roomCode + "/games/monopoly/state"), state).catch(() => {});
+      if (useRoomSync && fbMod && typeof fbMod.set === "function" && typeof fbMod.ref === "function") {
+        fbMod.set(fbMod.ref(fbMod.db, "rooms/" + roomCode + "/games/monopoly/state"), state).catch(() => {});
       }
     }
 
@@ -919,4 +920,38 @@
 
     import("../firebase-config.js")
       .then(mod => {
-        if (!mod || typeof mod.ref !== "function" || typeof mod.onValue !== "function")
+        if (!mod || typeof mod.ref !== "function" || typeof mod.onValue !== "function") return;
+        fbMod = mod;
+        const parsedRoom = typeof mod.getRoomCodeFromURL === "function"
+          ? (mod.getRoomCodeFromURL() || "").toUpperCase()
+          : urlRoom;
+        if (parsedRoom) roomCode = parsedRoom;
+        applyRoomHeader();
+        useRoomSync = Boolean(roomCode && mod.isFirebaseConfigured && mod.db);
+        render();
+
+        if (useRoomSync) {
+          mod.onValue(mod.ref(mod.db, "rooms/" + roomCode + "/games/monopoly/seats"), snap => {
+            seats = { 1: null, 2: null, 3: null, 4: null, ...(snap.val() || {}) };
+            render();
+          });
+          mod.onValue(mod.ref(mod.db, "rooms/" + roomCode + "/games/monopoly/bots"), snap => {
+            botSeats = { 1: false, 2: false, 3: false, 4: false, ...(snap.val() || {}) };
+            render();
+          });
+          mod.onValue(mod.ref(mod.db, "rooms/" + roomCode + "/games/monopoly/state"), snap => {
+            const remote = snap.val();
+            if (remote && remote.players) {
+              state = { ...freshState(firstActiveSeat()), ...remote };
+              render();
+            }
+          });
+        }
+      })
+      .catch(() => {
+        useRoomSync = false;
+        render();
+      });
+  </script>
+</body>
+</html>
