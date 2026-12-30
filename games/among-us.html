@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Shadow Crew (3-Round Mystery) — Family Game Night Hub</title>
+  <style>
+    :root {
+      --bg-1: #070d19;
+      --bg-2: #111f36;
+      --panel: rgba(15, 23, 42, 0.88);
+      --border: rgba(148, 163, 184, 0.25);
+      --amber: #fbbf24;
+      --cyan: #38bdf8;
+      --lime: #34d399;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background: radial-gradient(circle at 20% 10%, #172a4a 0%, var(--bg-1) 55%, #04070e 100%);
+      touch-action: manipulation;
+    }
+    .wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .top, .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 16px;
+      backdrop-filter: blur(8px);
+    }
+    .top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-weight: 800;
+      font-size: 0.84rem;
+      cursor: pointer;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.12);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      user-select: none;
+    }
+    .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.2); }
+    .btn.primary {
+      background: linear-gradient(135deg, var(--amber), #f59e0b);
+      color: #0f172a;
+      border: none;
+    }
+    .btn.cyan {
+      background: linear-gradient(135deg, var(--cyan), #0284c7);
+      color: #061224;
+      border: none;
+    }
+    .btn.lime {
+      background: linear-gradient(135deg, var(--lime), #059669);
+      color: #052e16;
+      border: none;
+    }
+    .btn.danger {
+      background: linear-gradient(135deg, var(--rose), #e11d48);
+      color: #fff;
+      border: none;
+    }
+    .btn.active-mode {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.35);
+    }
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+    .meta {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #bae6fd;
+    }
+    .input {
+      background: rgba(2, 6, 23, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+
+    /* TV Layout */
+    .tv-layout {
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      gap: 12px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .tv-layout { grid-template-columns: 1fr; }
+    }
+    .arena-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 360px;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 3px solid rgba(251, 191, 36, 0.5);
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.6);
+      background: #071120;
+    }
+    #game-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .hud-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .hud-big {
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: var(--amber);
+    }
+    .roster-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .roster-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: rgba(2, 6, 23, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 0.84rem;
+    }
+    .roster-item.dead {
+      opacity: 0.52;
+      border-style: dashed;
+    }
+    .roster-item.winner {
+      border-color: var(--amber);
+      background: rgba(251, 191, 36, 0.16);
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.25);
+    }
+
+    /* Phone Controller Layout */
+    .phone-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 720px) {
+      .phone-grid { grid-template-columns: 1fr; }
+    }
+    .role-card {
+      border-radius: 16px;
+      padding: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      background: rgba(2, 6, 23, 0.72);
+      text-align: center;
+    }
+    .role-card.bad-guy {
+      border-color: var(--rose);
+      background: rgba(136, 19, 55, 0.35);
+    }
+    .role-card.crew {
+      border-color: var(--cyan);
+      background: rgba(14, 116, 144, 0.28);
+    }
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 68px);
+      grid-template-rows: repeat(3, 62px);
+      gap: 8px;
+      justify-content: center;
+      margin: 10px auto;
+      touch-action: none;
+    }
+    .pad-btn {
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(30, 41, 59, 0.92);
+      color: #fff;
+      font-size: 1.35rem;
+      font-weight: 900;
+      cursor: pointer;
+      user-select: none;
+      touch-action: none;
+    }
+    .pad-btn:active, .pad-btn.pressed {
+      background: var(--amber);
+      color: #0f172a;
+      transform: scale(0.96);
+    }
+    .pad-empty {
+      visibility: hidden;
+    }
+    .guess-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .winner-banner {
+      border: 2px solid var(--amber);
+      background: rgba(251, 191, 36, 0.14);
+      border-radius: 16px;
+      padding: 14px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div class="row">
+        <a id="back-hub" class="btn" href="../index.html">← Hub</a>
+        <strong>🕵️ Shadow Crew (3-Round Mystery)</strong>
+        <span id="room-pill" class="badge">Room: LOCAL</span>
+        <span id="sync-pill" class="badge">Local Demo</span>
+      </div>
+      <div class="row">
+        <button id="view-tv-btn" class="btn cyan" type="button">📺 TV Screen</button>
+        <button id="view-phone-btn" class="btn" type="button">📱 Phone Pad</button>
+        <button id="start-match-btn" class="btn primary" type="button">▶ Start 3-Round Match</button>
+        <button id="reset-match-btn" class="btn" type="button">↺ Reset</button>
+      </div>
+    </div>
+
+    <!-- TV VIEW -->
+    <section id="tv-section" class="tv-layout">
+      <div class="panel">
+        <div class="hud-strip">
+          <div>
+            <div id="tv-round-label" class="hud-big">Lobby — Waiting for Players</div>
+            <div id="tv-phase-sub" class="meta">3 Rounds total • Move icons on TV, Bad Guy strikes secretly, everyone guesses at round end!</div>
+          </div>
+          <div class="row">
+            <span id="tv-timer-badge" class="badge" style="font-size:1rem;">⏱ --s</span>
+            <button id="tv-advance-btn" class="btn lime" type="button">Next Phase / Round →</button>
+          </div>
+        </div>
+
+        <div class="arena-wrap">
+          <canvas id="game-canvas" width="960" height="600"></canvas>
+        </div>
+
+        <div id="tv-winner-box" class="winner-banner" style="display:none;">
+          <div style="font-size:1.15rem;font-weight:950;color:var(--amber);">🏆 After 3 Rounds — Final Results</div>
+          <div id="tv-winner-summary" style="margin-top:4px;font-weight:700;"></div>
+          <div id="tv-imposter-reveal" class="meta" style="margin-top:4px;"></div>
+        </div>
+      </div>
+
+      <aside class="panel">
+        <div class="row">
+          <strong>Players &amp; Scores</strong>
+          <span class="meta">3 Rounds</span>
+        </div>
+        <div class="meta" style="margin-top:4px;">
+          Join on phones with room code <strong id="tv-room-code-inline" style="color:var(--amber);">LOCAL</strong>.
+        </div>
+        <div id="tv-roster" class="roster-list"></div>
+        <div class="panel" style="margin-top:12px;padding:10px;background:rgba(2,6,23,0.55);">
+          <div style="font-weight:800;font-size:0.84rem;color:var(--cyan);">How 3-Round Scoring Works</div>
+          <ul class="meta" style="margin:6px 0 0 16px;padding:0;line-height:1.45;">
+            <li><b>+15 pts</b> per round survived as Crew</li>
+            <li><b>+25 pts</b> per elimination as Bad Guy</li>
+            <li><b>+20 pts</b> for each right Bad Guy guess</li>
+            <li>Highest total score after <b>Round 3</b> wins!</li>
+          </ul>
+        </div>
+      </aside>
+    </section>
+
+    <!-- PHONE CONTROLLER VIEW -->
+    <section id="phone-section" style="display:none;">
+      <div class="phone-grid">
+        <div class="panel">
+          <strong>📱 Join &amp; Identity</strong>
+          <div class="meta" style="margin-top:4px;">Watch the shared TV for the map; use this phone for your secret role, movement, and guesses.</div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
+            <div>
+              <label class="meta" for="phone-name-input">Your Name</label>
+              <input id="phone-name-input" class="input" style="width:100%;margin-top:4px;" placeholder="e.g. Raymie" />
+            </div>
+            <div>
+              <label class="meta" for="phone-room-input">Room Code</label>
+              <input id="phone-room-input" class="input" style="width:100%;margin-top:4px;text-transform:uppercase;" placeholder="HFWR" />
+            </div>
+          </div>
+
+          <div class="row" style="margin-top:10px;">
+            <button id="join-seat-btn" class="btn cyan" type="button">Join / Update Player</button>
+            <button id="add-bot-btn" class="btn" type="button">+ Add Bot Player</button>
+          </div>
+
+          <div id="role-panel" class="role-card" style="margin-top:12px;">
+            <div class="meta">Secret Role (Keep Hidden From Shared TV)</div>
+            <div id="role-status-text" style="font-size:1.1rem;font-weight:900;margin-top:6px;">Tap below to peek your role</div>
+            <div class="row" style="justify-content:center;margin-top:10px;">
+              <button id="peek-role-btn" class="btn primary" type="button">👁 Hold / Tap to Peek Role</button>
+              <button id="kill-btn" class="btn danger" type="button" disabled>🔪 Eliminate Nearby</button>
+            </div>
+            <div id="kill-feedback" class="meta" style="margin-top:6px;"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="row">
+            <strong>🕹️ Smooth Icon Movement</strong>
+            <span id="phone-phase-badge" class="badge">Lobby</span>
+          </div>
+          <div class="meta" style="margin-top:4px;">Hold a direction button to move smoothly across the TV map.</div>
+
+          <div class="dpad" aria-label="Movement controls">
+            <div class="pad-empty"></div>
+            <button id="pad-up" class="pad-btn" type="button" aria-label="Move Up">▲</button>
+            <div class="pad-empty"></div>
+            <button id="pad-left" class="pad-btn" type="button" aria-label="Move Left">◀</button>
+            <button id="pad-stop" class="pad-btn" type="button" aria-label="Stop" style="font-size:0.85rem;">STOP</button>
+            <button id="pad-right" class="pad-btn" type="button" aria-label="Move Right">▶</button>
+            <div class="pad-empty"></div>
+            <button id="pad-down" class="pad-btn" type="button" aria-label="Move Down">▼</button>
+            <div class="pad-empty"></div>
+          </div>
+
+          <div style="margin-top:8px;">
+            <strong>🎯 End-of-Round Guess: Who is the Bad Guy?</strong>
+            <div class="meta">Available during the Guess phase at the end of each round (Rounds 1–3).</div>
+            <div id="guess-buttons" class="guess-grid"></div>
+            <div id="guess-status" class="meta" style="margin-top:6px;color:var(--lime);font-weight:700;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const MAX_ROUNDS = 3;
+      const MOVE_SECONDS = 28;
+      const GUESS_SECONDS = 16;
+      const SPEED = 195; // px per second in 960x600 space
+      const KILL_RANGE = 58;
+      const KILL_COOLDOWN_MS = 6500;
+
+      const AVATARS = ["🚀", "🪐", "👾", "🦊", "🐉", "⚡", "🎩", "🦉"];
+      const COLORS = ["#38bdf8", "#fb7185", "#34d399", "#fbbf24", "#c084fc", "#fb923c", "#2dd4bf", "#f472b6"];
+
+      // Connected rooms & hallways inside 960x600 canvas
+      const ROOMS = [
+        { name: "Reactor", x: 60, y: 70, w: 220, h: 170, fill: "rgba(30, 58, 138, 0.35)", stroke: "#60a5fa" },
+        { name: "MedBay", x: 680, y: 70, w: 220, h: 170, fill: "rgba(6, 95, 70, 0.35)", stroke: "#34d399" },
+        { name: "Cafeteria", x: 360, y: 215, w: 240, h: 170, fill: "rgba(146, 64, 14, 0.32)", stroke: "#fbbf24" },
+        { name: "Engine Room", x: 60, y: 365, w: 220, h: 170, fill: "rgba(91, 33, 182, 0.34)", stroke: "#c084fc" },
+        { name: "Comms Lab", x: 680, y: 365, w: 220, h: 170, fill: "rgba(136, 19, 55, 0.32)", stroke: "#fb7185" }
+      ];
+
+      const HALLWAYS = [
+        { x: 280, y: 135, w: 400, h: 40 },
+        { x: 280, y: 430, w: 400, h: 40 },
+        { x: 150, y: 240, w: 40, h: 125 },
+        { x: 770, y: 240, w: 40, h: 125 },
+        { x: 280, y: 280, w: 80, h: 40 },
+        { x: 600, y: 280, w: 80, h: 40 }
+      ];
+
+      const SPAWN_POINTS = [
+        { x: 480, y: 300 },
+        { x: 170, y: 155 },
+        { x: 790, y: 155 },
+        { x: 170, y: 450 },
+        { x: 790, y: 450 },
+        { x: 430, y: 265 },
+        { x: 530, y: 335 },
+        { x: 170, y: 305 }
+      ];
+
+      function getQueryParam(name) {
+        const p = new URLSearchParams(window.location.search);
+        for (const [k, v] of p.entries()) {
+          if (k.toLowerCase() === name.toLowerCase()) return (v || "").trim();
+        }
+        return "";
+      }
+
+      const initialView = getQueryParam("view").toLowerCase();
+      let viewMode = initialView === "phone" ? "phone" : "tv";
+      let roomCode = (getQueryParam("room") || "HFWR").toUpperCase();
+      let playerName = getQueryParam("name") || "";
+      try {
+        if (!playerName) playerName = (localStorage.getItem("family_hub_player_name") || "").trim();
+      } catch (_) {}
+
+      let myClientId = "";
+      try {
+        myClientId = localStorage.getItem("shadow_crew_client_id") || ("c_" + Math.random().toString(36).slice(2, 10));
+        localStorage.setItem("shadow_crew_client_id", myClientId);
+      } catch (_) {
+        myClientId = "c_" + Math.random().toString(36).slice(2, 10);
+      }
+
+      let rolePeekUntil = 0;
+      let lastPushAt = 0;
+      let lastFrameTime = performance.now();
+      let lastLocalMoveSentAt = 0;
+      const heldDirs = { up: false, down: false, left: false, right: false };
+
+      function defaultState() {
+        const p0 = {
+          id: myClientId,
+          name: playerName || "Player 1",
+          avatar: AVATARS[0],
+          color: COLORS[0],
+          isBot: false,
+          alive: true,
+          x: SPAWN_POINTS[0].x,
+          y: SPAWN_POINTS[0].y,
+          vx: 0,
+          vy: 0,
+          score: 0,
+          lastKillAt: 0
+        };
+        const p1 = {
+          id: "bot_1",
+          name: "Crew Bot",
+          avatar: AVATARS[1],
+          color: COLORS[1],
+          isBot: true,
+          alive: true,
+          x: SPAWN_POINTS[1].x,
+          y: SPAWN_POINTS[1].y,
+          vx: 0,
+          vy: 0,
+          score: 0,
+          lastKillAt: 0,
+          botTarget: SPAWN_POINTS[2]
+        };
+        return {
+          round: 0, // 0 = lobby, 1..3 = active rounds, 4 = final results
+          phase: "lobby", // "lobby" | "move" | "guess" | "ended"
+          phaseEndsAt: 0,
+          imposterId: "",
+          players: [p0, p1],
+          bodies: [], // { id, x, y, round } — shown on TV without naming killer
+          guesses: {}, // { voterId: targetId }
+          roundScored: false,
+          statusText: "Join on your phones, then press Start 3-Round Match!",
+          updatedAt: Date.now()
+        };
+      }
+
+      function storageKey() {
+        return `shadow_crew_state_${roomCode || "LOCAL"}`;
+      }
+
+      function loadLocal() {
+        try {
+          const raw = localStorage.getItem(storageKey());
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.players)) return parsed;
+          }
+        } catch (_) {}
+        return null;
+      }
+
+      function saveLocal(st) {
+        try { localStorage.setItem(storageKey(), JSON.stringify(st)); } catch (_) {}
+      }
+
+      let state = loadLocal() || defaultState();
+
+      function pushState(force = false) {
+        state.updatedAt = Date.now();
+        lastPushAt = state.updatedAt;
+        saveLocal(state);
+        if (window.__shadowSync && typeof window.__shadowSync.push === "function") {
+          window.__shadowSync.push(state, force);
+        }
+        renderUI();
+      }
+
+      function isWalkable(x, y) {
+        const pad = 16;
+        for (const r of ROOMS) {
+          if (x >= r.x + pad && x <= r.x + r.w - pad && y >= r.y + pad && y <= r.y + r.h - pad) {
+            return true;
+          }
+        }
+        for (const h of HALLWAYS) {
+          if (x >= h.x + 8 && x <= h.x + h.w - 8 && y >= h.y + 8 && y <= h.y + h.h - 8) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function ensureMeInRoster(customName) {
+        const cleanName = (customName || playerName || "").trim();
+        if (cleanName) {
+          playerName = cleanName;
+          try { localStorage.setItem("family_hub_player_name", cleanName); } catch (_) {}
+        }
+        let me = state.players.find(p => p.id === myClientId);
+        if (!me) {
+          const idx = state.players.length;
+          const sp = SPAWN_POINTS[idx % SPAWN_POINTS.length];
+          me = {
+            id: myClientId,
+            name: cleanName || `Player ${idx + 1}`,
+            avatar: AVATARS[idx % AVATARS.length],
+            color: COLORS[idx % COLORS.length],
+            isBot: false,
+            alive: true,
+            x: sp.x,
+            y: sp.y,
+            vx: 0,
+            vy: 0,
+            score: 0,
+            lastKillAt: 0
+          };
+          state.players.push(me);
+        } else if (cleanName) {
+          me.name = cleanName;
+        }
+        return me;
+      }
+
+      function addBotPlayer() {
+        if (state.players.length >= 8) return;
+        const idx = state.players.length;
+        const sp = SPAWN_POINTS[idx % SPAWN_POINTS.length];
+        state.players.push({
+          id: "bot_" + Date.now() + "_" + idx,
+          name: `Crew Bot ${idx}`,
+          avatar: AVATARS[idx % AVATARS.length],
+          color: COLORS[idx % COLORS.length],
+          isBot: true,
+          alive: true,
+          x: sp.x,
+          y: sp.y,
+          vx: 0,
+          vy: 0,
+          score: 0,
+          lastKillAt: 0,
+          botTarget: SPAWN_POINTS[(idx + 2) % SPAWN_POINTS.length]
+        });
+        state.statusText = `Added ${state.players[state.players.length - 1].name}!`;
+        pushState(true);
+      }
+
+      function startMatch() {
+        ensureMeInRoster();
+        if (state.players.length < 2) {
+          addBotPlayer();
+        }
+        const candidates = state.players.filter(p => !p.isBot);
+        const pool = candidates.length > 0 ? candidates : state.players;
+        const imposter = pool[Math.floor(Math.random() * pool.length)];
+
+        state.players.forEach((p, i) => {
+          const sp = SPAWN_POINTS[i % SPAWN_POINTS.length];
+          p.alive = true;
+          p.x = sp.x;
+          p.y = sp.y;
+          p.vx = 0;
+          p.vy = 0;
+          p.score = 0;
+          p.lastKillAt = 0;
+        });
+
+        state.round = 1;
+        state.phase = "move";
+        state.imposterId = imposter ? imposter.id : state.players[0].id;
+        state.bodies = [];
+        state.guesses = {};
+        state.roundScored = false;
+        state.phaseEndsAt = Date.now() + MOVE_SECONDS * 1000;
+        state.statusText = "Round 1 of 3 — Move around the station! Bad Guy strikes secretly.";
+        pushState(true);
+      }
+
+      function scoreRoundAndAdvance() {
+        if (state.phase === "move") {
+          state.phase = "guess";
+          state.guesses = {};
+          state.phaseEndsAt = Date.now() + GUESS_SECONDS * 1000;
+          state.statusText = `Round ${state.round} of 3 — Guess who the Bad Guy is!`;
+          pushState(true);
+          return;
+        }
+
+        if (state.phase === "guess") {
+          if (!state.roundScored) {
+            state.roundScored = true;
+            const imp = state.players.find(p => p.id === state.imposterId);
+            const roundKills = state.bodies.filter(b => b.round === state.round).length;
+            if (imp && imp.alive) {
+              imp.score += 15 + roundKills * 10;
+            }
+            state.players.forEach(p => {
+              if (p.id !== state.imposterId && p.alive) {
+                p.score += 15;
+              }
+              const votedFor = state.guesses[p.id];
+              if (votedFor && votedFor === state.imposterId) {
+                p.score += 20;
+              }
+            });
+          }
+
+          if (state.round < MAX_ROUNDS) {
+            state.round += 1;
+            state.phase = "move";
+            state.roundScored = false;
+            state.guesses = {};
+            state.players.forEach((p, i) => {
+              p.alive = true;
+              const sp = SPAWN_POINTS[i % SPAWN_POINTS.length];
+              p.x = sp.x;
+              p.y = sp.y;
+              p.vx = 0;
+              p.vy = 0;
+            });
+            state.phaseEndsAt = Date.now() + MOVE_SECONDS * 1000;
+            state.statusText = `Round ${state.round} of 3 — Everyone is back in action!`;
+          } else {
+            state.phase = "ended";
+            state.round = MAX_ROUNDS + 1;
+            state.phaseEndsAt = 0;
+            state.statusText = "3 Rounds Complete — Winner Decided!";
+          }
+          pushState(true);
+        }
+      }
+
+      function attemptKill() {
+        if (state.phase !== "move") return;
+        const me = state.players.find(p => p.id === myClientId);
+        if (!me || !me.alive || me.id !== state.imposterId) return;
+        const now = Date.now();
+        if (now - (me.lastKillAt || 0) < KILL_COOLDOWN_MS) return;
+
+        const target = state.players.find(
+          p => p.id !== me.id && p.alive && Math.hypot(p.x - me.x, p.y - me.y) <= KILL_RANGE
+        );
+        if (!target) return;
+
+        target.alive = false;
+        target.vx = 0;
+        target.vy = 0;
+        me.lastKillAt = now;
+        me.score += 25;
+        state.bodies.push({
+          id: "b_" + now + "_" + target.id,
+          x: target.x,
+          y: target.y,
+          round: state.round
+        });
+        state.statusText = `Round ${state.round} of 3 — Someone was eliminated! Stay sharp.`;
+        pushState(true);
+      }
+
+      function submitGuess(targetId) {
+        if (state.phase !== "guess") return;
+        const me = ensureMeInRoster();
+        state.guesses[me.id] = targetId;
+        pushState(true);
+      }
+
+      function computeVelocityFromHeld() {
+        let dx = 0;
+        let dy = 0;
+        if (heldDirs.left) dx -= 1;
+        if (heldDirs.right) dx += 1;
+        if (heldDirs.up) dy -= 1;
+        if (heldDirs.down) dy += 1;
+        if (dx === 0 && dy === 0) return { vx: 0, vy: 0 };
+        const len = Math.hypot(dx, dy);
+        return { vx: (dx / len) * SPEED, vy: (dy / len) * SPEED };
+      }
+
+      function updateLocalInputVelocity() {
+        const me = state.players.find(p => p.id === myClientId);
+        if (!me) return;
+        if (state.phase !== "move" || !me.alive) {
+          if (me.vx !== 0 || me.vy !== 0) {
+            me.vx = 0;
+            me.vy = 0;
+            pushState(false);
+          }
+          return;
+        }
+        const nextVel = computeVelocityFromHeld();
+        if (nextVel.vx !== me.vx || nextVel.vy !== me.vy) {
+          me.vx = nextVel.vx;
+          me.vy = nextVel.vy;
+          lastLocalMoveSentAt = Date.now();
+          pushState(false);
+        }
+      }
+
+      function stepSimulation(dt) {
+        if (state.phase === "move" || state.phase === "guess") {
+          const now = Date.now();
+          if (state.phaseEndsAt > 0 && now >= state.phaseEndsAt) {
+            scoreRoundAndAdvance();
+            return;
+          }
+        }
+
+        if (state.phase !== "move") return;
+
+        let changed = false;
+        for (const p of state.players) {
+          if (!p.alive) continue;
+
+          if (p.isBot) {
+            if (!p.botTarget || Math.hypot(p.botTarget.x - p.x, p.botTarget.y - p.y) < 18) {
+              p.botTarget = SPAWN_POINTS[Math.floor(Math.random() * SPAWN_POINTS.length)];
+            }
+            const ang = Math.atan2(p.botTarget.y - p.y, p.botTarget.x - p.x);
+            p.vx = Math.cos(ang) * (SPEED * 0.65);
+            p.vy = Math.sin(ang) * (SPEED * 0.65);
+          }
+
+          if (p.vx !== 0 || p.vy !== 0) {
+            const nx = p.x + p.vx * dt;
+            const ny = p.y + p.vy * dt;
+            if (isWalkable(nx, p.y)) {
+              p.x = nx;
+              changed = true;
+            }
+            if (isWalkable(p.x, ny)) {
+              p.y = ny;
+              changed = true;
+            }
+          }
+        }
+
+        if (changed && Date.now() - lastPushAt > 90) {
+          lastPushAt = Date.now();
+          saveLocal(state);
+          if (window.__shadowSync && typeof window.__shadowSync.push === "function") {
+            window.__shadowSync.push(state, false);
+          }
+        }
+      }
+
+      function drawMapAndTokens(ctx) {
+        ctx.clearRect(0, 0, 960, 600);
+
+        // Starfield backdrop
+        ctx.fillStyle = "#081222";
+        ctx.fillRect(0, 0, 960, 600);
+
+        // Hallways
+        for (const h of HALLWAYS) {
+          ctx.fillStyle = "rgba(30, 41, 59, 0.85)";
+          ctx.fillRect(h.x, h.y, h.w, h.h);
+          ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(h.x, h.y, h.w, h.h);
+        }
+
+        // Rooms
+        for (const r of ROOMS) {
+          ctx.fillStyle = r.fill;
+          ctx.strokeStyle = r.stroke;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.roundRect(r.x, r.y, r.w, r.h, 16);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#e2e8f0";
+          ctx.font = "700 14px system-ui, sans-serif";
+          ctx.fillText(r.name, r.x + 14, r.y + 24);
+        }
+
+        // Elimination markers (do NOT reveal killer identity on TV)
+        for (const b of state.bodies) {
+          ctx.save();
+          ctx.font = "24px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("💀", b.x, b.y);
+          ctx.restore();
+        }
+
+        // Moving player icons
+        for (const p of state.players) {
+          ctx.save();
+          ctx.globalAlpha = p.alive ? 1 : 0.38;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 22, 0, Math.PI * 2);
+          ctx.fillStyle = p.color || "#38bdf8";
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = p.alive ? "#ffffff" : "#94a3b8";
+          ctx.stroke();
+
+          ctx.font = "22px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(p.avatar || "🚀", p.x, p.y + 1);
+
+          ctx.globalAlpha = 1;
+          ctx.font = "700 12px system-ui, sans-serif";
+          ctx.fillStyle = "#f8fafc";
+          ctx.fillText(p.alive ? p.name : `${p.name} (Out)`, p.x, p.y + 34);
+          ctx.restore();
+        }
+      }
+
+      function renderUI() {
+        document.getElementById("room-pill").textContent = `Room: ${roomCode || "LOCAL"}`;
+        document.getElementById("tv-room-code-inline").textContent = roomCode || "LOCAL";
+
+        const tvSec = document.getElementById("tv-section");
+        const phoneSec = document.getElementById("phone-section");
+        const tvBtn = document.getElementById("view-tv-btn");
+        const phoneBtn = document.getElementById("view-phone-btn");
+
+        if (viewMode === "tv") {
+          tvSec.style.display = "grid";
+          phoneSec.style.display = "none";
+          tvBtn.classList.add("active-mode");
+          phoneBtn.classList.remove("active-mode");
+        } else {
+          tvSec.style.display = "none";
+          phoneSec.style.display = "block";
+          phoneBtn.classList.add("active-mode");
+          tvBtn.classList.remove("active-mode");
+        }
+
+        const roundLbl = document.getElementById("tv-round-label");
+        const phaseSub = document.getElementById("tv-phase-sub");
+        const timerBadge = document.getElementById("tv-timer-badge");
+        const advBtn = document.getElementById("tv-advance-btn");
+
+        if (state.phase === "lobby") {
+          roundLbl.textContent = "Lobby — Ready for 3 Rounds";
+          timerBadge.textContent = "⏱ Ready";
+          advBtn.disabled = true;
+        } else if (state.phase === "ended") {
+          roundLbl.textContent = "Final Scoreboard (After 3 Rounds)";
+          timerBadge.textContent = "🏆 Done";
+          advBtn.disabled = true;
+        } else {
+          const phaseLabel = state.phase === "move" ? "Movement Phase" : "Guess Phase";
+          roundLbl.textContent = `Round ${state.round} of ${MAX_ROUNDS} — ${phaseLabel}`;
+          const secsLeft = Math.max(0, Math.ceil((state.phaseEndsAt - Date.now()) / 1000));
+          timerBadge.textContent = `⏱ ${secsLeft}s`;
+          advBtn.disabled = false;
+          advBtn.textContent = state.phase === "move" ? "End Move → Guess" : (state.round < MAX_ROUNDS ? "Next Round →" : "Show 3-Round Winner →");
+        }
+        phaseSub.textContent = state.statusText || "";
+
+        // Roster
+        const rosterEl = document.getElementById("tv-roster");
+        const sorted = [...state.players].sort((a, b) => b.score - a.score);
+        const topScore = sorted.length ? sorted[0].score : 0;
+        rosterEl.innerHTML = "";
+        state.players.forEach(p => {
+          const row = document.createElement("div");
+          const isWinner = state.phase === "ended" && p.score === topScore;
+          row.className = `roster-item${p.alive ? "" : " dead"}${isWinner ? " winner" : ""}`;
+          const guessTag = state.phase === "guess" && state.guesses[p.id] ? " • Guessed ✓" : "";
+          row.innerHTML = `
+            <div><strong>${p.avatar} ${p.name}</strong> <span class="meta">${p.alive ? "Active" : "Eliminated"}${guessTag}</span></div>
+            <div style="font-weight:900;color:var(--amber);">${p.score} pts</div>
+          `;
+          rosterEl.appendChild(row);
+        });
+
+        // 3-Round Winner Banner
+        const winBox = document.getElementById("tv-winner-box");
+        if (state.phase === "ended" && sorted.length) {
+          winBox.style.display = "block";
+          const winners = sorted.filter(p => p.score === topScore);
+          const names = winners.map(w => `${w.avatar} ${w.name} (${w.score} pts)`).join(" & ");
+          document.getElementById("tv-winner-summary").textContent = `Winner: ${names}`;
+          const imp = state.players.find(p => p.id === state.imposterId);
+          document.getElementById("tv-imposter-reveal").textContent = imp
+            ? `The Bad Guy was ${imp.avatar} ${imp.name}.`
+            : "";
+        } else {
+          winBox.style.display = "none";
+        }
+
+        // Phone UI
+        document.getElementById("phone-phase-badge").textContent =
+          state.phase === "lobby" ? "Lobby" : state.phase === "ended" ? "3 Rounds Done" : `R${state.round}/3 • ${state.phase.toUpperCase()}`;
+
+        const me = state.players.find(p => p.id === myClientId);
+        const roleCard = document.getElementById("role-panel");
+        const roleText = document.getElementById("role-status-text");
+        const killBtn = document.getElementById("kill-btn");
+        const killFb = document.getElementById("kill-feedback");
+
+        const isImposter = Boolean(me && me.id === state.imposterId && state.phase !== "lobby" && state.phase !== "ended");
+        const isPeeking = Date.now() < rolePeekUntil;
+
+        roleCard.classList.remove("bad-guy", "crew");
+        if (!me || state.phase === "lobby" || state.phase === "ended") {
+          roleText.textContent = me ? `${me.avatar} ${me.name} • Score: ${me.score} pts` : "Join a player slot to begin";
+          killBtn.disabled = true;
+          killFb.textContent = "";
+        } else if (!isPeeking) {
+          roleText.textContent = `${me.avatar} ${me.name} • Role Hidden`;
+          killBtn.disabled = true;
+          killFb.textContent = "Tap 'Hold / Tap to Peek Role' to check if you are the Bad Guy.";
+        } else if (isImposter) {
+          roleCard.classList.add("bad-guy");
+          roleText.textContent = "🔪 YOU ARE THE BAD GUY!";
+          const nearVictim = me.alive && state.phase === "move" && state.players.some(
+            p => p.id !== me.id && p.alive && Math.hypot(p.x - me.x, p.y - me.y) <= KILL_RANGE
+          );
+          const cdLeft = Math.max(0, Math.ceil((KILL_COOLDOWN_MS - (Date.now() - (me.lastKillAt || 0))) / 1000));
+          killBtn.disabled = !nearVictim || cdLeft > 0;
+          killFb.textContent = cdLeft > 0
+            ? `Cooldown: ${cdLeft}s`
+            : nearVictim
+              ? "Target in range! Press Eliminate Nearby."
+              : "Move next to another icon on the TV map to eliminate.";
+        } else {
+          roleCard.classList.add("crew");
+          roleText.textContent = "🛡️ YOU ARE CREW — Spot the Bad Guy!";
+          killBtn.disabled = true;
+          killFb.textContent = me.alive
+            ? "Watch who follows or lingers near eliminations."
+            : "You were eliminated this round — wait for the guess phase!";
+        }
+
+        // Guess Buttons
+        const guessGrid = document.getElementById("guess-buttons");
+        const guessStatus = document.getElementById("guess-status");
+        guessGrid.innerHTML = "";
+        const canGuess = state.phase === "guess" && Boolean(me);
+        const myVote = me ? state.guesses[me.id] : "";
+
+        state.players.forEach(p => {
+          if (me && p.id === me.id) return;
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = myVote === p.id ? "btn lime" : "btn";
+          b.textContent = `${p.avatar} ${p.name}`;
+          b.disabled = !canGuess;
+          b.onclick = () => submitGuess(p.id);
+          guessGrid.appendChild(b);
+        });
+
+        if (state.phase === "guess") {
+          const picked = state.players.find(p => p.id === myVote);
+          guessStatus.textContent = picked ? `Locked in guess: ${picked.avatar} ${picked.name}` : "Tap a player above to lock in your guess!";
+        } else {
+          guessStatus.textContent = "";
+        }
+      }
+
+      // Event bindings
+      document.getElementById("view-tv-btn").onclick = () => {
+        viewMode = "tv";
+        renderUI();
+      };
+      document.getElementById("view-phone-btn").onclick = () => {
+        viewMode = "phone";
+        const nameInp = document.getElementById("phone-name-input");
+        const roomInp = document.getElementById("phone-room-input");
+        if (nameInp && !nameInp.value) nameInp.value = playerName;
+        if (roomInp && !roomInp.value) roomInp.value = roomCode;
+        renderUI();
+      };
+      document.getElementById("start-match-btn").onclick = () => startMatch();
+      document.getElementById("reset-match-btn").onclick = () => {
+        state = defaultState();
+        pushState(true);
+      };
+      document.getElementById("tv-advance-btn").onclick = () => scoreRoundAndAdvance();
+      document.getElementById("add-bot-btn").onclick = () => addBotPlayer();
+
+      document.getElementById("join-seat-btn").onclick = () => {
+        const nameInp = document.getElementById("phone-name-input");
+        const roomInp = document.getElementById("phone-room-input");
+        const typedName = nameInp ? nameInp.value.trim() : "";
+        const typedRoom = roomInp ? roomInp.value.trim().toUpperCase() : "";
+
+        if (typedRoom && typedRoom !== roomCode) {
+          roomCode = typedRoom;
+          const u = new URL(window.location.href);
+          u.searchParams.set("room", roomCode);
+          window.history.replaceState({}, "", u.toString());
+          if (window.__shadowSync && typeof window.__shadowSync.setRoom === "function") {
+            window.__shadowSync.setRoom(roomCode);
+          }
+        }
+        ensureMeInRoster(typedName);
+        state.statusText = `${playerName || "Player"} joined Room ${roomCode}!`;
+        pushState(true);
+      };
+
+      const peekBtn = document.getElementById("peek-role-btn");
+      peekBtn.onpointerdown = () => {
+        rolePeekUntil = Date.now() + 4500;
+        renderUI();
+      };
+      peekBtn.onclick = () => {
+        rolePeekUntil = Date.now() + 4500;
+        renderUI();
+      };
+
+      document.getElementById("kill-btn").onclick = () => attemptKill();
+
+      function bindPad(id, dir) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const press = (e) => {
+          e.preventDefault();
+          heldDirs[dir] = true;
+          el.classList.add("pressed");
+          updateLocalInputVelocity();
+        };
+        const release = (e) => {
+          e.preventDefault();
+          heldDirs[dir] = false;
+          el.classList.remove("pressed");
+          updateLocalInputVelocity();
+        };
+        el.onpointerdown = press;
+        el.onpointerup = release;
+        el.onpointercancel = release;
+        el.onpointerleave = release;
+      }
+
+      bindPad("pad-up", "up");
+      bindPad("pad-down", "down");
+      bindPad("pad-left", "left");
+      bindPad("pad-right", "right");
+
+      document.getElementById("pad-stop").onclick = () => {
+        heldDirs.up = heldDirs.down = heldDirs.left = heldDirs.right = false;
+        updateLocalInputVelocity();
+      };
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") heldDirs.up = true;
+        if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") heldDirs.down = true;
+        if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") heldDirs.left = true;
+        if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") heldDirs.right = true;
+        updateLocalInputVelocity();
+      });
+
+      window.addEventListener("keyup", (e) => {
+        if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") heldDirs.up = false;
+        if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") heldDirs.down = false;
+        if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") heldDirs.left = false;
+        if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") heldDirs.right = false;
+        updateLocalInputVelocity();
+      });
+
+      window.__shadowApplyRemote = function (remote) {
+        if (!remote || !Array.isArray(remote.players)) return;
+        const remoteTs = Number(remote.updatedAt) || 0;
+        if (remoteTs <= (Number(state.updatedAt) || 0) && Date.now() - lastLocalMoveSentAt < 250) return;
+
+        // Preserve local smooth position for our own icon if we're actively moving
+        const localMe = state.players.find(p => p.id === myClientId);
+        const mergedPlayers = remote.players.map(rp => {
+          if (localMe && rp.id === myClientId && (heldDirs.up || heldDirs.down || heldDirs.left || heldDirs.right)) {
+            return { ...rp, x: localMe.x, y: localMe.y, vx: localMe.vx, vy: localMe.vy };
+          }
+          return rp;
+        });
+
+        state = {
+          ...state,
+          ...remote,
+          players: mergedPlayers,
+          bodies: Array.isArray(remote.bodies) ? remote.bodies : [],
+          guesses: remote.guesses && typeof remote.guesses === "object" ? remote.guesses : {}
+        };
+        saveLocal(state);
+        renderUI();
+      };
+
+      const canvas = document.getElementById("game-canvas");
+      const ctx = canvas.getContext("2d");
+
+      function loop(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+        lastFrameTime = now;
+        stepSimulation(dt);
+        drawMapAndTokens(ctx);
+        renderUI();
+        requestAnimationFrame(loop);
+      }
+
+      renderUI();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+
+  <script type="module">
+    try {
+      const mod = await import("../firebase-config.js");
+      const syncPill = document.getElementById("sync-pill");
+      let currentCode = "";
+      let unsubscribe = null;
+
+      function bindRoom(code) {
+        if (typeof unsubscribe === "function") {
+          try { unsubscribe(); } catch (_) {}
+          unsubscribe = null;
+        }
+        currentCode = (code || "").trim().toUpperCase();
+        const active = Boolean(currentCode && mod && mod.isFirebaseConfigured && mod.db && typeof mod.ref === "function" && typeof mod.onValue === "function");
+        if (syncPill) syncPill.textContent = active ? `Firebase Sync: ${currentCode}` : "Local Demo";
+        if (!active) return;
+
+        const pathRef = mod.ref(mod.db, `rooms/${currentCode}/games/shadow_crew/state`);
+        unsubscribe = mod.onValue(pathRef, snap => {
+          const val = snap.val();
+          if (val && typeof window.__shadowApplyRemote === "function") {
+            window.__shadowApplyRemote(val);
+          }
+        });
+      }
+
+      window.__shadowSync = {
+        setRoom(code) {
+          bindRoom(code);
+        },
+        push(nextState) {
+          if (!currentCode || !mod || !mod.isFirebaseConfigured || !mod.db || typeof mod.set !== "function") return;
+          const pathRef = mod.ref(mod.db, `rooms/${currentCode}/games/shadow_crew/state`);
+          mod.set(pathRef, nextState).catch(() => {});
+        }
+      };
+
+      const params = new URLSearchParams(window.location.search);
+      let urlRoom = "";
+      for (const [k, v] of params.entries()) {
+        if (k.toLowerCase() === "room") urlRoom = (v || "").trim().toUpperCase();
+      }
+      if (!urlRoom && typeof mod.getRoomCodeFromURL === "function") {
+        urlRoom = (mod.getRoomCodeFromURL() || "").toUpperCase();
+      }
+      bindRoom(urlRoom || "HFWR");
+    } catch (_) {}
+  </script>
+</body>
+</html>
