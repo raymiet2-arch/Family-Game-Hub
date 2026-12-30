@@ -424,15 +424,26 @@
         { name: "Comms Lab", x: 680, y: 365, w: 220, h: 170, fill: "rgba(136, 19, 55, 0.32)", stroke: "#fb7185" }
       ];
 
+      // Extended slightly past room edges + direct links from Cafeteria to all 4 outer rooms
       const HALLWAYS = [
+        // Top & bottom outer corridors
         { x: 268, y: 128, w: 424, h: 54 },
         { x: 268, y: 423, w: 424, h: 54 },
+        // Left & right outer corridors
         { x: 142, y: 228, w: 56, h: 149 },
         { x: 762, y: 228, w: 56, h: 149 },
+        // Cafeteria left & right connectors
         { x: 268, y: 272, w: 104, h: 56 },
-        { x: 588, y: 272, w: 104, h: 56 }
+        { x: 588, y: 272, w: 104, h: 56 },
+        // Cafeteria -> Reactor (top-left) & Cafeteria -> MedBay (top-right)
+        { x: 268, y: 155, w: 130, h: 128 },
+        { x: 562, y: 155, w: 130, h: 128 },
+        // Cafeteria -> Engine Room (bottom-left) & Cafeteria -> Comms Lab (bottom-right)
+        { x: 268, y: 317, w: 130, h: 133 },
+        { x: 562, y: 317, w: 130, h: 133 }
       ];
 
+      // Doorway thresholds connecting each room wall into its corridors
       const DOORWAYS = [
         { x: 272, y: 132, w: 16, h: 46 },
         { x: 672, y: 132, w: 16, h: 46 },
@@ -442,8 +453,13 @@
         { x: 147, y: 357, w: 46, h: 16 },
         { x: 767, y: 232, w: 46, h: 16 },
         { x: 767, y: 357, w: 46, h: 16 },
+        // Cafeteria openings (left, right, top-left, top-right, bottom-left, bottom-right)
         { x: 352, y: 277, w: 16, h: 46 },
-        { x: 592, y: 277, w: 16, h: 46 }
+        { x: 592, y: 277, w: 16, h: 46 },
+        { x: 378, y: 210, w: 40, h: 14 },
+        { x: 542, y: 210, w: 40, h: 14 },
+        { x: 378, y: 376, w: 40, h: 14 },
+        { x: 542, y: 376, w: 40, h: 14 }
       ];
 
       const SPAWN_POINTS = [
@@ -620,6 +636,7 @@
       }
 
       function isWalkable(x, y) {
+        if (x < 18 || x > 942 || y < 18 || y > 582) return false;
         const pad = 12;
         for (const r of ROOMS) {
           if (x >= r.x + pad && x <= r.x + r.w - pad && y >= r.y + pad && y <= r.y + r.h - pad) {
@@ -989,10 +1006,15 @@
           ctx.fill();
           ctx.stroke();
 
-          ctx.fillStyle = "#e2e8f0";
           ctx.font = "700 14px system-ui, sans-serif";
+          ctx.fillStyle = "rgba(2, 6, 23, 0.72)";
+          ctx.beginPath();
+          ctx.roundRect(r.x + 10, r.y + 8, ctx.measureText(r.name).width + 16, 22, 8);
+          ctx.fill();
+
+          ctx.fillStyle = "#e2e8f0";
           ctx.textAlign = "left";
-          ctx.fillText(r.name, r.x + 14, r.y + 24);
+          ctx.fillText(r.name, r.x + 18, r.y + 24);
         }
 
         for (const d of DOORWAYS) {
