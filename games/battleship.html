@@ -147,20 +147,20 @@
     <div class="boards-grid">
       <div class="board-card">
         <div class="row">
-          <strong id="my-board-title">Your Fleet</strong>
-          <span id="my-ships-left" class="meta">Ships Left: 4</span>
+          <strong id="left-board-title">Your Fleet</strong>
+          <span id="left-ships-left" class="meta">Ships Left: 4</span>
         </div>
-        <div id="my-grid" class="grid-8x8"></div>
-        <div id="my-fleet-pills" class="fleet-pills"></div>
+        <div id="left-grid" class="grid-8x8"></div>
+        <div id="left-fleet-pills" class="fleet-pills"></div>
       </div>
 
       <div class="board-card">
         <div class="row">
-          <strong id="enemy-board-title">Enemy Radar (Tap to Fire)</strong>
-          <span id="enemy-ships-left" class="meta">Enemy Ships Left: 4</span>
+          <strong id="right-board-title">Enemy Radar (Tap to Fire)</strong>
+          <span id="right-ships-left" class="meta">Enemy Ships Left: 4</span>
         </div>
-        <div id="enemy-grid" class="grid-8x8"></div>
-        <div id="enemy-fleet-pills" class="fleet-pills"></div>
+        <div id="right-grid" class="grid-8x8"></div>
+        <div id="right-fleet-pills" class="fleet-pills"></div>
       </div>
     </div>
   </div>
@@ -252,6 +252,10 @@
       return 0;
     }
 
+    function isSpectatorHostView() {
+      return useRoomSync && activePlayerNum() === 0;
+    }
+
     function isBotSeat(pNum) {
       if (!useRoomSync) {
         if (!seats[1] && !seats[2]) return pNum === 2;
@@ -276,7 +280,7 @@
     }
 
     function placeShipAt(pNum, r, c) {
-      if (state.phase !== "setup" || state.locked[pNum]) return;
+      if (!pNum || state.phase !== "setup" || state.locked[pNum]) return;
       const spec = SHIP_SPECS[manualCursor % SHIP_SPECS.length];
       const coords = [];
       for (let k = 0; k < spec.len; k++) {
@@ -300,7 +304,7 @@
     }
 
     function fireAtTarget(attackerNum, r, c) {
-      if (state.phase !== "battle" || state.winner) return;
+      if (!attackerNum || state.phase !== "battle" || state.winner) return;
       if (state.turn !== attackerNum) return;
       const defenderNum = attackerNum === 1 ? 2 : 1;
       const shotGrid = state.shotsOn[defenderNum].map(row => [...row]);
@@ -407,15 +411,16 @@
     };
 
     document.getElementById("auto-place-btn").onclick = () => {
-      const me = activePlayerNum() || 1;
-      if (state.phase === "setup" && !state.locked[me]) {
+      const me = activePlayerNum();
+      if (me && state.phase === "setup" && !state.locked[me]) {
         state.fleets[me] = randomFleet();
         syncBattle();
       }
     };
 
     document.getElementById("lock-fleet-btn").onclick = () => {
-      const me = activePlayerNum() || 1;
+      const me = activePlayerNum();
+      if (!me) return;
       if (state.fleets[me].ships.length < SHIP_SPECS.length) {
         state.fleets[me] = randomFleet();
       }
@@ -482,11 +487,49 @@
       ).join("");
     }
 
+    function renderBoardGrid(containerEl, targetPlayerNum, revealShips, allowPlace, allowFire) {
+      containerEl.innerHTML = "";
+      const fleet = state.fleets[targetPlayerNum];
+      const shots = state.shotsOn[targetPlayerNum];
+
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "cell";
+          const hasShip = revealShips && Boolean(fleet.grid[r][c]);
+          const shot = shots[r][c];
+
+          if (hasShip) btn.classList.add("ship");
+          if (shot === "hit") { btn.classList.add("hit"); btn.textContent = "💥"; }
+          else if (shot === "sunk") { btn.classList.add("sunk"); btn.textContent = "☠"; }
+          else if (shot === "miss") { btn.classList.add("miss"); btn.textContent = "•"; }
+          else if (hasShip) { btn.textContent = "■"; }
+
+          if (isLastShotCell(targetPlayerNum, r, c)) btn.classList.add("last-shot");
+
+          if (allowPlace) {
+            btn.disabled = false;
+            btn.onclick = () => placeShipAt(targetPlayerNum, r, c);
+          } else if (allowFire) {
+            btn.disabled = Boolean(shot);
+            btn.onclick = () => fireAtTarget(activePlayerNum(), r, c);
+          } else {
+            btn.disabled = true;
+          }
+
+          containerEl.appendChild(btn);
+        }
+      }
+    }
+
     function render() {
       ensureBotsReady();
 
-      const me = activePlayerNum() || 1;
-      const enemy = me === 1 ? 2 : 1;
+      const me = activePlayerNum();
+      const spectator = isSpectatorHostView();
+      const effectiveMe = me || 1;
+      const enemy = effectiveMe === 1 ? 2 : 1;
 
       const s1Btn = document.getElementById("seat-1-btn");
       const s2Btn = document.getElementById("seat-2-btn");
@@ -501,16 +544,13 @@
         s2Btn.disabled = Boolean(seats[2]) && !s2Mine;
       }
 
-      const myFleet = state.fleets[me];
-      const enemyFleet = state.fleets[enemy];
-      const myShots = state.shotsOn[me];
-      const enemyShots = state.shotsOn[enemy];
-
       const statusEl = document.getElementById("status-line");
       if (state.phase === "gameover") {
-        const winLabel = state.winner === me ? "You Win the Fleet Battle!" :
-                         isBotSeat(state.winner) ? `Bot ${state.winner} Wins!` : `Player ${state.winner} Wins!`;
+        const winLabel = isBotSeat(state.winner) ? `Bot ${state.winner} Wins!` : `Player ${state.winner} Wins!`;
         statusEl.textContent = `🏆 ${winLabel} Hit "New Battle" to play again.`;
+      } else if (spectator) {
+        const turnWho = isBotSeat(state.turn) ? `Bot ${state.turn}` : `Player ${state.turn}`;
+        statusEl.textContent = `📺 Host / Spectator View — Ship locations hidden. Active turn: ${turnWho}.`;
       } else if (state.phase === "setup") {
         const nextShip = SHIP_SPECS[manualCursor % SHIP_SPECS.length];
         statusEl.textContent = `Setup Phase: Tap your fleet grid to place ${nextShip.name} (${nextShip.len}), or tap Auto-Place Fleet & Lock Fleet.`;
@@ -521,60 +561,40 @@
         statusEl.textContent = turnTag;
       }
 
-      document.getElementById("my-board-title").textContent = `Your Fleet (P${me})`;
-      document.getElementById("enemy-board-title").textContent = `Enemy Radar (P${enemy}${isBotSeat(enemy) ? " • Bot" : ""})`;
+      const leftGridEl = document.getElementById("left-grid");
+      const rightGridEl = document.getElementById("right-grid");
 
-      const myAlive = myFleet.ships.filter(s => !s.sunk).length;
-      const enemyAlive = enemyFleet.ships.filter(s => !s.sunk).length;
-      document.getElementById("my-ships-left").textContent = `Ships Left: ${myAlive}`;
-      document.getElementById("enemy-ships-left").textContent = `Enemy Ships Left: ${enemyAlive}`;
+      if (spectator) {
+        // Host / TV spectator view: show P1 Radar and P2 Radar without revealing hidden ships
+        const p1Fleet = state.fleets[1];
+        const p2Fleet = state.fleets[2];
+        document.getElementById("left-board-title").textContent = `P1 Radar${isBotSeat(1) ? " • Bot" : ""}`;
+        document.getElementById("right-board-title").textContent = `P2 Radar${isBotSeat(2) ? " • Bot" : ""}`;
+        document.getElementById("left-ships-left").textContent = `Ships Left: ${p1Fleet.ships.filter(s => !s.sunk).length}`;
+        document.getElementById("right-ships-left").textContent = `Ships Left: ${p2Fleet.ships.filter(s => !s.sunk).length}`;
 
-      renderFleetPills("my-fleet-pills", myFleet.ships);
-      renderFleetPills("enemy-fleet-pills", enemyFleet.ships);
+        renderFleetPills("left-fleet-pills", p1Fleet.ships);
+        renderFleetPills("right-fleet-pills", p2Fleet.ships);
+        renderBoardGrid(leftGridEl, 1, false, false, false);
+        renderBoardGrid(rightGridEl, 2, false, false, false);
+      } else {
+        const myFleet = state.fleets[effectiveMe];
+        const enemyFleet = state.fleets[enemy];
+        document.getElementById("left-board-title").textContent = `Your Fleet (P${effectiveMe})`;
+        document.getElementById("right-board-title").textContent = `Enemy Radar (P${enemy}${isBotSeat(enemy) ? " • Bot" : ""})`;
+        document.getElementById("left-ships-left").textContent = `Ships Left: ${myFleet.ships.filter(s => !s.sunk).length}`;
+        document.getElementById("right-ships-left").textContent = `Enemy Ships Left: ${enemyFleet.ships.filter(s => !s.sunk).length}`;
 
-      const myGridEl = document.getElementById("my-grid");
-      myGridEl.innerHTML = "";
-      for (let r = 0; r < SIZE; r++) {
-        for (let c = 0; c < SIZE; c++) {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "cell";
-          const hasShip = Boolean(myFleet.grid[r][c]);
-          const shot = myShots[r][c];
-          if (hasShip) btn.classList.add("ship");
-          if (shot === "hit") { btn.classList.add("hit"); btn.textContent = "💥"; }
-          else if (shot === "sunk") { btn.classList.add("sunk"); btn.textContent = "☠"; }
-          else if (shot === "miss") { btn.classList.add("miss"); btn.textContent = "•"; }
-          else if (hasShip) { btn.textContent = "■"; }
-          if (isLastShotCell(me, r, c)) btn.classList.add("last-shot");
+        renderFleetPills("left-fleet-pills", myFleet.ships);
+        renderFleetPills("right-fleet-pills", enemyFleet.ships);
 
-          btn.disabled = state.phase !== "setup" || state.locked[me];
-          btn.onclick = () => placeShipAt(me, r, c);
-          myGridEl.appendChild(btn);
-        }
+        const canPlace = Boolean(me) && state.phase === "setup" && !state.locked[me];
+        const canFire = Boolean(me) && state.phase === "battle" && !state.winner && state.turn === me && !isBotSeat(me);
+        renderBoardGrid(leftGridEl, effectiveMe, true, canPlace, false);
+        renderBoardGrid(rightGridEl, enemy, false, false, canFire);
       }
 
-      const enemyGridEl = document.getElementById("enemy-grid");
-      enemyGridEl.innerHTML = "";
-      const canFireNow = state.phase === "battle" && !state.winner && state.turn === me && !isBotSeat(me);
-      for (let r = 0; r < SIZE; r++) {
-        for (let c = 0; c < SIZE; c++) {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "cell";
-          const shot = enemyShots[r][c];
-          if (shot === "hit") { btn.classList.add("hit"); btn.textContent = "💥"; }
-          else if (shot === "sunk") { btn.classList.add("sunk"); btn.textContent = "☠"; }
-          else if (shot === "miss") { btn.classList.add("miss"); btn.textContent = "•"; }
-          if (isLastShotCell(enemy, r, c)) btn.classList.add("last-shot");
-
-          btn.disabled = !canFireNow || Boolean(shot);
-          btn.onclick = () => fireAtTarget(me, r, c);
-          enemyGridEl.appendChild(btn);
-        }
-      }
-
-      document.getElementById("lock-fleet-btn").disabled = state.phase !== "setup" || state.locked[me];
+      document.getElementById("lock-fleet-btn").disabled = !me || state.phase !== "setup" || state.locked[me];
       scheduleBotTurn();
     }
 
