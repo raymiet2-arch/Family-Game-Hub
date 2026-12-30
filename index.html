@@ -6,44 +6,45 @@
   <title>Family Game Night Hub</title>
   <style>
     :root {
-      --bg-1: #090d24;
-      --bg-2: #18103d;
-      --cyan: #00e5ff;
-      --lime: #00f59b;
-      --amber: #ffbe0b;
-      --pink: #ff2e93;
-      --card: rgba(255, 255, 255, 0.08);
-      --border: rgba(255, 255, 255, 0.18);
+      --bg-1: #1e263b;
+      --bg-2: #2f3b5c;
+      --cyan: #38bdf8;
+      --lime: #34d399;
+      --amber: #fbbf24;
+      --pink: #f472b6;
+      --card: rgba(255, 255, 255, 0.11);
+      --border: rgba(255, 255, 255, 0.22);
     }
     * { box-sizing: border-box; }
     html, body {
       margin: 0; padding: 0; min-height: 100dvh;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      color: #fff;
-      background: radial-gradient(circle at top, #211559, var(--bg-1) 70%);
+      color: #f8fafc;
+      background: linear-gradient(160deg, var(--bg-1), var(--bg-2));
+      touch-action: pan-y;
     }
     .wrap { max-width: 1020px; margin: 0 auto; padding: 18px; display: flex; flex-direction: column; gap: 16px; }
     .hero, .panel {
       background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 16px 18px;
-      backdrop-filter: blur(10px);
+      backdrop-filter: blur(8px);
     }
     .hero { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; }
-    h1 { margin: 0; font-size: clamp(1.5rem, 4vw, 2.2rem); font-weight: 950; }
-    .sub { margin: 4px 0 0; color: rgba(255,255,255,0.78); font-size: 0.92rem; }
+    h1 { margin: 0; font-size: clamp(1.5rem, 4vw, 2.2rem); font-weight: 900; color: #ffffff; }
+    .sub { margin: 4px 0 0; color: rgba(248, 250, 252, 0.82); font-size: 0.92rem; }
     .room-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     input.code-input {
-      width: 118px; text-transform: uppercase; letter-spacing: 0.12em; font-weight: 900;
+      width: 118px; text-transform: uppercase; letter-spacing: 0.12em; font-weight: 850;
       text-align: center; padding: 10px 12px; border-radius: 999px;
-      border: 1px solid var(--border); background: rgba(0,0,0,0.35); color: #fff; outline: none;
+      border: 1px solid var(--border); background: rgba(15, 23, 42, 0.45); color: #f8fafc; outline: none;
     }
     .btn {
       border: 1px solid var(--border); border-radius: 999px; padding: 10px 16px;
-      font-weight: 850; font-size: 0.88rem; cursor: pointer; color: #fff;
-      background: rgba(255,255,255,0.12); text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+      font-weight: 800; font-size: 0.88rem; cursor: pointer; color: #f8fafc;
+      background: rgba(255, 255, 255, 0.14); text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
     }
-    .btn.primary { background: linear-gradient(135deg, var(--cyan), var(--lime)); color: #071324; border: none; }
-    .btn.pink { background: linear-gradient(135deg, var(--pink), var(--amber)); color: #190714; border: none; }
-    .btn.tv { background: rgba(0, 229, 255, 0.18); border-color: var(--cyan); color: #fff; }
+    .btn.primary { background: linear-gradient(135deg, var(--cyan), var(--lime)); color: #0f172a; border: none; }
+    .btn.pink { background: linear-gradient(135deg, var(--pink), var(--amber)); color: #1e1b4b; border: none; }
+    .btn.tv { background: rgba(56, 189, 248, 0.22); border-color: var(--cyan); color: #f8fafc; }
     .room-layout {
       display: grid;
       grid-template-columns: 1fr auto;
@@ -55,7 +56,7 @@
     }
     .qr-box {
       display: flex; flex-direction: column; align-items: center; gap: 8px;
-      background: rgba(0,0,0,0.32); border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(15, 23, 42, 0.35); border: 1px solid rgba(255, 255, 255, 0.2);
       border-radius: 18px; padding: 12px 14px; min-width: 176px; text-align: center;
     }
     .qr-box img {
@@ -65,7 +66,7 @@
     .players-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .p-badge {
       padding: 6px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 800;
-      background: rgba(0,0,0,0.32); border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(15, 23, 42, 0.38); border: 1px solid rgba(255, 255, 255, 0.2);
     }
     .grid {
       display: grid;
@@ -79,12 +80,12 @@
     }
     .game-card:hover { transform: translateY(-2px); border-color: var(--cyan); }
     .tag {
-      display: inline-block; font-size: 0.74rem; font-weight: 850; padding: 4px 10px;
-      border-radius: 999px; background: rgba(0, 229, 255, 0.16); color: var(--cyan); margin-bottom: 6px;
+      display: inline-block; font-size: 0.74rem; font-weight: 800; padding: 4px 10px;
+      border-radius: 999px; background: rgba(56, 189, 248, 0.2); color: #bae6fd; margin-bottom: 6px;
     }
-    .game-title { margin: 0; font-size: 1.15rem; font-weight: 900; }
-    .game-desc { margin: 6px 0 0; font-size: 0.86rem; color: rgba(255,255,255,0.78); line-height: 1.4; }
-    .meta { font-size: 0.82rem; color: rgba(255,255,255,0.75); word-break: break-all; }
+    .game-title { margin: 0; font-size: 1.15rem; font-weight: 900; color: #ffffff; }
+    .game-desc { margin: 6px 0 0; font-size: 0.86rem; color: rgba(248, 250, 252, 0.82); line-height: 1.4; }
+    .meta { font-size: 0.82rem; color: rgba(248, 250, 252, 0.78); word-break: break-all; }
     body.tv-mode .wrap { max-width: 1240px; }
     body.tv-mode h1 { font-size: clamp(2rem, 4.8vw, 3rem); }
     body.tv-mode .qr-box img { width: 184px; height: 184px; }
