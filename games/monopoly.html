@@ -24,7 +24,7 @@
       touch-action: pan-y;
     }
     .wrap {
-      max-width: 1060px;
+      max-width: 1180px;
       margin: 0 auto;
       padding: 14px;
       display: flex;
@@ -44,6 +44,12 @@
       justify-content: space-between;
       align-items: center;
       gap: 10px;
+    }
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
     }
     .btn {
       border: 1px solid var(--border);
@@ -93,7 +99,7 @@
     }
     .seats-roster {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 10px;
       margin-top: 10px;
     }
@@ -104,7 +110,7 @@
       padding: 10px 12px;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 6px;
     }
     .seat-slot.active-turn {
       border-color: var(--amber);
@@ -119,6 +125,7 @@
       gap: 6px;
     }
 
+    /* Classic 40-Space 11x11 Monopoly Board */
     .board-stage {
       display: flex;
       justify-content: center;
@@ -127,74 +134,94 @@
     }
     .board-grid {
       display: grid;
-      grid-template-columns: repeat(5, minmax(112px, 1fr));
-      grid-template-rows: repeat(5, minmax(104px, auto));
-      gap: 7px;
-      width: 100%;
-      max-width: 960px;
-      min-width: 580px;
-      background: rgba(15, 23, 42, 0.45);
-      border: 2px solid rgba(255, 255, 255, 0.24);
-      border-radius: 22px;
-      padding: 10px;
+      grid-template-columns: 1.35fr repeat(9, 1fr) 1.35fr;
+      grid-template-rows: 1.35fr repeat(9, 1fr) 1.35fr;
+      gap: 4px;
+      width: 1120px;
+      min-width: 1120px;
+      height: 1120px;
+      background: rgba(15, 23, 42, 0.58);
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      border-radius: 24px;
+      padding: 8px;
     }
     .tile {
-      background: rgba(30, 41, 59, 0.88);
+      background: rgba(30, 41, 59, 0.92);
       border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 12px;
-      padding: 7px 8px;
+      border-radius: 8px;
+      padding: 4px 5px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 4px;
+      align-items: center;
+      text-align: center;
+      gap: 2px;
+      overflow: hidden;
     }
     .tile.corner {
-      background: rgba(24, 35, 58, 0.96);
-      border-color: rgba(255, 255, 255, 0.32);
+      background: rgba(24, 35, 58, 0.98);
+      border-color: rgba(255, 255, 255, 0.36);
+      padding: 7px 6px;
     }
     .tile.current-spot {
       outline: 2.5px solid var(--amber);
-      box-shadow: 0 0 12px rgba(251, 191, 36, 0.45);
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.5);
+      z-index: 2;
     }
     .band {
-      height: 6px;
-      border-radius: 999px;
+      height: 7px;
+      border-radius: 4px;
       width: 100%;
+      flex-shrink: 0;
+    }
+    .tile-icon {
+      font-size: 1.05rem;
+      line-height: 1.05;
+    }
+    .tile.corner .tile-icon {
+      font-size: 1.45rem;
     }
     .tile-name {
       font-weight: 900;
-      font-size: 0.8rem;
-      line-height: 1.15;
+      font-size: 0.66rem;
+      line-height: 1.1;
+      word-break: break-word;
+    }
+    .tile.corner .tile-name {
+      font-size: 0.78rem;
     }
     .tile-sub {
-      font-size: 0.7rem;
-      color: rgba(248, 250, 252, 0.78);
-      line-height: 1.15;
+      font-size: 0.61rem;
+      color: rgba(248, 250, 252, 0.8);
+      line-height: 1.05;
     }
     .tile-foot {
+      width: 100%;
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
       align-items: center;
-      justify-content: space-between;
-      gap: 3px;
+      gap: 2px;
     }
     .owner-tag {
-      font-size: 0.68rem;
+      font-size: 0.6rem;
       font-weight: 850;
       color: var(--lime);
+      line-height: 1;
     }
     .tokens {
       display: flex;
       flex-wrap: wrap;
-      gap: 3px;
+      justify-content: center;
+      gap: 2px;
     }
     .tok {
-      font-size: 0.66rem;
+      font-size: 0.58rem;
       font-weight: 900;
-      padding: 1px 5px;
+      padding: 1px 4px;
       border-radius: 999px;
       color: #0f172a;
-      border: 1px solid rgba(255, 255, 255, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      line-height: 1.05;
     }
     .tok.s1 { background: #38bdf8; }
     .tok.s2 { background: #34d399; }
@@ -202,43 +229,43 @@
     .tok.s4 { background: #f472b6; }
 
     .center-well {
-      grid-column: 2 / 5;
-      grid-row: 2 / 5;
-      background: rgba(15, 23, 42, 0.58);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 18px;
-      padding: 16px;
+      grid-column: 2 / 11;
+      grid-row: 2 / 11;
+      background: rgba(15, 23, 42, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 20px;
+      padding: 24px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 10px;
+      gap: 14px;
     }
     .dice-box {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 6px 12px;
+      padding: 8px 14px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.2);
       font-weight: 950;
-      font-size: 0.9rem;
+      font-size: 0.95rem;
       color: var(--amber);
     }
     .action-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 7px;
+      gap: 8px;
     }
     .log-box {
-      font-size: 0.84rem;
+      font-size: 0.9rem;
       font-weight: 800;
       color: #f8fafc;
       background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 12px;
-      padding: 9px 12px;
-      line-height: 1.35;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 12px 14px;
+      line-height: 1.4;
     }
   </style>
 </head>
@@ -250,13 +277,16 @@
         <strong>🎩 Property Tycoon</strong>
         <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
       </div>
-      <button id="new-game-btn" class="btn primary" type="button">New Match</button>
+      <div class="top-actions">
+        <button id="reset-seats-btn" class="btn" type="button">Reset Seats</button>
+        <button id="new-game-btn" class="btn primary" type="button">New Match</button>
+      </div>
     </div>
 
     <div class="panel">
       <div class="row">
         <strong>Seats &amp; Bot Assignment</strong>
-        <span class="meta">Unclaimed seats stay Empty unless you assign Bot On</span>
+        <span class="meta">40-Space Classic Board • Unclaimed seats stay Empty unless Bot On</span>
       </div>
       <div id="seats-roster" class="seats-roster"></div>
     </div>
@@ -266,10 +296,10 @@
         <div class="center-well" id="center-well">
           <div>
             <div class="row">
-              <strong style="font-size:1.05rem;">🏙️ Tycoon Central</strong>
+              <strong style="font-size:1.25rem;">🏙️ Tycoon Central</strong>
               <div id="dice-readout" class="dice-box">🎲 Dice: —</div>
             </div>
-            <div class="meta" style="margin-top:4px;">Pass GO for $150 • Upgrade owned streets up to 3 🏠</div>
+            <div class="meta" style="margin-top:6px;">Pass GO for $200 • Railroads &amp; Utilities scale up • Upgrade streets up to 3 🏠</div>
           </div>
 
           <div class="action-row">
@@ -288,26 +318,58 @@
 
   <script type="module">
     const SEATS = [1, 2, 3, 4];
-    const START_CASH = 600;
-    const GO_SALARY = 150;
+    const START_CASH = 1500;
+    const GO_SALARY = 200;
 
+    // 40-space classic perimeter clockwise starting at bottom-right (GO: row 11, col 11)
+    // Bottom row 11, col 11 -> 1 (indices 0..10)
+    // Left col 1, row 10 -> 2 (indices 11..19)
+    // Top row 1, col 1 -> 11 (indices 20..30)
+    // Right col 11, row 2 -> 10 (indices 31..39)
     const TILES = [
-      { id: 0,  row: 1, col: 1, corner: true,  name: "GO",         type: "go",     color: "#34d399" },
-      { id: 1,  row: 1, col: 2, corner: false, name: "Pine St",    type: "prop",   color: "#a855f7", price: 80,  rent: 20, houseCost: 50 },
-      { id: 2,  row: 1, col: 3, corner: false, name: "Chance",     type: "chance", color: "#38bdf8" },
-      { id: 3,  row: 1, col: 4, corner: false, name: "Maple Ave",  type: "prop",   color: "#a855f7", price: 100, rent: 26, houseCost: 50 },
-      { id: 4,  row: 1, col: 5, corner: true,  name: "City Tax",   type: "tax",    color: "#fb7185", amount: 60 },
-      { id: 5,  row: 2, col: 5, corner: false, name: "Cedar Ln",   type: "prop",   color: "#38bdf8", price: 130, rent: 34, houseCost: 70 },
-      { id: 6,  row: 3, col: 5, corner: false, name: "Chance",     type: "chance", color: "#38bdf8" },
-      { id: 7,  row: 4, col: 5, corner: false, name: "Birch Blvd", type: "prop",   color: "#38bdf8", price: 150, rent: 42, houseCost: 70 },
-      { id: 8,  row: 5, col: 5, corner: true,  name: "Lounge",     type: "free",   color: "#fbbf24" },
-      { id: 9,  row: 5, col: 4, corner: false, name: "Oak Ridge",  type: "prop",   color: "#34d399", price: 180, rent: 52, houseCost: 90 },
-      { id: 10, row: 5, col: 3, corner: false, name: "Toll Gate",  type: "tax",    color: "#fb7185", amount: 75 },
-      { id: 11, row: 5, col: 2, corner: false, name: "Summit Pl",  type: "prop",   color: "#34d399", price: 200, rent: 60, houseCost: 90 },
-      { id: 12, row: 5, col: 1, corner: true,  name: "Chance",     type: "chance", color: "#38bdf8" },
-      { id: 13, row: 4, col: 1, corner: false, name: "Harbor Way", type: "prop",   color: "#f472b6", price: 240, rent: 75, houseCost: 110 },
-      { id: 14, row: 3, col: 1, corner: false, name: "Lounge",     type: "free",   color: "#fbbf24" },
-      { id: 15, row: 2, col: 1, corner: false, name: "Crown Dr",   type: "prop",   color: "#f472b6", price: 280, rent: 92, houseCost: 120 }
+      { id: 0,  row: 11, col: 11, corner: true,  icon: "➡️", name: "GO",              type: "go",      color: "#34d399" },
+      { id: 1,  row: 11, col: 10, corner: false, icon: "🏠", name: "Oak St",          type: "prop",    color: "#92400e", price: 60,  rent: 12,  houseCost: 50 },
+      { id: 2,  row: 11, col: 9,  corner: false, icon: "📦", name: "Chest",           type: "chance",  color: "#38bdf8" },
+      { id: 3,  row: 11, col: 8,  corner: false, icon: "🏡", name: "Pine Ave",        type: "prop",    color: "#92400e", price: 60,  rent: 14,  houseCost: 50 },
+      { id: 4,  row: 11, col: 7,  corner: false, icon: "💸", name: "Income Tax",      type: "tax",     color: "#fb7185", amount: 150 },
+      { id: 5,  row: 11, col: 6,  corner: false, icon: "🚂", name: "South Depot",     type: "rail",    color: "#64748b", price: 200, rent: 35 },
+      { id: 6,  row: 11, col: 5,  corner: false, icon: "🏘️", name: "Birch Rd",        type: "prop",    color: "#38bdf8", price: 100, rent: 20,  houseCost: 50 },
+      { id: 7,  row: 11, col: 4,  corner: false, icon: "❓", name: "Chance",          type: "chance",  color: "#38bdf8" },
+      { id: 8,  row: 11, col: 3,  corner: false, icon: "🏡", name: "Cedar Ct",        type: "prop",    color: "#38bdf8", price: 100, rent: 20,  houseCost: 50 },
+      { id: 9,  row: 11, col: 2,  corner: false, icon: "🏢", name: "Elm Blvd",        type: "prop",    color: "#38bdf8", price: 120, rent: 24,  houseCost: 50 },
+
+      { id: 10, row: 11, col: 1,  corner: true,  icon: "☕", name: "Just Visiting",   type: "free",    color: "#fbbf24" },
+      { id: 11, row: 10, col: 1,  corner: false, icon: "🏬", name: "Maple Pl",        type: "prop",    color: "#ec4899", price: 140, rent: 28,  houseCost: 100 },
+      { id: 12, row: 9,  col: 1,  corner: false, icon: "⚡", name: "Power Grid",      type: "util",    color: "#eab308", price: 150, rent: 30 },
+      { id: 13, row: 8,  col: 1,  corner: false, icon: "🏢", name: "Willow Way",      type: "prop",    color: "#ec4899", price: 140, rent: 28,  houseCost: 100 },
+      { id: 14, row: 7,  col: 1,  corner: false, icon: "🏙️", name: "Harbor Ave",      type: "prop",    color: "#ec4899", price: 160, rent: 32,  houseCost: 100 },
+      { id: 15, row: 6,  col: 1,  corner: false, icon: "🚂", name: "West Depot",      type: "rail",    color: "#64748b", price: 200, rent: 35 },
+      { id: 16, row: 5,  col: 1,  corner: false, icon: "🏢", name: "Sunset Dr",       type: "prop",    color: "#f97316", price: 180, rent: 36,  houseCost: 100 },
+      { id: 17, row: 4,  col: 1,  corner: false, icon: "📦", name: "Chest",           type: "chance",  color: "#38bdf8" },
+      { id: 18, row: 3,  col: 1,  corner: false, icon: "🏬", name: "Valley Rd",       type: "prop",    color: "#f97316", price: 180, rent: 36,  houseCost: 100 },
+      { id: 19, row: 2,  col: 1,  corner: false, icon: "🏙️", name: "Summit Ave",      type: "prop",    color: "#f97316", price: 200, rent: 40,  houseCost: 100 },
+
+      { id: 20, row: 1,  col: 1,  corner: true,  icon: "🅿️", name: "Free Parking",    type: "free",    color: "#fbbf24" },
+      { id: 21, row: 1,  col: 2,  corner: false, icon: "🏢", name: "Bayside St",      type: "prop",    color: "#ef4444", price: 220, rent: 44,  houseCost: 150 },
+      { id: 22, row: 1,  col: 3,  corner: false, icon: "❓", name: "Chance",          type: "chance",  color: "#38bdf8" },
+      { id: 23, row: 1,  col: 4,  corner: false, icon: "🏬", name: "Lakeview Ln",     type: "prop",    color: "#ef4444", price: 220, rent: 44,  houseCost: 150 },
+      { id: 24, row: 1,  col: 5,  corner: false, icon: "🏙️", name: "Ridgecrest",      type: "prop",    color: "#ef4444", price: 240, rent: 48,  houseCost: 150 },
+      { id: 25, row: 1,  col: 6,  corner: false, icon: "🚂", name: "North Depot",     type: "rail",    color: "#64748b", price: 200, rent: 35 },
+      { id: 26, row: 1,  col: 7,  corner: false, icon: "🏬", name: "Meadows Pl",      type: "prop",    color: "#eab308", price: 260, rent: 52,  houseCost: 150 },
+      { id: 27, row: 1,  col: 8,  corner: false, icon: "🏙️", name: "Highland Blvd",   type: "prop",    color: "#eab308", price: 260, rent: 52,  houseCost: 150 },
+      { id: 28, row: 1,  col: 9,  corner: false, icon: "💧", name: "Water Works",     type: "util",    color: "#38bdf8", price: 150, rent: 30 },
+      { id: 29, row: 1,  col: 10, corner: false, icon: "🏦", name: "Commerce Sq",     type: "prop",    color: "#eab308", price: 280, rent: 56,  houseCost: 150 },
+
+      { id: 30, row: 1,  col: 11, corner: true,  icon: "🚧", name: "Detour Tax",      type: "tax",     color: "#fb7185", amount: 100 },
+      { id: 31, row: 2,  col: 11, corner: false, icon: "🏙️", name: "Emerald Way",     type: "prop",    color: "#10b981", price: 300, rent: 60,  houseCost: 200 },
+      { id: 32, row: 3,  col: 11, corner: false, icon: "🏬", name: "Parkview Ct",     type: "prop",    color: "#10b981", price: 300, rent: 60,  houseCost: 200 },
+      { id: 33, row: 4,  col: 11, corner: false, icon: "📦", name: "Chest",           type: "chance",  color: "#38bdf8" },
+      { id: 34, row: 5,  col: 11, corner: false, icon: "🏦", name: "Grand Plaza",     type: "prop",    color: "#10b981", price: 320, rent: 68,  houseCost: 200 },
+      { id: 35, row: 6,  col: 11, corner: false, icon: "🚂", name: "East Depot",      type: "rail",    color: "#64748b", price: 200, rent: 35 },
+      { id: 36, row: 7,  col: 11, corner: false, icon: "❓", name: "Chance",          type: "chance",  color: "#38bdf8" },
+      { id: 37, row: 8,  col: 11, corner: false, icon: "🏛️", name: "Crown Terrace",   type: "prop",    color: "#3b82f6", price: 350, rent: 75,  houseCost: 200 },
+      { id: 38, row: 9,  col: 11, corner: false, icon: "💎", name: "Luxury Tax",      type: "tax",     color: "#fb7185", amount: 125 },
+      { id: 39, row: 10, col: 11, corner: false, icon: "👑", name: "Royal Heights",   type: "prop",    color: "#3b82f6", price: 400, rent: 95,  houseCost: 200 }
     ];
 
     const urlRoom = (new URLSearchParams(window.location.search).get("room") || "").trim().toUpperCase();
@@ -334,7 +396,7 @@
     }
     applyRoomHeader();
 
-    let seats = { 1: deviceId, 2: null, 3: null, 4: null };
+    let seats = { 1: null, 2: null, 3: null, 4: null };
     let botSeats = { 1: false, 2: false, 3: false, 4: false };
 
     function isSeatActive(s) {
@@ -420,6 +482,19 @@
       };
     }
 
+    function computeRent(g, tile, ownerSeat) {
+      if (tile.type === "rail") {
+        const depotCount = TILES.filter(t => t.type === "rail" && g.owners[t.id]?.owner === ownerSeat).length;
+        return tile.rent * Math.max(1, depotCount);
+      }
+      if (tile.type === "util") {
+        const utilCount = TILES.filter(t => t.type === "util" && g.owners[t.id]?.owner === ownerSeat).length;
+        return tile.rent * Math.max(1, utilCount);
+      }
+      const houses = g.owners[tile.id]?.houses || 0;
+      return tile.rent + houses * Math.round(tile.rent * 0.65);
+    }
+
     function rollDiceForTurn(seatNum) {
       const g = cloneState();
       if (g.winner || g.turn !== seatNum || g.hasRolled || g.pendingBuyTile !== null || !isSeatActive(seatNum)) return;
@@ -438,28 +513,28 @@
       p.pos = newPos;
 
       const tile = TILES[newPos];
-      if (tile.type === "prop") {
+      if (tile.type === "prop" || tile.type === "rail" || tile.type === "util") {
         const own = g.owners[tile.id];
         if (!own) {
           g.pendingBuyTile = tile.id;
-          g.lastLog = `Seat ${seatNum} rolled ${d1}+${d2}=${totalMove} onto ${tile.name} ($${tile.price}).`;
+          g.lastLog = `Seat ${seatNum} rolled ${d1}+${d2}=${totalMove} onto ${tile.icon} ${tile.name} ($${tile.price}).`;
         } else if (own.owner !== seatNum) {
-          const rentDue = tile.rent + (own.houses || 0) * Math.round(tile.rent * 0.65);
+          const rentDue = computeRent(g, tile, own.owner);
           payCash(g, seatNum, own.owner, rentDue);
           g.lastLog = `Seat ${seatNum} rolled ${totalMove} onto ${tile.name} (Seat ${own.owner}) and paid $${rentDue} rent!`;
         } else {
-          g.lastLog = `Seat ${seatNum} rolled ${totalMove} onto their own street, ${tile.name}.`;
+          g.lastLog = `Seat ${seatNum} rolled ${totalMove} onto their own space, ${tile.name}.`;
         }
       } else if (tile.type === "tax") {
         payCash(g, seatNum, null, tile.amount);
         g.lastLog = `Seat ${seatNum} rolled ${totalMove} onto ${tile.name} and paid $${tile.amount}.`;
       } else if (tile.type === "chance") {
-        const delta = Math.random() < 0.6 ? 90 : -50;
+        const delta = Math.random() < 0.6 ? 120 : -75;
         if (delta > 0) p.cash += delta;
         else payCash(g, seatNum, null, Math.abs(delta));
         g.lastLog = delta > 0
-          ? `Seat ${seatNum} hit Chance: collected a $${delta} bonus!`
-          : `Seat ${seatNum} hit Chance: paid a $${Math.abs(delta)} fine!`;
+          ? `Seat ${seatNum} drew ${tile.name}: collected a $${delta} bonus!`
+          : `Seat ${seatNum} drew ${tile.name}: paid a $${Math.abs(delta)} fine!`;
       } else {
         g.lastLog = `Seat ${seatNum} rolled ${d1}+${d2}=${totalMove} and landed on ${tile.name}.`;
       }
@@ -480,7 +555,7 @@
       p.cash -= tile.price;
       g.owners[tile.id] = { owner: seatNum, houses: 0 };
       g.pendingBuyTile = null;
-      g.lastLog = `Seat ${seatNum} bought ${tile.name} for $${tile.price}!`;
+      g.lastLog = `Seat ${seatNum} bought ${tile.icon} ${tile.name} for $${tile.price}!`;
       g.updatedAt = Date.now();
       state = g;
       syncState();
@@ -542,18 +617,18 @@
         } else if (state.pendingBuyTile !== null) {
           const tile = TILES[state.pendingBuyTile];
           const cash = state.players[s]?.cash || 0;
-          if (tile && cash >= tile.price + 90) buyPendingProperty(s);
+          if (tile && cash >= tile.price + 200) buyPendingProperty(s);
           else passPendingProperty(s);
         } else {
           const pos = state.players[s]?.pos || 0;
           const tile = TILES[pos];
           const own = state.owners[tile?.id];
-          if (tile && own && own.owner === s && own.houses < 3 && (state.players[s]?.cash || 0) >= tile.houseCost + 120) {
+          if (tile && tile.type === "prop" && own && own.owner === s && own.houses < 3 && (state.players[s]?.cash || 0) >= tile.houseCost + 250) {
             upgradeCurrentTile(s);
           }
           endTurnForSeat(s);
         }
-      }, 480);
+      }, 450);
     }
 
     function syncRoster() {
@@ -580,6 +655,23 @@
         state = g;
         syncState();
       }
+    }
+
+    function resetAllSeats() {
+      if (botTimer) {
+        clearTimeout(botTimer);
+        botTimer = null;
+      }
+      seats = { 1: null, 2: null, 3: null, 4: null };
+      botSeats = { 1: false, 2: false, 3: false, 4: false };
+      state = {
+        ...state,
+        turn: 1,
+        pendingBuyTile: null,
+        lastLog: "All seats cleared to Empty. Tap Take Seat or Bot: On to assign seats."
+      };
+      syncRoster();
+      syncState();
     }
 
     function toggleClaimSeat(s) {
@@ -613,6 +705,10 @@
       ensureTurnValidAfterRosterChange();
       render();
     }
+
+    document.getElementById("reset-seats-btn").onclick = () => {
+      resetAllSeats();
+    };
 
     document.getElementById("new-game-btn").onclick = () => {
       if (botTimer) {
@@ -655,13 +751,13 @@
       TILES.forEach(t => {
         const own = state.owners[t.id];
         const hereSeats = SEATS.filter(s => isSeatActive(s) && !state.players[s]?.bankrupt && state.players[s]?.pos === t.id);
-        const infoLine = t.type === "prop"
-          ? `$${t.price} • R$${t.rent}${own?.houses ? ` • 🏠×${own.houses}` : ""}`
+        const infoLine = (t.type === "prop" || t.type === "rail" || t.type === "util")
+          ? `$${t.price}${own?.houses ? ` • 🏠×${own.houses}` : ""}`
           : t.type === "tax"
-            ? `Pay $${t.amount}`
+            ? `-$${t.amount}`
             : t.type === "go"
               ? `+$${GO_SALARY}`
-              : t.name;
+              : "";
 
         const el = document.createElement("div");
         el.className = `tile${t.corner ? " corner" : ""}${t.id === activeSpot ? " current-spot" : ""}`;
@@ -670,10 +766,11 @@
 
         el.innerHTML = `
           <div class="band" style="background:${t.color};"></div>
+          <div class="tile-icon">${t.icon}</div>
           <div class="tile-name">${t.name}</div>
-          <div class="tile-sub">${infoLine}</div>
+          ${infoLine ? `<div class="tile-sub">${infoLine}</div>` : ""}
           <div class="tile-foot">
-            <span class="owner-tag">${own ? `S${own.owner}` : (t.type === "prop" ? "Open" : "")}</span>
+            <span class="owner-tag">${own ? `S${own.owner}` : ""}</span>
             <div class="tokens">${hereSeats.map(s => `<span class="tok s${s}">P${s}</span>`).join("")}</div>
           </div>
         `;
@@ -695,6 +792,7 @@
         const botOn = Boolean(botSeats[s]);
         const active = isSeatActive(s);
         const p = state.players[s] || { pos: 0, cash: START_CASH, bankrupt: false };
+        const curTile = TILES[p.pos] || TILES[0];
 
         let statusText = "Empty (No Bot)";
         if (p.bankrupt) statusText = "Bankrupt";
@@ -710,7 +808,7 @@
             <strong>Seat ${s}</strong>
             <span style="font-weight:900;color:${active ? "var(--lime)" : "rgba(248,250,252,0.55)"}">${active ? `$${p.cash}` : "Inactive"}</span>
           </div>
-          <div class="meta">${statusText} • ${active ? `At ${TILES[p.pos]?.name || "GO"}` : "Won't take turns"}</div>
+          <div class="meta">${statusText} • ${active ? `${curTile.icon} ${curTile.name}` : "Won't take turns"}</div>
           <div class="seat-controls" data-seat="${s}"></div>
         `;
 
