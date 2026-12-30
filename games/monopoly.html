@@ -243,6 +243,12 @@
       justify-content: space-between;
       gap: 12px;
     }
+    .badges-right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
     .dice-box {
       display: inline-flex;
       align-items: center;
@@ -254,6 +260,18 @@
       font-weight: 950;
       font-size: 0.9rem;
       color: var(--amber);
+    }
+    .pot-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      font-weight: 950;
+      font-size: 0.9rem;
+      color: var(--lime);
     }
     .action-row {
       display: flex;
@@ -300,9 +318,12 @@
           <div>
             <div class="row">
               <strong style="font-size:1.15rem;">🌽 Iowa Tycoon Central</strong>
-              <div id="dice-readout" class="dice-box">🎲 Dice: —</div>
+              <div class="badges-right">
+                <div id="pot-readout" class="pot-box">🫙 Pot: $0</div>
+                <div id="dice-readout" class="dice-box">🎲 Dice: —</div>
+              </div>
             </div>
-            <div class="meta" style="margin-top:4px;">Pass GO for $200 • Corridors &amp; Utilities scale up • Upgrade towns up to 3 🏠</div>
+            <div class="meta" style="margin-top:4px;">Taxes &amp; tolls build the Pot for State Fair Lot • Doubles roll again (3rd double = Income Tax!)</div>
           </div>
 
           <div class="action-row">
@@ -323,11 +344,14 @@
     const SEATS = [1, 2, 3, 4];
     const START_CASH = 1500;
     const GO_SALARY = 200;
+    const STATE_FAIR_ID = 20;
+    const INCOME_TAX_ID = 4;
+    const SPEEDING_TAX_FEE = 100;
 
     const TILES = [
       { id: 0,  row: 11, col: 11, corner: true,  icon: "➡️", name: "GO",              type: "go",      color: "#34d399" },
       { id: 1,  row: 11, col: 10, corner: false, icon: "🌾", name: "Colfax",          type: "prop",    color: "#92400e", price: 60,  rent: 12,  houseCost: 50 },
-      { id: 2,  row: 11, col: 9,  corner: false, icon: "📦", name: "County Chest",    type: "chance",  color: "#38bdf8" },
+      { id: 2,  row: 11, col: 9,  corner: false, icon: "📦", name: "County Chest",    type: "chest",   color: "#38bdf8" },
       { id: 3,  row: 11, col: 8,  corner: false, icon: "🏁", name: "Newton",          type: "prop",    color: "#92400e", price: 80,  rent: 16,  houseCost: 50 },
       { id: 4,  row: 11, col: 7,  corner: false, icon: "💸", name: "Property Tax",    type: "tax",     color: "#fb7185", amount: 150 },
       { id: 5,  row: 11, col: 6,  corner: false, icon: "🛣️", name: "I-80 Corridor",   type: "rail",    color: "#64748b", price: 200, rent: 35 },
@@ -343,11 +367,11 @@
       { id: 14, row: 7,  col: 1,  corner: false, icon: "🏘️", name: "Independence",    type: "prop",    color: "#ec4899", price: 160, rent: 32,  houseCost: 100 },
       { id: 15, row: 6,  col: 1,  corner: false, icon: "🚂", name: "Heartland Rail",  type: "rail",    color: "#64748b", price: 200, rent: 35 },
       { id: 16, row: 5,  col: 1,  corner: false, icon: "🏞️", name: "Waterloo",        type: "prop",    color: "#f97316", price: 180, rent: 36,  houseCost: 100 },
-      { id: 17, row: 4,  col: 1,  corner: false, icon: "📦", name: "County Chest",    type: "chance",  color: "#38bdf8" },
+      { id: 17, row: 4,  col: 1,  corner: false, icon: "📦", name: "County Chest",    type: "chest",   color: "#38bdf8" },
       { id: 18, row: 3,  col: 1,  corner: false, icon: "🎓", name: "Cedar Falls",     type: "prop",    color: "#f97316", price: 180, rent: 36,  houseCost: 100 },
       { id: 19, row: 2,  col: 1,  corner: false, icon: "🏢", name: "Waverly",         type: "prop",    color: "#f97316", price: 200, rent: 40,  houseCost: 100 },
 
-      { id: 20, row: 1,  col: 1,  corner: true,  icon: "🅿️", name: "State Fair Lot",  type: "free",    color: "#fbbf24" },
+      { id: 20, row: 1,  col: 1,  corner: true,  icon: "🎡", name: "State Fair Lot",  type: "fair",    color: "#fbbf24" },
       { id: 21, row: 1,  col: 2,  corner: false, icon: "🏙️", name: "Cedar Rapids",    type: "prop",    color: "#ef4444", price: 240, rent: 48,  houseCost: 150 },
       { id: 22, row: 1,  col: 3,  corner: false, icon: "❓", name: "Chance",          type: "chance",  color: "#38bdf8" },
       { id: 23, row: 1,  col: 4,  corner: false, icon: "🏬", name: "Marion",          type: "prop",    color: "#ef4444", price: 220, rent: 44,  houseCost: 150 },
@@ -361,13 +385,35 @@
       { id: 30, row: 1,  col: 11, corner: true,  icon: "🚧", name: "Bridge Toll",     type: "tax",     color: "#fb7185", amount: 100 },
       { id: 31, row: 2,  col: 11, corner: false, icon: "🏢", name: "Ames",            type: "prop",    color: "#10b981", price: 300, rent: 60,  houseCost: 200 },
       { id: 32, row: 3,  col: 11, corner: false, icon: "🌾", name: "Story City",      type: "prop",    color: "#10b981", price: 300, rent: 60,  houseCost: 200 },
-      { id: 33, row: 4,  col: 11, corner: false, icon: "📦", name: "County Chest",    type: "chance",  color: "#38bdf8" },
+      { id: 33, row: 4,  col: 11, corner: false, icon: "📦", name: "County Chest",    type: "chest",   color: "#38bdf8" },
       { id: 34, row: 5,  col: 11, corner: false, icon: "🏘️", name: "Ankeny",          type: "prop",    color: "#10b981", price: 320, rent: 68,  houseCost: 200 },
       { id: 35, row: 6,  col: 11, corner: false, icon: "🚂", name: "Midwest Express", type: "rail",    color: "#64748b", price: 200, rent: 35 },
       { id: 36, row: 7,  col: 11, corner: false, icon: "❓", name: "Chance",          type: "chance",  color: "#38bdf8" },
       { id: 37, row: 8,  col: 11, corner: false, icon: "🏬", name: "West Des Moines", type: "prop",    color: "#3b82f6", price: 350, rent: 75,  houseCost: 200 },
       { id: 38, row: 9,  col: 11, corner: false, icon: "💎", name: "Capital Tax",     type: "tax",     color: "#fb7185", amount: 125 },
       { id: 39, row: 10, col: 11, corner: false, icon: "🏛️", name: "Des Moines",      type: "prop",    color: "#3b82f6", price: 400, rent: 95,  houseCost: 200 }
+    ];
+
+    const CHEST_CARDS = [
+      { text: "Won 1st prize in the County Fair Giant Zucchini contest! Collect $150.", cash: 150 },
+      { text: "Your neighbor 'borrowed' your hedge trimmer and brought it back with a $90 apology tip.", cash: 90 },
+      { text: "Found a crisp $75 bill wedged inside an old winter coat pocket. Score!", cash: 75 },
+      { text: "Sold a box of mysterious Tupperware leftovers at the garage sale for $110.", cash: 110 },
+      { text: "Accidentally put diesel in the lawnmower—mechanic charges $95 (into the Pot).", cash: -95 },
+      { text: "Raccoon knocked over the recycling bin and claimed a $60 'cleanup fee' (into the Pot).", cash: -60 },
+      { text: "Bought 'world-famous' gas station sushi on a dare. Stomach loses $80 (into the Pot).", cash: -80 },
+      { text: "HOA fined you $100 because your lawn gnome looked 'too confident' (into the Pot).", cash: -100 }
+    ];
+
+    const CHANCE_CARDS = [
+      { text: "GPS said 'turn left now' into a cornfield—wasted $70 on a U-turn detour (into the Pot).", cash: -70 },
+      { text: "Caught every green light from Newton to Marshalltown! Collect $125.", cash: 125 },
+      { text: "A flock of geese held up traffic for 20 minutes—missed a meeting and lost $85 (into the Pot).", cash: -85 },
+      { text: "Trivia night win! You knew the capital of Iowa without guessing. Collect $140.", cash: 140 },
+      { text: "Coffee shop spelled your name wrong on the cup—barista slips you $50 out of guilt.", cash: 50 },
+      { text: "Hit a pothole the size of a swimming pool—alignment shop takes $115 (into the Pot).", cash: -115 },
+      { text: "Sprint straight to GO and grab that sweet $200 paycheck!", moveTo: 0, passGoBonus: true },
+      { text: "Too much wind on the highway—pull over at the Rest Stop for a breather!", moveTo: 10, passGoBonus: false }
     ];
 
     const urlRoom = (new URLSearchParams(window.location.search).get("room") || "").trim().toUpperCase();
@@ -415,6 +461,8 @@
       return {
         players,
         owners: {},
+        pot: 0,
+        doublesStreak: 0,
         turn: startingSeat,
         hasRolled: false,
         pendingBuyTile: null,
@@ -452,10 +500,18 @@
       }
     }
 
-    function payCash(g, fromSeat, toSeatOrNull, amount) {
+    function addToPot(g, amount) {
+      if (amount > 0) {
+        g.pot = (Number(g.pot) || 0) + amount;
+      }
+    }
+
+    function payCash(g, fromSeat, toSeatOrNull, amount, sendToPot = false) {
       const p = g.players[fromSeat];
       p.cash -= amount;
-      if (toSeatOrNull && isSeatActive(toSeatOrNull) && !(g.players[toSeatOrNull] && g.players[toSeatOrNull].bankrupt)) {
+      if (sendToPot) {
+        addToPot(g, amount);
+      } else if (toSeatOrNull && isSeatActive(toSeatOrNull) && !(g.players[toSeatOrNull] && g.players[toSeatOrNull].bankrupt)) {
         g.players[toSeatOrNull].cash += amount;
       }
       if (p.cash < 0) {
@@ -477,6 +533,8 @@
         ...state,
         players: nextPlayers,
         owners: JSON.parse(JSON.stringify(state.owners || {})),
+        pot: Number(state.pot) || 0,
+        doublesStreak: Number(state.doublesStreak) || 0,
         dice: Array.isArray(state.dice) ? state.dice.slice(0, 2) : [0, 0]
       };
     }
@@ -494,14 +552,90 @@
       return tile.rent + houses * Math.round(tile.rent * 0.65);
     }
 
+    function resolveLandingTile(g, seatNum, tile, prefixNote = "") {
+      const p = g.players[seatNum];
+      if (!tile || p.bankrupt) return;
+
+      if (tile.id === STATE_FAIR_ID || tile.type === "fair") {
+        const wonPot = Number(g.pot) || 0;
+        g.pot = 0;
+        p.cash += wonPot;
+        g.lastLog = prefixNote + "Seat " + seatNum + " hit State Fair Lot and scooped up the $" + wonPot + " Pot!";
+      } else if (tile.type === "prop" || tile.type === "rail" || tile.type === "util") {
+        const own = g.owners[tile.id];
+        if (!own) {
+          g.pendingBuyTile = tile.id;
+          g.lastLog = prefixNote + "Seat " + seatNum + " landed on " + tile.icon + " " + tile.name + " ($" + tile.price + ").";
+        } else if (own.owner !== seatNum) {
+          const rentDue = computeRent(g, tile, own.owner);
+          payCash(g, seatNum, own.owner, rentDue, false);
+          g.lastLog = prefixNote + "Seat " + seatNum + " landed on " + tile.name + " (P" + own.owner + ") and paid $" + rentDue + " rent!";
+        } else {
+          g.lastLog = prefixNote + "Seat " + seatNum + " landed on their own space, " + tile.name + ".";
+        }
+      } else if (tile.type === "tax") {
+        payCash(g, seatNum, null, tile.amount, true);
+        g.lastLog = prefixNote + "Seat " + seatNum + " paid $" + tile.amount + " for " + tile.name + " into the Pot (now $" + g.pot + ")!";
+      } else if (tile.type === "chest") {
+        drawFunnyCard(g, seatNum, CHEST_CARDS, "County Chest", prefixNote);
+      } else if (tile.type === "chance") {
+        drawFunnyCard(g, seatNum, CHANCE_CARDS, "Chance", prefixNote);
+      } else {
+        g.lastLog = prefixNote + "Seat " + seatNum + " landed on " + tile.name + ".";
+      }
+    }
+
+    function drawFunnyCard(g, seatNum, deck, label, prefixNote = "") {
+      const card = deck[Math.floor(Math.random() * deck.length)];
+      const p = g.players[seatNum];
+
+      if (typeof card.moveTo === "number") {
+        const oldPos = p.pos;
+        if (card.passGoBonus && (card.moveTo === 0 || card.moveTo < oldPos)) {
+          p.cash += GO_SALARY;
+        }
+        p.pos = card.moveTo;
+        g.lastLog = prefixNote + "Seat " + seatNum + " (" + label + "): " + card.text;
+        return;
+      }
+
+      if (typeof card.cash === "number") {
+        if (card.cash >= 0) {
+          p.cash += card.cash;
+          g.lastLog = prefixNote + "Seat " + seatNum + " (" + label + "): " + card.text;
+        } else {
+          const fee = Math.abs(card.cash);
+          payCash(g, seatNum, null, fee, true);
+          g.lastLog = prefixNote + "Seat " + seatNum + " (" + label + "): " + card.text + " [Pot: $" + g.pot + "]";
+        }
+      }
+    }
+
     function rollDiceForTurn(seatNum) {
       const g = cloneState();
       if (g.winner || g.turn !== seatNum || g.hasRolled || g.pendingBuyTile !== null || !isSeatActive(seatNum)) return;
 
       const d1 = 1 + Math.floor(Math.random() * 6);
       const d2 = 1 + Math.floor(Math.random() * 6);
+      const isDouble = d1 === d2;
       g.dice = [d1, d2];
-      g.hasRolled = true;
+
+      const nextStreak = isDouble ? (g.doublesStreak || 0) + 1 : 0;
+      g.doublesStreak = nextStreak;
+
+      if (nextStreak >= 3) {
+        g.players[seatNum].pos = INCOME_TAX_ID;
+        g.doublesStreak = 0;
+        g.hasRolled = true;
+        payCash(g, seatNum, null, SPEEDING_TAX_FEE, true);
+        g.lastLog = "🚨 Seat " + seatNum + " rolled DOUBLES 3 times in a row (" + d1 + "+" + d2 + ") — one-way trip to Income Tax! Paid $" + SPEEDING_TAX_FEE + " into the Pot (now $" + g.pot + ").";
+        g.updatedAt = Date.now();
+        state = g;
+        syncState();
+        return;
+      }
+
+      g.hasRolled = !isDouble;
 
       const p = g.players[seatNum];
       const totalMove = d1 + d2;
@@ -510,31 +644,11 @@
       p.pos = newPos;
 
       const tile = TILES[newPos];
-      if (tile.type === "prop" || tile.type === "rail" || tile.type === "util") {
-        const own = g.owners[tile.id];
-        if (!own) {
-          g.pendingBuyTile = tile.id;
-          g.lastLog = "Seat " + seatNum + " rolled " + d1 + "+" + d2 + "=" + totalMove + " onto " + tile.icon + " " + tile.name + " ($" + tile.price + ").";
-        } else if (own.owner !== seatNum) {
-          const rentDue = computeRent(g, tile, own.owner);
-          payCash(g, seatNum, own.owner, rentDue);
-          g.lastLog = "Seat " + seatNum + " rolled " + totalMove + " onto " + tile.name + " (Seat " + own.owner + ") and paid $" + rentDue + " rent!";
-        } else {
-          g.lastLog = "Seat " + seatNum + " rolled " + totalMove + " onto their own space, " + tile.name + ".";
-        }
-      } else if (tile.type === "tax") {
-        payCash(g, seatNum, null, tile.amount);
-        g.lastLog = "Seat " + seatNum + " rolled " + totalMove + " onto " + tile.name + " and paid $" + tile.amount + ".";
-      } else if (tile.type === "chance") {
-        const delta = Math.random() < 0.6 ? 120 : -75;
-        if (delta > 0) p.cash += delta;
-        else payCash(g, seatNum, null, Math.abs(delta));
-        g.lastLog = delta > 0
-          ? "Seat " + seatNum + " drew " + tile.name + ": collected $" + delta + "!"
-          : "Seat " + seatNum + " drew " + tile.name + ": paid $" + Math.abs(delta) + ".";
-      } else {
-        g.lastLog = "Seat " + seatNum + " rolled " + d1 + "+" + d2 + "=" + totalMove + " and landed on " + tile.name + ".";
-      }
+      const prefix = isDouble
+        ? "🎲 DOUBLES (" + d1 + "+" + d2 + ", x" + nextStreak + " — Roll Again!) • "
+        : "🎲 " + d1 + "+" + d2 + "=" + totalMove + " • ";
+
+      resolveLandingTile(g, seatNum, tile, prefix);
 
       g.updatedAt = Date.now();
       state = g;
@@ -592,6 +706,7 @@
       const nxt = nextActiveSeat(seatNum);
       g.turn = nxt;
       g.hasRolled = false;
+      g.doublesStreak = 0;
       g.lastLog = "Seat " + nxt + "'s turn!";
       g.updatedAt = Date.now();
       state = g;
@@ -647,6 +762,7 @@
         const g = cloneState();
         g.turn = firstActiveSeat();
         g.hasRolled = false;
+        g.doublesStreak = 0;
         g.pendingBuyTile = null;
         g.lastLog = "Turn moved to Seat " + g.turn + ".";
         state = g;
@@ -664,6 +780,7 @@
       state = {
         ...state,
         turn: 1,
+        doublesStreak: 0,
         pendingBuyTile: null,
         lastLog: "All seats cleared to Empty. Tap Take Seat or Bot: On to assign seats."
       };
@@ -742,6 +859,7 @@
 
       const activeSpot = (state.players && state.players[state.turn] && state.players[state.turn].pos) || 0;
       const owners = state.owners || {};
+      const currentPot = Number(state.pot) || 0;
 
       TILES.forEach(t => {
         const own = owners[t.id];
@@ -749,10 +867,12 @@
         const infoLine = (t.type === "prop" || t.type === "rail" || t.type === "util")
           ? "$" + t.price + (own && own.houses ? " • 🏠×" + own.houses : "")
           : t.type === "tax"
-            ? "-$" + t.amount
-            : t.type === "go"
-              ? "+$" + GO_SALARY
-              : "";
+            ? "-$" + t.amount + " → Pot"
+            : t.type === "fair"
+              ? "Win $" + currentPot
+              : t.type === "go"
+                ? "+$" + GO_SALARY
+                : "";
 
         const el = document.createElement("div");
         el.className = "tile" + (t.corner ? " corner" : "") + (t.id === activeSpot ? " current-spot" : "");
@@ -830,10 +950,16 @@
         renderSeatsRoster();
         renderBoardTiles();
 
+        const potEl = document.getElementById("pot-readout");
+        if (potEl) {
+          potEl.textContent = "🫙 Pot: $" + (Number(state.pot) || 0);
+        }
+
         const d = Array.isArray(state.dice) ? state.dice : [0, 0];
         const diceEl = document.getElementById("dice-readout");
         if (diceEl) {
-          diceEl.textContent = d[0] ? "🎲 Dice: " + d[0] + " + " + d[1] + " = " + (d[0] + d[1]) : "🎲 Dice: —";
+          const dblTag = d[0] && d[0] === d[1] ? " (DBL x" + (state.doublesStreak || 1) + ")" : "";
+          diceEl.textContent = d[0] ? "🎲 Dice: " + d[0] + " + " + d[1] + " = " + (d[0] + d[1]) + dblTag : "🎲 Dice: —";
         }
 
         const me = mySeat();
@@ -888,11 +1014,11 @@
             seats = { 1: null, 2: null, 3: null, 4: null, ...(snap.val() || {}) };
             render();
           });
-          mod.onValue(mod.ref(mod.db, "rooms/" + roomCode + "/games/monopoly/bots"), snap => {
+          mod.onValue(mod.ref(fb.db, "rooms/" + roomCode + "/games/monopoly/bots"), snap => {
             botSeats = { 1: false, 2: false, 3: false, 4: false, ...(snap.val() || {}) };
             render();
           });
-          mod.onValue(mod.ref(mod.db, "rooms/" + roomCode + "/games/monopoly/state"), snap => {
+          mod.onValue(mod.ref(fb.db, "rooms/" + roomCode + "/games/monopoly/state"), snap => {
             const remote = snap.val();
             if (remote && remote.players) {
               state = { ...freshState(firstActiveSeat()), ...remote };
