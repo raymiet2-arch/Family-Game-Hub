@@ -241,11 +241,15 @@
 
     .event-box {
       width: 100%;
-      background: rgba(15, 23, 42, 0.9);
+      background: rgba(15, 23, 42, 0.92);
       border: 1px solid rgba(251, 191, 36, 0.55);
       border-radius: 12px;
       padding: 10px 12px;
       text-align: left;
+    }
+    .event-box.payday-box {
+      border-color: var(--lime);
+      background: rgba(6, 78, 59, 0.45);
     }
     .choice-row {
       display: flex;
@@ -885,7 +889,7 @@
       }
 
       function storageKey() {
-        return `hp_life_state_v7_${roomCode || "local"}`;
+        return `hp_life_state_v8_${roomCode || "local"}`;
       }
 
       function saveLocalSnapshot(st) {
@@ -976,6 +980,7 @@
           pendingEncounterIdx: -1,
           pendingStopType: "",
           pendingCareerOffer: null,
+          pendingPaydayCard: null,
           retiredCount: 0,
           gameOver: false,
           winnerIdx: -1,
@@ -1064,6 +1069,7 @@
           pendingEncounterIdx: typeof raw.pendingEncounterIdx === "number" ? raw.pendingEncounterIdx : -1,
           pendingStopType: typeof raw.pendingStopType === "string" ? raw.pendingStopType : "",
           pendingCareerOffer: raw.pendingCareerOffer && Array.isArray(raw.pendingCareerOffer.options) ? raw.pendingCareerOffer : null,
+          pendingPaydayCard: raw.pendingPaydayCard && typeof raw.pendingPaydayCard === "object" ? raw.pendingPaydayCard : null,
           retiredCount: Number(raw.retiredCount) || 0,
           gameOver,
           winnerIdx,
@@ -1110,6 +1116,7 @@
             state.pendingEncounterIdx = -1;
             state.pendingStopType = "";
             state.pendingCareerOffer = null;
+            state.pendingPaydayCard = null;
           }
           const remainingActive = state.players.filter(pl => pl.enabled);
           if (remainingActive.every(pl => pl.finished)) {
@@ -1195,6 +1202,7 @@
           pendingEncounterIdx: -1,
           pendingStopType: "",
           pendingCareerOffer: null,
+          pendingPaydayCard: null,
           retiredCount: 0,
           gameOver: false,
           winnerIdx: -1,
@@ -1220,7 +1228,25 @@
         const payout = (Number(player.salary) || 40) + bonus;
         player.galleons += payout;
         const joke = pickPaydayJoke();
-        return ` 🪙 Payday! Collected +${payout}G${bonus ? " (includes +20G Hogwarts Professor pay)" : ""} — "${joke}"`;
+        return {
+          payout,
+          bonus,
+          joke,
+          summaryText: `🪙 Payday! +${payout}G${bonus ? " (includes +20G Hogwarts Professor pay)" : ""} — "${joke}"`
+        };
+      }
+
+      function continueAfterPayday() {
+        if (isBusy() || state.gameOver || !state.pendingPaydayCard) return;
+        ensureMusicPlaying();
+        const p = currentPlayer();
+        if (!p || !p.enabled) return;
+        if (!p.isBot && !isCurrentTurnOwnedByMe(p)) return;
+
+        state.pendingPaydayCard = null;
+        state.updatedAt = Date.now();
+        advanceTurn();
+        syncState();
       }
 
       function applyRetirementPension(player) {
@@ -1360,6 +1386,7 @@
 
         state.pendingStopType = "";
         state.pendingCareerOffer = null;
+        state.pendingPaydayCard = null;
         state.status = `${p.token} ${p.name}: ${summary}`;
         state.updatedAt = Date.now();
         advanceTurn();
@@ -1438,8 +1465,12 @@
 
         const sp = BOARD_SPACES[targetIdx];
         let bonusNote = "";
+        let paydayInfo = null;
 
-        if (PAYDAY_SPACES.has(targetIdx)) bonusNote += applyPayday(p);
+        if (PAYDAY_SPACES.has(targetIdx)) {
+          paydayInfo = applyPayday(p);
+          bonusNote += ` ${paydayInfo.summaryText}`;
+        }
         if (sp.kind === "elf") {
           const elfName = adoptNextElf(p);
           bonusNote += ` Adopted House Elf ${elfName}!`;
@@ -1467,6 +1498,7 @@
           state.pendingEncounterIdx = -1;
           state.pendingStopType = "";
           state.pendingCareerOffer = null;
+          state.pendingPaydayCard = null;
           state.status = `${p.token} ${p.name} spun ${roll} → Space ${targetIdx} / ${MAX_SPACE_IDX}.${bonusNote}`;
           state.updatedAt = Date.now();
           advanceTurn();
@@ -1474,6 +1506,7 @@
         } else if (isForcedStop) {
           state.pendingEncounterIdx = -1;
           state.pendingStopType = stopKey;
+          state.pendingPaydayCard = null;
           if (stopKey === "career") {
             const offer = buildRandomCareerOffer(recentCareerScenarioIds);
             recentCareerScenarioIds.push(offer.scenarioId);
@@ -1485,10 +1518,22 @@
           state.status = `${p.token} ${p.name} STOPPED at Space ${targetIdx}! Choose an option to continue.${bonusNote}`;
           state.updatedAt = Date.now();
           syncState();
+        } else if (paydayInfo && !p.finished) {
+          state.pendingEncounterIdx = -1;
+          state.pendingStopType = "";
+          state.pendingCareerOffer = null;
+          state.pendingPaydayCard = {
+            title: `🪙 Payday! +${paydayInfo.payout}G`,
+            desc: `${paydayInfo.bonus ? "(Includes +20G Hogwarts Professor pay) " : ""}"${paydayInfo.joke}"`
+          };
+          state.status = `${p.token} ${p.name} spun ${roll} → Payday at Space ${targetIdx}! +${paydayInfo.payout}G`;
+          state.updatedAt = Date.now();
+          syncState();
         } else if (landedOnEncounter) {
           state.pendingEncounterIdx = encounterIdx;
           state.pendingStopType = "";
           state.pendingCareerOffer = null;
+          state.pendingPaydayCard = null;
           state.status = `${p.token} ${p.name} spun ${roll} → Encounter at Space ${targetIdx}!${bonusNote}`;
           state.updatedAt = Date.now();
           syncState();
@@ -1496,6 +1541,7 @@
           state.pendingEncounterIdx = -1;
           state.pendingStopType = "";
           state.pendingCareerOffer = null;
+          state.pendingPaydayCard = null;
           state.status = `${p.token} ${p.name} spun ${roll} → Space ${targetIdx} / ${MAX_SPACE_IDX}.${bonusNote}`;
           state.updatedAt = Date.now();
           advanceTurn();
@@ -1551,7 +1597,7 @@
       }
 
       function performSpin() {
-        if (state.gameOver || state.pendingEncounterIdx >= 0 || state.pendingStopType || isBusy()) return;
+        if (state.gameOver || state.pendingEncounterIdx >= 0 || state.pendingStopType || state.pendingPaydayCard || isBusy()) return;
         ensureMusicPlaying();
         const p = currentPlayer();
         if (!p || !p.enabled || p.finished) return;
@@ -1607,12 +1653,12 @@
 
       function scheduleBotTurn() {
         if (botTimer) { clearTimeout(botTimer); botTimer = null; }
-        if (state.gameOver || state.pendingEncounterIdx >= 0 || state.pendingStopType || isBusy()) return;
+        if (state.gameOver || state.pendingEncounterIdx >= 0 || state.pendingStopType || state.pendingPaydayCard || isBusy()) return;
         const p = currentPlayer();
         if (!p || !p.enabled || !p.isBot || p.finished) return;
 
         botTimer = setTimeout(() => {
-          if (state.gameOver || state.pendingEncounterIdx >= 0 || state.pendingStopType || isBusy()) return;
+          if (state.gameOver || state.pendingEncounterIdx >= 0 || state.pendingStopType || state.pendingPaydayCard || isBusy()) return;
           const cur = currentPlayer();
           if (!cur || !cur.enabled || !cur.isBot || cur.finished) return;
           performSpin();
@@ -1860,8 +1906,9 @@
         const eventDesc = document.getElementById("event-desc");
         const eventChoices = document.getElementById("event-choices");
         if (eventBox && eventTitle && eventDesc && eventChoices) {
+          eventBox.classList.remove("payday-box");
           eventChoices.innerHTML = "";
-          const needsStartChoice = Boolean(!state.gameOver && cur && cur.enabled && !cur.isBot && !cur.finished && !cur.started && state.pendingEncounterIdx < 0 && !state.pendingStopType);
+          const needsStartChoice = Boolean(!state.gameOver && cur && cur.enabled && !cur.isBot && !cur.finished && !cur.started && state.pendingEncounterIdx < 0 && !state.pendingStopType && !state.pendingPaydayCard);
 
           if (needsStartChoice) {
             eventBox.style.display = "block";
@@ -1886,6 +1933,19 @@
 
             eventChoices.appendChild(hogBtn);
             eventChoices.appendChild(realBtn);
+          } else if (!state.gameOver && state.pendingPaydayCard && cur && cur.enabled && !cur.isBot) {
+            eventBox.style.display = "block";
+            eventBox.classList.add("payday-box");
+            eventTitle.textContent = state.pendingPaydayCard.title;
+            eventDesc.textContent = state.pendingPaydayCard.desc;
+
+            const contBtn = document.createElement("button");
+            contBtn.type = "button";
+            contBtn.className = "btn primary";
+            contBtn.textContent = "Collect & Continue →";
+            contBtn.disabled = isBusy() || !myTurn;
+            contBtn.onclick = () => continueAfterPayday();
+            eventChoices.appendChild(contBtn);
           } else if (!state.gameOver && state.pendingStopType && cur && cur.enabled && !cur.isBot) {
             eventBox.style.display = "block";
             renderStopPanel(eventTitle, eventDesc, eventChoices, cur, myTurn);
@@ -1924,6 +1984,7 @@
               state.gameOver ||
               state.pendingEncounterIdx >= 0 ||
               Boolean(state.pendingStopType) ||
+              Boolean(state.pendingPaydayCard) ||
               isBusy() ||
               needsStartChoice ||
               !myTurn ||
