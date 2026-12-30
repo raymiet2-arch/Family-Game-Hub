@@ -108,7 +108,6 @@
       overflow: hidden;
       border: 3px solid rgba(255, 255, 255, 0.35);
       box-shadow: 0 14px 30px rgba(0, 0, 0, 0.38);
-      touch-action: none;
     }
     .sq {
       position: relative;
@@ -400,7 +399,7 @@
       const piece = b[mv.fromR][mv.fromC];
       const col = colorOf(piece);
       const t = typeOf(piece);
-      const castling = { ...st.castling };
+      const castling = { ...(st.castling || { wK: true, wQ: true, bK: true, bQ: true }) };
       let nextEp = null;
       let captured = b[mv.toR][mv.toC];
 
@@ -437,8 +436,8 @@
       if ((mv.fromR === 0 && mv.fromC === 0) || (mv.toR === 0 && mv.toC === 0)) castling.bQ = false;
       if ((mv.fromR === 0 && mv.fromC === 7) || (mv.toR === 0 && mv.toC === 7)) castling.bK = false;
 
-      const capW = (st.capturedW || []).slice();
-      const capB = (st.capturedB || []).slice();
+      const capW = Array.isArray(st.capturedW) ? st.capturedW.slice() : [];
+      const capB = Array.isArray(st.capturedB) ? st.capturedB.slice() : [];
       if (captured) {
         if (col === "w") capW.push(captured);
         else capB.push(captured);
@@ -459,6 +458,7 @@
       const col = colorOf(piece);
       const t = typeOf(piece);
       const moves = [];
+      const castling = st.castling || { wK: true, wQ: true, bK: true, bQ: true };
 
       const addIfValid = (nr, nc, extra = {}) => {
         if (!inBounds(nr, nc)) return;
@@ -503,12 +503,12 @@
         const homeRow = col === "w" ? 7 : 0;
         const opp = enemyOf(col);
         if (r === homeRow && c === 4 && !isInCheck(st.board, col)) {
-          const kRight = col === "w" ? st.castling.wK : st.castling.bK;
+          const kRight = col === "w" ? castling.wK : castling.bK;
           if (kRight && !st.board[homeRow][5] && !st.board[homeRow][6] &&
               !isSquareAttacked(st.board, homeRow, 5, opp) && !isSquareAttacked(st.board, homeRow, 6, opp)) {
             moves.push({ fromR: r, fromC: c, toR: homeRow, toC: 6, isCapture: false, isCastle: true });
           }
-          const qRight = col === "w" ? st.castling.wQ : st.castling.bQ;
+          const qRight = col === "w" ? castling.wQ : castling.bQ;
           if (qRight && !st.board[homeRow][1] && !st.board[homeRow][2] && !st.board[homeRow][3] &&
               !isSquareAttacked(st.board, homeRow, 2, opp) && !isSquareAttacked(st.board, homeRow, 3, opp)) {
             moves.push({ fromR: r, fromC: c, toR: homeRow, toC: 2, isCapture: false, isCastle: true });
@@ -561,7 +561,7 @@
     }
 
     function commitMove(mv, promoPiece = "q") {
-      if (state.gameOver) return;
+      if (state.gameOver || !mv) return;
       const mover = state.turn;
       const res = applyMoveRaw(state, { ...mv, promo: promoPiece });
       const nextTurn = enemyOf(mover);
@@ -604,18 +604,26 @@
       if (!canHumanControlSide(state.turn)) return;
 
       const clickedPiece = state.board[r][c];
-      const matchingMove = legalMovesForSelected.find(m => m.toR === r && m.toC === c);
 
-      if (matchingMove) {
-        if (matchingMove.needsPromo) {
-          pendingPromotion = matchingMove;
-          render();
+      // If a piece is already selected, check if (r, c) is one of its legal destination squares
+      if (selected) {
+        const movesList = legalMovesForSelected.length
+          ? legalMovesForSelected
+          : legalMovesForSquare(state, selected.r, selected.c);
+        const matchingMove = movesList.find(m => m.toR === r && m.toC === c);
+
+        if (matchingMove) {
+          if (matchingMove.needsPromo) {
+            pendingPromotion = matchingMove;
+            render();
+            return;
+          }
+          commitMove(matchingMove);
           return;
         }
-        commitMove(matchingMove);
-        return;
       }
 
+      // Otherwise select another friendly piece or deselect
       if (clickedPiece && colorOf(clickedPiece) === state.turn) {
         if (selected && selected.r === r && selected.c === c) {
           selected = null;
@@ -788,7 +796,10 @@
       const lockHint = !state.gameOver && !canHumanControlSide(state.turn) && !isBotControlled(state.turn)
         ? ` — Claimed by another player`
         : "";
-      statusLabel.textContent = (state.status || "") + lockHint;
+      const selHint = !state.gameOver && selected && canHumanControlSide(state.turn)
+        ? ` — ${legalMovesForSelected.length} legal move${legalMovesForSelected.length === 1 ? "" : "s"}`
+        : "";
+      statusLabel.textContent = (state.status || "") + selHint + lockHint;
 
       capWEl.textContent = (state.capturedW || []).map(p => GLYPHS[p] || p).join(" ") || "—";
       capBEl.textContent = (state.capturedB || []).map(p => GLYPHS[p] || p).join(" ") || "—";
@@ -821,17 +832,7 @@
             moveObj ? (moveObj.isCapture ? "legal-capture" : "legal-move") : ""
           ].filter(Boolean).join(" ");
           btn.textContent = piece ? (GLYPHS[piece] || piece) : "";
-          let handledTouch = false;
-          btn.addEventListener("touchend", e => {
-            e.preventDefault();
-            handledTouch = true;
-            onSquareClick(r, c);
-            setTimeout(() => { handledTouch = false; }, 250);
-          }, { passive: false });
-          btn.addEventListener("click", () => {
-            if (handledTouch) return;
-            onSquareClick(r, c);
-          });
+          btn.addEventListener("click", () => onSquareClick(r, c));
           boardEl.appendChild(btn);
         }
       }
@@ -893,9 +894,12 @@
           mod.onValue(mod.ref(fb.db, `rooms/${roomCode}/games/chess/state`), snap => {
             const remote = snap.val();
             if (remote && Array.isArray(remote.board) && remote.board.length === 8) {
+              const changed = (remote.updatedAt || 0) !== (state.updatedAt || 0) || remote.turn !== state.turn;
               state = { ...freshState(), ...remote };
-              selected = null;
-              legalMovesForSelected = [];
+              if (changed) {
+                selected = null;
+                legalMovesForSelected = [];
+              }
               render();
             }
           });
