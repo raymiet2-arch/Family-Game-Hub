@@ -11,7 +11,6 @@
       --cyan: #38bdf8;
       --lime: #34d399;
       --amber: #fbbf24;
-      --pink: #f472b6;
       --rose: #fb7185;
       --card: rgba(255, 255, 255, 0.11);
       --border: rgba(255, 255, 255, 0.22);
@@ -25,7 +24,7 @@
       touch-action: pan-y;
     }
     .wrap {
-      max-width: 980px;
+      max-width: 920px;
       margin: 0 auto;
       padding: 14px;
       display: flex;
@@ -69,10 +68,10 @@
       color: #0f172a;
       border: none;
     }
-    .btn.warn {
-      background: linear-gradient(135deg, var(--amber), var(--pink));
-      color: #1e1b4b;
-      border: none;
+    .btn.active-mode {
+      background: rgba(56, 189, 248, 0.25);
+      border-color: var(--cyan);
+      color: var(--cyan);
     }
     .btn:disabled {
       opacity: 0.42;
@@ -81,7 +80,7 @@
     .row {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 10px;
       align-items: center;
       justify-content: space-between;
     }
@@ -89,160 +88,132 @@
       font-size: 0.84rem;
       color: rgba(248, 250, 252, 0.85);
     }
-    select, input[type="text"] {
-      background: rgba(15, 23, 42, 0.65);
-      color: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 7px 11px;
-      font-weight: 700;
-      font-size: 0.85rem;
+    .series-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 8px;
+    }
+    @media (max-width: 600px) {
+      .series-bar { grid-template-columns: 1fr; }
+    }
+    .score-card {
+      background: rgba(15, 23, 42, 0.48);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .score-card.lead {
+      border-color: var(--lime);
+    }
+    .score-num {
+      font-size: 1.3rem;
+      font-weight: 950;
+      color: var(--lime);
     }
     .stage {
       display: grid;
-      grid-template-columns: 310px 1fr;
+      grid-template-columns: 220px 1fr;
       gap: 16px;
       align-items: center;
     }
-    @media (max-width: 780px) {
+    @media (max-width: 680px) {
       .stage { grid-template-columns: 1fr; }
     }
-    .visual-box {
-      background: rgba(15, 23, 42, 0.56);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 18px;
-      padding: 14px;
+    .gallows-box {
+      background: rgba(15, 23, 42, 0.48);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 16px;
+      padding: 10px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
-    .visual-box svg {
-      width: 100%;
-      max-width: 260px;
-      height: auto;
-      display: block;
+    svg {
+      width: 170px;
+      height: 190px;
+      overflow: visible;
     }
-    .gallows-stroke {
-      stroke: #cbd5e1;
-      stroke-width: 6;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-      fill: none;
-    }
-    .rope-stroke {
-      stroke: var(--amber);
-      stroke-width: 4;
-      stroke-linecap: round;
-      fill: none;
-    }
-    .body-part {
-      stroke: #f8fafc;
-      stroke-width: 5;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-      fill: none;
-      opacity: 0;
-      transition: opacity 0.22s ease;
-    }
-    .body-part.visible {
-      opacity: 1;
-    }
-    .body-part.danger {
-      stroke: var(--rose);
-    }
-    .word-area {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .word-slots {
+    .word-display {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      min-height: 58px;
-      align-items: center;
+      justify-content: center;
+      margin: 12px 0;
     }
     .letter-slot {
-      min-width: 38px;
-      height: 52px;
-      padding: 0 8px;
-      border-radius: 12px;
-      background: rgba(15, 23, 42, 0.55);
+      min-width: 34px;
+      height: 44px;
+      padding: 0 6px;
       border-bottom: 3px solid var(--cyan);
-      border-top: 1px solid rgba(255, 255, 255, 0.14);
-      border-left: 1px solid rgba(255, 255, 255, 0.14);
-      border-right: 1px solid rgba(255, 255, 255, 0.14);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.5rem;
+      font-size: 1.45rem;
       font-weight: 950;
-      letter-spacing: 0.04em;
       text-transform: uppercase;
     }
-    .letter-slot.space-slot {
-      min-width: 18px;
-      border: none;
-      background: transparent;
+    .letter-slot.space {
+      border-bottom: none;
+      min-width: 16px;
     }
     .letter-slot.missed-reveal {
       color: var(--rose);
       border-bottom-color: var(--rose);
     }
-    .status-box {
-      background: rgba(15, 23, 42, 0.45);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 14px;
-      padding: 10px 14px;
-      font-weight: 800;
-      font-size: 0.92rem;
-      line-height: 1.35;
+    .setter-box {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    @media (max-width: 640px) {
+      .setter-box { grid-template-columns: 1fr; }
+    }
+    input[type="text"], input[type="password"], select {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.65);
+      color: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 0.9rem;
+      font-weight: 700;
     }
     .keypad {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(46px, 1fr));
-      gap: 7px;
-      margin-top: 8px;
+      grid-template-columns: repeat(auto-fit, minmax(42px, 1fr));
+      gap: 6px;
+      margin-top: 10px;
     }
     .key-btn {
-      height: 46px;
-      border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.24);
+      padding: 10px 4px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
       background: rgba(15, 23, 42, 0.58);
       color: #f8fafc;
       font-weight: 900;
-      font-size: 1rem;
+      font-size: 0.9rem;
       cursor: pointer;
       touch-action: manipulation;
-      transition: transform 0.1s ease, background 0.15s ease;
     }
-    .key-btn:hover:not(:disabled) {
-      transform: translateY(-2px);
-      border-color: var(--cyan);
-    }
-    .key-btn:disabled {
-      cursor: not-allowed;
-      opacity: 0.55;
-    }
-    .key-btn.hit {
+    .key-btn.good {
       background: rgba(52, 211, 153, 0.25);
       border-color: var(--lime);
       color: var(--lime);
-      opacity: 1;
     }
-    .key-btn.miss {
-      background: rgba(251, 113, 133, 0.2);
+    .key-btn.bad {
+      background: rgba(251, 113, 133, 0.22);
       border-color: var(--rose);
       color: var(--rose);
-      opacity: 0.7;
+      opacity: 0.65;
     }
-    .custom-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 10px;
-      align-items: center;
+    .key-btn:disabled {
+      cursor: not-allowed;
     }
   </style>
 </head>
@@ -251,134 +222,111 @@
     <div class="top">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <a id="back-hub" class="btn" href="../index.html">← Hub</a>
-        <strong>🪢 Hangman</strong>
+        <strong>🪢 Hangman — Best of 3</strong>
         <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
       </div>
       <div class="top-actions">
-        <select id="category-select" aria-label="Word Category">
-          <option value="all">All Categories</option>
-          <option value="midwest">Midwest &amp; Iowa</option>
-          <option value="arcade">Games &amp; Tech</option>
-          <option value="nature">Nature &amp; Space</option>
-          <option value="phrases">Everyday Phrases</option>
-        </select>
-        <button id="new-word-btn" class="btn primary" type="button">New Word</button>
+        <button id="swap-roles-btn" class="btn" type="button">Swap Roles</button>
+        <button id="next-round-btn" class="btn" type="button" disabled>Next Round →</button>
+        <button id="new-match-btn" class="btn primary" type="button">New Match</button>
       </div>
     </div>
 
     <div class="panel">
       <div class="row">
-        <div>
-          <strong>Category:</strong> <span id="active-category-label" style="color:var(--cyan);font-weight:800;">All Categories</span>
-        </div>
-        <div class="meta">
-          Misses: <strong id="misses-count" style="color:var(--amber);">0</strong> / <span id="max-misses">6</span>
-          &nbsp;•&nbsp;
-          Streak: <strong id="streak-count" style="color:var(--lime);">0</strong>
-        </div>
+        <strong>Best of 3 Match (First to 2 Wins)</strong>
+        <span id="round-badge" class="meta" style="font-weight:800;color:var(--amber);">Round 1 of 3</span>
       </div>
-      <div class="custom-bar">
-        <input id="custom-word-input" type="text" placeholder="Custom secret word or phrase..." maxlength="36" style="flex:1;min-width:190px;" />
-        <input id="custom-hint-input" type="text" placeholder="Optional hint..." maxlength="48" style="width:180px;" />
-        <button id="set-custom-btn" class="btn warn" type="button">Set Secret Word</button>
+      <div class="series-bar">
+        <div id="p1-card" class="score-card">
+          <div class="row">
+            <strong>Player 1</strong>
+            <span id="p1-role" class="meta"></span>
+          </div>
+          <div id="p1-score" class="score-num">0 Wins</div>
+        </div>
+        <div id="p2-card" class="score-card">
+          <div class="row">
+            <strong>Player 2</strong>
+            <span id="p2-role" class="meta"></span>
+          </div>
+          <div id="p2-score" class="score-num">0 Wins</div>
+        </div>
+        <div class="score-card">
+          <div class="row">
+            <strong>Round Status</strong>
+            <span id="wrong-badge" class="meta">0 / 6 Wrong</span>
+          </div>
+          <div id="role-summary" class="meta" style="font-weight:800;color:#fff;margin-top:4px;">Setting Word</div>
+        </div>
       </div>
     </div>
 
-    <div class="panel stage">
-      <div class="visual-box">
-        <svg viewBox="0 0 240 250" role="img" aria-label="Hangman gallows visual">
-          <!-- Ground & Gallows -->
-          <line x1="24" y1="228" x2="140" y2="228" class="gallows-stroke" />
-          <line x1="68" y1="228" x2="68" y2="24" class="gallows-stroke" />
-          <line x1="68" y1="24" x2="166" y2="24" class="gallows-stroke" />
-          <line x1="68" y1="62" x2="106" y2="24" class="gallows-stroke" />
-          <line x1="166" y1="24" x2="166" y2="54" class="rope-stroke" />
-
-          <!-- 1: Head -->
-          <circle id="part-1" cx="166" cy="78" r="22" class="body-part" />
-          <!-- 2: Torso -->
-          <line id="part-2" x1="166" y1="100" x2="166" y2="156" class="body-part" />
-          <!-- 3: Left Arm -->
-          <line id="part-3" x1="166" y1="116" x2="138" y2="144" class="body-part" />
-          <!-- 4: Right Arm -->
-          <line id="part-4" x1="166" y1="116" x2="194" y2="144" class="body-part" />
-          <!-- 5: Left Leg -->
-          <line id="part-5" x1="166" y1="156" x2="142" y2="196" class="body-part" />
-          <!-- 6: Right Leg -->
-          <line id="part-6" x1="166" y1="156" x2="190" y2="196" class="body-part danger" />
-        </svg>
-        <div id="mood-caption" class="meta" style="font-weight:800;">Safe &amp; steady — pick a letter!</div>
+    <div id="setter-panel" class="panel">
+      <div class="row">
+        <strong id="setter-heading">Player 1: Choose a Secret Word for Player 2</strong>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <select id="quick-category" style="width:auto;padding:5px 10px;font-size:0.8rem;">
+            <option value="">Pick Quick Word...</option>
+            <option value="Animals|CHEETAH|Fastest land mammal">Animals</option>
+            <option value="Movies|JURASSIC|Dinosaur theme park classic">Movies</option>
+            <option value="Food|TACOS|Street food favorite">Food</option>
+            <option value="Places|CHICAGO|Windy City on Lake Michigan">Places</option>
+          </select>
+          <button id="toggle-hide-btn" class="btn" type="button">Hide Word: On</button>
+        </div>
       </div>
+      <div class="setter-box">
+        <input id="secret-word-input" type="password" maxlength="32" placeholder="Enter secret word or short phrase (A-Z)" autocomplete="off" />
+        <input id="secret-hint-input" type="text" maxlength="60" placeholder="Optional hint (e.g. Animal, Movie)" autocomplete="off" />
+        <button id="start-round-btn" class="btn primary" type="button">Lock Word &amp; Start</button>
+      </div>
+    </div>
 
-      <div class="word-area">
-        <div>
-          <div class="meta" style="margin-bottom:6px;">Hint: <span id="hint-text" style="color:#fff;font-weight:800;">—</span></div>
-          <div id="word-slots" class="word-slots"></div>
+    <div class="panel">
+      <div class="stage">
+        <div class="gallows-box">
+          <svg viewBox="0 0 180 200" aria-label="Hangman drawing">
+            <line x1="20" y1="185" x2="115" y2="185" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" />
+            <line x1="55" y1="185" x2="55" y2="18" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" />
+            <line x1="55" y1="18" x2="125" y2="18" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" />
+            <line x1="125" y1="18" x2="125" y2="42" stroke="#94a3b8" stroke-width="4" stroke-linecap="round" />
+            <!-- 1: Head -->
+            <circle id="part-1" cx="125" cy="60" r="17" fill="none" stroke="#f8fafc" stroke-width="4" style="display:none;" />
+            <!-- 2: Body -->
+            <line id="part-2" x1="125" y1="77" x2="125" y2="125" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" style="display:none;" />
+            <!-- 3: Left Arm -->
+            <line id="part-3" x1="125" y1="90" x2="100" y2="112" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" style="display:none;" />
+            <!-- 4: Right Arm -->
+            <line id="part-4" x1="125" y1="90" x2="150" y2="112" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" style="display:none;" />
+            <!-- 5: Left Leg -->
+            <line id="part-5" x1="125" y1="125" x2="104" y2="158" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" style="display:none;" />
+            <!-- 6: Right Leg -->
+            <line id="part-6" x1="125" y1="125" x2="146" y2="158" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" style="display:none;" />
+          </svg>
+          <div id="hint-text" class="meta" style="text-align:center;">Hint: None</div>
         </div>
 
-        <div id="status-box" class="status-box">Pick a letter on the keypad or type on your keyboard.</div>
-
         <div>
-          <div class="meta">Letter Keypad</div>
+          <div id="status-banner" style="font-weight:900;font-size:1rem;color:#fff;"></div>
+          <div id="word-display" class="word-display"></div>
           <div id="keypad" class="keypad"></div>
         </div>
       </div>
     </div>
   </div>
 
-  <script>
-    const MAX_MISSES = 6;
+  <script type="module">
+    const MAX_WRONG = 6;
+    const WINS_NEEDED = 2;
     const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
-
-    const WORD_BANK = {
-      midwest: [
-        { word: "NEWTON", hint: "Jasper County seat off I-80" },
-        { word: "MARSHALLTOWN", hint: "Central Iowa city north of Newton" },
-        { word: "GRINNELL", hint: "College town along Highway 6" },
-        { word: "CEDAR RAPIDS", hint: "Second-largest city in Iowa" },
-        { word: "CORNFIELD", hint: "Tall summer rows across the plains" },
-        { word: "THUNDERSTORM", hint: "Classic Midwest evening sky show" }
-      ],
-      arcade: [
-        { word: "KEYBOARD", hint: "Type letters straight from your desk" },
-        { word: "CONTROLLER", hint: "Handheld gear for game night" },
-        { word: "HIGH SCORE", hint: "The top number on the cabinet" },
-        { word: "CHECKPOINT", hint: "Saved spot before the next push" },
-        { word: "BLUEPRINT", hint: "Plan laid out before building" },
-        { word: "MULTIPLAYER", hint: "More than one seat at the table" }
-      ],
-      nature: [
-        { word: "NEBULA", hint: "Glowing cloud of cosmic gas and dust" },
-        { word: "SUPERNOVA", hint: "Dramatic end of a massive star" },
-        { word: "REDWOOD", hint: "Towering coastal giant tree" },
-        { word: "AURORA", hint: "Shimmery high-latitude night lights" },
-        { word: "CANYON", hint: "Deep gorge carved by rushing water" },
-        { word: "ECLIPSE", hint: "Alignment casting a shadow across worlds" }
-      ],
-      phrases: [
-        { word: "GAME NIGHT", hint: "Family table time with zero screens on pause" },
-        { word: "LUCKY GUESS", hint: "Hitting the right letter on a hunch" },
-        { word: "LAST STAND", hint: "One miss left before the round ends" },
-        { word: "CLEAN SWEEP", hint: "Solving the puzzle with zero wrong picks" },
-        { word: "ROAD TRIP", hint: "Long miles with a good playlist" },
-        { word: "PLOT TWIST", hint: "Turn of events nobody saw coming" }
-      ]
-    };
-
-    const MOODS = [
-      "Safe & steady — pick a letter!",
-      "Head's up — 1 miss on the board.",
-      "Getting warm — torso's in place.",
-      "Halfway there — left arm drawn.",
-      "Careful now — both arms are up.",
-      "One slip left — left leg down!",
-      "Out of guesses — round over!"
-    ];
 
     const urlRoom = (new URLSearchParams(window.location.search).get("room") || "").trim().toUpperCase();
     let roomCode = urlRoom;
     let fb = null;
     let useRoomSync = false;
+
+    let hideSecretInput = true;
 
     function applyRoomHeader() {
       const badge = document.getElementById("room-badge");
@@ -393,227 +341,281 @@
     }
     applyRoomHeader();
 
-    let streak = 0;
-    let gameState = null;
-
-    function poolForCategory(cat) {
-      if (cat && cat !== "all" && WORD_BANK[cat]) {
-        return WORD_BANK[cat].map(item => ({ ...item, category: cat }));
-      }
-      const all = [];
-      Object.keys(WORD_BANK).forEach(k => {
-        WORD_BANK[k].forEach(item => all.push({ ...item, category: k }));
-      });
-      return all;
-    }
-
-    function categoryTitle(cat) {
-      const labels = {
-        all: "All Categories",
-        midwest: "Midwest & Iowa",
-        arcade: "Games & Tech",
-        nature: "Nature & Space",
-        phrases: "Everyday Phrases"
-      };
-      return labels[cat] || "All Categories";
-    }
-
-    function pickRandomPuzzle(cat) {
-      const pool = poolForCategory(cat);
-      const choice = pool[Math.floor(Math.random() * pool.length)];
+    function freshRound(roundNum, setterSeat, scores, matchWinner = 0) {
+      const guesserSeat = setterSeat === 1 ? 2 : 1;
       return {
-        word: choice.word.toUpperCase(),
-        hint: choice.hint,
-        category: cat || "all",
+        round: roundNum,
+        setter: setterSeat,
+        guesser: guesserSeat,
+        phase: "setting", // "setting" | "guessing" | "roundOver" | "matchOver"
+        word: "",
+        hint: "",
         guessed: [],
-        status: "Pick a letter on the keypad or type on your keyboard.",
-        outcome: "playing",
+        wrongCount: 0,
+        scores: { 1: scores[1] || 0, 2: scores[2] || 0 },
+        roundWinner: 0,
+        matchWinner,
+        status: `Round ${roundNum} of 3: Player ${setterSeat}, pick a secret word for Player ${guesserSeat}!`,
         updatedAt: Date.now()
       };
     }
 
-    function getMisses(g) {
-      const letters = new Set((g.word || "").split("").filter(ch => /[A-Z]/.test(ch)));
-      return (g.guessed || []).filter(ch => !letters.has(ch));
-    }
+    let state = freshRound(1, 1, { 1: 0, 2: 0 }, 0);
 
-    function isWordSolved(g) {
-      const letters = (g.word || "").split("").filter(ch => /[A-Z]/.test(ch));
-      if (!letters.length) return false;
-      const guessedSet = new Set(g.guessed || []);
-      return letters.every(ch => guessedSet.has(ch));
-    }
-
-    function submitGuess(letter) {
-      if (!gameState || gameState.outcome !== "playing") return;
-      const ch = String(letter || "").toUpperCase();
-      if (!/^[A-Z]$/.test(ch)) return;
-      if ((gameState.guessed || []).includes(ch)) return;
-
-      const nextGuessed = [...(gameState.guessed || []), ch];
-      const nextState = { ...gameState, guessed: nextGuessed, updatedAt: Date.now() };
-      const inWord = nextState.word.includes(ch);
-      const misses = getMisses(nextState).length;
-
-      if (inWord) {
-        if (isWordSolved(nextState)) {
-          nextState.outcome = "won";
-          streak += 1;
-          nextState.status = "Nice solve! You cracked \"" + nextState.word + "\" with " + misses + " miss" + (misses === 1 ? "" : "es") + ".";
-        } else {
-          nextState.status = "Hit! \"" + ch + "\" is in the word.";
-        }
-      } else if (misses >= MAX_MISSES) {
-        nextState.outcome = "lost";
-        streak = 0;
-        nextState.status = "No guesses left! The secret word was \"" + nextState.word + "\".";
-      } else {
-        nextState.status = "Miss! \"" + ch + "\" isn't in there (" + misses + "/" + MAX_MISSES + " misses).";
-      }
-
-      gameState = nextState;
+    function syncState() {
       render();
-      pushRoomState();
+      if (useRoomSync && fb && typeof fb.set === "function" && typeof fb.ref === "function") {
+        fb.set(fb.ref(fb.db, "rooms/" + roomCode + "/games/hangman/state"), state).catch(() => {});
+      }
     }
 
-    function startNewRound(customWord = "", customHint = "") {
-      const sel = document.getElementById("category-select");
-      const cat = sel ? sel.value : "all";
+    function sanitizeWord(raw) {
+      return (raw || "")
+        .toUpperCase()
+        .replace(/[^A-Z\s-]/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
 
-      if (customWord && customWord.trim()) {
-        const cleaned = customWord.trim().toUpperCase().replace(/[^A-Z\s-]/g, "").replace(/\s+/g, " ").trim();
-        if (!cleaned.replace(/[^A-Z]/g, "").length) return;
-        gameState = {
-          word: cleaned,
-          hint: (customHint || "").trim() || "Custom round set by a player",
-          category: "custom",
-          guessed: [],
-          status: "Custom secret word locked in! Start guessing letters.",
-          outcome: "playing",
+    function startRoundWithWord(rawWord, rawHint) {
+      if (state.matchWinner || state.phase !== "setting") return;
+      const cleanWord = sanitizeWord(rawWord);
+      if (!/[A-Z]/.test(cleanWord)) {
+        state = {
+          ...state,
+          status: `Player ${state.setter}: Enter a word with at least one letter (A-Z).`,
           updatedAt: Date.now()
         };
-      } else {
-        gameState = pickRandomPuzzle(cat);
+        syncState();
+        return;
       }
-      render();
-      pushRoomState();
+      const cleanHint = (rawHint || "").trim();
+      state = {
+        ...state,
+        phase: "guessing",
+        word: cleanWord,
+        hint: cleanHint,
+        guessed: [],
+        wrongCount: 0,
+        roundWinner: 0,
+        status: `Round ${state.round}: Player ${state.guesser}'s turn to guess!`,
+        updatedAt: Date.now()
+      };
+      document.getElementById("secret-word-input").value = "";
+      document.getElementById("secret-hint-input").value = "";
+      syncState();
     }
 
-    function pushRoomState() {
-      if (useRoomSync && fb && typeof fb.set === "function" && typeof fb.ref === "function") {
-        fb.set(fb.ref(fb.db, "rooms/" + roomCode + "/games/hangman/state"), gameState).catch(() => {});
+    function isWordSolved(word, guessed) {
+      const set = new Set(guessed || []);
+      for (const ch of word) {
+        if (/[A-Z]/.test(ch) && !set.has(ch)) return false;
       }
+      return true;
     }
 
-    function renderVisual(missesCount) {
-      const clamped = Math.min(Math.max(missesCount, 0), MAX_MISSES);
-      for (let i = 1; i <= MAX_MISSES; i++) {
-        const el = document.getElementById("part-" + i);
-        if (el) {
-          el.classList.toggle("visible", i <= clamped);
+    function guessLetter(ch) {
+      if (state.phase !== "guessing" || state.matchWinner) return;
+      const letter = (ch || "").toUpperCase();
+      if (!/^[A-Z]$/.test(letter)) return;
+      if ((state.guessed || []).includes(letter)) return;
+
+      const nextGuessed = [...(state.guessed || []), letter];
+      const inWord = state.word.includes(letter);
+      const nextWrong = inWord ? state.wrongCount : state.wrongCount + 1;
+
+      const nextScores = { ...state.scores };
+      let nextPhase = "guessing";
+      let roundWinner = 0;
+      let matchWinner = 0;
+      let statusMsg = inWord
+        ? `Nice! "${letter}" is in the word. Player ${state.guesser} guesses again.`
+        : `Nope! No "${letter}". (${nextWrong}/${MAX_WRONG} wrong)`;
+
+      if (isWordSolved(state.word, nextGuessed)) {
+        roundWinner = state.guesser;
+        nextScores[roundWinner] = (nextScores[roundWinner] || 0) + 1;
+        if (nextScores[roundWinner] >= WINS_NEEDED) {
+          matchWinner = roundWinner;
+          nextPhase = "matchOver";
+          statusMsg = `🏆 Player ${roundWinner} wins the Best-of-3 match (${nextScores[1]}–${nextScores[2]})!`;
+        } else {
+          nextPhase = "roundOver";
+          statusMsg = `🎉 Player ${roundWinner} solved "${state.word}" and wins Round ${state.round}!`;
+        }
+      } else if (nextWrong >= MAX_WRONG) {
+        roundWinner = state.setter;
+        nextScores[roundWinner] = (nextScores[roundWinner] || 0) + 1;
+        if (nextScores[roundWinner] >= WINS_NEEDED) {
+          matchWinner = roundWinner;
+          nextPhase = "matchOver";
+          statusMsg = `🏆 Player ${roundWinner} wins the Best-of-3 match (${nextScores[1]}–${nextScores[2]})! Word was "${state.word}".`;
+        } else {
+          nextPhase = "roundOver";
+          statusMsg = `💀 6 wrong guesses! Player ${roundWinner} wins Round ${state.round}. Word was "${state.word}".`;
         }
       }
-      const moodEl = document.getElementById("mood-caption");
-      if (moodEl) {
-        moodEl.textContent = MOODS[clamped] || MOODS[0];
-        moodEl.style.color = clamped >= 5 ? "var(--rose)" : (clamped >= 3 ? "var(--amber)" : "var(--lime)");
-      }
+
+      state = {
+        ...state,
+        guessed: nextGuessed,
+        wrongCount: nextWrong,
+        scores: nextScores,
+        phase: nextPhase,
+        roundWinner,
+        matchWinner,
+        status: statusMsg,
+        updatedAt: Date.now()
+      };
+      syncState();
     }
 
-    function renderWordSlots() {
-      const slotsEl = document.getElementById("word-slots");
-      if (!slotsEl || !gameState) return;
-      slotsEl.innerHTML = "";
-
-      const guessedSet = new Set(gameState.guessed || []);
-      const revealAll = gameState.outcome === "lost";
-
-      for (const ch of gameState.word) {
-        if (ch === " ") {
-          const sp = document.createElement("div");
-          sp.className = "letter-slot space-slot";
-          slotsEl.appendChild(sp);
-          continue;
-        }
-        const isLetter = /[A-Z]/.test(ch);
-        const shown = !isLetter || guessedSet.has(ch) || revealAll;
-        const slot = document.createElement("div");
-        slot.className = "letter-slot" + (revealAll && isLetter && !guessedSet.has(ch) ? " missed-reveal" : "");
-        slot.textContent = shown ? ch : "";
-        slotsEl.appendChild(slot);
-      }
+    function advanceNextRound() {
+      if (state.phase !== "roundOver" || state.matchWinner) return;
+      const nextRoundNum = Math.min(3, (state.round || 1) + 1);
+      const nextSetter = state.setter === 1 ? 2 : 1;
+      state = freshRound(nextRoundNum, nextSetter, state.scores, 0);
+      syncState();
     }
 
-    function renderKeypad() {
-      const pad = document.getElementById("keypad");
-      if (!pad || !gameState) return;
-      pad.innerHTML = "";
-
-      const guessedSet = new Set(gameState.guessed || []);
-      const locked = gameState.outcome !== "playing";
-
-      ALPHABET.forEach(ch => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.textContent = ch;
-        const already = guessedSet.has(ch);
-        const isHit = already && gameState.word.includes(ch);
-        const isMiss = already && !gameState.word.includes(ch);
-
-        btn.className = "key-btn" + (isHit ? " hit" : "") + (isMiss ? " miss" : "");
-        btn.disabled = locked || already;
-        btn.onclick = () => submitGuess(ch);
-        pad.appendChild(btn);
-      });
+    function swapRolesCurrentRound() {
+      if (state.matchWinner) return;
+      const nextSetter = state.setter === 1 ? 2 : 1;
+      state = freshRound(state.round || 1, nextSetter, state.scores, 0);
+      syncState();
     }
 
-    function render() {
-      if (!gameState) return;
-      const misses = getMisses(gameState).length;
-
-      document.getElementById("active-category-label").textContent =
-        gameState.category === "custom" ? "Custom Secret Word" : categoryTitle(gameState.category);
-      document.getElementById("misses-count").textContent = String(misses);
-      document.getElementById("max-misses").textContent = String(MAX_MISSES);
-      document.getElementById("streak-count").textContent = String(streak);
-      document.getElementById("hint-text").textContent = gameState.hint || "—";
-
-      const statusEl = document.getElementById("status-box");
-      statusEl.textContent = gameState.status || "";
-      statusEl.style.borderColor =
-        gameState.outcome === "won" ? "var(--lime)" :
-        gameState.outcome === "lost" ? "var(--rose)" :
-        "rgba(255, 255, 255, 0.16)";
-
-      renderVisual(misses);
-      renderWordSlots();
-      renderKeypad();
+    function startNewMatch() {
+      state = freshRound(1, 1, { 1: 0, 2: 0 }, 0);
+      syncState();
     }
 
-    document.getElementById("new-word-btn").onclick = () => startNewRound("", "");
-    document.getElementById("category-select").onchange = () => startNewRound("", "");
-    document.getElementById("set-custom-btn").onclick = () => {
-      const wordInput = document.getElementById("custom-word-input");
-      const hintInput = document.getElementById("custom-hint-input");
-      if (!wordInput || !wordInput.value.trim()) return;
-      startNewRound(wordInput.value, hintInput ? hintInput.value : "");
-      wordInput.value = "";
-      if (hintInput) hintInput.value = "";
+    document.getElementById("start-round-btn").onclick = () => {
+      const w = document.getElementById("secret-word-input").value;
+      const h = document.getElementById("secret-hint-input").value;
+      startRoundWithWord(w, h);
     };
 
-    window.addEventListener("keydown", e => {
-      const tag = (e.target && e.target.tagName) || "";
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (/^[a-zA-Z]$/.test(e.key)) {
-        e.preventDefault();
-        submitGuess(e.key.toUpperCase());
-      } else if (e.key === "Enter" && gameState && gameState.outcome !== "playing") {
-        startNewRound("", "");
+    document.getElementById("secret-word-input").addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        startRoundWithWord(
+          document.getElementById("secret-word-input").value,
+          document.getElementById("secret-hint-input").value
+        );
       }
     });
 
-    gameState = pickRandomPuzzle("all");
+    document.getElementById("quick-category").addEventListener("change", e => {
+      const val = e.target.value;
+      if (!val) return;
+      const [cat, word, hint] = val.split("|");
+      document.getElementById("secret-word-input").value = word || "";
+      document.getElementById("secret-hint-input").value = hint || cat || "";
+      e.target.value = "";
+    });
+
+    document.getElementById("toggle-hide-btn").onclick = () => {
+      hideSecretInput = !hideSecretInput;
+      const inp = document.getElementById("secret-word-input");
+      inp.type = hideSecretInput ? "password" : "text";
+      document.getElementById("toggle-hide-btn").textContent = hideSecretInput ? "Hide Word: On" : "Hide Word: Off";
+    };
+
+    document.getElementById("next-round-btn").onclick = () => advanceNextRound();
+    document.getElementById("swap-roles-btn").onclick = () => swapRolesCurrentRound();
+    document.getElementById("new-match-btn").onclick = () => startNewMatch();
+
+    window.addEventListener("keydown", e => {
+      if (document.activeElement && ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
+      if (/^[a-zA-Z]$/.test(e.key)) {
+        guessLetter(e.key.toUpperCase());
+      }
+    });
+
+    function render() {
+      document.getElementById("round-badge").textContent = `Round ${state.round} of 3`;
+      document.getElementById("wrong-badge").textContent = `${state.wrongCount} / ${MAX_WRONG} Wrong`;
+
+      document.getElementById("p1-score").textContent = `${state.scores[1] || 0} ${state.scores[1] === 1 ? "Win" : "Wins"}`;
+      document.getElementById("p2-score").textContent = `${state.scores[2] || 0} ${state.scores[2] === 1 ? "Win" : "Wins"}`;
+
+      document.getElementById("p1-role").textContent = state.setter === 1 ? "Sets Word" : "Guesses";
+      document.getElementById("p2-role").textContent = state.setter === 2 ? "Sets Word" : "Guesses";
+
+      document.getElementById("p1-card").classList.toggle("lead", (state.scores[1] || 0) > (state.scores[2] || 0));
+      document.getElementById("p2-card").classList.toggle("lead", (state.scores[2] || 0) > (state.scores[1] || 0));
+
+      document.getElementById("role-summary").textContent =
+        state.phase === "setting"
+          ? `P${state.setter} Picking • P${state.guesser} Guessing`
+          : state.phase === "guessing"
+            ? `P${state.guesser} Guessing (Set by P${state.setter})`
+            : state.matchWinner
+              ? `Match Won by P${state.matchWinner}`
+              : `Round ${state.round} Complete`;
+
+      document.getElementById("setter-panel").style.display = state.phase === "setting" && !state.matchWinner ? "block" : "none";
+      document.getElementById("setter-heading").textContent =
+        `Player ${state.setter}: Choose a Secret Word for Player ${state.guesser}`;
+
+      document.getElementById("next-round-btn").disabled = state.phase !== "roundOver" || Boolean(state.matchWinner);
+      document.getElementById("swap-roles-btn").disabled = state.phase !== "setting" || Boolean(state.matchWinner);
+
+      for (let i = 1; i <= MAX_WRONG; i++) {
+        const el = document.getElementById("part-" + i);
+        if (el) el.style.display = i <= state.wrongCount ? "inline" : "none";
+      }
+
+      document.getElementById("hint-text").textContent = state.hint ? `Hint: ${state.hint}` : "Hint: None";
+      document.getElementById("status-banner").textContent = state.status || "";
+
+      const wordEl = document.getElementById("word-display");
+      wordEl.innerHTML = "";
+      const guessedSet = new Set(state.guessed || []);
+      const revealAll = state.phase === "roundOver" || state.phase === "matchOver";
+
+      if (!state.word) {
+        wordEl.innerHTML = `<span class="meta">Waiting for Player ${state.setter} to lock in a word...</span>`;
+      } else {
+        for (const ch of state.word) {
+          const slot = document.createElement("div");
+          if (ch === " ") {
+            slot.className = "letter-slot space";
+            slot.textContent = "";
+          } else if (ch === "-") {
+            slot.className = "letter-slot";
+            slot.textContent = "-";
+          } else if (guessedSet.has(ch)) {
+            slot.className = "letter-slot";
+            slot.textContent = ch;
+          } else if (revealAll) {
+            slot.className = "letter-slot missed-reveal";
+            slot.textContent = ch;
+          } else {
+            slot.className = "letter-slot";
+            slot.textContent = "_";
+          }
+          wordEl.appendChild(slot);
+        }
+      }
+
+      const keypad = document.getElementById("keypad");
+      keypad.innerHTML = "";
+      ALPHABET.forEach(ch => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "key-btn";
+        btn.textContent = ch;
+        const already = guessedSet.has(ch);
+        if (already) {
+          btn.classList.add(state.word.includes(ch) ? "good" : "bad");
+        }
+        btn.disabled = state.phase !== "guessing" || already || Boolean(state.matchWinner);
+        btn.onclick = () => guessLetter(ch);
+        keypad.appendChild(btn);
+      });
+    }
+
     render();
 
     import("../firebase-config.js")
@@ -626,13 +628,16 @@
         if (parsedRoom) roomCode = parsedRoom;
         applyRoomHeader();
         useRoomSync = Boolean(roomCode && mod.isFirebaseConfigured && mod.db);
+        render();
 
         if (useRoomSync) {
           mod.onValue(mod.ref(mod.db, "rooms/" + roomCode + "/games/hangman/state"), snap => {
             const remote = snap.val();
-            if (remote && typeof remote.word === "string" && remote.word.length > 0) {
-              gameState = {
+            if (remote && remote.scores) {
+              state = {
+                ...freshRound(1, 1, { 1: 0, 2: 0 }, 0),
                 ...remote,
+                scores: { 1: remote.scores[1] || 0, 2: remote.scores[2] || 0 },
                 guessed: Array.isArray(remote.guessed) ? remote.guessed : []
               };
               render();
@@ -642,6 +647,7 @@
       })
       .catch(() => {
         useRoomSync = false;
+        render();
       });
   </script>
 </body>
