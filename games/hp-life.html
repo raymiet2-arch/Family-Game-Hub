@@ -312,11 +312,11 @@
       font-size: 0.8rem;
     }
     .map-node.encounter {
-      background: #7e22ce;
-      border-color: #f3e8ff;
-      width: 26px;
-      height: 26px;
-      font-size: 0.8rem;
+      background: #f59e0b;
+      border-color: #fffbeb;
+      width: 22px;
+      height: 22px;
+      font-size: 0.7rem;
     }
     .map-node.finish {
       background: #065f46;
@@ -577,7 +577,7 @@
         return { x: pts[pts.length - 1][0], y: pts[pts.length - 1][1] };
       }
 
-      // Every standard space on the winding track is a yellow encounter node so landing on any yellow space triggers a random wizard encounter
+      // Standard yellow spaces stay yellow and trigger a random wizard encounter when landed on
       const BOARD_SPACES = Array.from({ length: TOTAL_SPACES }, (_, idx) => {
         const pt = interpolatePolyline(WAYPOINTS, idx / MAX_SPACE_IDX);
         if (idx === 0) return { ...pt, icon: "🚂", kind: "start" };
