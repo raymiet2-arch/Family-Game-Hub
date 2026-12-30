@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Yahtzee — Family Game Night Hub</title>
+  <style>
+    :root {
+      --bg-1: #1e263b;
+      --bg-2: #2f3b5c;
+      --cyan: #38bdf8;
+      --lime: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --card: rgba(255, 255, 255, 0.11);
+      --border: rgba(255, 255, 255, 0.22);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100dvh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #f8fafc;
+      background: linear-gradient(160deg, var(--bg-1), var(--bg-2));
+      touch-action: pan-y;
+    }
+    .wrap {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .top, .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 16px;
+      backdrop-filter: blur(8px);
+    }
+    .top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.14);
+      text-decoration: none;
+      touch-action: manipulation;
+    }
+    .btn.primary {
+      background: linear-gradient(135deg, var(--cyan), var(--lime));
+      color: #0f172a;
+      border: none;
+    }
+    .btn.claimed {
+      background: rgba(52, 211, 153, 0.24);
+      border-color: var(--lime);
+    }
+    .btn.bot-on {
+      background: rgba(251, 191, 36, 0.24);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .meta {
+      font-size: 0.84rem;
+      color: rgba(248, 250, 252, 0.85);
+    }
+    .seats-roster {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .seat-slot {
+      background: rgba(15, 23, 42, 0.46);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .seat-slot.active-turn {
+      border-color: var(--amber);
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.35);
+    }
+    .seat-slot.inactive-slot {
+      opacity: 0.52;
+    }
+    .seat-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .dice-stage {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: center;
+      margin: 12px 0;
+    }
+    .die-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 16px;
+      border: 2.5px solid rgba(255, 255, 255, 0.72);
+      background: #f8fafc;
+      color: #0f172a;
+      font-size: 2rem;
+      font-weight: 950;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3);
+      transition: transform 0.12s ease, border-color 0.12s ease;
+      touch-action: manipulation;
+      position: relative;
+    }
+    .die-btn:hover:not(:disabled) { transform: translateY(-3px); }
+    .die-btn.held {
+      background: #fef3c7;
+      border-color: var(--amber);
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.55);
+      transform: translateY(-4px);
+    }
+    .die-btn.unrolled {
+      background: rgba(15, 23, 42, 0.55);
+      color: rgba(248, 250, 252, 0.5);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+    .die-btn:disabled {
+      cursor: not-allowed;
+    }
+    .held-tag {
+      position: absolute;
+      bottom: -9px;
+      font-size: 0.6rem;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      background: var(--amber);
+      color: #0f172a;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+    .score-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table.scorecard {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 560px;
+      font-size: 0.85rem;
+    }
+    table.scorecard th,
+    table.scorecard td {
+      padding: 7px 9px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      text-align: center;
+    }
+    table.scorecard th:first-child,
+    table.scorecard td:first-child {
+      text-align: left;
+      font-weight: 800;
+    }
+    table.scorecard tr.section-row td {
+      background: rgba(15, 23, 42, 0.52);
+      font-weight: 900;
+      color: var(--cyan);
+      font-size: 0.78rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    table.scorecard tr.total-row td {
+      background: rgba(52, 211, 153, 0.14);
+      font-weight: 950;
+      color: var(--lime);
+    }
+    .pick-score-btn {
+      min-width: 54px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      background: rgba(56, 189, 248, 0.18);
+      color: #f8fafc;
+      font-weight: 900;
+      font-size: 0.82rem;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .pick-score-btn:hover {
+      background: rgba(56, 189, 248, 0.35);
+      border-color: var(--cyan);
+    }
+    .pick-score-btn.zero-opt {
+      border-color: rgba(251, 113, 133, 0.45);
+      background: rgba(251, 113, 133, 0.14);
+      color: rgba(248, 250, 252, 0.8);
+    }
+    .locked-val {
+      font-weight: 900;
+      color: #f8fafc;
+    }
+    .inactive-col {
+      opacity: 0.35;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <a id="back-hub" class="btn" href="../index.html">← Hub</a>
+        <strong>🎲 Yahtzee</strong>
+        <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
+      </div>
+      <div class="top-actions">
+        <button id="reset-seats-btn" class="btn" type="button">Reset Seats</button>
+        <button id="new-game-btn" class="btn primary" type="button">New Match</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="row">
+        <strong>Seats &amp; Bot Assignment</strong>
+        <span class="meta">Roll up to 3 times • Tap dice to hold • Fill all 13 categories</span>
+      </div>
+      <div id="seats-roster" class="seats-roster"></div>
+    </div>
+
+    <div class="panel">
+      <div class="row">
+        <strong id="turn-heading">Seat 1's Turn</strong>
+        <span id="rolls-left-badge" class="btn" style="cursor:default;color:var(--amber);border-color:var(--amber);">Rolls Left: 3</span>
+      </div>
+
+      <div id="dice-stage" class="dice-stage"></div>
+
+      <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:8px;">
+        <button id="roll-btn" class="btn primary" type="button">🎲 Roll Dice</button>
+        <button id="release-holds-btn" class="btn" type="button" disabled>Unhold All</button>
+      </div>
+
+      <div id="status-banner" class="meta" style="text-align:center;margin-top:10px;font-weight:800;color:#fff;"></div>
+    </div>
+
+    <div class="panel">
+      <div class="row" style="margin-bottom:6px;">
+        <strong>Scorecard</strong>
+        <span class="meta">Upper bonus: +35 when Ones–Sixes total 63+</span>
+      </div>
+      <div class="score-wrap">
+        <table class="scorecard" id="scorecard-table"></table>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    const SEATS = [1, 2, 3, 4];
+    const DIE_FACES = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+
+    const CATEGORIES = [
+      { key: "ones",   label: "Ones (1s)",        section: "upper", hint: "Sum of 1s" },
+      { key: "twos",   label: "Twos (2s)",        section: "upper", hint: "Sum of 2s" },
+      { key: "threes", label: "Threes (3s)",      section: "upper", hint: "Sum of 3s" },
+      { key: "fours",  label: "Fours (4s)",       section: "upper", hint: "Sum of 4s" },
+      { key: "fives",  label: "Fives (5s)",       section: "upper", hint: "Sum of 5s" },
+      { key: "sixes",  label: "Sixes (6s)",       section: "upper", hint: "Sum of 6s" },
+      { key: "threeK", label: "3 of a Kind",      section: "lower", hint: "Sum all dice" },
+      { key: "fourK",  label: "4 of a Kind",      section: "lower", hint: "Sum all dice" },
+      { key: "fullH",  label: "Full House",       section: "lower", hint: "25 pts" },
+      { key: "smStr",  label: "Small Straight",   section: "lower", hint: "30 pts (4 in a row)" },
+      { key: "lgStr",  label: "Large Straight",   section: "lower", hint: "40 pts (5 in a row)" },
+      { key: "yahtzee",label: "Yahtzee (5-Kind)", section: "lower", hint: "50 pts" },
+      { key: "chance", label: "Chance",           section: "lower", hint: "Sum all dice" }
+    ];
+
+    const UPPER_KEYS = CATEGORIES.filter(c => c.section === "upper").map(c => c.key);
+    const LOWER_KEYS = CATEGORIES.filter(c => c.section === "lower").map(c => c.key);
+
+    const urlRoom = (new URLSearchParams(window.location.search).get("room") || "").trim().toUpperCase();
+    let roomCode = urlRoom;
+    let fb = null;
+    let useRoomSync = false;
+
+    let deviceId = "dev_local";
+    try {
+      deviceId = localStorage.getItem("family_hub_device_id") || ("dev_" + Math.random().toString(36).slice(2, 9));
+      localStorage.setItem("family_hub_device_id", deviceId);
+    } catch (_) {}
+
+    function applyRoomHeader() {
+      const badge = document.getElementById("room-badge");
+      const hubLink = document.getElementById("back-hub");
+      if (roomCode) {
+        if (badge) badge.textContent = "Room " + roomCode;
+        if (hubLink) hubLink.href = "../index.html?room=" + encodeURIComponent(roomCode);
+      } else {
+        if (badge) badge.textContent = "Local Mode";
+        if (hubLink) hubLink.href = "../index.html";
+      }
+    }
+    applyRoomHeader();
+
+    let seats = { 1: null, 2: null, 3: null, 4: null };
+    let botSeats = { 1: false, 2: false, 3: false, 4: false };
+    let botTimer = null;
+
+    function isSeatActive(s) {
+      return Boolean(seats[s]) || Boolean(botSeats[s]);
+    }
+    function isBotControlled(s) {
+      return Boolean(botSeats[s]);
+    }
+    function activeSeatList() {
+      const list = SEATS.filter(s => isSeatActive(s));
+      return list.length ? list : [1];
+    }
+    function firstActiveSeat() {
+      return activeSeatList()[0];
+    }
+    function mySeat() {
+      for (const s of SEATS) {
+        if (seats[s] === deviceId && !botSeats[s]) return s;
+      }
+      return 0;
+    }
+
+    function emptyScores() {
+      const obj = {};
+      CATEGORIES.forEach(c => { obj[c.key] = null; });
+      return obj;
+    }
+
+    function freshState(startingSeat = 1) {
+      const sheets = {};
+      SEATS.forEach(s => { sheets[s] = emptyScores(); });
+      return {
+        sheets,
+        dice: [0, 0, 0, 0, 0],
+        held: [false, false, false, false, false],
+        rollsLeft: 3,
+        turn: startingSeat,
+        gameOver: false,
+        lastAction: `Seat ${startingSeat}'s turn! Tap Roll Dice to start.`,
+        updatedAt: Date.now()
+      };
+    }
+
+    let state = freshState(1);
+
+    function calcCategoryScore(key, dice) {
+      const counts = [0, 0, 0, 0, 0, 0, 0];
+      let sum = 0;
+      for (const d of dice) {
+        if (d >= 1 && d <= 6) {
+          counts[d]++;
+          sum += d;
+        }
+      }
+      const vals = counts.slice(1);
+      const maxCount = Math.max(...vals);
+
+      switch (key) {
+        case "ones":   return counts[1] * 1;
+        case "twos":   return counts[2] * 2;
+        case "threes": return counts[3] * 3;
+        case "fours":  return counts[4] * 4;
+        case "fives":  return counts[5] * 5;
+        case "sixes":  return counts[6] * 6;
+        case "threeK": return maxCount >= 3 ? sum : 0;
+        case "fourK":  return maxCount >= 4 ? sum : 0;
+        case "fullH":  return (vals.includes(3) && vals.includes(2)) ? 25 : 0;
+        case "smStr": {
+          const uniq = new Set(dice.filter(d => d >= 1 && d <= 6));
+          const straights = [[1,2,3,4],[2,3,4,5],[3,4,5,6]];
+          return straights.some(st => st.every(n => uniq.has(n))) ? 30 : 0;
+        }
+        case "lgStr": {
+          const uniq = new Set(dice.filter(d => d >= 1 && d <= 6));
+          return ([1,2,3,4,5].every(n => uniq.has(n)) || [2,3,4,5,6].every(n => uniq.has(n))) ? 40 : 0;
+        }
+        case "yahtzee": return maxCount === 5 && dice[0] > 0 ? 50 : 0;
+        case "chance":  return sum;
+        default:        return 0;
+      }
+    }
+
+    function getSheetTotals(sheet) {
+      const s = sheet || {};
+      const upper = UPPER_KEYS.reduce((acc, k) => acc + (typeof s[k] === "number" ? s[k] : 0), 0);
+      const bonus = upper >= 63 ? 35 : 0;
+      const lower = LOWER_KEYS.reduce((acc, k) => acc + (typeof s[k] === "number" ? s[k] : 0), 0);
+      return { upper, bonus, lower, total: upper + bonus + lower };
+    }
+
+    function isSheetComplete(sheet) {
+      if (!sheet) return false;
+      return CATEGORIES.every(c => typeof sheet[c.key] === "number");
+    }
+
+    function nextSeatWithOpenCategory(fromSeat) {
+      const pool = activeSeatList();
+      const idx = pool.indexOf(fromSeat);
+      for (let step = 1; step <= pool.length; step++) {
+        const cand = pool[(Math.max(idx, 0) + step) % pool.length];
+        if (!isSheetComplete(state.sheets[cand])) return cand;
+      }
+      return 0;
+    }
+
+    function cloneState() {
+      const nextSheets = {};
+      SEATS.forEach(s => {
+        nextSheets[s] = { ...emptyScores(), ...(state.sheets && state.sheets[s] ? state.sheets[s] : {}) };
+      });
+      return {
+        ...state,
+        sheets: nextSheets,
+        dice: Array.isArray(state.dice) ? state.dice.slice(0, 5) : [0,0,0,0,0],
+        held: Array.isArray(state.held) ? state.held.slice(0, 5) : [false,false,false,false,false]
+      };
+    }
+
+    function rollDice(seatNum, byBot = false) {
+      if (state.gameOver || state.turn !== seatNum || state.rollsLeft <= 0) return;
+      if (!byBot && isBotControlled(seatNum)) return;
+
+      const g = cloneState();
+      const firstRoll = g.rollsLeft === 3;
+      for (let i = 0; i < 5; i++) {
+        if (firstRoll || !g.held[i]) {
+          g.dice[i] = 1 + Math.floor(Math.random() * 6);
+        }
+      }
+      g.rollsLeft = Math.max(0, g.rollsLeft - 1);
+      g.lastAction = `Seat ${seatNum} rolled [${g.dice.join(", ")}] — ${g.rollsLeft} roll${g.rollsLeft === 1 ? "" : "s"} left.`;
+      g.updatedAt = Date.now();
+      state = g;
+      syncState();
+    }
+
+    function toggleHold(idx) {
+      const me = mySeat();
+      const activeHumanAllowed = !useRoomSync || me === state.turn;
+      if (state.gameOver || state.rollsLeft === 3 || state.rollsLeft === 0 && false) return;
+      if (isBotControlled(state.turn) || !activeHumanAllowed) return;
+      if (idx < 0 || idx > 4) return;
+
+      const g = cloneState();
+      g.held[idx] = !g.held[idx];
+      g.updatedAt = Date.now();
+      state = g;
+      syncState();
+    }
+
+    function clearHolds() {
+      if (state.gameOver || state.rollsLeft === 3 || isBotControlled(state.turn)) return;
+      const g = cloneState();
+      g.held = [false, false, false, false, false];
+      g.updatedAt = Date.now();
+      state = g;
+      syncState();
+    }
+
+    function selectCategory(seatNum, key, byBot = false) {
+      if (state.gameOver || state.turn !== seatNum || state.rollsLeft === 3) return;
+      if (!byBot && isBotControlled(seatNum)) return;
+      if (typeof state.sheets[seatNum][key] === "number") return;
+
+      const g = cloneState();
+      const pts = calcCategoryScore(key, g.dice);
+      g.sheets[seatNum][key] = pts;
+      const catLabel = (CATEGORIES.find(c => c.key === key) || { label: key }).label;
+
+      const next = nextSeatWithOpenCategory(seatNum);
+      if (!next) {
+        g.gameOver = true;
+        const pool = activeSeatList();
+        let bestSeat = pool[0];
+        let bestScore = -1;
+        pool.forEach(s => {
+          const t = getSheetTotals(g.sheets[s]).total;
+          if (t > bestScore) { bestScore = t; bestSeat = s; }
+        });
+        g.lastAction = `🏆 Match complete! Seat ${bestSeat} wins with ${bestScore} points!`;
+      } else {
+        g.turn = next;
+        g.dice = [0, 0, 0, 0, 0];
+        g.held = [false, false, false, false, false];
+        g.rollsLeft = 3;
+        g.lastAction = `Seat ${seatNum} scored ${pts} in ${catLabel}. Next up: Seat ${next}!`;
+      }
+
+      g.updatedAt = Date.now();
+      state = g;
+      syncState();
+    }
+
+    function amBotDriver() {
+      if (!useRoomSync) return true;
+      const candidates = SEATS
+        .filter(s => Boolean(seats[s]) && !botSeats[s])
+        .map(s => seats[s])
+        .sort();
+      return candidates.length === 0 || candidates[0] === deviceId;
+    }
+
+    function scheduleBotTurn() {
+      if (botTimer) {
+        clearTimeout(botTimer);
+        botTimer = null;
+      }
+      if (state.gameOver || !isSeatActive(state.turn) || !isBotControlled(state.turn)) return;
+      if (useRoomSync && !amBotDriver()) return;
+
+      botTimer = setTimeout(() => {
+        if (state.gameOver || !isSeatActive(state.turn) || !isBotControlled(state.turn)) return;
+        const s = state.turn;
+
+        if (state.rollsLeft === 3) {
+          rollDice(s, true);
+          return;
+        }
+
+        const sheet = state.sheets[s];
+        const openCats = CATEGORIES.filter(c => typeof sheet[c.key] !== "number");
+        if (!openCats.length) return;
+
+        // If bot already rolled a Yahtzee or Large Straight, lock it in right away
+        if (openCats.some(c => c.key === "yahtzee") && calcCategoryScore("yahtzee", state.dice) === 50) {
+          selectCategory(s, "yahtzee", true);
+          return;
+        }
+        if (openCats.some(c => c.key === "lgStr") && calcCategoryScore("lgStr", state.dice) === 40) {
+          selectCategory(s, "lgStr", true);
+          return;
+        }
+
+        if (state.rollsLeft > 0) {
+          // Hold the most frequent die face
+          const counts = [0, 0, 0, 0, 0, 0, 0];
+          state.dice.forEach(d => counts[d]++);
+          let bestFace = 1;
+          for (let f = 2; f <= 6; f++) {
+            if (counts[f] > counts[bestFace] || (counts[f] === counts[bestFace] && f > bestFace)) {
+              bestFace = f;
+            }
+          }
+          const g = cloneState();
+          g.held = g.dice.map(d => d === bestFace);
+          state = g;
+          rollDice(s, true);
+          return;
+        }
+
+        // Pick highest scoring open category
+        let bestKey = openCats[0].key;
+        let bestPts = -1;
+        openCats.forEach(c => {
+          const pts = calcCategoryScore(c.key, state.dice);
+          if (pts > bestPts) {
+            bestPts = pts;
+            bestKey = c.key;
+          }
+        });
+        selectCategory(s, bestKey, true);
+      }, 520);
+    }
+
+    function syncRoster() {
+      if (useRoomSync && fb && typeof fb.set === "function" && typeof fb.ref === "function") {
+        fb.set(fb.ref(fb.db, "rooms/" + roomCode + "/games/yahtzee/seats"), seats).catch(() => {});
+        fb.set(fb.ref(fb.db, "rooms/" + roomCode + "/games/yahtzee/bots"), botSeats).catch(() => {});
+      }
+    }
+
+    function syncState() {
+      render();
+      if (useRoomSync && fb && typeof fb.set === "function" && typeof fb.ref === "function") {
+        fb.set(fb.ref(fb.db, "rooms/" + roomCode + "/games/yahtzee/state"), state).catch(() => {});
+      }
+    }
+
+    function ensureTurnValidAfterRosterChange() {
+      if (!isSeatActive(state.turn)) {
+        const g = cloneState();
+        g.turn = firstActiveSeat();
+        g.dice = [0, 0, 0, 0, 0];
+        g.held = [false, false, false, false, false];
+        g.rollsLeft = 3;
+        g.lastAction = `Turn moved to Seat ${g.turn}.`;
+        state = g;
+        syncState();
+      }
+    }
+
+    function toggleClaimSeat(s) {
+      const owner = seats[s];
+      if (owner && owner !== deviceId) return;
+      const nextSeats = { ...seats };
+      const nextBots = { ...botSeats };
+      if (owner === deviceId) {
+        nextSeats[s] = null;
+      } else {
+        SEATS.forEach(k => { if (nextSeats[k] === deviceId) nextSeats[k] = null; });
+        nextSeats[s] = deviceId;
+        nextBots[s] = false;
+      }
+      seats = nextSeats;
+      botSeats = nextBots;
+      syncRoster();
+      ensureTurnValidAfterRosterChange();
+      render();
+    }
+
+    function toggleBotSeat(s) {
+      const nextBots = { ...botSeats, [s]: !botSeats[s] };
+      const nextSeats = { ...seats };
+      if (nextBots[s] && nextSeats[s] === deviceId) {
+        nextSeats[s] = null;
+      }
+      botSeats = nextBots;
+      seats = nextSeats;
+      syncRoster();
+      ensureTurnValidAfterRosterChange();
+      render();
+    }
+
+    document.getElementById("reset-seats-btn").onclick = () => {
+      if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+      seats = { 1: null, 2: null, 3: null, 4: null };
+      botSeats = { 1: false, 2: false, 3: false, 4: false };
+      state = {
+        ...state,
+        turn: 1,
+        lastAction: "All seats cleared. Take a Seat or turn Bot: On."
+      };
+      syncRoster();
+      syncState();
+    };
+
+    document.getElementById("new-game-btn").onclick = () => {
+      if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+      state = freshState(firstActiveSeat());
+      syncState();
+    };
+
+    document.getElementById("roll-btn").onclick = () => {
+      const me = mySeat();
+      const targetSeat = (!useRoomSync && !me) ? state.turn : me;
+      if (targetSeat === state.turn && !isBotControlled(state.turn)) {
+        rollDice(state.turn, false);
+      }
+    };
+
+    document.getElementById("release-holds-btn").onclick = () => clearHolds();
+
+    function renderSeatsRoster() {
+      const roster = document.getElementById("seats-roster");
+      if (!roster) return;
+      roster.innerHTML = "";
+
+      SEATS.forEach(s => {
+        const owner = seats[s];
+        const isMe = owner === deviceId;
+        const takenByOther = Boolean(owner) && !isMe;
+        const botOn = Boolean(botSeats[s]);
+        const active = isSeatActive(s);
+        const total = getSheetTotals(state.sheets[s]).total;
+
+        let statusText = "Empty (No Bot)";
+        if (botOn) statusText = "Bot Assigned";
+        else if (isMe) statusText = "You (Human)";
+        else if (takenByOther) statusText = "Claimed by Player";
+
+        const card = document.createElement("div");
+        card.className = `seat-slot${state.turn === s && !state.gameOver && active ? " active-turn" : ""}${!active ? " inactive-slot" : ""}`;
+        card.innerHTML = `
+          <div class="row">
+            <strong>Seat ${s}</strong>
+            <span style="font-weight:900;color:${active ? "var(--lime)" : "rgba(248,250,252,0.55)"}">${active ? `${total} pts` : "Inactive"}</span>
+          </div>
+          <div class="meta">${statusText}</div>
+          <div class="seat-controls" data-seat="${s}"></div>
+        `;
+
+        const controls = card.querySelector(".seat-controls");
+        const claimBtn = document.createElement("button");
+        claimBtn.type = "button";
+        claimBtn.className = "btn" + (isMe ? " claimed" : "");
+        claimBtn.textContent = isMe ? "Release Seat" : (takenByOther ? "Taken" : "Take Seat");
+        claimBtn.disabled = takenByOther;
+        claimBtn.onclick = () => toggleClaimSeat(s);
+
+        const botBtn = document.createElement("button");
+        botBtn.type = "button";
+        botBtn.className = "btn" + (botOn ? " bot-on" : "");
+        botBtn.textContent = botOn ? "Bot: On" : "Bot: Off";
+        botBtn.disabled = takenByOther;
+        botBtn.onclick = () => toggleBotSeat(s);
+
+        controls.appendChild(claimBtn);
+        controls.appendChild(botBtn);
+        roster.appendChild(card);
+      });
+    }
+
+    function renderDice() {
+      const stage = document.getElementById("dice-stage");
+      stage.innerHTML = "";
+
+      const me = mySeat();
+      const canAct = !state.gameOver && !isBotControlled(state.turn) && (!useRoomSync || me === state.turn);
+
+      for (let i = 0; i < 5; i++) {
+        const val = state.dice[i] || 0;
+        const held = Boolean(state.held[i]);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "die-btn" + (val === 0 ? " unrolled" : "") + (held ? " held" : "");
+        btn.disabled = !canAct || val === 0 || state.rollsLeft === 3;
+        btn.innerHTML = (val ? DIE_FACES[val] : "?") + (held ? `<span class="held-tag">HELD</span>` : "");
+        btn.onclick = () => toggleHold(i);
+        stage.appendChild(btn);
+      }
+
+      document.getElementById("roll-btn").disabled = !canAct || state.rollsLeft <= 0;
+      document.getElementById("release-holds-btn").disabled = !canAct || state.rollsLeft === 3 || !state.held.some(Boolean);
+    }
+
+    function renderScorecard() {
+      const table = document.getElementById("scorecard-table");
+      const me = mySeat();
+      const canAct = !state.gameOver && state.rollsLeft < 3 && !isBotControlled(state.turn) && (!useRoomSync || me === state.turn);
+
+      let html = `<thead><tr><th>Category</th>`;
+      SEATS.forEach(s => {
+        const active = isSeatActive(s);
+        html += `<th class="${active ? "" : "inactive-col"}">Seat ${s}${botSeats[s] ? " 🤖" : ""}</th>`;
+      });
+      html += `</tr></thead><tbody>`;
+
+      const renderSectionHeader = title => {
+        html += `<tr class="section-row"><td colspan="5">${title}</td></tr>`;
+      };
+
+      const renderRow = cat => {
+        html += `<tr><td>${cat.label} <span class="meta" style="font-size:0.72rem;font-weight:600;">(${cat.hint})</span></td>`;
+        SEATS.forEach(s => {
+          const active = isSeatActive(s);
+          const locked = state.sheets[s][cat.key];
+          if (typeof locked === "number") {
+            html += `<td class="${active ? "" : "inactive-col"}"><span class="locked-val">${locked}</span></td>`;
+          } else if (active && s === state.turn && canAct) {
+            const preview = calcCategoryScore(cat.key, state.dice);
+            html += `<td><button type="button" class="pick-score-btn${preview === 0 ? " zero-opt" : ""}" data-cat="${cat.key}">${preview}</button></td>`;
+          } else {
+            html += `<td class="${active ? "" : "inactive-col"}"><span class="meta">—</span></td>`;
+          }
+        });
+        html += `</tr>`;
+      };
+
+      renderSectionHeader("Upper Section");
+      CATEGORIES.filter(c => c.section === "upper").forEach(renderRow);
+
+      html += `<tr><td>Upper Bonus (+35 at 63+)</td>`;
+      SEATS.forEach(s => {
+        const t = getSheetTotals(state.sheets[s]);
+        html += `<td class="${isSeatActive(s) ? "" : "inactive-col"}"><span class="meta">${t.upper}/63 → <strong>+${t.bonus}</strong></span></td>`;
+      });
+      html += `</tr>`;
+
+      renderSectionHeader("Lower Section");
+      CATEGORIES.filter(c => c.section === "lower").forEach(renderRow);
+
+      html += `<tr class="total-row"><td>Grand Total</td>`;
+      SEATS.forEach(s => {
+        const t = getSheetTotals(state.sheets[s]);
+        html += `<td class="${isSeatActive(s) ? "" : "inactive-col"}">${t.total}</td>`;
+      });
+      html += `</tr></tbody>`;
+
+      table.innerHTML = html;
+
+      table.querySelectorAll(".pick-score-btn").forEach(btn => {
+        btn.onclick = () => selectCategory(state.turn, btn.dataset.cat, false);
+      });
+    }
+
+    function render() {
+      renderSeatsRoster();
+      renderDice();
+      renderScorecard();
+
+      document.getElementById("turn-heading").textContent = state.gameOver
+        ? "Match Complete!"
+        : `Seat ${state.turn}'s Turn${isBotControlled(state.turn) ? " (Bot)" : ""}`;
+      document.getElementById("rolls-left-badge").textContent = `Rolls Left: ${state.rollsLeft}`;
+      document.getElementById("status-banner").textContent = state.lastAction || "";
+
+      scheduleBotTurn();
+    }
+
+    render();
+
+    import("../firebase-config.js")
+      .then(mod => {
+        if (!mod || typeof mod.ref !== "function" || typeof mod.onValue !== "function") return;
+        fb = mod;
+        const parsedRoom = typeof mod.getRoomCodeFromURL === "function"
+          ? (mod.getRoomCodeFromURL() || "").toUpperCase()
+          : urlRoom;
+        if (parsedRoom) roomCode = parsedRoom;
+        applyRoomHeader();
+        useRoomSync = Boolean(roomCode && mod.isFirebaseConfigured && mod.db);
+        render();
+
+        if (useRoomSync) {
+          mod.onValue(mod.ref(mod.db, "rooms/" + roomCode + "/games/yahtzee/seats"), snap => {
+            seats = { 1: null, 2: null, 3: null, 4: null, ...(snap.val() || {}) };
+            render();
+          });
+          mod.onValue(mod.ref(mod.db, "rooms/" + roomCode + "/games/yahtzee/bots"), snap => {
+            botSeats = { 1: false, 2: false, 3: false, 4: false, ...(snap.val() || {}) };
+            render();
+          });
+          mod.onValue(mod.ref(mod.db, "rooms/" + roomCode + "/games/yahtzee/state"), snap => {
+            const remote = snap.val();
+            if (remote && remote.sheets) {
+              const mergedSheets = {};
+              SEATS.forEach(s => {
+                mergedSheets[s] = { ...emptyScores(), ...(remote.sheets[s] || {}) };
+              });
+              state = {
+                ...freshState(firstActiveSeat()),
+                ...remote,
+                sheets: mergedSheets,
+                dice: Array.isArray(remote.dice) ? remote.dice.slice(0, 5) : [0,0,0,0,0],
+                held: Array.isArray(remote.held) ? remote.held.slice(0, 5) : [false,false,false,false,false]
+              };
+              render();
+            }
+          });
+        }
+      })
+      .catch(() => {
+        useRoomSync = false;
+        render();
+      });
+  </script>
+</body>
+</html>
