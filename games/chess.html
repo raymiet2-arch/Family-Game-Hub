@@ -108,6 +108,7 @@
       overflow: hidden;
       border: 3px solid rgba(255, 255, 255, 0.35);
       box-shadow: 0 14px 30px rgba(0, 0, 0, 0.38);
+      touch-action: manipulation;
     }
     .sq {
       position: relative;
@@ -279,14 +280,14 @@
     function canHumanControlSide(side) {
       if (isBotControlled(side)) return false;
       const owner = seats[side];
-      if (!owner) return true;
+      if (!owner || !owner.id) return true;
       return owner.id === deviceId;
     }
 
     function amBotDriver() {
       if (!useRoomSync) return true;
       const humans = SIDES
-        .filter(s => seats[s] && !botSeats[s])
+        .filter(s => seats[s] && seats[s].id && !botSeats[s])
         .map(s => seats[s].id)
         .sort();
       return humans.length === 0 || humans[0] === deviceId || !humans.includes(deviceId);
@@ -302,6 +303,17 @@
         b[7][c] = "w" + back[c];
       }
       return b;
+    }
+
+    function normalizeBoard(raw) {
+      if (!Array.isArray(raw) || raw.length !== 8) return initialBoard();
+      return Array.from({ length: 8 }, (_, r) => {
+        const row = Array.isArray(raw[r]) ? raw[r] : [];
+        return Array.from({ length: 8 }, (__, c) => {
+          const val = row[c];
+          return typeof val === "string" && GLYPHS[val] ? val : null;
+        });
+      });
     }
 
     function freshState() {
@@ -605,7 +617,6 @@
 
       const clickedPiece = state.board[r][c];
 
-      // If a piece is already selected, check if (r, c) is one of its legal destination squares
       if (selected) {
         const movesList = legalMovesForSelected.length
           ? legalMovesForSelected
@@ -623,7 +634,6 @@
         }
       }
 
-      // Otherwise select another friendly piece or deselect
       if (clickedPiece && colorOf(clickedPiece) === state.turn) {
         if (selected && selected.r === r && selected.c === c) {
           selected = null;
@@ -696,7 +706,7 @@
 
     function toggleClaimSeat(side) {
       const owner = seats[side];
-      if (owner && owner.id !== deviceId) return;
+      if (owner && owner.id && owner.id !== deviceId) return;
       const nextSeats = { ...seats };
       const nextBots = { ...botSeats };
 
@@ -739,7 +749,7 @@
       SIDES.forEach(side => {
         const owner = seats[side];
         const isMe = Boolean(owner && owner.id === deviceId);
-        const takenByOther = Boolean(owner && owner.id !== deviceId);
+        const takenByOther = Boolean(owner && owner.id && owner.id !== deviceId);
         const botOn = Boolean(botSeats[side]);
 
         let statusText = "Open Seat";
@@ -832,7 +842,18 @@
             moveObj ? (moveObj.isCapture ? "legal-capture" : "legal-move") : ""
           ].filter(Boolean).join(" ");
           btn.textContent = piece ? (GLYPHS[piece] || piece) : "";
-          btn.addEventListener("click", () => onSquareClick(r, c));
+
+          let pointerHandled = false;
+          btn.addEventListener("pointerdown", e => {
+            if (e.button !== undefined && e.button !== 0) return;
+            pointerHandled = true;
+            onSquareClick(r, c);
+            setTimeout(() => { pointerHandled = false; }, 220);
+          });
+          btn.addEventListener("click", () => {
+            if (pointerHandled) return;
+            onSquareClick(r, c);
+          });
           boardEl.appendChild(btn);
         }
       }
@@ -880,27 +901,36 @@
         render();
         if (useRoomSync) {
           mod.onValue(mod.ref(fb.db, `rooms/${roomCode}/games/chess/seats`), snap => {
-            if (snap.val()) {
-              seats = { w: null, b: null, ...snap.val() };
+            const val = snap.val();
+            if (val && typeof val === "object") {
+              seats = { w: val.w || null, b: val.b || null };
               render();
             }
           });
           mod.onValue(mod.ref(fb.db, `rooms/${roomCode}/games/chess/bots`), snap => {
-            if (snap.val()) {
-              botSeats = { w: false, b: false, ...snap.val() };
+            const val = snap.val();
+            if (val && typeof val === "object") {
+              botSeats = { w: Boolean(val.w), b: Boolean(val.b) };
               render();
             }
           });
           mod.onValue(mod.ref(fb.db, `rooms/${roomCode}/games/chess/state`), snap => {
             const remote = snap.val();
             if (remote && Array.isArray(remote.board) && remote.board.length === 8) {
-              const changed = (remote.updatedAt || 0) !== (state.updatedAt || 0) || remote.turn !== state.turn;
-              state = { ...freshState(), ...remote };
-              if (changed) {
+              const normalizedBoard = normalizeBoard(remote.board);
+              const boardChanged = JSON.stringify(normalizedBoard) !== JSON.stringify(state.board);
+              const turnChanged = (remote.turn || "w") !== state.turn;
+              state = {
+                ...freshState(),
+                ...remote,
+                board: normalizedBoard,
+                turn: remote.turn === "b" ? "b" : "w"
+              };
+              if (boardChanged || turnChanged) {
                 selected = null;
                 legalMovesForSelected = [];
+                render();
               }
-              render();
             }
           });
         }
