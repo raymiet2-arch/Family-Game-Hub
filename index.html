@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Family Game Night Hub</title>
   <style>
     :root {
@@ -11,399 +11,290 @@
       --cyan: #38bdf8;
       --lime: #34d399;
       --amber: #fbbf24;
-      --pink: #f472b6;
       --card: rgba(255, 255, 255, 0.11);
       --border: rgba(255, 255, 255, 0.22);
     }
     * { box-sizing: border-box; }
     html, body {
-      margin: 0; padding: 0; min-height: 100dvh;
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       color: #f8fafc;
       background: linear-gradient(160deg, var(--bg-1), var(--bg-2));
-      touch-action: pan-y;
     }
-    .wrap { max-width: 1020px; margin: 0 auto; padding: 18px; display: flex; flex-direction: column; gap: 16px; }
-    .hero, .panel {
-      background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 16px 18px;
+    .wrap {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .hub-header, .room-bar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 14px 18px;
       backdrop-filter: blur(8px);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
     }
-    .hero { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; }
-    h1 { margin: 0; font-size: clamp(1.5rem, 4vw, 2.2rem); font-weight: 900; color: #ffffff; }
-    .sub { margin: 4px 0 0; color: rgba(248, 250, 252, 0.82); font-size: 0.92rem; }
-    .room-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    input.code-input {
-      width: 118px; text-transform: uppercase; letter-spacing: 0.12em; font-weight: 850;
-      text-align: center; padding: 10px 12px; border-radius: 999px;
-      border: 1px solid var(--border); background: rgba(15, 23, 42, 0.45); color: #f8fafc; outline: none;
+    h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      font-weight: 950;
+    }
+    .subtitle {
+      margin: 2px 0 0;
+      font-size: 0.88rem;
+      color: rgba(248, 250, 252, 0.82);
+    }
+    .room-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .room-input {
+      width: 120px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.5);
+      color: #f8fafc;
+      font-weight: 800;
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
     }
     .btn {
-      border: 1px solid var(--border); border-radius: 999px; padding: 10px 16px;
-      font-weight: 800; font-size: 0.88rem; cursor: pointer; color: #f8fafc;
-      background: rgba(255, 255, 255, 0.14); text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-weight: 800;
+      font-size: 0.85rem;
+      cursor: pointer;
+      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.14);
+      text-decoration: none;
     }
-    .btn.primary { background: linear-gradient(135deg, var(--cyan), var(--lime)); color: #0f172a; border: none; }
-    .btn.pink { background: linear-gradient(135deg, var(--pink), var(--amber)); color: #1e1b4b; border: none; }
-    .btn.tv { background: rgba(56, 189, 248, 0.22); border-color: var(--cyan); color: #f8fafc; }
-    .room-layout {
+    .btn.primary {
+      background: linear-gradient(135deg, var(--cyan), var(--lime));
+      color: #0f172a;
+      border: none;
+    }
+    .room-status {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--amber);
+    }
+    .games-grid {
       display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 16px;
-      align-items: center;
-    }
-    @media (max-width: 720px) {
-      .room-layout { grid-template-columns: 1fr; }
-    }
-    .qr-box {
-      display: flex; flex-direction: column; align-items: center; gap: 8px;
-      background: rgba(15, 23, 42, 0.35); border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 18px; padding: 12px 14px; min-width: 176px; text-align: center;
-    }
-    canvas#qr-canvas {
-      width: 148px; height: 148px; border-radius: 12px; background: #ffffff; padding: 6px;
-      display: block;
-    }
-    .players-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-    .p-badge {
-      padding: 6px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 800;
-      background: rgba(15, 23, 42, 0.38); border: 1px solid rgba(255, 255, 255, 0.2);
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
     }
     .game-card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 20px;
-      padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
-      transition: transform 0.14s ease, border-color 0.14s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 16px;
+      border-radius: 18px;
+      text-decoration: none;
+      color: #f8fafc;
+      background: var(--card);
+      border: 1px solid var(--border);
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
     }
-    .game-card:hover { transform: translateY(-2px); border-color: var(--cyan); }
-    .tag {
-      display: inline-block; font-size: 0.74rem; font-weight: 800; padding: 4px 10px;
-      border-radius: 999px; background: rgba(56, 189, 248, 0.2); color: #bae6fd; margin-bottom: 6px;
+    .game-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--cyan);
+      background: rgba(255, 255, 255, 0.16);
     }
-    .game-title { margin: 0; font-size: 1.15rem; font-weight: 900; color: #ffffff; }
-    .game-desc { margin: 6px 0 0; font-size: 0.86rem; color: rgba(248, 250, 252, 0.82); line-height: 1.4; }
-    .meta { font-size: 0.82rem; color: rgba(248, 250, 252, 0.78); word-break: break-all; }
-    body.tv-mode .wrap { max-width: 1240px; }
-    body.tv-mode h1 { font-size: clamp(2rem, 4.8vw, 3rem); }
-    body.tv-mode canvas#qr-canvas { width: 184px; height: 184px; }
+    .game-icon {
+      font-size: 1.75rem;
+      line-height: 1;
+    }
+    .game-title {
+      font-size: 1.08rem;
+      font-weight: 900;
+    }
+    .game-desc {
+      font-size: 0.85rem;
+      line-height: 1.35;
+      color: rgba(248, 250, 252, 0.82);
+    }
+    .game-tags {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--lime);
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <div class="hero">
+    <header class="hub-header">
       <div>
         <h1>🎮 Family Game Night Hub</h1>
-        <p class="sub">TV big screen + phone controllers • Seat-locked multiplayer</p>
+        <p class="subtitle">Pick a game on your phone or TV screen—local pass-and-play, bots, or shared room sync.</p>
       </div>
+      <div id="room-status" class="room-status">Local Mode (No Room Code)</div>
+    </header>
 
+    <section class="room-bar" aria-label="Room controls">
       <div class="room-controls">
-        <input id="room-input" class="code-input" type="text" maxlength="6" placeholder="ROOM" />
-        <button id="join-room-btn" class="btn primary" type="button">Host / Join Room</button>
-        <button id="host-tv-btn" class="btn tv" type="button">📺 Host on TV</button>
-        <input id="name-input" class="code-input" style="width:136px;text-transform:none;letter-spacing:normal;" type="text" maxlength="16" placeholder="Your Name" />
-        <button id="checkin-btn" class="btn pink" type="button">Check In</button>
+        <label for="room-input" class="subtitle" style="margin:0;font-weight:800;">Room Code:</label>
+        <input id="room-input" class="room-input" type="text" maxlength="8" placeholder="ABCD" />
+        <button id="set-room-btn" class="btn primary" type="button">Apply Room</button>
+        <button id="random-room-btn" class="btn" type="button">New Code</button>
+        <button id="clear-room-btn" class="btn" type="button">Clear</button>
       </div>
-    </div>
+      <div id="firebase-indicator" class="subtitle" style="margin:0;">Checking room sync...</div>
+    </section>
 
-    <div class="panel room-layout">
-      <div>
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-          <strong id="room-status" style="font-size:1.15rem;">Room: None Selected</strong>
-          <span id="firebase-status" class="meta">Local / Standalone Mode</span>
-        </div>
-        <p id="join-url-text" class="meta" style="margin:6px 0 0;">Create or join a room code to share the phone join link.</p>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
-          <button id="copy-link-btn" class="btn" type="button">📋 Copy Phone Join Link</button>
-        </div>
-        <div id="players-bar" class="players-bar"></div>
-      </div>
+    <main id="games-grid" class="games-grid">
+      <a class="game-card" href="games/battleship.html">
+        <div class="game-icon">🚢</div>
+        <div class="game-title">Battleship</div>
+        <div class="game-desc">Place your fleet, hunt enemy coordinates, and sink every ship.</div>
+        <div class="game-tags">2P • Synced &amp; Bot</div>
+      </a>
 
-      <div id="qr-card" class="qr-box">
-        <strong id="qr-code-label" style="color:var(--lime);letter-spacing:0.08em;">ROOM PASS</strong>
-        <canvas id="qr-canvas" width="160" height="160"></canvas>
-        <span id="qr-sub-label" class="meta">Copy link or open on phones</span>
-      </div>
-    </div>
+      <a class="game-card" href="games/black-hole.html">
+        <div class="game-icon">🕳️</div>
+        <div class="game-title">Black Hole</div>
+        <div class="game-desc">Grow your gravity well, swallow smaller targets, and out-scale rivals.</div>
+        <div class="game-tags">Arena • Live Sync</div>
+      </a>
 
-    <div id="games-grid" class="grid"></div>
+      <a class="game-card" href="games/connect4.html">
+        <div class="game-icon">🔴</div>
+        <div class="game-title">Connect Four</div>
+        <div class="game-desc">Drop discs into columns and connect four in a row before your opponent.</div>
+        <div class="game-tags">2P • Local &amp; Room</div>
+      </a>
+
+      <a class="game-card" href="games/dots.html">
+        <div class="game-icon">⬜</div>
+        <div class="game-title">Dots &amp; Boxes</div>
+        <div class="game-desc">Draw connecting lines to claim boxes and rack up extra turns.</div>
+        <div class="game-tags">2P • Local &amp; Room</div>
+      </a>
+
+      <a class="game-card" href="games/tictactoe.html">
+        <div class="game-icon">❌</div>
+        <div class="game-title">Tic-Tac-Toe</div>
+        <div class="game-desc">Fast three-in-a-row rounds for quick head-to-head match play.</div>
+        <div class="game-tags">2P • Quick Round</div>
+      </a>
+
+      <a class="game-card" href="games/panic5.html">
+        <div class="game-icon">⏱️</div>
+        <div class="game-title">Panic 5</div>
+        <div class="game-desc">Beat the clock and name matching items on the spot before time runs out.</div>
+        <div class="game-tags">Party • Group Play</div>
+      </a>
+
+      <a class="game-card" href="games/spy.html">
+        <div class="game-icon">🕵️</div>
+        <div class="game-title">Spyfall</div>
+        <div class="game-desc">Ask sharp questions to uncover the hidden spy without blowing your location.</div>
+        <div class="game-tags">Party • Social Deduction</div>
+      </a>
+
+      <a class="game-card" href="games/spectrum.html">
+        <div class="game-icon">🌈</div>
+        <div class="game-title">Spectrum Racers</div>
+        <div class="game-desc">High-speed track laps with real-time position updates across devices.</div>
+        <div class="game-tags">Racing • Live Sync</div>
+      </a>
+
+      <a class="game-card" href="games/forehead-frenzy.html">
+        <div class="game-icon">🎭</div>
+        <div class="game-title">Forehead Frenzy</div>
+        <div class="game-desc">Act, hint, and guess prompts fast while the timer ticks down.</div>
+        <div class="game-tags">Party • Charades</div>
+      </a>
+
+      <a class="game-card" href="games/uno.html">
+        <div class="game-icon">🃏</div>
+        <div class="game-title">Color Clash Cards</div>
+        <div class="game-desc">Match colors, numbers, or action cards—and drop Wilds to clear your hand first.</div>
+        <div class="game-tags">Up to 4P • Cards &amp; Bots</div>
+      </a>
+
+      <a class="game-card" href="games/monopoly.html">
+        <div class="game-icon">🎩</div>
+        <div class="game-title">Property Tycoon</div>
+        <div class="game-desc">Roll the dice, buy properties, upgrade buildings, and collect rent around the block.</div>
+        <div class="game-tags">Up to 4P • Board &amp; Bots</div>
+      </a>
+    </main>
   </div>
 
   <script type="module">
-    const GAMES = [
-      {
-        id: "connect4",
-        title: "Connect Four",
-        tag: "2P • Seat Lock & Bots",
-        desc: "Drop discs into columns with seat locking, bot fill for open seats, and custom player colors.",
-        href: "games/connect4.html"
-      },
-      {
-        id: "tictactoe",
-        title: "Neon Tic-Tac-Toe",
-        tag: "2P • Classic & Infinite",
-        desc: "Classic 3-in-a-row or Infinite 3-Mark mode with X/O seat lock, bot fill, and custom color picks.",
-        href: "games/tictactoe.html"
-      },
-      {
-        id: "dots",
-        title: "Dots & Boxes (9×9)",
-        tag: "2P • 9×9 Territory Grid",
-        desc: "Claim edges on a 9×9 grid, box in territory, take bonus turns, and let bots fill open seats.",
-        href: "games/dots.html"
-      },
-      {
-        id: "racer",
-        title: "Stick Kart Racer",
-        tag: "Up to 4P • HD Stick Figures",
-        desc: "Stick-figure drivers, seat locking, color picks, bot fill, track physics, and power-ups.",
-        href: "games/spectrum.html"
-      },
-      {
-        id: "blackhole",
-        title: "Black Hole Frenzy",
-        tag: "Up to 4P • Arena Growth",
-        desc: "Steer your black hole around the arena, pull in smaller objects, and grow bigger before time runs out.",
-        href: "games/black-hole.html"
-      },
-      {
-        id: "battleship",
-        title: "Battleship",
-        tag: "2P • Fleet & Radar Bots",
-        desc: "Deploy your fleet, lock in your board, and fire on enemy radar with bot AI for unclaimed seats.",
-        href: "games/battleship.html"
-      },
-      {
-        id: "spy",
-        title: "Who's the Spy?",
-        tag: "Party • Secret Roles",
-        desc: "Private phone cards reveal the secret word to civilians while the Spy bluffs and tries to guess it.",
-        href: "games/spy.html"
-      },
-      {
-        id: "panic5",
-        title: "5-Second Panic",
-        tag: "Party • Fast Buzzer",
-        desc: "Name three things before the 5-second buzzer hits with live synced prompts and hot-seat rotation.",
-        href: "games/panic5.html"
-      },
-      {
-        id: "forehead",
-        title: "Forehead Frenzy",
-        tag: "Party • Clue & Guess",
-        desc: "Fast-paced word guessing round with decks, score tracking, buttons, and optional phone tilt.",
-        href: "games/forehead-frenzy.html"
-      }
-    ];
+    import { isFirebaseConfigured, getRoomCodeFromURL } from "./firebase-config.js";
 
-    let deviceId = localStorage.getItem("family_hub_device_id");
-    if (!deviceId) {
-      deviceId = "dev_" + Math.random().toString(36).slice(2, 9);
-      localStorage.setItem("family_hub_device_id", deviceId);
+    const inputEl = document.getElementById("room-input");
+    const statusEl = document.getElementById("room-status");
+    const fbEl = document.getElementById("firebase-indicator");
+
+    fbEl.textContent = isFirebaseConfigured
+      ? "Firebase Sync: Ready"
+      : "Firebase Sync: Not configured (Local/Bot mode)";
+
+    function normalizeCode(raw) {
+      return (raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
     }
 
-    const nameInput = document.getElementById("name-input");
-    nameInput.value = localStorage.getItem("family_hub_player_name") || "";
-
-    const urlParams = new URLSearchParams(window.location.search);
-    const urlRoom = (urlParams.get("room") || "").toUpperCase();
-    const roomInput = document.getElementById("room-input");
-    let currentRoom = (urlRoom || localStorage.getItem("family_hub_room") || "").toUpperCase();
-    roomInput.value = currentRoom;
-
-    let fbModule = null;
-    let unsubPlayers = null;
-
-    function drawRoomBadgeCanvas(code, url) {
-      const canvas = document.getElementById("qr-canvas");
-      const ctx = canvas.getContext("2d");
-      const w = canvas.width;
-      const h = canvas.height;
-      ctx.clearRect(0, 0, w, h);
-
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, w, h);
-
-      // Deterministic geometric pattern seed from room + url
-      const seedStr = `${code || "HUB"}|${url}`;
-      let hash = 2166136261;
-      for (let i = 0; i < seedStr.length; i++) {
-        hash ^= seedStr.charCodeAt(i);
-        hash = Math.imul(hash, 16777619);
-      }
-
-      const cells = 15;
-      const pad = 14;
-      const cellSize = (w - pad * 2) / cells;
-      ctx.fillStyle = "#0f172a";
-
-      for (let r = 0; r < cells; r++) {
-        for (let c = 0; c < cells; c++) {
-          // Corner finder-like squares
-          const inTL = r < 4 && c < 4;
-          const inTR = r < 4 && c >= cells - 4;
-          const inBL = r >= cells - 4 && c < 4;
-          let dark = false;
-          if (inTL || inTR || inBL) {
-            const lr = inBL ? r - (cells - 4) : r;
-            const lc = inTR ? c - (cells - 4) : c;
-            dark = lr === 0 || lr === 3 || lc === 0 || lc === 3 || (lr >= 1 && lr <= 2 && lc >= 1 && lc <= 2);
-          } else {
-            hash ^= (r * 31 + c * 17 + (hash >>> 13));
-            hash = Math.imul(hash, 16777619);
-            dark = ((hash >>> 0) % 100) < 46;
-          }
-          if (dark) {
-            ctx.fillRect(
-              Math.round(pad + c * cellSize),
-              Math.round(pad + r * cellSize),
-              Math.ceil(cellSize - 1),
-              Math.ceil(cellSize - 1)
-            );
-          }
-        }
-      }
-
-      // Center room code pill
-      ctx.fillStyle = "#0f172a";
-      ctx.fillRect(24, h / 2 - 16, w - 48, 32);
-      ctx.fillStyle = "#34d399";
-      ctx.font = "900 14px system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(code ? `ROOM ${code}` : "OPEN HUB", w / 2, h / 2);
-    }
-
-    function buildGameUrl(baseHref) {
-      if (!currentRoom) return baseHref;
-      const sep = baseHref.includes("?") ? "&" : "?";
-      return `${baseHref}${sep}room=${encodeURIComponent(currentRoom)}`;
-    }
-
-    function renderGames() {
-      const grid = document.getElementById("games-grid");
-      grid.innerHTML = "";
-      GAMES.forEach(g => {
-        const card = document.createElement("div");
-        card.className = "game-card";
-        card.innerHTML = `
-          <div>
-            <span class="tag">${g.tag}</span>
-            <h2 class="game-title">${g.title}</h2>
-            <p class="game-desc">${g.desc}</p>
-          </div>
-          <div>
-            <a class="btn primary" href="${buildGameUrl(g.href)}">Play ${g.title} →</a>
-          </div>
-        `;
-        grid.appendChild(card);
-      });
-    }
-
-    function attachRoom(code) {
-      const clean = (code || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
-      currentRoom = clean;
-      roomInput.value = clean;
-      localStorage.setItem("family_hub_room", clean);
-
+    function applyRoom(code) {
+      const clean = normalizeCode(code);
       const url = new URL(window.location.href);
-      if (clean) url.searchParams.set("room", clean);
-      else url.searchParams.delete("room");
-      try { history.replaceState({}, "", url.toString()); } catch (_) {}
-
-      document.getElementById("room-status").textContent = clean
-        ? `Active Room: ${clean}`
-        : "Room: None Selected";
-      document.getElementById("qr-code-label").textContent = clean ? `ROOM ${clean}` : "ROOM PASS";
-      document.getElementById("join-url-text").textContent = `Share / Open Link: ${url.toString()}`;
-
-      drawRoomBadgeCanvas(clean, url.toString());
-      renderGames();
-
-      if (typeof unsubPlayers === "function") {
-        unsubPlayers();
-        unsubPlayers = null;
+      if (clean) {
+        url.searchParams.set("room", clean);
+        localStorage.setItem("family_hub_room", clean);
+        statusEl.textContent = `Active Room: ${clean}`;
+      } else {
+        url.searchParams.delete("room");
+        localStorage.removeItem("family_hub_room");
+        statusEl.textContent = "Local Mode (No Room Code)";
       }
+      inputEl.value = clean;
+      window.history.replaceState({}, "", url.toString());
 
-      const bar = document.getElementById("players-bar");
-      bar.innerHTML = "";
-
-      if (clean && fbModule && fbModule.isFirebaseConfigured) {
-        unsubPlayers = fbModule.onValue(
-          fbModule.ref(fbModule.db, `rooms/${clean}/players`),
-          snap => {
-            const obj = snap.val() || {};
-            const list = Object.values(obj).filter(Boolean);
-            bar.innerHTML = list.length
-              ? list.map(p => `<span class="p-badge">📱 ${p.name}</span>`).join("")
-              : `<span class="meta">No players checked into room ${clean} yet.</span>`;
-          }
-        );
-      }
+      document.querySelectorAll("#games-grid .game-card").forEach(card => {
+        const baseHref = card.getAttribute("href").split("?")[0];
+        card.setAttribute("href", clean ? `${baseHref}?room=${encodeURIComponent(clean)}` : baseHref);
+      });
     }
 
-    document.getElementById("join-room-btn").onclick = () => {
-      const entered = roomInput.value.trim().toUpperCase();
-      const code = entered || Math.random().toString(36).slice(2, 6).toUpperCase();
-      attachRoom(code);
-    };
+    document.getElementById("set-room-btn").addEventListener("click", () => {
+      applyRoom(inputEl.value);
+    });
 
-    document.getElementById("host-tv-btn").onclick = async () => {
-      if (!currentRoom) {
-        attachRoom(Math.random().toString(36).slice(2, 6).toUpperCase());
+    inputEl.addEventListener("keydown", e => {
+      if (e.key === "Enter") applyRoom(inputEl.value);
+    });
+
+    document.getElementById("random-room-btn").addEventListener("click", () => {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "";
+      for (let i = 0; i < 4; i++) {
+        code += chars[Math.floor(Math.random() * chars.length)];
       }
-      document.body.classList.toggle("tv-mode");
-      try {
-        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-          await document.documentElement.requestFullscreen();
-        } else if (document.fullscreenElement && document.exitFullscreen) {
-          await document.exitFullscreen();
-        }
-      } catch (_) {}
-    };
+      applyRoom(code);
+    });
 
-    document.getElementById("copy-link-btn").onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(window.location.href);
-        document.getElementById("copy-link-btn").textContent = "✓ Join Link Copied";
-        setTimeout(() => {
-          document.getElementById("copy-link-btn").textContent = "📋 Copy Phone Join Link";
-        }, 1600);
-      } catch (_) {}
-    };
+    document.getElementById("clear-room-btn").addEventListener("click", () => {
+      applyRoom("");
+    });
 
-    document.getElementById("checkin-btn").onclick = () => {
-      const pName = nameInput.value.trim();
-      if (!pName) return;
-      localStorage.setItem("family_hub_player_name", pName);
-      if (!currentRoom) {
-        attachRoom(Math.random().toString(36).slice(2, 6).toUpperCase());
-      }
-      if (currentRoom && fbModule && fbModule.isFirebaseConfigured) {
-        fbModule.set(fbModule.ref(fbModule.db, `rooms/${currentRoom}/players/${deviceId}`), {
-          name: pName,
-          joinedAt: Date.now()
-        }).catch(() => {});
-      }
-    };
-
-    // Render immediately so UI never stalls
-    attachRoom(currentRoom);
-
-    // Optional Firebase sync hookup without blocking initial render
-    import("./firebase-config.js")
-      .then(mod => {
-        fbModule = mod;
-        document.getElementById("firebase-status").textContent = mod.isFirebaseConfigured
-          ? "Firebase Realtime Sync: Ready"
-          : "Local / Standalone Mode";
-        if (currentRoom) attachRoom(currentRoom);
-      })
-      .catch(() => {
-        document.getElementById("firebase-status").textContent = "Local / Standalone Mode";
-      });
+    const initialRoom = normalizeCode(getRoomCodeFromURL() || localStorage.getItem("family_hub_room") || "");
+    applyRoom(initialRoom);
   </script>
 </body>
 </html>
