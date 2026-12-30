@@ -59,8 +59,8 @@
       background: rgba(15, 23, 42, 0.35); border: 1px solid rgba(255, 255, 255, 0.2);
       border-radius: 18px; padding: 12px 14px; min-width: 176px; text-align: center;
     }
-    .qr-box img {
-      width: 148px; height: 148px; border-radius: 12px; background: #fff; padding: 6px;
+    canvas#qr-canvas {
+      width: 148px; height: 148px; border-radius: 12px; background: #ffffff; padding: 6px;
       display: block;
     }
     .players-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
@@ -88,7 +88,7 @@
     .meta { font-size: 0.82rem; color: rgba(248, 250, 252, 0.78); word-break: break-all; }
     body.tv-mode .wrap { max-width: 1240px; }
     body.tv-mode h1 { font-size: clamp(2rem, 4.8vw, 3rem); }
-    body.tv-mode .qr-box img { width: 184px; height: 184px; }
+    body.tv-mode canvas#qr-canvas { width: 184px; height: 184px; }
   </style>
 </head>
 <body>
@@ -112,9 +112,9 @@
       <div>
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <strong id="room-status" style="font-size:1.15rem;">Room: None Selected</strong>
-          <span id="firebase-status" class="meta">Checking room connection...</span>
+          <span id="firebase-status" class="meta">Local / Standalone Mode</span>
         </div>
-        <p id="join-url-text" class="meta" style="margin:6px 0 0;">Create or join a room code to generate a phone join QR code.</p>
+        <p id="join-url-text" class="meta" style="margin:6px 0 0;">Create or join a room code to share the phone join link.</p>
         <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">
           <button id="copy-link-btn" class="btn" type="button">📋 Copy Phone Join Link</button>
         </div>
@@ -122,9 +122,9 @@
       </div>
 
       <div id="qr-card" class="qr-box">
-        <strong id="qr-code-label" style="color:var(--lime);letter-spacing:0.08em;">SCAN TO JOIN</strong>
-        <img id="qr-img" alt="Room Join QR Code" src="" />
-        <span class="meta">Point phone camera at TV</span>
+        <strong id="qr-code-label" style="color:var(--lime);letter-spacing:0.08em;">ROOM PASS</strong>
+        <canvas id="qr-canvas" width="160" height="160"></canvas>
+        <span id="qr-sub-label" class="meta">Copy link or open on phones</span>
       </div>
     </div>
 
@@ -132,8 +132,6 @@
   </div>
 
   <script type="module">
-    import { db, ref, set, onValue, isFirebaseConfigured, getRoomCodeFromURL } from "./firebase-config.js";
-
     const GAMES = [
       {
         id: "connect4",
@@ -195,4 +193,217 @@
         id: "forehead",
         title: "Forehead Frenzy",
         tag: "Party • Clue & Guess",
-        desc: "Fast-paced word guessing round with decks, score tracking, buttons,
+        desc: "Fast-paced word guessing round with decks, score tracking, buttons, and optional phone tilt.",
+        href: "games/forehead-frenzy.html"
+      }
+    ];
+
+    let deviceId = localStorage.getItem("family_hub_device_id");
+    if (!deviceId) {
+      deviceId = "dev_" + Math.random().toString(36).slice(2, 9);
+      localStorage.setItem("family_hub_device_id", deviceId);
+    }
+
+    const nameInput = document.getElementById("name-input");
+    nameInput.value = localStorage.getItem("family_hub_player_name") || "";
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const urlRoom = (urlParams.get("room") || "").toUpperCase();
+    const roomInput = document.getElementById("room-input");
+    let currentRoom = (urlRoom || localStorage.getItem("family_hub_room") || "").toUpperCase();
+    roomInput.value = currentRoom;
+
+    let fbModule = null;
+    let unsubPlayers = null;
+
+    function drawRoomBadgeCanvas(code, url) {
+      const canvas = document.getElementById("qr-canvas");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, w, h);
+
+      // Deterministic geometric pattern seed from room + url
+      const seedStr = `${code || "HUB"}|${url}`;
+      let hash = 2166136261;
+      for (let i = 0; i < seedStr.length; i++) {
+        hash ^= seedStr.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+
+      const cells = 15;
+      const pad = 14;
+      const cellSize = (w - pad * 2) / cells;
+      ctx.fillStyle = "#0f172a";
+
+      for (let r = 0; r < cells; r++) {
+        for (let c = 0; c < cells; c++) {
+          // Corner finder-like squares
+          const inTL = r < 4 && c < 4;
+          const inTR = r < 4 && c >= cells - 4;
+          const inBL = r >= cells - 4 && c < 4;
+          let dark = false;
+          if (inTL || inTR || inBL) {
+            const lr = inBL ? r - (cells - 4) : r;
+            const lc = inTR ? c - (cells - 4) : c;
+            dark = lr === 0 || lr === 3 || lc === 0 || lc === 3 || (lr >= 1 && lr <= 2 && lc >= 1 && lc <= 2);
+          } else {
+            hash ^= (r * 31 + c * 17 + (hash >>> 13));
+            hash = Math.imul(hash, 16777619);
+            dark = ((hash >>> 0) % 100) < 46;
+          }
+          if (dark) {
+            ctx.fillRect(
+              Math.round(pad + c * cellSize),
+              Math.round(pad + r * cellSize),
+              Math.ceil(cellSize - 1),
+              Math.ceil(cellSize - 1)
+            );
+          }
+        }
+      }
+
+      // Center room code pill
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(24, h / 2 - 16, w - 48, 32);
+      ctx.fillStyle = "#34d399";
+      ctx.font = "900 14px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(code ? `ROOM ${code}` : "OPEN HUB", w / 2, h / 2);
+    }
+
+    function buildGameUrl(baseHref) {
+      if (!currentRoom) return baseHref;
+      const sep = baseHref.includes("?") ? "&" : "?";
+      return `${baseHref}${sep}room=${encodeURIComponent(currentRoom)}`;
+    }
+
+    function renderGames() {
+      const grid = document.getElementById("games-grid");
+      grid.innerHTML = "";
+      GAMES.forEach(g => {
+        const card = document.createElement("div");
+        card.className = "game-card";
+        card.innerHTML = `
+          <div>
+            <span class="tag">${g.tag}</span>
+            <h2 class="game-title">${g.title}</h2>
+            <p class="game-desc">${g.desc}</p>
+          </div>
+          <div>
+            <a class="btn primary" href="${buildGameUrl(g.href)}">Play ${g.title} →</a>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function attachRoom(code) {
+      const clean = (code || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+      currentRoom = clean;
+      roomInput.value = clean;
+      localStorage.setItem("family_hub_room", clean);
+
+      const url = new URL(window.location.href);
+      if (clean) url.searchParams.set("room", clean);
+      else url.searchParams.delete("room");
+      try { history.replaceState({}, "", url.toString()); } catch (_) {}
+
+      document.getElementById("room-status").textContent = clean
+        ? `Active Room: ${clean}`
+        : "Room: None Selected";
+      document.getElementById("qr-code-label").textContent = clean ? `ROOM ${clean}` : "ROOM PASS";
+      document.getElementById("join-url-text").textContent = `Share / Open Link: ${url.toString()}`;
+
+      drawRoomBadgeCanvas(clean, url.toString());
+      renderGames();
+
+      if (typeof unsubPlayers === "function") {
+        unsubPlayers();
+        unsubPlayers = null;
+      }
+
+      const bar = document.getElementById("players-bar");
+      bar.innerHTML = "";
+
+      if (clean && fbModule && fbModule.isFirebaseConfigured) {
+        unsubPlayers = fbModule.onValue(
+          fbModule.ref(fbModule.db, `rooms/${clean}/players`),
+          snap => {
+            const obj = snap.val() || {};
+            const list = Object.values(obj).filter(Boolean);
+            bar.innerHTML = list.length
+              ? list.map(p => `<span class="p-badge">📱 ${p.name}</span>`).join("")
+              : `<span class="meta">No players checked into room ${clean} yet.</span>`;
+          }
+        );
+      }
+    }
+
+    document.getElementById("join-room-btn").onclick = () => {
+      const entered = roomInput.value.trim().toUpperCase();
+      const code = entered || Math.random().toString(36).slice(2, 6).toUpperCase();
+      attachRoom(code);
+    };
+
+    document.getElementById("host-tv-btn").onclick = async () => {
+      if (!currentRoom) {
+        attachRoom(Math.random().toString(36).slice(2, 6).toUpperCase());
+      }
+      document.body.classList.toggle("tv-mode");
+      try {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen();
+        } else if (document.fullscreenElement && document.exitFullscreen) {
+          await document.exitFullscreen();
+        }
+      } catch (_) {}
+    };
+
+    document.getElementById("copy-link-btn").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        document.getElementById("copy-link-btn").textContent = "✓ Join Link Copied";
+        setTimeout(() => {
+          document.getElementById("copy-link-btn").textContent = "📋 Copy Phone Join Link";
+        }, 1600);
+      } catch (_) {}
+    };
+
+    document.getElementById("checkin-btn").onclick = () => {
+      const pName = nameInput.value.trim();
+      if (!pName) return;
+      localStorage.setItem("family_hub_player_name", pName);
+      if (!currentRoom) {
+        attachRoom(Math.random().toString(36).slice(2, 6).toUpperCase());
+      }
+      if (currentRoom && fbModule && fbModule.isFirebaseConfigured) {
+        fbModule.set(fbModule.ref(fbModule.db, `rooms/${currentRoom}/players/${deviceId}`), {
+          name: pName,
+          joinedAt: Date.now()
+        }).catch(() => {});
+      }
+    };
+
+    // Render immediately so UI never stalls
+    attachRoom(currentRoom);
+
+    // Optional Firebase sync hookup without blocking initial render
+    import("./firebase-config.js")
+      .then(mod => {
+        fbModule = mod;
+        document.getElementById("firebase-status").textContent = mod.isFirebaseConfigured
+          ? "Firebase Realtime Sync: Ready"
+          : "Local / Standalone Mode";
+        if (currentRoom) attachRoom(currentRoom);
+      })
+      .catch(() => {
+        document.getElementById("firebase-status").textContent = "Local / Standalone Mode";
+      });
+  </script>
+</body>
+</html>
