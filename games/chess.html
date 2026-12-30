@@ -19,6 +19,7 @@
       --sq-select: #facc15;
       --sq-move: rgba(52, 211, 153, 0.62);
       --sq-check: rgba(251, 113, 133, 0.72);
+      --sq-mate: rgba(239, 68, 68, 0.88);
     }
     * { box-sizing: border-box; }
     html, body {
@@ -98,6 +99,23 @@
       align-items: center;
       gap: 10px;
     }
+    .win-banner {
+      display: none;
+      width: min(100%, 480px);
+      background: rgba(16, 185, 129, 0.18);
+      border: 2px solid var(--lime);
+      border-radius: 16px;
+      padding: 12px 14px;
+      text-align: center;
+      gap: 8px;
+      flex-direction: column;
+      align-items: center;
+    }
+    .win-banner.show { display: flex; }
+    .win-banner.draw-banner {
+      background: rgba(251, 191, 36, 0.16);
+      border-color: var(--amber);
+    }
     .chessboard {
       width: min(100%, 480px);
       aspect-ratio: 1 / 1;
@@ -143,6 +161,11 @@
       box-shadow: inset 0 0 14px rgba(245, 158, 11, 0.75);
     }
     .sq.in-check { background: var(--sq-check) !important; }
+    .sq.in-checkmate {
+      background: var(--sq-mate) !important;
+      outline: 3px solid #fef08a;
+      outline-offset: -3px;
+    }
     .sq.legal-move::after {
       content: "";
       width: 34%;
@@ -210,6 +233,12 @@
       </div>
 
       <div class="board-area" style="margin-top:12px;">
+        <div id="win-banner" class="win-banner" role="status" aria-live="polite">
+          <div id="win-title" style="font-size:1.05rem;font-weight:900;color:var(--lime);"></div>
+          <div id="win-sub" class="meta"></div>
+          <button id="rematch-btn" class="btn primary" type="button">Play Again</button>
+        </div>
+
         <div id="board" class="chessboard" role="grid" aria-label="Chessboard"></div>
 
         <div id="promo-bar" class="promo-bar">
@@ -237,9 +266,16 @@
     };
     const PIECE_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 
+    function getParamCI(searchParams, key) {
+      for (const [k, v] of searchParams.entries()) {
+        if (k.toLowerCase() === key.toLowerCase()) return (v || "").trim();
+      }
+      return "";
+    }
+
     const params = new URLSearchParams(window.location.search);
-    const urlRoom = (params.get("room") || "").trim().toUpperCase();
-    let playerName = (params.get("name") || "").trim();
+    const urlRoom = getParamCI(params, "room").toUpperCase();
+    let playerName = getParamCI(params, "name");
     if (!playerName) {
       try { playerName = (localStorage.getItem("family_hub_player_name") || "").trim(); } catch (_) {}
     }
@@ -326,6 +362,9 @@
         capturedW: [],
         capturedB: [],
         gameOver: false,
+        outcome: "ongoing", // "ongoing" | "check" | "checkmate" | "stalemate"
+        winner: null, // "w" | "b" | null
+        matedSide: null, // "w" | "b" | null
         status: "White's move — select a piece.",
         updatedAt: Date.now()
       };
@@ -574,37 +613,69 @@
       return list;
     }
 
+    function evaluateOutcome(nextState, nextTurn, mover) {
+      const oppMoves = allLegalMoves(nextState, nextTurn);
+      const oppInCheck = isInCheck(nextState.board, nextTurn);
+      const nextName = SIDE_NAMES[nextTurn];
+      const moverName = SIDE_NAMES[mover];
+
+      if (oppMoves.length === 0) {
+        if (oppInCheck) {
+          return {
+            gameOver: true,
+            outcome: "checkmate",
+            winner: mover,
+            matedSide: nextTurn,
+            status: `Checkmate! ${moverName} wins!`
+          };
+        }
+        return {
+          gameOver: true,
+          outcome: "stalemate",
+          winner: null,
+          matedSide: null,
+          status: "Stalemate! Draw game."
+        };
+      }
+
+      if (oppInCheck) {
+        return {
+          gameOver: false,
+          outcome: "check",
+          winner: null,
+          matedSide: null,
+          status: `${nextName} is in Check!`
+        };
+      }
+
+      return {
+        gameOver: false,
+        outcome: "ongoing",
+        winner: null,
+        matedSide: null,
+        status: `${nextName}'s move — select a piece.`
+      };
+    }
+
     function commitMove(mv, promoPiece = "q") {
       if (state.gameOver || !mv) return;
       const mover = state.turn;
       const res = applyMoveRaw(state, { ...mv, promo: promoPiece });
       const nextTurn = enemyOf(mover);
-      const nextName = SIDE_NAMES[nextTurn];
-      const moverName = SIDE_NAMES[mover];
-      const oppMoves = allLegalMoves({ ...state, board: res.board, castling: res.castling, enPassant: res.enPassant }, nextTurn);
-      const oppInCheck = isInCheck(res.board, nextTurn);
-
-      let gameOver = false;
-      let statusText = `${nextName}'s move`;
-      if (oppMoves.length === 0) {
-        gameOver = true;
-        statusText = oppInCheck
-          ? `Checkmate! ${moverName} wins!`
-          : `Stalemate! Draw game.`;
-      } else if (oppInCheck) {
-        statusText = `${nextName} is in Check!`;
-      }
-
-      state = {
+      const candidate = {
         ...state,
         board: res.board,
         turn: nextTurn,
         castling: res.castling,
         enPassant: res.enPassant,
         capturedW: res.capturedW,
-        capturedB: res.capturedB,
-        gameOver,
-        status: statusText,
+        capturedB: res.capturedB
+      };
+      const evalRes = evaluateOutcome(candidate, nextTurn, mover);
+
+      state = {
+        ...candidate,
+        ...evalRes,
         updatedAt: Date.now()
       };
       selected = null;
@@ -693,6 +764,15 @@
       if (useRoomSync && fb && typeof fb.set === "function" && typeof fb.ref === "function") {
         fb.set(fb.ref(fb.db, `rooms/${roomCode}/games/chess/state`), state).catch(() => {});
       }
+    }
+
+    function startNewGame() {
+      if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+      selected = null;
+      legalMovesForSelected = [];
+      pendingPromotion = null;
+      state = freshState();
+      syncState();
     }
 
     function resetAllSeats() {
@@ -798,6 +878,9 @@
       const capWEl = document.getElementById("cap-white");
       const capBEl = document.getElementById("cap-black");
       const promoBar = document.getElementById("promo-bar");
+      const winBanner = document.getElementById("win-banner");
+      const winTitle = document.getElementById("win-title");
+      const winSub = document.getElementById("win-sub");
 
       renderSeatsRoster();
 
@@ -813,12 +896,37 @@
         : "";
       statusLabel.textContent = (state.status || "") + selHint + lockHint;
 
+      if (state.gameOver && winBanner && winTitle && winSub) {
+        winBanner.classList.add("show");
+        if (state.outcome === "checkmate" && state.winner) {
+          winBanner.classList.remove("draw-banner");
+          const wSide = state.winner;
+          const wOwner = seats[wSide];
+          const wLabel = botSeats[wSide]
+            ? `${SIDE_NAMES[wSide]} (Bot)`
+            : (wOwner && wOwner.name ? `${SIDE_NAMES[wSide]} (${wOwner.name})` : SIDE_NAMES[wSide]);
+          winTitle.style.color = "var(--lime)";
+          winTitle.textContent = `🏆 Checkmate! ${wLabel} Wins!`;
+          winSub.textContent = `${SIDE_NAMES[state.matedSide || enemyOf(wSide)]} has no legal moves to escape check.`;
+        } else {
+          winBanner.classList.add("draw-banner");
+          winTitle.style.color = "var(--amber)";
+          winTitle.textContent = "🤝 Stalemate — Draw Game";
+          winSub.textContent = "No legal moves remain and the king is not in check.";
+        }
+      } else if (winBanner) {
+        winBanner.classList.remove("show", "draw-banner");
+      }
+
       capWEl.textContent = (state.capturedW || []).map(p => GLYPHS[p] || p).join(" ") || "—";
       capBEl.textContent = (state.capturedB || []).map(p => GLYPHS[p] || p).join(" ") || "—";
       promoBar.classList.toggle("show", Boolean(pendingPromotion));
 
       const kingInCheckPos = !state.gameOver && isInCheck(state.board, state.turn)
         ? findKing(state.board, state.turn)
+        : null;
+      const matedKingPos = state.gameOver && state.outcome === "checkmate" && state.matedSide
+        ? findKing(state.board, state.matedSide)
         : null;
 
       boardEl.innerHTML = "";
@@ -829,31 +937,34 @@
           const isLight = (r + c) % 2 === 0;
           const piece = state.board[r][c];
           const pCol = colorOf(piece);
-          const isSel = selected && selected.r === r && selected.c === c;
-          const moveObj = legalMovesForSelected.find(m => m.toR === r && m.toC === c);
+          const isSel = !state.gameOver && selected && selected.r === r && selected.c === c;
+          const moveObj = !state.gameOver ? legalMovesForSelected.find(m => m.toR === r && m.toC === c) : null;
           const isChk = kingInCheckPos && kingInCheckPos.r === r && kingInCheckPos.c === c;
+          const isMate = matedKingPos && matedKingPos.r === r && matedKingPos.c === c;
 
           const btn = document.createElement("button");
           btn.type = "button";
+          btn.disabled = Boolean(state.gameOver);
           btn.className = [
             "sq",
             isLight ? "light" : "dark",
             piece ? (pCol === "w" ? "piece-w" : "piece-b") : "",
             isSel ? "selected" : "",
-            isChk ? "in-check" : "",
+            isMate ? "in-checkmate" : (isChk ? "in-check" : ""),
             moveObj ? (moveObj.isCapture ? "legal-capture" : "legal-move") : ""
           ].filter(Boolean).join(" ");
           btn.textContent = piece ? (GLYPHS[piece] || piece) : "";
 
           let pointerHandled = false;
           btn.addEventListener("pointerdown", e => {
+            if (state.gameOver) return;
             if (e.button !== undefined && e.button !== 0) return;
             pointerHandled = true;
             onSquareClick(r, c);
             setTimeout(() => { pointerHandled = false; }, 220);
           });
           btn.addEventListener("click", () => {
-            if (pointerHandled) return;
+            if (state.gameOver || pointerHandled) return;
             onSquareClick(r, c);
           });
           boardEl.appendChild(btn);
@@ -879,14 +990,8 @@
       render();
     };
 
-    document.getElementById("new-game-btn").onclick = () => {
-      if (botTimer) { clearTimeout(botTimer); botTimer = null; }
-      selected = null;
-      legalMovesForSelected = [];
-      pendingPromotion = null;
-      state = freshState();
-      syncState();
-    };
+    document.getElementById("new-game-btn").onclick = () => startNewGame();
+    document.getElementById("rematch-btn").onclick = () => startNewGame();
 
     render();
 
@@ -920,19 +1025,27 @@
             const remote = snap.val();
             if (remote && remote.board) {
               const normalizedBoard = normalizeBoard(remote.board);
-              const boardChanged = JSON.stringify(normalizedBoard) !== JSON.stringify(state.board);
-              const turnChanged = (remote.turn || "w") !== state.turn;
-              state = {
+              const nextTurn = remote.turn === "b" ? "b" : "w";
+              const mover = enemyOf(nextTurn);
+              const merged = {
                 ...freshState(),
                 ...remote,
                 board: normalizedBoard,
-                turn: remote.turn === "b" ? "b" : "w"
+                turn: nextTurn
               };
-              if (boardChanged || turnChanged) {
-                selected = null;
-                legalMovesForSelected = [];
-                render();
-              }
+              const evalCheck = evaluateOutcome(merged, nextTurn, mover);
+              state = {
+                ...merged,
+                gameOver: Boolean(remote.gameOver ?? evalCheck.gameOver),
+                outcome: remote.outcome || evalCheck.outcome,
+                winner: remote.winner !== undefined ? remote.winner : evalCheck.winner,
+                matedSide: remote.matedSide !== undefined ? remote.matedSide : evalCheck.matedSide,
+                status: remote.status || evalCheck.status
+              };
+              selected = null;
+              legalMovesForSelected = [];
+              pendingPromotion = null;
+              render();
             }
           });
         }
