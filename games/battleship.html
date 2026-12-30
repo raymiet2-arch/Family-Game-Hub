@@ -78,6 +78,7 @@
       justify-content: center;
       padding: 0;
       touch-action: manipulation;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
     }
     .cell.ship {
       background: rgba(56, 189, 248, 0.38);
@@ -97,6 +98,12 @@
       background: rgba(148, 163, 184, 0.28);
       border-color: rgba(226, 232, 240, 0.35);
       color: #cbd5e1;
+    }
+    .cell.last-shot {
+      outline: 3px solid var(--amber);
+      box-shadow: 0 0 12px var(--amber);
+      transform: scale(1.06);
+      z-index: 2;
     }
     .cell:disabled { cursor: default; }
     .meta { font-size: 0.82rem; color: rgba(248, 250, 252, 0.82); }
@@ -225,14 +232,15 @@
       phase: "setup", // "setup" | "battle" | "gameover"
       turn: 1,
       winner: 0,
+      lastShot: null, // { targetPlayer, r, c, result }
       locked: { 1: false, 2: false },
       fleets: {
         1: randomFleet(),
         2: randomFleet()
       },
       shotsOn: {
-        1: emptyGrid(), // shots fired AT player 1's board
-        2: emptyGrid()  // shots fired AT player 2's board
+        1: emptyGrid(),
+        2: emptyGrid()
       },
       updatedAt: Date.now()
     };
@@ -279,7 +287,6 @@
         coords.push([nr, nc]);
       }
 
-      // Remove previous placement of this ship if already on board
       const fleet = state.fleets[pNum];
       const nextGrid = emptyGrid();
       const nextShips = fleet.ships.filter(s => s.id !== spec.id);
@@ -302,15 +309,18 @@
       const defFleet = state.fleets[defenderNum];
       const shipId = defFleet.grid[r][c];
       let hitSomething = false;
+      let shotResult = "miss";
 
       if (shipId) {
         shotGrid[r][c] = "hit";
         hitSomething = true;
+        shotResult = "hit";
         const nextShips = defFleet.ships.map(sh => {
           if (sh.id !== shipId) return sh;
           const hits = sh.hits + 1;
           const sunk = hits >= sh.coords.length;
           if (sunk) {
+            shotResult = "sunk";
             sh.coords.forEach(([sr, sc]) => { shotGrid[sr][sc] = "sunk"; });
           }
           return { ...sh, hits, sunk };
@@ -321,6 +331,7 @@
       }
 
       state.shotsOn[defenderNum] = shotGrid;
+      state.lastShot = { targetPlayer: defenderNum, r, c, result: shotResult };
 
       const allSunk = state.fleets[defenderNum].ships.length === SHIP_SPECS.length &&
                       state.fleets[defenderNum].ships.every(s => s.sunk);
@@ -348,7 +359,6 @@
       }
       if (!openCells.length) return null;
 
-      // Target adjacent squares around any unsunk hit
       const adj = [];
       const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
       for (const [hr, hc] of hitCells) {
@@ -427,6 +437,7 @@
         phase: "setup",
         turn: 1,
         winner: 0,
+        lastShot: null,
         locked: { 1: false, 2: false },
         fleets: { 1: randomFleet(), 2: randomFleet() },
         shotsOn: { 1: emptyGrid(), 2: emptyGrid() },
@@ -458,6 +469,11 @@
       set(ref(db, `rooms/${roomCode}/games/battleship/seats`), seats).catch(() => {});
       render();
     };
+
+    function isLastShotCell(targetPlayer, r, c) {
+      const ls = state.lastShot;
+      return Boolean(ls && ls.targetPlayer === targetPlayer && ls.r === r && ls.c === c);
+    }
 
     function renderFleetPills(elId, ships) {
       const box = document.getElementById(elId);
@@ -530,6 +546,7 @@
           else if (shot === "sunk") { btn.classList.add("sunk"); btn.textContent = "☠"; }
           else if (shot === "miss") { btn.classList.add("miss"); btn.textContent = "•"; }
           else if (hasShip) { btn.textContent = "■"; }
+          if (isLastShotCell(me, r, c)) btn.classList.add("last-shot");
 
           btn.disabled = state.phase !== "setup" || state.locked[me];
           btn.onclick = () => placeShipAt(me, r, c);
@@ -549,6 +566,7 @@
           if (shot === "hit") { btn.classList.add("hit"); btn.textContent = "💥"; }
           else if (shot === "sunk") { btn.classList.add("sunk"); btn.textContent = "☠"; }
           else if (shot === "miss") { btn.classList.add("miss"); btn.textContent = "•"; }
+          if (isLastShotCell(enemy, r, c)) btn.classList.add("last-shot");
 
           btn.disabled = !canFireNow || Boolean(shot);
           btn.onclick = () => fireAtTarget(me, r, c);
