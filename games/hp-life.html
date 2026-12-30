@@ -13,8 +13,9 @@
       --amber: #fbbf24;
       --rose: #fb7185;
       --purple: #c084fc;
-      --card: rgba(15, 23, 42, 0.78);
+      --card: rgba(15, 23, 42, 0.82);
       --border: rgba(251, 191, 36, 0.28);
+      --board-bg-image: url("./Hogwarts castle.jpg");
     }
     * { box-sizing: border-box; }
     html, body {
@@ -76,6 +77,11 @@
       color: #0f172a;
       border: none;
     }
+    .btn.bot-on {
+      background: rgba(56, 189, 248, 0.25);
+      border-color: #38bdf8;
+      color: #bae6fd;
+    }
     .btn:disabled { opacity: 0.42; cursor: not-allowed; }
     .meta { font-size: 0.82rem; color: rgba(248, 250, 252, 0.88); }
 
@@ -86,7 +92,7 @@
       margin-top: 8px;
     }
     .p-card {
-      background: rgba(15, 23, 42, 0.68);
+      background: rgba(15, 23, 42, 0.72);
       border: 1px solid rgba(255, 255, 255, 0.18);
       border-radius: 14px;
       padding: 10px 12px;
@@ -217,7 +223,10 @@
       border-radius: 22px;
       border: 4px solid #d97706;
       overflow: hidden;
-      background: #2d8a4e;
+      background-color: #0b192c;
+      background-image: var(--board-bg-image);
+      background-size: cover;
+      background-position: center;
       box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
     }
     @media (max-width: 640px) {
@@ -381,8 +390,8 @@
 
     <div class="panel">
       <div class="row">
-        <strong>4 Wizard Seats, House Tokens, Adopted House Elves &amp; Wizarding Pensions</strong>
-        <span class="meta">Claim a seat, tap Token icon or Hogwarts House to customize</span>
+        <strong>4 Wizard Seats, Bot Toggles, House Tokens, Elves &amp; Pensions</strong>
+        <span class="meta">Claim a seat, toggle Bot ON/OFF, or tap Token/House</span>
       </div>
       <div id="players-grid" class="players-grid"></div>
     </div>
@@ -414,13 +423,7 @@
 
       <div id="life-map" class="life-map" role="region" aria-label="Harry Potter Wizarding Life winding board">
         <svg class="life-map-svg" viewBox="0 0 1200 900" preserveAspectRatio="none">
-          <rect x="0" y="0" width="1200" height="900" fill="#2f8f4e" />
-          <path d="M 0 770 Q 340 700 650 785 T 1200 735 L 1200 900 L 0 900 Z" fill="#1d6fa5" opacity="0.72" />
-          <path d="M 540 0 Q 600 220 520 450 T 590 900" fill="none" stroke="#1d6fa5" stroke-width="52" opacity="0.48" />
-          <ellipse cx="185" cy="145" rx="145" ry="72" fill="#1e4d2b" opacity="0.78" />
-          <ellipse cx="1010" cy="210" rx="140" ry="66" fill="#7c6855" opacity="0.75" />
-          <ellipse cx="645" cy="430" rx="145" ry="85" fill="#4b5563" opacity="0.62" />
-          <ellipse cx="235" cy="730" rx="155" ry="68" fill="#1e4d2b" opacity="0.75" />
+          <rect x="0" y="0" width="1200" height="900" fill="#091526" opacity="0.34" />
 
           <path id="track-border" fill="none" stroke="#fffbeb" stroke-width="44" stroke-linecap="round" stroke-linejoin="round" />
           <path id="track-road" fill="none" stroke="#f59e0b" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" />
@@ -436,6 +439,7 @@
   <script>
     (function () {
       const SEAT_COUNT = 4;
+      const DEFAULT_BOT_NAMES = ["Harry Bot", "Hermione Bot", "Ron Bot", "Luna Bot"];
       const HOUSES = [
         { name: "Gryffindor", badge: "🦁", cls: "house-gryffindor", ring: "#dc2626" },
         { name: "Ravenclaw", badge: "🦅", cls: "house-ravenclaw", ring: "#2563eb" },
@@ -600,6 +604,7 @@
       } catch (_) {}
 
       let roomCode = urlRoom;
+      let botTimer = null;
       let spinAnimTimer = null;
       let hopTimer = null;
       let hoppingPlayerIdx = -1;
@@ -610,6 +615,7 @@
       }
 
       function clearTimers() {
+        if (botTimer) { clearTimeout(botTimer); botTimer = null; }
         if (spinAnimTimer) { clearTimeout(spinAnimTimer); spinAnimTimer = null; }
         if (hopTimer) { clearTimeout(hopTimer); hopTimer = null; }
         hoppingPlayerIdx = -1;
@@ -630,18 +636,21 @@
       }
       applyRoomHeader();
 
-      function makeSeat(idx, claimedBy = "", customName = "") {
+      function makeSeat(idx, claimedBy = "", isBot = false, customName = "") {
         const h = HOUSES[idx % HOUSES.length];
-        const defaultName = claimedBy && playerName ? playerName : `Seat ${idx + 1}`;
+        const defaultName = isBot
+          ? DEFAULT_BOT_NAMES[idx % DEFAULT_BOT_NAMES.length]
+          : (claimedBy && playerName ? playerName : `Seat ${idx + 1}`);
         return {
           id: `seat_${idx + 1}`,
-          claimedBy: claimedBy || "",
+          claimedBy: isBot ? "" : (claimedBy || ""),
+          isBot: Boolean(isBot),
           name: customName || defaultName,
           house: h.name,
           badge: h.badge,
           token: HP_ICONS[idx % HP_ICONS.length],
-          started: false,
-          pathType: "Undecided",
+          started: Boolean(isBot),
+          pathType: isBot ? (idx % 2 === 0 ? "Hogwarts" : "Real World") : "Undecided",
           pos: 0,
           galleons: 120,
           points: 10,
@@ -654,7 +663,7 @@
       }
 
       function makeFourSeats() {
-        return Array.from({ length: SEAT_COUNT }, (_, idx) => makeSeat(idx, idx === 0 ? deviceId : ""));
+        return Array.from({ length: SEAT_COUNT }, (_, idx) => makeSeat(idx, idx === 0 ? deviceId : "", false));
       }
 
       function freshState() {
@@ -677,12 +686,14 @@
         return Array.from({ length: SEAT_COUNT }, (_, idx) => {
           const base = makeSeat(idx);
           const src = arr[idx] || {};
+          const isBot = Boolean(src.isBot);
           return {
             ...base,
             ...src,
             id: base.id,
-            claimedBy: typeof src.claimedBy === "string" ? src.claimedBy : base.claimedBy,
-            name: src.name || base.name,
+            isBot,
+            claimedBy: isBot ? "" : (typeof src.claimedBy === "string" ? src.claimedBy : base.claimedBy),
+            name: src.name || (isBot ? DEFAULT_BOT_NAMES[idx % DEFAULT_BOT_NAMES.length] : base.name),
             elves: Array.isArray(src.elves) ? src.elves : []
           };
         });
@@ -698,9 +709,36 @@
         state.players = normalizeFourSeats(state.players);
         const p = state.players[pIdx];
         if (!p) return;
+        p.isBot = false;
         p.claimedBy = deviceId;
         if (playerName) p.name = playerName;
         state.status = `${p.token} ${p.name} claimed Seat ${pIdx + 1}!`;
+        state.updatedAt = Date.now();
+        syncState();
+      }
+
+      function toggleBotSeat(pIdx) {
+        if (isBusy()) return;
+        state.players = normalizeFourSeats(state.players);
+        const p = state.players[pIdx];
+        if (!p) return;
+
+        p.isBot = !p.isBot;
+        if (p.isBot) {
+          p.claimedBy = "";
+          if (!p.name || /^Seat \d+$/i.test(p.name) || p.name === playerName) {
+            p.name = DEFAULT_BOT_NAMES[pIdx % DEFAULT_BOT_NAMES.length];
+          }
+          if (!p.started) {
+            p.started = true;
+            p.pathType = pIdx % 2 === 0 ? "Hogwarts" : "Real World";
+          }
+          state.status = `Bot turned ON for Seat ${pIdx + 1} (${p.name}).`;
+        } else {
+          p.claimedBy = deviceId;
+          p.name = playerName || `Seat ${pIdx + 1}`;
+          state.status = `Bot turned OFF for Seat ${pIdx + 1} (${p.name}).`;
+        }
         state.updatedAt = Date.now();
         syncState();
       }
@@ -714,13 +752,13 @@
         if (capEl) capEl.textContent = "—";
 
         state = {
-          players: Array.from({ length: SEAT_COUNT }, (_, idx) => makeSeat(idx, "")),
+          players: Array.from({ length: SEAT_COUNT }, (_, idx) => makeSeat(idx, "", false)),
           turnIdx: 0,
           lastRoll: 0,
           pendingEncounterIdx: -1,
           retiredCount: 0,
           gameOver: false,
-          status: "All 4 seats reset and open to claim! Seat 1: Choose Hogwarts Schooling or Real World.",
+          status: "All 4 seats reset and open to claim! Toggle Bot ON/OFF anytime.",
           updatedAt: Date.now()
         };
         syncState();
@@ -805,7 +843,7 @@
         }
         state.turnIdx = next;
         const np = list[next];
-        if (!np.started) {
+        if (!np.started && !np.isBot) {
           state.status = `${np.token} ${np.name}: Choose Hogwarts Schooling (60G) or Real World (Free)!`;
         } else {
           state.status = `${np.token} ${np.name}'s turn (${np.house}).`;
@@ -850,7 +888,22 @@
         const landedOnEncounter = sp.kind === "encounter";
         const encounterIdx = landedOnEncounter ? Math.floor(Math.random() * ENCOUNTER_CARDS.length) : -1;
 
-        if (landedOnEncounter) {
+        if (p.isBot) {
+          if (landedOnEncounter && ENCOUNTER_CARDS[encounterIdx]) {
+            const card = ENCOUNTER_CARDS[encounterIdx];
+            if (card.adoptElf) adoptNextElf(p);
+            if (Array.isArray(card.choices) && card.choices.length > 0) {
+              card.choices[card.choices.length - 1].apply(p);
+            } else if (typeof card.apply === "function") {
+              card.apply(p);
+            }
+            bonusNote += ` [${card.title}]`;
+          }
+          state.pendingEncounterIdx = -1;
+          state.status = `${p.token} ${p.name} spun ${roll} → Stop #${targetIdx + 1}.${bonusNote}`;
+          advanceTurn();
+          syncState();
+        } else if (landedOnEncounter) {
           state.pendingEncounterIdx = encounterIdx;
           state.status = `${p.token} ${p.name} spun ${roll} → Wizard Encounter at #${targetIdx + 1}!`;
           syncState();
@@ -868,7 +921,13 @@
         if (!p || p.finished) return;
 
         if (!p.started) {
-          p.pathType = "Real World";
+          if (p.isBot && p.galleons >= 60 && roll >= 4) {
+            p.galleons -= 60;
+            p.points += 25;
+            p.pathType = "Hogwarts";
+          } else {
+            p.pathType = "Real World";
+          }
           p.started = true;
         }
 
@@ -897,7 +956,8 @@
       function performSpin() {
         if (state.gameOver || state.pendingEncounterIdx >= 0 || isBusy()) return;
         const p = currentPlayer();
-        if (!p || p.finished || !p.started) return;
+        if (!p || p.finished) return;
+        if (!p.started && !p.isBot) return;
 
         const roll = Math.floor(Math.random() * 6) + 1;
         state.lastRoll = roll;
@@ -941,6 +1001,23 @@
         p.token = HP_ICONS[(curIdx + 1) % HP_ICONS.length];
         state.updatedAt = Date.now();
         syncState();
+      }
+
+      function scheduleBotTurn() {
+        if (botTimer) {
+          clearTimeout(botTimer);
+          botTimer = null;
+        }
+        if (state.gameOver || state.pendingEncounterIdx >= 0 || isBusy()) return;
+        const p = currentPlayer();
+        if (!p || !p.isBot || p.finished) return;
+
+        botTimer = setTimeout(() => {
+          if (state.gameOver || state.pendingEncounterIdx >= 0 || isBusy()) return;
+          const cur = currentPlayer();
+          if (!cur || !cur.isBot || cur.finished) return;
+          performSpin();
+        }, 650);
       }
 
       function syncState() {
@@ -1013,8 +1090,8 @@
               p.token = icon;
               p.elves = elves;
 
-              const isMine = Boolean(p.claimedBy && p.claimedBy === deviceId);
-              const seatLabel = isMine ? "Your Seat" : (p.claimedBy ? "Claimed" : "Open Seat");
+              const isMine = Boolean(!p.isBot && p.claimedBy && p.claimedBy === deviceId);
+              const seatLabel = p.isBot ? "Bot Wizard" : (isMine ? "Your Seat" : (p.claimedBy ? "Claimed" : "Open Seat"));
               const totalScore = p.points + p.galleons + elves.length * 15;
 
               const card = document.createElement("div");
@@ -1024,6 +1101,7 @@
                   <strong>${icon} ${p.name}</strong>
                   <div style="display:flex;gap:4px;flex-wrap:wrap;">
                     <button type="button" class="btn claim-btn" style="padding:3px 8px;font-size:0.72rem;" ${isMine ? "disabled" : ""}>Claim Seat</button>
+                    <button type="button" class="btn bot-toggle-btn${p.isBot ? " bot-on" : ""}" style="padding:3px 8px;font-size:0.72rem;">${p.isBot ? "Bot: ON" : "Bot: OFF"}</button>
                     <button type="button" class="btn tok-btn" style="padding:3px 8px;font-size:0.74rem;border-color:${hInfo.ring};" title="Change Token">${icon}</button>
                     <button type="button" class="btn house-btn ${hInfo.cls}" style="padding:3px 9px;font-size:0.74rem;">${p.badge} ${p.house}</button>
                   </div>
@@ -1040,6 +1118,7 @@
                 </div>
               `;
               card.querySelector(".claim-btn").onclick = () => claimSeat(idx);
+              card.querySelector(".bot-toggle-btn").onclick = () => toggleBotSeat(idx);
               card.querySelector(".tok-btn").onclick = () => cycleToken(idx);
               card.querySelector(".house-btn").onclick = () => cycleHouse(idx);
               grid.appendChild(card);
@@ -1052,7 +1131,7 @@
           const eventChoices = document.getElementById("event-choices");
           if (eventBox && eventTitle && eventDesc && eventChoices) {
             eventChoices.innerHTML = "";
-            const needsStartChoice = Boolean(!state.gameOver && cur && !cur.finished && !cur.started && state.pendingEncounterIdx < 0);
+            const needsStartChoice = Boolean(!state.gameOver && cur && !cur.isBot && !cur.finished && !cur.started && state.pendingEncounterIdx < 0);
 
             if (needsStartChoice) {
               eventBox.style.display = "block";
@@ -1110,7 +1189,8 @@
                 state.gameOver ||
                 state.pendingEncounterIdx >= 0 ||
                 isBusy() ||
-                needsStartChoice
+                needsStartChoice ||
+                (cur && cur.isBot)
               );
             }
           }
@@ -1134,6 +1214,8 @@
               return `<div class="player-icon-pin ${hInfo.cls}${activeCls}${hopCls}" style="left:${leftPct}%;top:${topPct}%;">${pl.token}</div>`;
             }).join("");
           }
+
+          scheduleBotTurn();
         } catch (err) {
           console.error("Harry Potter Wizarding Life render error:", err);
         }
