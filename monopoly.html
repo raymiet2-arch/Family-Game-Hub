@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Property Tycoon — Family Game Night Hub</title>
+  <style>
+    :root {
+      --bg-1: #1e263b;
+      --bg-2: #2f3b5c;
+      --cyan: #38bdf8;
+      --lime: #34d399;
+      --amber: #fbbf24;
+      --pink: #f472b6;
+      --card: rgba(255, 255, 255, 0.11);
+      --border: rgba(255, 255, 255, 0.22);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100dvh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #f8fafc;
+      background: linear-gradient(160deg, var(--bg-1), var(--bg-2));
+      touch-action: pan-y;
+    }
+    .wrap {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .top, .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 16px;
+      backdrop-filter: blur(8px);
+    }
+    .top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-weight: 800;
+      font-size: 0.85rem;
+      cursor: pointer;
+      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.14);
+      text-decoration: none;
+      touch-action: manipulation;
+    }
+    .btn.primary {
+      background: linear-gradient(135deg, var(--cyan), var(--lime));
+      color: #0f172a;
+      border: none;
+    }
+    .btn.warn {
+      background: linear-gradient(135deg, var(--amber), var(--pink));
+      color: #1e1b4b;
+      border: none;
+    }
+    .btn.claimed {
+      background: rgba(52, 211, 153, 0.24);
+      border-color: var(--lime);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .meta {
+      font-size: 0.84rem;
+      color: rgba(248, 250, 252, 0.85);
+    }
+    .players-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .p-card {
+      background: rgba(15, 23, 42, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 14px;
+      padding: 9px 12px;
+    }
+    .p-card.active {
+      border-color: var(--amber);
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.35);
+    }
+    .p-card.bankrupt { opacity: 0.48; }
+
+    .board-stage {
+      display: flex;
+      justify-content: center;
+      overflow-x: auto;
+      padding: 4px 0;
+    }
+    .board-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(112px, 1fr));
+      grid-template-rows: repeat(5, minmax(104px, auto));
+      gap: 7px;
+      width: 100%;
+      max-width: 960px;
+      min-width: 580px;
+      background: rgba(15, 23, 42, 0.45);
+      border: 2px solid rgba(255, 255, 255, 0.24);
+      border-radius: 22px;
+      padding: 10px;
+    }
+    .tile {
+      background: rgba(30, 41, 59, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+      padding: 7px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .tile.corner {
+      background: rgba(24, 35, 58, 0.96);
+      border-color: rgba(255, 255, 255, 0.32);
+    }
+    .tile.current-spot {
+      outline: 2.5px solid var(--amber);
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.45);
+    }
+    .band {
+      height: 6px;
+      border-radius: 999px;
+      width: 100%;
+    }
+    .tile-name {
+      font-weight: 900;
+      font-size: 0.8rem;
+      line-height: 1.15;
+    }
+    .tile-sub {
+      font-size: 0.7rem;
+      color: rgba(248, 250, 252, 0.78);
+      line-height: 1.15;
+    }
+    .tile-foot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 3px;
+    }
+    .owner-tag {
+      font-size: 0.68rem;
+      font-weight: 850;
+      color: var(--lime);
+    }
+    .tokens {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+    }
+    .tok {
+      font-size: 0.66rem;
+      font-weight: 900;
+      padding: 1px 5px;
+      border-radius: 999px;
+      color: #0f172a;
+      border: 1px solid rgba(255, 255, 255, 0.8);
+    }
+    .tok.s1 { background: #38bdf8; }
+    .tok.s2 { background: #34d399; }
+    .tok.s3 { background: #fbbf24; }
+    .tok.s4 { background: #f472b6; }
+
+    .center-well {
+      grid-column: 2 / 5;
+      grid-row: 2 / 5;
+      background: rgba(15, 23, 42, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .dice-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      font-weight: 950;
+      font-size: 0.9rem;
+      color: var(--amber);
+    }
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .log-box {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 9px 12px;
+      line-height: 1.35;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <a id="back-hub" class="btn" href="../index.html">← Hub</a>
+        <strong>🎩 Property Tycoon</strong>
+        <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
+      </div>
+      <button id="new-game-btn" class="btn primary" type="button">New Match</button>
+    </div>
+
+    <div class="panel">
+      <div class="row">
+        <div id="seat-buttons" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+        <span class="meta">16-Tile Perimeter Loop • 4 Seats</span>
+      </div>
+      <div id="players-grid" class="players-grid"></div>
+    </div>
+
+    <div class="board-stage">
+      <div class="board-grid" id="board-grid">
+        <div class="center-well">
+          <div>
+            <div class="row">
+              <strong style="font-size:1.05rem;">🏙️ Tycoon Central</strong>
+              <div id="dice-readout" class="dice-box">🎲 Dice: —</div>
+            </div>
+            <div class="meta" style="margin-top:4px;">Pass GO for $150 • Upgrade owned streets up to 3 🏠</div>
+          </div>
+
+          <div class="action-row">
+            <button id="roll-btn" class="btn primary" type="button">🎲 Roll Dice</button>
+            <button id="buy-btn" class="btn warn" type="button" disabled>Buy Property</button>
+            <button id="pass-buy-btn" class="btn" type="button" disabled>Pass</button>
+            <button id="upgrade-btn" class="btn" type="button" disabled>🏠 Upgrade Here</button>
+            <button id="end-turn-btn" class="btn" type="button" disabled>End Turn →</button>
+          </div>
+
+          <div id="log-banner" class="log-box"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    const SEATS = [1, 2, 3, 4];
+    const START_CASH = 600;
+    const GO_SALARY = 150;
+
+    const TILES = [
+      { id: 0,  row: 1, col: 1, corner: true,  name: "GO",         type: "go",     color: "#34d399" },
+      { id: 1,  row: 1, col: 2, corner: false, name: "Pine St",    type: "prop",   color: "#a855f7", price: 80,  rent: 20, houseCost: 50 },
+      { id: 2,  row: 1, col: 3, corner: false, name: "Chance",     type: "chance", color: "#38bdf8" },
+      { id: 3,  row: 1, col: 4, corner: false, name: "Maple Ave",  type: "prop",   color: "#a855f7", price: 100, rent: 26, houseCost: 50 },
+      { id: 4,  row: 1, col: 5, corner: true,  name: "City Tax",   type: "tax",    color: "#fb7185", amount: 60 },
+      { id: 5,  row: 2, col: 5, corner: false, name: "Cedar Ln",   type: "prop",   color: "#38bdf8", price: 130, rent: 34, houseCost: 70 },
+      { id: 6,  row: 3, col: 5, corner: false, name: "Chance",     type: "chance", color: "#38bdf8" },
+      { id: 7,  row: 4, col: 5, corner: false, name: "Birch Blvd", type: "prop",   color: "#38bdf8", price: 150, rent: 42, houseCost: 70 },
+      { id: 8,  row: 5, col: 5, corner: true,  name: "Lounge",     type: "free",   color: "#fbbf24" },
+      { id: 9,  row: 5, col: 4, corner: false, name: "Oak Ridge",  type: "prop",   color: "#34d399", price: 180, rent: 52, houseCost: 90 },
+      { id: 10, row: 5, col: 3, corner: false, name: "Toll Gate",  type: "tax",    color: "#fb7185", amount: 75 },
+      { id: 11, row: 5, col: 2, corner: false, name: "Summit Pl",  type: "prop",   color: "#34d399", price: 200, rent: 60, houseCost: 90 },
+      { id: 12, row: 5, col: 1, corner: true,  name: "Chance",     type: "chance", color: "#38bdf8" },
+      { id: 13, row: 4, col: 1, corner: false, name: "Harbor Way", type: "prop",   color: "#f472b6", price: 240, rent: 75, houseCost: 110 },
+      { id: 14, row: 3, col: 1, corner: false, name: "Lounge",     type: "free",   color: "#fbbf24" },
+      { id: 15, row: 2, col: 1, corner: false, name: "Crown Dr",   type: "prop",   color: "#f472b6", price: 280, rent: 92, houseCost: 120 }
+    ];
+
+    const urlRoom = (new URLSearchParams(window.location.search).get("room") || "").trim().toUpperCase();
+    let roomCode = urlRoom;
+    let fb = null;
+    let useRoomSync = false;
+
+    let deviceId = localStorage.getItem("family_hub_device_id");
+    if (!deviceId) {
+      deviceId = "dev_" + Math.random().toString(36).slice(2, 9);
+      localStorage.setItem("family_hub_device_id", deviceId);
+    }
+
+    function applyRoomHeader() {
+      if (roomCode) {
+        document.getElementById("room-badge").textContent = `Room ${roomCode}`;
+        document.getElementById("back-hub").href = `../index.html?room=${roomCode}`;
+      } else {
+        document.getElementById("room-badge").textContent = "Local Mode";
+        document.getElementById("back-hub").href = "../index.html";
+      }
+    }
+    applyRoomHeader();
+
+    function freshState() {
+      const players = {};
+      SEATS.forEach(s => {
+        players[s] = { pos: 0, cash: START_CASH, bankrupt: false };
+      });
+      return {
+        players,
+        owners: {},
+        turn: 1,
+        hasRolled: false,
+        pendingBuyTile: null,
+        dice: [0, 0],
+        lastLog: "Seat 1's turn! Roll the dice to move around the board.",
+        winner: 0,
+        updatedAt: Date.now()
+      };
+    }
+
+    let seats = { 1: null, 2: null, 3: null, 4: null };
+    let state = freshState();
+
+    function mySeat() {
+      for (const s of SEATS) {
+        if (seats[s] === deviceId) return s;
+      }
+      if (!useRoomSync && !seats[1] && !seats[2] && !seats[3] && !seats[4]) {
+        return state.turn;
+      }
+      return 0;
+    }
+
+    function isBotSeat(s) {
+      if (!useRoomSync) {
+        if (!seats[1] && !seats[2] && !seats[3] && !seats[4]) return s !== state.turn;
+        return !seats[s];
+      }
+      return !seats[s];
+    }
+
+    function nextActiveSeat(fromSeat) {
+      const idx = SEATS.indexOf(fromSeat);
+      for (let step = 1; step <= SEATS.length; step++) {
+        const cand = SEATS[(idx + step) % SEATS.length];
+        if (!state.players[cand]?.bankrupt) return cand;
+      }
+      return fromSeat;
+    }
+
+    function checkWinner(g) {
+      const alive = SEATS.filter(s => !g.players[s]?.bankrupt);
+      if (alive.length === 1) {
+        g.winner = alive[0];
+        g.lastLog = `🏆 Seat ${alive[0]} is the last tycoon standing and wins!`;
+      }
+    }
+
+    function payCash(g, fromSeat, toSeatOrNull, amount) {
+      const p = g.players[fromSeat];
+      p.cash -= amount;
+      if (toSeatOrNull && !g.players[toSeatOrNull]?.bankrupt) {
+        g.players[toSeatOrNull].cash += amount;
+      }
+      if (p.cash < 0) {
+        p.bankrupt = true;
+        Object.keys(g.owners || {}).forEach(k => {
+          if (g.owners[k]?.owner === fromSeat) delete g.owners[k];
+        });
+        checkWinner(g);
+      }
+    }
+
+    function cloneState() {
+      return {
+        ...state,
+        players: Object.fromEntries(SEATS.map(s => [s, { ...(state.players[s] || { pos: 0, cash: START_CASH, bankrupt: false }) }])),
+        owners: JSON.parse(JSON.stringify(state.owners || {})),
+        dice: [...(state.dice || [0, 0])]
+      };
+    }
+
+    function rollDiceForTurn(seatNum) {
+      const g = cloneState();
+      if (g.winner || g.turn !== seatNum || g.hasRolled || g.pendingBuyTile !== null) return;
+
+      const d1 = 1 + Math.floor(Math.random() * 6);
+      const d2 = 1 + Math.floor(Math.random() * 6);
+      g.dice = [d1, d2];
+      g.hasRolled = true;
+
+      const p = g.players[seatNum];
+      const totalMove = d1 + d2;
+      const newPos = (p.pos + totalMove) % TILES.length;
+      if (p.pos + totalMove >= TILES.length) {
+        p.cash += GO_SALARY;
+      }
+      p.pos = newPos;
+
+      const tile = TILES[newPos];
+      if (tile.type === "prop") {
+        const own = g.owners[tile.id];
+        if (!own) {
+          g.pendingBuyTile = tile.id;
+          g.lastLog = `Seat ${seatNum} rolled ${d1}+${d2}=${totalMove} onto ${tile.name} ($${tile.price}).`;
+        } else if (own.owner !== seatNum) {
+          const rentDue = tile.rent + (own.houses || 0) * Math.round(tile.rent * 0.65);
+          payCash(g, seatNum, own.owner, rentDue);
+          g.lastLog = `Seat ${seatNum} rolled ${totalMove} onto ${tile.name} (Seat ${own.owner}) and paid $${rentDue} rent!`;
+        } else {
+          g.lastLog = `Seat ${seatNum} rolled ${totalMove} onto their own street, ${tile.name}.`;
+        }
+      } else if (tile.type === "tax") {
+        payCash(g, seatNum, null, tile.amount);
+        g.lastLog = `Seat ${seatNum} rolled ${totalMove} onto ${tile.name} and paid $${tile.amount}.`;
+      } else if (tile.type === "chance") {
+        const delta = Math.random() < 0.6 ? 90 : -50;
+        if (delta > 0) p.cash += delta;
+        else payCash(g, seatNum, null, Math.abs(delta));
+        g.lastLog = delta > 0
+          ? `Seat ${seatNum} hit Chance: collected a $${delta} bonus!`
+          : `Seat ${seatNum} hit Chance: paid a $${Math.abs(delta)} fine!`;
+      } else {
+        g.lastLog = `Seat ${seatNum} rolled ${d1}+${d2}=${totalMove} and landed on ${tile.name}.`;
+      }
+
+      g.updatedAt = Date.now();
+      state = g;
+      syncState();
+    }
+
+    function buyPendingProperty(seatNum) {
+      const g = cloneState();
+      const tileId = g.pendingBuyTile;
+      if (tileId === null || g.turn !== seatNum) return;
+      const tile = TILES[tileId];
+      const p = g.players[seatNum];
+      if (!tile || p.cash < tile.price) return;
+
+      p.cash -= tile.price;
+      g.owners[tile.id] = { owner: seatNum, houses: 0 };
+      g.pendingBuyTile = null;
+      g.lastLog = `Seat ${seatNum} bought ${tile.name} for $${tile.price}!`;
+      g.updatedAt = Date.now();
+      state = g;
+      syncState();
+    }
+
+    function passPendingProperty(seatNum) {
+      const g = cloneState();
+      if (g.pendingBuyTile === null || g.turn !== seatNum) return;
+      const tile = TILES[g.pendingBuyTile];
+      g.pendingBuyTile = null;
+      g.lastLog = `Seat ${seatNum} passed on ${tile ? tile.name : "property"}.`;
+      g.updatedAt = Date.now();
+      state = g;
+      syncState();
+    }
+
+    function upgradeCurrentTile(seatNum) {
+      const g = cloneState();
+      if (g.winner || g.turn !== seatNum || g.pendingBuyTile !== null) return;
+      const pos = g.players[seatNum].pos;
+      const tile = TILES[pos];
+      const own = g.owners[tile.id];
+      if (!tile || tile.type !== "prop" || !own || own.owner !== seatNum || own.houses >= 3) return;
+      if (g.players[seatNum].cash < tile.houseCost) return;
+
+      g.players[seatNum].cash -= tile.houseCost;
+      own.houses += 1;
+      g.lastLog = `Seat ${seatNum} upgraded ${tile.name} (Level ${own.houses} 🏠) for $${tile.houseCost}!`;
+      g.updatedAt = Date.now();
+      state = g;
+      syncState();
+    }
+
+    function endTurnForSeat(seatNum) {
+      const g = cloneState();
+      if (g.winner || g.turn !== seatNum || g.pendingBuyTile !== null) return;
+      const nxt = nextActiveSeat(seatNum);
+      g.turn = nxt;
+      g.hasRolled = false;
+      g.lastLog = `Seat ${nxt}'s turn!`;
+      g.updatedAt = Date.now();
+      state = g;
+      syncState();
+    }
+
+    let botTimer = null;
+    function scheduleBotTurn() {
+      if (botTimer) {
+        clearTimeout(botTimer);
+        botTimer = null;
+      }
+      if (state.winner || !isBotSeat(state.turn)) return;
+
+      botTimer = setTimeout(() => {
+        if (state.winner || !isBotSeat(state.turn)) return;
+        const s = state.turn;
+        if (!state.hasRolled && state.pendingBuyTile === null) {
+          rollDiceForTurn(s);
+        } else if (state.pendingBuyTile !== null) {
+          const tile = TILES[state.pendingBuyTile];
+          const cash = state.players[s]?.cash || 0;
+          if (tile && cash >= tile.price + 90) buyPendingProperty(s);
+          else passPendingProperty(s);
+        } else {
+          const pos = state.players[s]?.pos || 0;
+          const tile = TILES[pos];
+          const own = state.owners[tile?.id];
+          if (tile && own && own.owner === s && own.houses < 3 && (state.players[s]?.cash || 0) >= tile.houseCost + 120) {
+            upgradeCurrentTile(s);
+          }
+          endTurnForSeat(s);
+        }
+      }, 480);
+    }
+
+    function syncState() {
+      render();
+      if (useRoomSync && fb) {
+        fb.set(fb.ref(fb.db, `rooms/${roomCode}/games/monopoly/state`), state).catch(() => {});
+      }
+    }
+
+    function claimSeat(s) {
+      if (!useRoomSync || !fb) return;
+      const owner = seats[s];
+      if (owner && owner !== deviceId) return;
+      const next = { ...seats };
+      SEATS.forEach(k => { if (next[k] === deviceId) next[k] = null; });
+      if (owner !== deviceId) next[s] = deviceId;
+      seats = next;
+      fb.set(fb.ref(fb.db, `rooms/${roomCode}/games/monopoly/seats`), seats).catch(() => {});
+      render();
+    }
+
+    document.getElementById("new-game-btn").onclick = () => {
+      if (botTimer) {
+        clearTimeout(botTimer);
+        botTimer = null;
+      }
+      state = freshState();
+      syncState();
+    };
+
+    document.getElementById("roll-btn").onclick = () => {
+      const me = mySeat();
+      if (me && !isBotSeat(me)) rollDiceForTurn(me);
+    };
+    document.getElementById("buy-btn").onclick = () => {
+      const me = mySeat();
+      if (me && !isBotSeat(me)) buyPendingProperty(me);
+    };
+    document.getElementById("pass-buy-btn").onclick = () => {
+      const me = mySeat();
+      if (me && !isBotSeat(me)) passPendingProperty(me);
+    };
+    document.getElementById("upgrade-btn").onclick = () => {
+      const me = mySeat();
+      if (me && !isBotSeat(me)) upgradeCurrentTile(me);
+    };
+    document.getElementById("end-turn-btn").onclick = () => {
+      const me = mySeat();
+      if (me && !isBotSeat(me)) endTurnForSeat(me);
+    };
+
+    function renderBoardTiles() {
+      const grid = document.getElementById("board-grid");
+      const center = grid.querySelector(".center-well");
+      grid.innerHTML = "";
+
+      const activeSpot = state.players[state.turn]?.pos ?? 0;
+
+      TILES.forEach(t => {
+        const own = state.owners[t.id];
+        const hereSeats = SEATS.filter(s => !state.players[s]?.bankrupt && state.players[s]?.pos === t.id);
+        const infoLine = t.type === "prop"
+          ? `$${t.price} • R$${t.rent}${own?.houses ? ` • 🏠×${own.houses}` : ""}`
+          : t.type === "tax"
+            ? `Pay $${t.amount}`
+            : t.type === "go"
+              ? `+$${GO_SALARY}`
+              : t.name;
+
+        const el = document.createElement("div");
+        el.className = `tile${t.corner ? " corner" : ""}${t.id === activeSpot ? " current-spot" : ""}`;
+        el.style.gridRow = String(t.row);
+        el.style.gridColumn = String(t.col);
+
+        el.innerHTML = `
+          <div class="band" style="background:${t.color};"></div>
+          <div class="tile-name">${t.name}</div>
+          <div class="tile-sub">${infoLine}</div>
+          <div class="tile-foot">
+            <span class="owner-tag">${own ? `S${own.owner}` : (t.type === "prop" ? "Open" : "")}</span>
+            <div class="tokens">${hereSeats.map(s => `<span class="tok s${s}">P${s}</span>`).join("")}</div>
+          </div>
+        `;
+        grid.appendChild(el);
+      });
+
+      grid.appendChild(center);
+    }
+
+    function render() {
+      const seatBtns = document.getElementById("seat-buttons");
+      seatBtns.innerHTML = "";
+      if (useRoomSync) {
+        SEATS.forEach(s => {
+          const owner = seats[s];
+          const isMe = owner === deviceId;
+          const taken = Boolean(owner) && !isMe;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "btn" + (isMe ? " claimed" : "");
+          btn.textContent = isMe ? `Seat ${s}: You ✓` : (taken ? `Seat ${s}: Taken` : `Claim Seat ${s} (Bot)`);
+          btn.disabled = taken;
+          btn.onclick = () => claimSeat(s);
+          seatBtns.appendChild(btn);
+        });
+      } else {
+        seatBtns.innerHTML = `<span class="meta">Local Turn & Bot Mode</span>`;
+      }
+
+      const d = state.dice || [0, 0];
+      document.getElementById("dice-readout").textContent =
+        d[0] ? `🎲 Dice: ${d[0]} + ${d[1]} = ${d[0] + d[1]}` : "🎲 Dice: —";
+
+      document.getElementById("players-grid").innerHTML = SEATS.map(s => {
+        const p = state.players[s] || { pos: 0, cash: START_CASH, bankrupt: false };
+        const tag = p.bankrupt ? "Bankrupt" : (isBotSeat(s) ? "Bot" : (seats[s] === deviceId ? "You" : "Player"));
+        const activeCls = state.turn === s && !state.winner ? " active" : "";
+        const bankCls = p.bankrupt ? " bankrupt" : "";
+        return `
+          <div class="p-card${activeCls}${bankCls}">
+            <div style="font-weight:900;">Player ${s} (${tag})</div>
+            <div style="color:var(--lime);font-weight:900;margin-top:3px;">$${p.cash}</div>
+            <div class="meta">At: ${TILES[p.pos]?.name || "GO"}</div>
+          </div>
+        `;
+      }).join("");
+
+      const me = mySeat();
+      const myTurn = Boolean(me) && !state.winner && state.turn === me && !isBotSeat(me);
+      const pendingTile = state.pendingBuyTile !== null ? TILES[state.pendingBuyTile] : null;
+      const myCash = me ? (state.players[me]?.cash || 0) : 0;
+      const myPosTile = me ? TILES[state.players[me]?.pos || 0] : null;
+      const myOwn = myPosTile ? state.owners[myPosTile.id] : null;
+      const canUpgrade = Boolean(
+        myTurn &&
+        state.pendingBuyTile === null &&
+        myPosTile &&
+        myPosTile.type === "prop" &&
+        myOwn &&
+        myOwn.owner === me &&
+        (myOwn.houses || 0) < 3 &&
+        myCash >= myPosTile.houseCost
+      );
+
+      document.getElementById("roll-btn").disabled = !myTurn || state.hasRolled || state.pendingBuyTile !== null;
+      document.getElementById("buy-btn").disabled = !myTurn || !pendingTile || myCash < pendingTile.price;
+      document.getElementById("pass-buy-btn").disabled = !myTurn || !pendingTile;
+      document.getElementById("upgrade-btn").disabled = !canUpgrade;
+      document.getElementById("end-turn-btn").disabled = !myTurn || !state.hasRolled || state.pendingBuyTile !== null;
+
+      document.getElementById("log-banner").textContent = state.lastLog || "";
+
+      renderBoardTiles();
+      scheduleBotTurn();
+    }
+
+    render();
+
+    import("../firebase-config.js")
+      .then(mod => {
+        fb = mod;
+        const parsedRoom = typeof mod.getRoomCodeFromURL === "function"
+          ? (mod.getRoomCodeFromURL() || "").toUpperCase()
+          : urlRoom;
+        if (parsedRoom) roomCode = parsedRoom;
+        applyRoomHeader();
+        useRoomSync = Boolean(roomCode && mod.isFirebaseConfigured && mod.db);
+        render();
+
+        if (useRoomSync) {
+          mod.onValue(mod.ref(mod.db, `rooms/${roomCode}/games/monopoly/seats`), snap => {
+            seats = { 1: null, 2: null, 3: null, 4: null, ...(snap.val() || {}) };
+            render();
+          });
+          mod.onValue(mod.ref(mod.db, `rooms/${roomCode}/games/monopoly/state`), snap => {
+            const remote = snap.val();
+            if (remote && remote.players) {
+              state = { ...freshState(), ...remote };
+              render();
+            }
+          });
+        }
+      })
+      .catch(() => {
+        useRoomSync = false;
+        render();
+      });
+  </script>
+</body>
+</html>
