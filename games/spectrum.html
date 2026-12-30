@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Wavelength — Family Game Night Hub</title>
+  <title>Stick Kart Racer — Family Game Night Hub</title>
   <style>
     :root {
       --bg-1: #1e263b;
@@ -11,6 +11,7 @@
       --cyan: #38bdf8;
       --lime: #34d399;
       --amber: #fbbf24;
+      --rose: #fb7185;
       --pink: #f472b6;
       --card: rgba(255, 255, 255, 0.11);
       --border: rgba(255, 255, 255, 0.22);
@@ -23,51 +24,166 @@
       background: linear-gradient(160deg, var(--bg-1), var(--bg-2));
       touch-action: pan-y;
     }
-    .wrap { max-width: 820px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
     .top, .panel {
-      background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 12px 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 14px;
       backdrop-filter: blur(8px);
     }
-    .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+    .top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
     .btn {
-      border: 1px solid var(--border); border-radius: 999px;
-      padding: 8px 14px; font-weight: 800; font-size: 0.85rem;
-      cursor: pointer; color: #f8fafc; background: rgba(255, 255, 255, 0.14); text-decoration: none;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.14);
+      text-decoration: none;
       touch-action: manipulation;
     }
-    .btn.primary { background: linear-gradient(135deg, var(--cyan), var(--lime)); color: #0f172a; border: none; }
-    .btn.warn { background: linear-gradient(135deg, var(--amber), var(--pink)); color: #1e1b4b; border: none; }
-    .btn.claimed { background: rgba(52, 211, 153, 0.24); border-color: var(--lime); }
-    .btn.bot-on { background: rgba(251, 191, 36, 0.24); border-color: var(--amber); color: var(--amber); }
-    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
-    .spectrum-poles { display: flex; justify-content: space-between; gap: 12px; font-weight: 900; font-size: 1rem; margin-bottom: 10px; }
-    .dial-track {
-      position: relative; height: 58px; border-radius: 999px;
-      background: linear-gradient(90deg, #38bdf8, #818cf8, #f472b6, #fbbf24, #34d399);
-      border: 2px solid rgba(255, 255, 255, 0.45); overflow: hidden;
+    .btn.primary {
+      background: linear-gradient(135deg, var(--cyan), var(--lime));
+      color: #0f172a;
+      border: none;
     }
-    .target-zone {
-      position: absolute; top: 0; bottom: 0;
-      background: rgba(255, 255, 255, 0.34); border-left: 2px solid #ffffff; border-right: 2px solid #ffffff;
-      pointer-events: none;
+    .btn.warn {
+      background: linear-gradient(135deg, var(--amber), var(--pink));
+      color: #1e1b4b;
+      border: none;
     }
-    .bullseye-zone {
-      position: absolute; top: 0; bottom: 0;
-      background: rgba(52, 211, 153, 0.65); border-left: 2px solid #064e3b; border-right: 2px solid #064e3b;
-      pointer-events: none;
+    .btn.claimed {
+      background: rgba(52, 211, 153, 0.24);
+      border-color: var(--lime);
     }
-    .guess-needle {
-      position: absolute; top: -4px; bottom: -4px; width: 6px; margin-left: -3px;
-      background: #ffffff; border-radius: 999px; box-shadow: 0 0 12px #000000;
-      pointer-events: none;
+    .btn.bot-on {
+      background: rgba(251, 191, 36, 0.24);
+      border-color: var(--amber);
+      color: var(--amber);
     }
-    input[type="range"] { width: 100%; margin-top: 10px; accent-color: var(--cyan); cursor: pointer; }
-    input[type="text"] {
-      width: 100%; background: rgba(15, 23, 42, 0.65); color: #f8fafc;
-      border: 1px solid var(--border); border-radius: 12px; padding: 9px 12px; font-size: 0.9rem; font-weight: 700;
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
     }
-    .meta { font-size: 0.84rem; color: rgba(248, 250, 252, 0.84); }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .meta {
+      font-size: 0.82rem;
+      color: rgba(248, 250, 252, 0.86);
+    }
+    .seats-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(160px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    @media (max-width: 760px) {
+      .seats-row { grid-template-columns: repeat(2, minmax(140px, 1fr)); }
+    }
+    .seat-card {
+      background: rgba(15, 23, 42, 0.48);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .seat-card.active-racer {
+      border-color: var(--cyan);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.3);
+    }
+    .stage-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    canvas#track-canvas {
+      width: 100%;
+      max-width: 860px;
+      height: auto;
+      aspect-ratio: 4 / 3;
+      border-radius: 18px;
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      background: #0f172a;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.42);
+      touch-action: none;
+    }
+    .hud-bar {
+      width: 100%;
+      max-width: 860px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .item-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      font-weight: 900;
+      font-size: 0.85rem;
+    }
+    .touch-pads {
+      width: 100%;
+      max-width: 860px;
+      display: none;
+      justify-content: space-between;
+      gap: 12px;
+      user-select: none;
+    }
+    @media (hover: none), (max-width: 820px) {
+      .touch-pads { display: flex; }
+    }
+    .pad-group { display: flex; gap: 8px; }
+    .pad-btn {
+      min-width: 58px;
+      height: 54px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(15, 23, 42, 0.72);
+      color: #f8fafc;
+      font-weight: 950;
+      font-size: 0.95rem;
+      cursor: pointer;
+      touch-action: none;
+    }
+    .pad-btn.active {
+      background: linear-gradient(135deg, var(--cyan), var(--lime));
+      color: #0f172a;
+    }
+    .pad-btn.item {
+      background: rgba(251, 191, 36, 0.25);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
   </style>
 </head>
 <body>
@@ -75,378 +191,902 @@
     <div class="top">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <a id="back-hub" class="btn" href="../index.html">← Hub</a>
-        <strong>🌈 Wavelength</strong>
+        <strong>🏎️ Stick Kart Racer</strong>
         <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button id="reset-seats-btn" class="btn" type="button">Reset Seats</button>
-        <button id="new-card-btn" class="btn primary" type="button">New Spectrum Card</button>
+        <button id="restart-race-btn" class="btn primary" type="button">Restart Race</button>
       </div>
     </div>
 
     <div class="panel">
       <div class="row">
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-          <button id="seat-1-btn" class="btn" type="button">Claim P1</button>
-          <button id="bot-1-btn" class="btn" type="button">P1 Bot: Off</button>
-          <button id="seat-2-btn" class="btn" type="button">Claim P2</button>
-          <button id="bot-2-btn" class="btn" type="button">P2 Bot: Off</button>
-          <button id="role-psychic-btn" class="btn" type="button">Role: Psychic</button>
-        </div>
-        <div id="score-readout" class="meta" style="font-weight:800;">Score: 0</div>
+        <strong>Racer Seats &amp; Bots</strong>
+        <span class="meta">First-Person View + Top-Down Placement Radar • WASD / Arrows to Drive &amp; Steer • Space / Shift / E for Item</span>
       </div>
-      <div id="status-line" class="meta" style="margin-top:8px;">
-        Psychic sees the hidden target zone and gives a clue; Guessers slide the needle and lock in! Toggle Bot: On for any Bot seat.
-      </div>
+      <div id="seats-roster" class="seats-row"></div>
     </div>
 
-    <div class="panel">
-      <div class="spectrum-poles">
-        <span id="left-pole" style="color:var(--cyan);">Cold</span>
-        <span id="right-pole" style="color:var(--amber);">Hot</span>
-      </div>
-
-      <div id="dial-track" class="dial-track">
-        <div id="target-zone" class="target-zone" style="display:none;"></div>
-        <div id="bullseye-zone" class="bullseye-zone" style="display:none;"></div>
-        <div id="guess-needle" class="guess-needle" style="left:50%;"></div>
-      </div>
-
-      <input id="needle-slider" type="range" min="0" max="100" value="50" />
-
-      <div class="row" style="margin-top:12px;">
-        <div style="flex:1;min-width:220px;">
-          <input id="clue-input" type="text" maxlength="80" placeholder="Psychic clue (e.g. 'Iced coffee on a summer porch')" />
+    <div class="panel stage-wrap">
+      <div class="hud-bar">
+        <div id="race-status" class="meta" style="font-weight:900;color:#fff;">Lap 1/3 • Position —</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span id="item-badge" class="item-pill">🎁 Item: None</span>
+          <button id="use-item-btn" class="btn warn" type="button">Use Item</button>
         </div>
-        <button id="send-clue-btn" class="btn" type="button">Share Clue</button>
-        <button id="lock-guess-btn" class="btn warn" type="button">🎯 Lock Guess &amp; Reveal</button>
       </div>
 
-      <div id="clue-banner" class="meta" style="margin-top:10px;font-weight:800;color:#fff;">Clue: Waiting for Psychic...</div>
+      <canvas id="track-canvas" width="840" height="630"></canvas>
+
+      <div class="touch-pads" aria-label="Touch Kart Controls">
+        <div class="pad-group">
+          <button class="pad-btn" data-ctrl="left" type="button">◀</button>
+          <button class="pad-btn" data-ctrl="right" type="button">▶</button>
+        </div>
+        <div class="pad-group">
+          <button class="pad-btn item" data-ctrl="item" type="button">🎁</button>
+          <button class="pad-btn" data-ctrl="brake" type="button">REV</button>
+          <button class="pad-btn" data-ctrl="gas" type="button">GAS</button>
+        </div>
+      </div>
+
+      <div id="event-banner" class="meta" style="font-weight:800;color:var(--amber);">
+        Hit glowing ❓ Item Boxes for Turbo Mushrooms, Shells, or Shield Bubbles!
+      </div>
     </div>
   </div>
 
   <script type="module">
-    import { db, ref, set, onValue, isFirebaseConfigured, getRoomCodeFromURL } from "../firebase-config.js";
+    const SEATS = [1, 2, 3, 4];
+    const TOTAL_LAPS = 3;
+    const KART_COLORS = { 1: "#38bdf8", 2: "#34d399", 3: "#fbbf24", 4: "#f472b6" };
 
-    const SPECTRUM_CARDS = [
-      ["Cold", "Hot"],
-      ["Underrated", "Overrated"],
-      ["Villain", "Hero"],
-      ["Useless", "Essential"],
-      ["Quiet", "Loud"],
-      ["Snack", "Full Meal"],
-      ["Normal", "Weird"],
-      ["Beginner", "Mastery"],
-      ["Low Effort", "High Effort"],
-      ["Forgettable", "Iconic"]
+    const WAYPOINTS = [
+      [420, 96],
+      [625, 96],
+      [735, 165],
+      [742, 285],
+      [635, 345],
+      [515, 345],
+      [515, 445],
+      [685, 485],
+      [725, 550],
+      [540, 565],
+      [250, 565],
+      [115, 505],
+      [115, 365],
+      [245, 315],
+      [135, 235],
+      [155, 125],
+      [275, 96]
     ];
 
-    const roomCode = (getRoomCodeFromURL() || "").toUpperCase();
-    const useRoomSync = Boolean(roomCode && isFirebaseConfigured);
+    const TRACK_HALF_WIDTH = 54;
+    const START_LINE = { x: 420, y: 96 };
 
-    let deviceId = localStorage.getItem("family_hub_device_id");
-    if (!deviceId) {
-      deviceId = "dev_" + Math.random().toString(36).slice(2, 9);
-      localStorage.setItem("family_hub_device_id", deviceId);
-    }
+    const ITEM_BOX_SPOTS = [
+      [560, 96],
+      [738, 230],
+      [615, 470],
+      [340, 565],
+      [115, 430],
+      [215, 110]
+    ];
 
-    if (roomCode) {
-      document.getElementById("room-badge").textContent = `Room ${roomCode}`;
-      document.getElementById("back-hub").href = `../index.html?room=${roomCode}`;
-    }
-
-    function randomCardPair() {
-      return SPECTRUM_CARDS[Math.floor(Math.random() * SPECTRUM_CARDS.length)];
-    }
-
-    function randomTarget() {
-      return 14 + Math.floor(Math.random() * 73);
-    }
-
-    let seats = { 1: null, 2: null };
-    let botSeats = { 1: false, 2: false };
-    let isPsychic = true;
-    let state = {
-      poles: randomCardPair(),
-      target: randomTarget(),
-      guess: 50,
-      clue: "",
-      revealed: false,
-      score: 0,
-      lastRoundPts: 0,
-      updatedAt: Date.now()
+    const ITEMS = {
+      none:     { label: "None", icon: "—" },
+      mushroom: { label: "Turbo Shroom", icon: "🍄" },
+      shell:    { label: "Red Shell", icon: "🐢" },
+      banana:   { label: "Slip Peel", icon: "🍌" },
+      shield:   { label: "Bubble Shield", icon: "🛡️" }
     };
 
-    function activeSeatNum() {
-      if (seats[1] === deviceId && !botSeats[1]) return 1;
-      if (seats[2] === deviceId && !botSeats[2]) return 2;
+    const urlRoom = (new URLSearchParams(window.location.search).get("room") || "").trim().toUpperCase();
+    let roomCode = urlRoom;
+    let fbMod = null;
+    let useRoomSync = false;
+
+    let deviceId = "dev_local";
+    try {
+      deviceId = localStorage.getItem("family_hub_device_id") || ("dev_" + Math.random().toString(36).slice(2, 9));
+      localStorage.setItem("family_hub_device_id", deviceId);
+    } catch (_) {}
+
+    function applyRoomHeader() {
+      const badge = document.getElementById("room-badge");
+      const hub = document.getElementById("back-hub");
+      if (roomCode) {
+        if (badge) badge.textContent = "Room " + roomCode;
+        if (hub) hub.href = "../index.html?room=" + encodeURIComponent(roomCode);
+      } else {
+        if (badge) badge.textContent = "Local Mode";
+        if (hub) hub.href = "../index.html";
+      }
+    }
+    applyRoomHeader();
+
+    let seats = { 1: null, 2: null, 3: null, 4: null };
+    let botSeats = { 1: false, 2: false, 3: false, 4: false };
+
+    function isSeatActive(s) { return Boolean(seats[s]) || Boolean(botSeats[s]); }
+    function isBot(s) { return Boolean(botSeats[s]); }
+
+    function mySeat() {
+      for (const s of SEATS) {
+        if (seats[s] === deviceId && !botSeats[s]) return s;
+      }
       return 0;
     }
 
-    function isBotSeat(pNum) {
-      return Boolean(botSeats[pNum]);
+    function createKart(seatNum, slotIndex) {
+      const angle = Math.atan2(WAYPOINTS[1][1] - WAYPOINTS[0][1], WAYPOINTS[1][0] - WAYPOINTS[0][0]);
+      const offsetLat = (slotIndex - 1.5) * 18;
+      return {
+        seat: seatNum,
+        x: WAYPOINTS[0][0] - Math.cos(angle) * 28 - Math.sin(angle) * offsetLat,
+        y: WAYPOINTS[0][1] - Math.sin(angle) * 28 + Math.cos(angle) * offsetLat,
+        angle,
+        speed: 0,
+        wpIndex: 1,
+        lap: 1,
+        checkpointReached: false,
+        finished: false,
+        finishTime: 0,
+        item: "none",
+        boostTimer: 0,
+        spinTimer: 0,
+        shield: false
+      };
     }
 
-    function canSeeTarget() {
-      const me = activeSeatNum();
-      if (state.revealed) return true;
-      if (useRoomSync) {
-        return me === 1 && isPsychic;
-      }
-      return isPsychic;
+    function freshRace() {
+      const karts = {};
+      SEATS.forEach((s, idx) => {
+        karts[s] = createKart(s, idx);
+      });
+      const boxes = ITEM_BOX_SPOTS.map(([x, y], i) => ({
+        id: i,
+        x,
+        y,
+        cooldown: 0
+      }));
+      return {
+        raceStart: Date.now(),
+        karts,
+        boxes,
+        projectiles: [],
+        hazards: [],
+        banner: "Go! Steer in First-Person view, watch the Top-Down radar for placement, and grab ❓ boxes!"
+      };
     }
 
-    function scoreForGuess(guess, target) {
-      const diff = Math.abs(Number(guess) - Number(target));
-      if (diff <= 3) return 4;
-      if (diff <= 8) return 3;
-      if (diff <= 14) return 2;
-      return 0;
-    }
-
-    function syncState() {
-      render();
-      if (useRoomSync) {
-        set(ref(db, `rooms/${roomCode}/games/spectrum/state`), state).catch(() => {});
-      }
-    }
+    let race = freshRace();
+    let lastNetPush = 0;
 
     function syncRoster() {
-      if (useRoomSync) {
-        set(ref(db, `rooms/${roomCode}/games/spectrum/seats`), seats).catch(() => {});
-        set(ref(db, `rooms/${roomCode}/games/spectrum/bots`), botSeats).catch(() => {});
+      if (useRoomSync && fbMod && typeof fbMod.set === "function" && typeof fbMod.ref === "function") {
+        fbMod.set(fbMod.ref(fbMod.db, "rooms/" + roomCode + "/games/kart/seats"), seats).catch(() => {});
+        fbMod.set(fbMod.ref(fbMod.db, "rooms/" + roomCode + "/games/kart/bots"), botSeats).catch(() => {});
       }
     }
 
-    let botTimer = null;
-    function scheduleBotTurn() {
-      if (botTimer) {
-        clearTimeout(botTimer);
-        botTimer = null;
-      }
-      if (state.revealed) return;
-
-      if (isBotSeat(1) && !state.clue) {
-        botTimer = setTimeout(() => {
-          if (state.revealed || state.clue) return;
-          const bucket = state.target < 35 ? "Low end" : state.target > 65 ? "High end" : "Right near the middle";
-          state = { ...state, clue: `Bot Psychic hint: ${bucket} vibes`, updatedAt: Date.now() };
-          syncState();
-        }, 420);
-        return;
-      }
-
-      if (isBotSeat(2) && state.clue) {
-        botTimer = setTimeout(() => {
-          if (state.revealed || !state.clue) return;
-          const jitter = Math.floor(Math.random() * 19) - 9;
-          const botGuess = Math.max(0, Math.min(100, state.target + jitter));
-          const pts = scoreForGuess(botGuess, state.target);
-          state = {
-            ...state,
-            guess: botGuess,
-            revealed: true,
-            lastRoundPts: pts,
-            score: state.score + pts,
-            updatedAt: Date.now()
-          };
-          syncState();
-        }, 560);
+    function syncRaceNow() {
+      if (useRoomSync && fbMod && typeof fbMod.set === "function" && typeof fbMod.ref === "function") {
+        fbMod.set(fbMod.ref(fbMod.db, "rooms/" + roomCode + "/games/kart/state"), {
+          ...race,
+          updatedAt: Date.now()
+        }).catch(() => {});
       }
     }
 
-    document.getElementById("needle-slider").addEventListener("input", e => {
-      if (state.revealed) return;
-      state = { ...state, guess: Number(e.target.value), updatedAt: Date.now() };
-      render();
-      if (useRoomSync) {
-        set(ref(db, `rooms/${roomCode}/games/spectrum/state/guess`), state.guess).catch(() => {});
+    function claimSeat(s) {
+      const owner = seats[s];
+      if (owner && owner !== deviceId) return;
+      const nextSeats = { ...seats };
+      const nextBots = { ...botSeats };
+      if (owner === deviceId) {
+        nextSeats[s] = null;
+      } else {
+        SEATS.forEach(k => { if (nextSeats[k] === deviceId) nextSeats[k] = null; });
+        nextSeats[s] = deviceId;
+        nextBots[s] = false;
+      }
+      seats = nextSeats;
+      botSeats = nextBots;
+      syncRoster();
+      renderSeats();
+    }
+
+    function toggleBot(s) {
+      const nextBots = { ...botSeats, [s]: !botSeats[s] };
+      const nextSeats = { ...seats };
+      if (nextBots[s] && nextSeats[s] === deviceId) nextSeats[s] = null;
+      botSeats = nextBots;
+      seats = nextSeats;
+      syncRoster();
+      renderSeats();
+    }
+
+    function resetSeats() {
+      seats = { 1: null, 2: null, 3: null, 4: null };
+      botSeats = { 1: false, 2: false, 3: false, 4: false };
+      syncRoster();
+      renderSeats();
+    }
+
+    document.getElementById("reset-seats-btn").onclick = () => resetSeats();
+    document.getElementById("restart-race-btn").onclick = () => {
+      race = freshRace();
+      syncRaceNow();
+    };
+
+    const keys = { up: false, down: false, left: false, right: false };
+
+    function triggerUseItemForSeat(s) {
+      const k = race.karts[s];
+      if (!k || k.finished || k.item === "none") return;
+      const itemType = k.item;
+      k.item = "none";
+
+      if (itemType === "mushroom") {
+        k.boostTimer = 1.35;
+        k.speed = Math.max(k.speed, 265);
+        race.banner = "🍄 Seat " + s + " popped a Turbo Shroom!";
+      } else if (itemType === "shield") {
+        k.shield = true;
+        race.banner = "🛡️ Seat " + s + " raised a Bubble Shield!";
+      } else if (itemType === "banana") {
+        const backX = k.x - Math.cos(k.angle) * 26;
+        const backY = k.y - Math.sin(k.angle) * 26;
+        race.hazards.push({ owner: s, x: backX, y: backY, ttl: 14 });
+        race.banner = "🍌 Seat " + s + " dropped a Slip Peel!";
+      } else if (itemType === "shell") {
+        race.projectiles.push({
+          owner: s,
+          x: k.x + Math.cos(k.angle) * 24,
+          y: k.y + Math.sin(k.angle) * 24,
+          vx: Math.cos(k.angle) * 390,
+          vy: Math.sin(k.angle) * 390,
+          ttl: 3.2
+        });
+        race.banner = "🐢 Seat " + s + " fired a Red Shell!";
+      }
+      syncRaceNow();
+    }
+
+    document.getElementById("use-item-btn").onclick = () => {
+      const me = mySeat();
+      if (me && !isBot(me)) triggerUseItemForSeat(me);
+    };
+
+    window.addEventListener("keydown", e => {
+      const code = e.code;
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(code)) e.preventDefault();
+      if (code === "ArrowUp" || code === "KeyW") keys.up = true;
+      if (code === "ArrowDown" || code === "KeyS") keys.down = true;
+      if (code === "ArrowLeft" || code === "KeyA") keys.left = true;
+      if (code === "ArrowRight" || code === "KeyD") keys.right = true;
+      if (code === "Space" || code === "ShiftLeft" || code === "ShiftRight" || code === "KeyE") {
+        const me = mySeat();
+        if (me && !isBot(me)) triggerUseItemForSeat(me);
       }
     });
 
-    document.getElementById("send-clue-btn").onclick = () => {
-      const txt = document.getElementById("clue-input").value.trim();
-      if (!txt) return;
-      state = { ...state, clue: txt, updatedAt: Date.now() };
-      syncState();
-    };
+    window.addEventListener("keyup", e => {
+      const code = e.code;
+      if (code === "ArrowUp" || code === "KeyW") keys.up = false;
+      if (code === "ArrowDown" || code === "KeyS") keys.down = false;
+      if (code === "ArrowLeft" || code === "KeyA") keys.left = false;
+      if (code === "ArrowRight" || code === "KeyD") keys.right = false;
+    });
 
-    document.getElementById("lock-guess-btn").onclick = () => {
-      if (state.revealed) return;
-      const pts = scoreForGuess(state.guess, state.target);
-      state = {
-        ...state,
-        revealed: true,
-        lastRoundPts: pts,
-        score: state.score + pts,
-        updatedAt: Date.now()
+    document.querySelectorAll(".pad-btn").forEach(btn => {
+      const ctrl = btn.dataset.ctrl;
+      const setPress = active => {
+        btn.classList.toggle("active", active);
+        if (ctrl === "left") keys.left = active;
+        if (ctrl === "right") keys.right = active;
+        if (ctrl === "gas") keys.up = active;
+        if (ctrl === "brake") keys.down = active;
       };
-      syncState();
-    };
-
-    document.getElementById("new-card-btn").onclick = () => {
-      if (botTimer) {
-        clearTimeout(botTimer);
-        botTimer = null;
-      }
-      document.getElementById("clue-input").value = "";
-      state = {
-        poles: randomCardPair(),
-        target: randomTarget(),
-        guess: 50,
-        clue: "",
-        revealed: false,
-        score: state.score,
-        lastRoundPts: 0,
-        updatedAt: Date.now()
-      };
-      syncState();
-    };
-
-    document.getElementById("role-psychic-btn").onclick = () => {
-      isPsychic = !isPsychic;
-      render();
-    };
-
-    function claimSeat(pNum) {
-      const owner = seats[pNum];
-      if (owner && owner !== deviceId) return;
-      const next = {
-        1: seats[1] === deviceId ? null : seats[1],
-        2: seats[2] === deviceId ? null : seats[2]
-      };
-      const isReleasing = owner === deviceId;
-      next[pNum] = isReleasing ? null : deviceId;
-      if (!isReleasing) botSeats = { ...botSeats, [pNum]: false };
-      seats = next;
-      syncRoster();
-      render();
-    }
-
-    function toggleBotSeat(pNum) {
-      const owner = seats[pNum];
-      if (owner && owner !== deviceId) return;
-      const nextBotOn = !botSeats[pNum];
-      botSeats = { ...botSeats, [pNum]: nextBotOn };
-      if (nextBotOn && seats[pNum] === deviceId) {
-        seats = { ...seats, [pNum]: null };
-      }
-      syncRoster();
-      render();
-    }
-
-    document.getElementById("seat-1-btn").onclick = () => claimSeat(1);
-    document.getElementById("seat-2-btn").onclick = () => claimSeat(2);
-    document.getElementById("bot-1-btn").onclick = () => toggleBotSeat(1);
-    document.getElementById("bot-2-btn").onclick = () => toggleBotSeat(2);
-    document.getElementById("reset-seats-btn").onclick = () => {
-      if (botTimer) {
-        clearTimeout(botTimer);
-        botTimer = null;
-      }
-      seats = { 1: null, 2: null };
-      botSeats = { 1: false, 2: false };
-      syncRoster();
-      render();
-    };
-
-    function render() {
-      const s1Mine = seats[1] === deviceId;
-      const s2Mine = seats[2] === deviceId;
-      const s1Taken = Boolean(seats[1]) && !s1Mine;
-      const s2Taken = Boolean(seats[2]) && !s2Mine;
-
-      const s1Btn = document.getElementById("seat-1-btn");
-      const s2Btn = document.getElementById("seat-2-btn");
-      const b1Btn = document.getElementById("bot-1-btn");
-      const b2Btn = document.getElementById("bot-2-btn");
-
-      s1Btn.textContent = s1Mine ? "P1: You ✓" : (s1Taken ? "P1: Taken" : "Claim P1");
-      s2Btn.textContent = s2Mine ? "P2: You ✓" : (s2Taken ? "P2: Taken" : "Claim P2");
-      s1Btn.classList.toggle("claimed", s1Mine);
-      s2Btn.classList.toggle("claimed", s2Mine);
-      s1Btn.disabled = s1Taken;
-      s2Btn.disabled = s2Taken;
-
-      b1Btn.textContent = botSeats[1] ? "P1 Bot: On" : "P1 Bot: Off";
-      b2Btn.textContent = botSeats[2] ? "P2 Bot: On" : "P2 Bot: Off";
-      b1Btn.classList.toggle("bot-on", Boolean(botSeats[1]));
-      b2Btn.classList.toggle("bot-on", Boolean(botSeats[2]));
-      b1Btn.disabled = s1Taken;
-      b2Btn.disabled = s2Taken;
-
-      const roleBtn = document.getElementById("role-psychic-btn");
-      roleBtn.textContent = isPsychic ? "Role: Psychic" : "Role: Guesser";
-
-      document.getElementById("left-pole").textContent = state.poles[0];
-      document.getElementById("right-pole").textContent = state.poles[1];
-      document.getElementById("score-readout").textContent = `Score: ${state.score}`;
-
-      const showZone = canSeeTarget();
-      const targetEl = document.getElementById("target-zone");
-      const bullEl = document.getElementById("bullseye-zone");
-
-      if (showZone) {
-        const leftPct = Math.max(0, state.target - 14);
-        const widthPct = Math.min(100 - leftPct, 28);
-        targetEl.style.display = "block";
-        targetEl.style.left = `${leftPct}%`;
-        targetEl.style.width = `${widthPct}%`;
-
-        const bLeft = Math.max(0, state.target - 3);
-        const bWidth = Math.min(100 - bLeft, 6);
-        bullEl.style.display = "block";
-        bullEl.style.left = `${bLeft}%`;
-        bullEl.style.width = `${bWidth}%`;
-      } else {
-        targetEl.style.display = "none";
-        bullEl.style.display = "none";
-      }
-
-      const needle = document.getElementById("guess-needle");
-      needle.style.left = `${state.guess}%`;
-      const slider = document.getElementById("needle-slider");
-      slider.value = state.guess;
-      slider.disabled = state.revealed || isBotSeat(2);
-
-      document.getElementById("clue-banner").textContent = state.clue
-        ? `Clue: "${state.clue}"`
-        : "Clue: Waiting for Psychic...";
-
-      const statusLine = document.getElementById("status-line");
-      if (state.revealed) {
-        const diff = Math.abs(state.guess - state.target);
-        statusLine.textContent = `Revealed! Target was ${state.target}, guess was ${state.guess} (off by ${diff}) → +${state.lastRoundPts} pts! Tap New Spectrum Card for next round.`;
-      } else {
-        statusLine.textContent = showZone
-          ? `Target zone is visible (${state.target}). Enter a clue, then let Guessers lock in!`
-          : `Slide the needle to match the clue and tap Lock Guess & Reveal.`;
-      }
-
-      document.getElementById("lock-guess-btn").disabled = state.revealed || isBotSeat(2);
-      scheduleBotTurn();
-    }
-
-    render();
-
-    if (useRoomSync) {
-      onValue(ref(db, `rooms/${roomCode}/games/spectrum/seats`), snap => {
-        seats = { 1: null, 2: null, ...(snap.val() || {}) };
-        render();
+      btn.addEventListener("pointerdown", e => {
+        e.preventDefault();
+        if (ctrl === "item") {
+          const me = mySeat();
+          if (me && !isBot(me)) triggerUseItemForSeat(me);
+          return;
+        }
+        setPress(true);
       });
-      onValue(ref(db, `rooms/${roomCode}/games/spectrum/bots`), snap => {
-        botSeats = { 1: false, 2: false, ...(snap.val() || {}) };
-        render();
+      btn.addEventListener("pointerup", () => setPress(false));
+      btn.addEventListener("pointercancel", () => setPress(false));
+      btn.addEventListener("pointerleave", () => setPress(false));
+    });
+
+    function distToSegment(px, py, ax, ay, bx, by) {
+      const vx = bx - ax, vy = by - ay;
+      const wx = px - ax, wy = py - ay;
+      const lenSq = vx * vx + vy * vy || 1;
+      const t = Math.max(0, Math.min(1, (wx * vx + wy * vy) / lenSq));
+      const projX = ax + t * vx;
+      const projY = ay + t * vy;
+      return Math.hypot(px - projX, py - projY);
+    }
+
+    function minTrackDist(x, y) {
+      let best = Infinity;
+      for (let i = 0; i < WAYPOINTS.length; i++) {
+        const a = WAYPOINTS[i];
+        const b = WAYPOINTS[(i + 1) % WAYPOINTS.length];
+        const d = distToSegment(x, y, a[0], a[1], b[0], b[1]);
+        if (d < best) best = d;
+      }
+      return best;
+    }
+
+    function normalizeAngle(a) {
+      while (a > Math.PI) a -= Math.PI * 2;
+      while (a < -Math.PI) a += Math.PI * 2;
+      return a;
+    }
+
+    function hitKartWithHazard(k, sourceLabel, seatNum) {
+      if (k.shield) {
+        k.shield = false;
+        race.banner = "🛡️ Seat " + k.seat + "'s Bubble Shield blocked " + sourceLabel + "!";
+        return;
+      }
+      k.spinTimer = 0.85;
+      k.speed *= 0.25;
+      race.banner = "💥 Seat " + k.seat + " got hit by " + sourceLabel + " (from Seat " + seatNum + ")!";
+    }
+
+    function stepSimulation(dt) {
+      const me = mySeat();
+
+      race.boxes.forEach(b => {
+        if (b.cooldown > 0) b.cooldown = Math.max(0, b.cooldown - dt);
       });
-      onValue(ref(db, `rooms/${roomCode}/games/spectrum/state`), snap => {
-        const remote = snap.val();
-        if (remote && Array.isArray(remote.poles)) {
-          state = { ...state, ...remote };
-          render();
+
+      SEATS.forEach(s => {
+        if (!isSeatActive(s)) return;
+        const k = race.karts[s];
+        if (!k || k.finished) return;
+
+        if (k.boostTimer > 0) k.boostTimer = Math.max(0, k.boostTimer - dt);
+        if (k.spinTimer > 0) {
+          k.spinTimer = Math.max(0, k.spinTimer - dt);
+          k.angle = normalizeAngle(k.angle + 11 * dt);
+        }
+
+        let gas = 0, steer = 0;
+        if (isBot(s)) {
+          const targetPt = WAYPOINTS[k.wpIndex % WAYPOINTS.length];
+          const desiredAngle = Math.atan2(targetPt[1] - k.y, targetPt[0] - k.x);
+          const diff = normalizeAngle(desiredAngle - k.angle);
+          steer = Math.max(-1, Math.min(1, diff * 2.6));
+          gas = Math.abs(diff) > 1.1 ? 0.55 : 0.92;
+          if (k.item !== "none" && Math.random() < 0.015) triggerUseItemForSeat(s);
+        } else if (s === me) {
+          if (keys.up) gas += 1;
+          if (keys.down) gas -= 0.7;
+          if (keys.left) steer -= 1;
+          if (keys.right) steer += 1;
+        }
+
+        const offRoad = minTrackDist(k.x, k.y) > TRACK_HALF_WIDTH;
+        const maxSpd = k.boostTimer > 0 ? 295 : (offRoad ? 125 : 210);
+        const accel = k.boostTimer > 0 ? 460 : (offRoad ? 190 : 285);
+
+        if (k.spinTimer <= 0) {
+          if (gas > 0) k.speed = Math.min(maxSpd, k.speed + accel * gas * dt);
+          else if (gas < 0) k.speed = Math.max(-95, k.speed + 220 * gas * dt);
+          else k.speed *= Math.pow(0.28, dt);
+
+          const turnRate = (k.speed >= -5 ? 1 : -1) * 3.15 * Math.min(1, Math.abs(k.speed) / 70 + 0.35);
+          k.angle = normalizeAngle(k.angle + steer * turnRate * dt);
+        } else {
+          k.speed *= Math.pow(0.18, dt);
+        }
+
+        k.x += Math.cos(k.angle) * k.speed * dt;
+        k.y += Math.sin(k.angle) * k.speed * dt;
+        k.x = Math.max(24, Math.min(816, k.x));
+        k.y = Math.max(24, Math.min(606, k.y));
+
+        const wp = WAYPOINTS[k.wpIndex % WAYPOINTS.length];
+        if (Math.hypot(k.x - wp[0], k.y - wp[1]) < 68) {
+          if (k.wpIndex >= Math.floor(WAYPOINTS.length / 2)) k.checkpointReached = true;
+          k.wpIndex = (k.wpIndex + 1) % WAYPOINTS.length;
+          if (k.wpIndex === 1 && k.checkpointReached) {
+            k.checkpointReached = false;
+            if (k.lap >= TOTAL_LAPS) {
+              k.finished = true;
+              k.finishTime = Date.now() - race.raceStart;
+              race.banner = "🏁 Seat " + s + " crossed the finish line in Lap " + TOTAL_LAPS + "!";
+            } else {
+              k.lap += 1;
+              race.banner = "🏁 Seat " + s + " is now on Lap " + k.lap + "/" + TOTAL_LAPS + "!";
+            }
+          }
+        }
+
+        race.boxes.forEach(b => {
+          if (b.cooldown <= 0 && k.item === "none" && Math.hypot(k.x - b.x, k.y - b.y) < 24) {
+            const pool = ["mushroom", "shell", "banana", "shield"];
+            const picked = pool[Math.floor(Math.random() * pool.length)];
+            k.item = picked;
+            b.cooldown = 6.0;
+            if (isBot(s) && Math.random() < 0.4) triggerUseItemForSeat(s);
+          }
+        });
+      });
+
+      const nextProj = [];
+      race.projectiles.forEach(p => {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.ttl -= dt;
+        if (p.ttl <= 0 || p.x < 0 || p.x > 840 || p.y < 0 || p.y > 630) return;
+
+        let hit = false;
+        SEATS.forEach(s => {
+          if (hit || s === p.owner || !isSeatActive(s)) return;
+          const k = race.karts[s];
+          if (k && !k.finished && Math.hypot(k.x - p.x, k.y - p.y) < 20) {
+            hitKartWithHazard(k, "a Red Shell", p.owner);
+            hit = true;
+          }
+        });
+        if (!hit) nextProj.push(p);
+      });
+      race.projectiles = nextProj;
+
+      const nextHaz = [];
+      race.hazards.forEach(h => {
+        h.ttl -= dt;
+        if (h.ttl <= 0) return;
+        let triggered = false;
+        SEATS.forEach(s => {
+          if (triggered || s === h.owner || !isSeatActive(s)) return;
+          const k = race.karts[s];
+          if (k && !k.finished && Math.hypot(k.x - h.x, k.y - h.y) < 18) {
+            hitKartWithHazard(k, "a Slip Peel", h.owner);
+            triggered = true;
+          }
+        });
+        if (!triggered) nextHaz.push(h);
+      });
+      race.hazards = nextHaz;
+    }
+
+    function computeStandings() {
+      const active = SEATS.filter(s => isSeatActive(s)).map(s => race.karts[s]);
+      return active.sort((a, b) => {
+        if (a.finished && b.finished) return a.finishTime - b.finishTime;
+        if (a.finished) return -1;
+        if (b.finished) return 1;
+        const nextA = WAYPOINTS[a.wpIndex % WAYPOINTS.length];
+        const nextB = WAYPOINTS[b.wpIndex % WAYPOINTS.length];
+        const distScoreA = a.lap * 10000 + a.wpIndex * 300 - Math.hypot(a.x - nextA[0], a.y - nextA[1]);
+        const distScoreB = b.lap * 10000 + b.wpIndex * 300 - Math.hypot(b.x - nextB[0], b.y - nextB[1]);
+        return distScoreB - distScoreA;
+      });
+    }
+
+    function renderSeats() {
+      const roster = document.getElementById("seats-roster");
+      if (!roster) return;
+      roster.innerHTML = "";
+      const standings = computeStandings();
+
+      SEATS.forEach(s => {
+        const owner = seats[s];
+        const isMe = owner === deviceId;
+        const taken = Boolean(owner) && !isMe;
+        const botOn = Boolean(botSeats[s]);
+        const active = isSeatActive(s);
+        const k = race.karts[s];
+        const rankIdx = standings.findIndex(item => item && item.seat === s);
+        const rankLabel = active && rankIdx !== -1 ? "#" + (rankIdx + 1) : "Empty";
+
+        const card = document.createElement("div");
+        card.className = "seat-card" + (isMe ? " active-racer" : "");
+        card.innerHTML =
+          '<div class="row">' +
+            '<strong style="color:' + KART_COLORS[s] + '">🏎️ Seat ' + s + '</strong>' +
+            '<span style="font-weight:900;">' + rankLabel + '</span>' +
+          '</div>' +
+          '<div class="meta">' +
+            (active
+              ? (botOn ? "Bot" : (isMe ? "You" : "Player")) + " • Lap " + (k ? k.lap : 1) + "/" + TOTAL_LAPS + (k && k.item !== "none" ? " • " + ITEMS[k.item].icon : "")
+              : "Unclaimed (No Bot)") +
+          '</div>' +
+          '<div class="row" style="justify-content:flex-start;gap:5px;"></div>';
+
+        const btnRow = card.lastChild;
+        const claimBtn = document.createElement("button");
+        claimBtn.type = "button";
+        claimBtn.className = "btn" + (isMe ? " claimed" : "");
+        claimBtn.textContent = isMe ? "Release" : (taken ? "Taken" : "Take Seat");
+        claimBtn.disabled = taken;
+        claimBtn.onclick = () => claimSeat(s);
+
+        const botBtn = document.createElement("button");
+        botBtn.type = "button";
+        botBtn.className = "btn" + (botOn ? " bot-on" : "");
+        botBtn.textContent = botOn ? "Bot: On" : "Bot: Off";
+        botBtn.disabled = taken;
+        botBtn.onclick = () => toggleBot(s);
+
+        btnRow.appendChild(claimBtn);
+        btnRow.appendChild(botBtn);
+        roster.appendChild(card);
+      });
+
+      const me = mySeat();
+      const myKart = me ? race.karts[me] : null;
+      const itemBadge = document.getElementById("item-badge");
+      const useBtn = document.getElementById("use-item-btn");
+      if (myKart && myKart.item !== "none") {
+        itemBadge.textContent = "🎁 Item: " + ITEMS[myKart.item].icon + " " + ITEMS[myKart.item].label;
+        useBtn.disabled = false;
+      } else {
+        itemBadge.textContent = "🎁 Item: None";
+        useBtn.disabled = true;
+      }
+
+      const statusEl = document.getElementById("race-status");
+      if (myKart) {
+        const posIdx = standings.findIndex(item => item && item.seat === me);
+        statusEl.textContent = "Seat " + me + " • Lap " + myKart.lap + "/" + TOTAL_LAPS + " • Pos #" + (posIdx + 1);
+      } else if (standings.length) {
+        statusEl.textContent = "1st Place: Seat " + standings[0].seat + " (Lap " + standings[0].lap + "/" + TOTAL_LAPS + ")";
+      } else {
+        statusEl.textContent = "Claim a seat or toggle Bot: On to race!";
+      }
+
+      const bannerEl = document.getElementById("event-banner");
+      if (bannerEl) bannerEl.textContent = race.banner || "";
+    }
+
+    const canvas = document.getElementById("track-canvas");
+    const ctx = canvas.getContext("2d");
+
+    function getCameraKart() {
+      const me = mySeat();
+      if (me && isSeatActive(me) && race.karts[me]) return race.karts[me];
+      const firstActive = SEATS.find(s => isSeatActive(s));
+      return firstActive ? race.karts[firstActive] : race.karts[1];
+    }
+
+    function projectWorldToFirstPerson(cam, wx, wy) {
+      const dx = wx - cam.x;
+      const dy = wy - cam.y;
+      const cosA = Math.cos(-cam.angle);
+      const sinA = Math.sin(-cam.angle);
+      const forward = dx * cosA - dy * sinA;
+      const lateral = dx * sinA + dy * cosA;
+      if (forward <= 6) return null;
+
+      const horizonY = canvas.height * 0.43;
+      const scale = 270 / forward;
+      const screenX = canvas.width * 0.5 + lateral * scale;
+      const screenY = horizonY + scale * 14;
+      return { x: screenX, y: screenY, scale, forward };
+    }
+
+    function drawFirstPersonView(cam) {
+      const w = canvas.width;
+      const h = canvas.height;
+      const horizonY = Math.round(h * 0.43);
+
+      // Sky & distant hills
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+      skyGrad.addColorStop(0, "#0f172a");
+      skyGrad.addColorStop(0.65, "#1d4ed8");
+      skyGrad.addColorStop(1, "#7dd3fc");
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, horizonY);
+
+      // Ground plane
+      const isOffRoad = minTrackDist(cam.x, cam.y) > TRACK_HALF_WIDTH;
+      ctx.fillStyle = isOffRoad ? "#15803d" : "#166534";
+      ctx.fillRect(0, horizonY, w, h - horizonY);
+
+      // Scanline perspective road strips
+      const fov = Math.PI * 0.46;
+      const camHeight = 36;
+      for (let sy = horizonY + 1; sy < h; sy += 2) {
+        const dy = sy - horizonY;
+        if (dy <= 0) continue;
+        const dist = (camHeight * 240) / dy;
+        if (dist > 760) continue;
+
+        const leftRay = cam.angle - fov * 0.5;
+        const rightRay = cam.angle + fov * 0.5;
+        const lx = cam.x + Math.cos(leftRay) * dist;
+        const ly = cam.y + Math.sin(leftRay) * dist;
+        const rx = cam.x + Math.cos(rightRay) * dist;
+        const ry = cam.y + Math.sin(rightRay) * dist;
+
+        const steps = 42;
+        for (let sxIdx = 0; sxIdx < steps; sxIdx++) {
+          const t = sxIdx / steps;
+          const wx = lx + (rx - lx) * t;
+          const wy = ly + (ry - ly) * t;
+          const dTrack = minTrackDist(wx, wy);
+          const checker = ((Math.floor(wx / 26) + Math.floor(wy / 26)) & 1) === 0;
+
+          if (dTrack <= TRACK_HALF_WIDTH) {
+            ctx.fillStyle = checker ? "#334155" : "#293548";
+          } else if (dTrack <= TRACK_HALF_WIDTH + 9) {
+            ctx.fillStyle = checker ? "#ef4444" : "#f8fafc";
+          } else {
+            ctx.fillStyle = checker ? "#166534" : "#15803d";
+          }
+          const px0 = Math.floor((sxIdx / steps) * w);
+          const px1 = Math.ceil(((sxIdx + 1) / steps) * w);
+          ctx.fillRect(px0, sy, px1 - px0, 2);
+        }
+      }
+
+      // Collect 3D sprites (item boxes, hazards, shells, rival karts) and sort far-to-near
+      const sprites = [];
+
+      race.boxes.forEach(b => {
+        if (b.cooldown > 0) return;
+        const p = projectWorldToFirstPerson(cam, b.x, b.y);
+        if (p) sprites.push({ ...p, kind: "box" });
+      });
+
+      race.hazards.forEach(h => {
+        const p = projectWorldToFirstPerson(cam, h.x, h.y);
+        if (p) sprites.push({ ...p, kind: "banana" });
+      });
+
+      race.projectiles.forEach(pr => {
+        const p = projectWorldToFirstPerson(cam, pr.x, pr.y);
+        if (p) sprites.push({ ...p, kind: "shell" });
+      });
+
+      SEATS.forEach(s => {
+        if (!isSeatActive(s) || s === cam.seat) return;
+        const k = race.karts[s];
+        if (!k) return;
+        const p = projectWorldToFirstPerson(cam, k.x, k.y);
+        if (p) sprites.push({ ...p, kind: "kart", kart: k });
+      });
+
+      sprites.sort((a, b) => b.forward - a.forward);
+
+      sprites.forEach(sp => {
+        const size = Math.max(10, Math.min(130, sp.scale * 22));
+        if (sp.kind === "box") {
+          ctx.fillStyle = "#38bdf8";
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = Math.max(1.5, size * 0.08);
+          ctx.beginPath();
+          ctx.roundRect(sp.x - size * 0.5, sp.y - size, size, size, size * 0.2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "900 " + Math.max(10, Math.round(size * 0.6)) + "px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("?", sp.x, sp.y - size * 0.48);
+        } else if (sp.kind === "banana") {
+          ctx.fillStyle = "#facc15";
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y - size * 0.25, size * 0.35, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (sp.kind === "shell") {
+          ctx.fillStyle = "#ef4444";
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y - size * 0.35, size * 0.38, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else if (sp.kind === "kart") {
+          const kw = size * 1.15;
+          const kh = size * 0.72;
+          ctx.fillStyle = KART_COLORS[sp.kart.seat];
+          ctx.strokeStyle = "#0f172a";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.roundRect(sp.x - kw * 0.5, sp.y - kh, kw, kh, 6);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "900 " + Math.max(10, Math.round(size * 0.34)) + "px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("P" + sp.kart.seat, sp.x, sp.y - kh - 5);
         }
       });
+
+      // First-person kart hood / steering wheel at bottom of screen
+      const steerTilt = keys.left ? -0.18 : (keys.right ? 0.18 : 0);
+      ctx.save();
+      ctx.translate(w * 0.5, h - 14);
+      ctx.rotate(steerTilt);
+
+      // Front nose
+      ctx.fillStyle = KART_COLORS[cam.seat] || "#38bdf8";
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-78, 18);
+      ctx.lineTo(-42, -52);
+      ctx.lineTo(42, -52);
+      ctx.lineTo(78, 18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Steering wheel
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.arc(0, -14, 34, Math.PI * 0.12, Math.PI * 0.88);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(0, -14, 34, Math.PI * 0.12, Math.PI * 0.88);
+      ctx.stroke();
+
+      if (cam.shield) {
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.75)";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(0, -25, 110, Math.PI * 1.1, Math.PI * 1.9);
+        ctx.stroke();
+      }
+
+      ctx.restore();
     }
+
+    function drawTopDownPlacementRadar() {
+      const mapW = 216;
+      const mapH = 162;
+      const padX = canvas.width - mapW - 14;
+      const padY = 14;
+      const sx = mapW / 840;
+      const sy = mapH / 630;
+      const standings = computeStandings();
+
+      ctx.save();
+      ctx.translate(padX, padY);
+
+      // Radar panel background
+      ctx.fillStyle = "rgba(15, 23, 42, 0.84)";
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.34)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(0, 0, mapW, mapH, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      // Mini circuit
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      WAYPOINTS.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x * sx, y * sy) : ctx.lineTo(x * sx, y * sy)));
+      ctx.closePath();
+      ctx.strokeStyle = "#64748b";
+      ctx.lineWidth = 11;
+      ctx.stroke();
+
+      // Mini item boxes
+      race.boxes.forEach(b => {
+        if (b.cooldown > 0) return;
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillRect(b.x * sx - 2.5, b.y * sy - 2.5, 5, 5);
+      });
+
+      // Racers on minimap
+      SEATS.forEach(s => {
+        if (!isSeatActive(s)) return;
+        const k = race.karts[s];
+        if (!k) return;
+        const px = k.x * sx;
+        const py = k.y * sy;
+        const rankIdx = standings.findIndex(item => item && item.seat === s);
+        const placeTag = rankIdx !== -1 ? "#" + (rankIdx + 1) : "";
+
+        ctx.fillStyle = KART_COLORS[s];
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 9px system-ui, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("P" + s + placeTag, px + 7, py + 3);
+      });
+
+      // Live standings list inside top-left of radar card
+      ctx.fillStyle = "#fbbf24";
+      ctx.font = "900 10px system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("PLACEMENT", 8, 14);
+
+      standings.forEach((rk, idx) => {
+        ctx.fillStyle = KART_COLORS[rk.seat];
+        ctx.font = "800 9.5px system-ui, sans-serif";
+        ctx.fillText("#" + (idx + 1) + " P" + rk.seat + " (L" + rk.lap + ")", 8, 27 + idx * 12);
+      });
+
+      ctx.restore();
+    }
+
+    function drawFrame() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const cam = getCameraKart();
+      drawFirstPersonView(cam);
+      drawTopDownPlacementRadar();
+    }
+
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+
+      stepSimulation(dt);
+      drawFrame();
+      renderSeats();
+
+      if (useRoomSync && mySeat() && now - lastNetPush > 110) {
+        lastNetPush = now;
+        syncRaceNow();
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    renderSeats();
+    requestAnimationFrame(loop);
+
+    import("../firebase-config.js")
+      .then(mod => {
+        if (!mod || typeof mod.ref !== "function" || typeof mod.onValue !== "function") return;
+        fbMod = mod;
+        const parsedRoom = typeof mod.getRoomCodeFromURL === "function"
+          ? (mod.getRoomCodeFromURL() || "").toUpperCase()
+          : urlRoom;
+        if (parsedRoom) roomCode = parsedRoom;
+        applyRoomHeader();
+        useRoomSync = Boolean(roomCode && mod.isFirebaseConfigured && mod.db);
+        renderSeats();
+
+        if (useRoomSync) {
+          mod.onValue(mod.ref(fbMod.db, "rooms/" + roomCode + "/games/kart/seats"), snap => {
+            seats = { 1: null, 2: null, 3: null, 4: null, ...(snap.val() || {}) };
+            renderSeats();
+          });
+          mod.onValue(mod.ref(fbMod.db, "rooms/" + roomCode + "/games/kart/bots"), snap => {
+            botSeats = { 1: false, 2: false, 3: false, 4: false, ...(snap.val() || {}) };
+            renderSeats();
+          });
+          mod.onValue(mod.ref(fbMod.db, "rooms/" + roomCode + "/games/kart/state"), snap => {
+            const remote = snap.val();
+            if (remote && remote.karts && !mySeat()) {
+              race = { ...freshRace(), ...remote };
+            }
+          });
+        }
+      })
+      .catch(() => {
+        useRoomSync = false;
+      });
   </script>
 </body>
 </html>
