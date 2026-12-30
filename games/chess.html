@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Chess — Family Game Night Hub</title>
+  <style>
+    :root {
+      --bg-1: #1e263b;
+      --bg-2: #2f3b5c;
+      --cyan: #38bdf8;
+      --lime: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --card: rgba(255, 255, 255, 0.11);
+      --border: rgba(255, 255, 255, 0.22);
+      --sq-light: #e2e8f0;
+      --sq-dark: #475569;
+      --sq-select: #facc15;
+      --sq-move: rgba(52, 211, 153, 0.55);
+      --sq-check: rgba(251, 113, 133, 0.72);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100dvh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #f8fafc;
+      background: linear-gradient(160deg, var(--bg-1), var(--bg-2));
+      touch-action: pan-y;
+    }
+    .wrap {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .top, .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 16px;
+      backdrop-filter: blur(8px);
+    }
+    .top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .top-actions, .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.14);
+      text-decoration: none;
+      touch-action: manipulation;
+    }
+    .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.22); }
+    .btn.primary { background: linear-gradient(135deg, var(--cyan), var(--lime)); color: #0f172a; border: none; }
+    .btn.active-mode { background: rgba(251, 191, 36, 0.24); border-color: var(--amber); color: var(--amber); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .meta { font-size: 0.84rem; color: rgba(248, 250, 252, 0.85); }
+    .board-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .chessboard {
+      width: min(100%, 480px);
+      aspect-ratio: 1 / 1;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      border-radius: 14px;
+      overflow: hidden;
+      border: 3px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.38);
+    }
+    .sq {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(1.6rem, 6vw, 2.75rem);
+      line-height: 1;
+      cursor: pointer;
+      user-select: none;
+      border: none;
+      padding: 0;
+      touch-action: manipulation;
+    }
+    .sq.light { background: var(--sq-light); color: #0f172a; }
+    .sq.dark { background: var(--sq-dark); color: #f8fafc; }
+    .sq.selected { outline: 3px solid var(--sq-select); outline-offset: -3px; box-shadow: inset 0 0 14px rgba(250, 204, 21, 0.65); }
+    .sq.in-check { background: var(--sq-check) !important; }
+    .sq.legal-move::after {
+      content: "";
+      width: 30%;
+      height: 30%;
+      border-radius: 50%;
+      background: var(--sq-move);
+      border: 2px solid rgba(15, 23, 42, 0.45);
+    }
+    .sq.legal-capture::after {
+      content: "";
+      position: absolute;
+      inset: 6%;
+      border-radius: 50%;
+      border: 4px solid rgba(251, 113, 133, 0.85);
+      background: transparent;
+    }
+    .cap-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      font-size: 0.86rem;
+    }
+    .promo-bar {
+      display: none;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      margin-top: 4px;
+    }
+    .promo-bar.show { display: flex; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <a id="back-hub" class="btn" href="../index.html">← Hub</a>
+        <strong>♟️ Chess</strong>
+        <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
+      </div>
+      <div class="top-actions">
+        <button id="bot-toggle-btn" class="btn" type="button">🤖 vs Bot: Off</button>
+        <button id="flip-btn" class="btn" type="button">🔄 Flip Board</button>
+        <button id="new-game-btn" class="btn primary" type="button">New Game</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="row">
+        <strong id="turn-label">White's Turn</strong>
+        <span id="status-label" class="meta" style="font-weight:800;color:var(--amber);">Select a piece to move</span>
+      </div>
+
+      <div class="board-area" style="margin-top:12px;">
+        <div id="board" class="chessboard" role="grid" aria-label="Chessboard"></div>
+
+        <div id="promo-bar" class="promo-bar">
+          <span class="meta" style="font-weight:800;color:var(--amber);">Promote pawn:</span>
+          <button type="button" class="btn primary" data-promo="q">♕ Queen</button>
+          <button type="button" class="btn" data-promo="r">♖ Rook</button>
+          <button type="button" class="btn" data-promo="b">♗ Bishop</button>
+          <button type="button" class="btn" data-promo="n">♘ Knight</button>
+        </div>
+
+        <div class="cap-strip">
+          <div><span class="meta">Captured by White:</span> <strong id="cap-white">—</strong></div>
+          <div><span class="meta">Captured by Black:</span> <strong id="cap-black">—</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    const GLYPHS = {
+      wk: "♔", wq: "♕", wr: "♖", wb: "♗", wn: "♘", wp: "♙",
+      bk: "♚", bq: "♛", br: "♜", bb: "♝", bn: "♞", bp: "♟"
+    };
+    const PIECE_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+
+    const params = new URLSearchParams(window.location.search);
+    const urlRoom = (params.get("room") || "").trim().toUpperCase();
+    const playerName = (params.get("name") || "").trim();
+    let roomCode = urlRoom;
+    let fb = null;
+    let useRoomSync = false;
+
+    function applyRoomHeader() {
+      const badge = document.getElementById("room-badge");
+      const hubLink = document.getElementById("back-hub");
+      if (roomCode) {
+        if (badge) badge.textContent = playerName ? `Room ${roomCode} • ${playerName}` : `Room ${roomCode}`;
+        const qs = new URLSearchParams({ room: roomCode });
+        if (playerName) qs.set("name", playerName);
+        if (hubLink) hubLink.href = `../index.html?${qs.toString()}`;
+      } else {
+        if (badge) badge.textContent = playerName ? `Local • ${playerName}` : "Local Mode";
+        if (hubLink) hubLink.href = playerName ? `../index.html?name=${encodeURIComponent(playerName)}` : "../index.html";
+      }
+    }
+    applyRoomHeader();
+
+    function initialBoard() {
+      const back = ["r", "n", "b", "q", "k", "b", "n", "r"];
+      const b = Array.from({ length: 8 }, () => Array(8).fill(null));
+      for (let c = 0; c < 8; c++) {
+        b[0][c] = "b" + back[c];
+        b[1][c] = "bp";
+        b[6][c] = "wp";
+        b[7][c] = "w" + back[c];
+      }
+      return b;
+    }
+
+    function freshState() {
+      return {
+        board: initialBoard(),
+        turn: "w",
+        castling: { wK: true, wQ: true, bK: true, bQ: true },
+        enPassant: null, // { r, c } target square
+        capturedW: [],
+        capturedB: [],
+        gameOver: false,
+        status: "White's move — select a piece.",
+        updatedAt: Date.now()
+      };
+    }
+
+    let state = freshState();
+    let selected = null;
+    let legalMovesForSelected = [];
+    let pendingPromotion = null; // { fromR, fromC, toR, toC }
+    let flipBoard = false;
+    let vsBot = false; // Black plays as bot when enabled
+    let botTimer = null;
+
+    const inBounds = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+    const colorOf = p => (p ? p[0] : null);
+    const typeOf = p => (p ? p[1] : null);
+    const enemyOf = col => (col === "w" ? "b" : "w");
+
+    function cloneBoard(b) {
+      return b.map(row => row.slice());
+    }
+
+    function findKing(board, col) {
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (board[r][c] === col + "k") return { r, c };
+        }
+      }
+      return null;
+    }
+
+    function isSquareAttacked(board, tr, tc, byCol) {
+      // Pawns
+      const pDir = byCol === "w" ? 1 : -1; // white pawns attack up-left/up-right (row - 1), so attacker is at tr + 1
+      for (const dc of [-1, 1]) {
+        const sr = tr + pDir;
+        const sc = tc + dc;
+        if (inBounds(sr, sc) && board[sr][sc] === byCol + "p") return true;
+      }
+      // Knights
+      const kJumps = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+      for (const [dr, dc] of kJumps) {
+        const sr = tr + dr, sc = tc + dc;
+        if (inBounds(sr, sc) && board[sr][sc] === byCol + "n") return true;
+      }
+      // King
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (!dr && !dc) continue;
+          const sr = tr + dr, sc = tc + dc;
+          if (inBounds(sr, sc) && board[sr][sc] === byCol + "k") return true;
+        }
+      }
+      // Orthogonal (rook / queen)
+      const ortho = [[-1,0],[1,0],[0,-1],[0,1]];
+      for (const [dr, dc] of ortho) {
+        let sr = tr + dr, sc = tc + dc;
+        while (inBounds(sr, sc)) {
+          const p = board[sr][sc];
+          if (p) {
+            if (colorOf(p) === byCol && (typeOf(p) === "r" || typeOf(p) === "q")) return true;
+            break;
+          }
+          sr += dr; sc += dc;
+        }
+      }
+      // Diagonal (bishop / queen)
+      const diag = [[-1,-1],[-1,1],[1,-1],[1,1]];
+      for (const [dr, dc] of diag) {
+        let sr = tr + dr, sc = tc + dc;
+        while (inBounds(sr, sc)) {
+          const p = board[sr][sc];
+          if (p) {
+            if (colorOf(p) === byCol && (typeOf(p) === "b" || typeOf(p) === "q")) return true;
+            break;
+          }
+          sr += dr; sc += dc;
+        }
+      }
+      return false;
+    }
+
+    function isInCheck(board, col) {
+      const k = findKing(board, col);
+      if (!k) return false;
+      return isSquareAttacked(board, k.r, k.c, enemyOf(col));
+    }
+
+    function applyMoveRaw(st, mv) {
+      const b = cloneBoard(st.board);
+      const piece = b[mv.fromR][mv.fromC];
+      const col = colorOf(piece);
+      const t = typeOf(piece);
+      const castling = { ...st.castling };
+      let nextEp = null;
+      let captured = b[mv.toR][mv.toC];
+
+      b[mv.fromR][mv.fromC] = null;
+
+      // En passant capture
+      if (t === "p" && st.enPassant && mv.toR === st.enPassant.r && mv.toC === st.enPassant.c && !captured) {
+        const capRow = col === "w" ? mv.toR + 1 : mv.toR - 1;
+        captured = b[capRow][mv.toC];
+        b[capRow][mv.toC] = null;
+      }
+
+      // Castling rook move
+      if (t === "k" && Math.abs(mv.toC - mv.fromC) === 2) {
+        if (mv.toC === 6) {
+          b[mv.fromR][5] = b[mv.fromR][7];
+          b[mv.fromR][7] = null;
+        } else if (mv.toC === 2) {
+          b[mv.fromR][3] = b[mv.fromR][0];
+          b[mv.fromR][0] = null;
+        }
+      }
+
+      // Double pawn step sets en passant target
+      if (t === "p" && Math.abs(mv.toR - mv.fromR) === 2) {
+        nextEp = { r: (mv.fromR + mv.toR) / 2, c: mv.fromC };
+      }
+
+      // Promotion
+      const promoType = mv.promo || (t === "p" && (mv.toR === 0 || mv.toR === 7) ? "q" : null);
+      b[mv.toR][mv.toC] = promoType ? col + promoType : piece;
+
+      // Update castling rights
+      if (piece === "wk") { castling.wK = false; castling.wQ = false; }
+      if (piece === "bk") { castling.bK = false; castling.bQ = false; }
+      if (mv.fromR === 7 && mv.fromC === 0 || mv.toR === 7 && mv.toC === 0) castling.wQ = false;
+      if (mv.fromR === 7 && mv.fromC === 7 || mv.toR === 7 && mv.toC === 7) castling.wK = false;
+      if (mv.fromR === 0 && mv.fromC === 0 || mv.toR === 0 && mv.toC === 0) castling.bQ = false;
+      if (mv.fromR === 0 && mv.fromC === 7 || mv.toR === 0 && mv.toC === 7) castling.bK = false;
+
+      const capW = st.capturedW.slice();
+      const capB = st.capturedB.slice();
+      if (captured) {
+        if (col === "w") capW.push(captured);
+        else capB.push(captured);
+      }
+
+      return {
+        board: b,
+        castling,
+        enPassant: nextEp,
+        capturedW: capW,
+        capturedB: capB,
+        capturedPiece: captured
+      };
+    }
+
+    function pseudoMovesForSquare(st, r, c) {
+      const piece = st.board[r][c];
+      if (!piece) return [];
+      const col = colorOf(piece);
+      const t = typeOf(piece);
+      const moves = [];
+
+      const addIfValid = (nr, nc, extra = {}) => {
+        if (!inBounds(nr, nc)) return;
+        const target = st.board[nr][nc];
+        if (!target || colorOf(target) !== col) {
+          moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, isCapture: Boolean(target), ...extra });
+        }
+      };
+
+      if (t === "p") {
+        const dir = col === "w" ? -1 : 1;
+        const startRow = col === "w" ? 6 : 1;
+        const promoRow = col === "w" ? 0 : 7;
+
+        if (inBounds(r + dir, c) && !st.board[r + dir][c]) {
+          const needsPromo = (r + dir) === promoRow;
+          moves.push({ fromR: r, fromC: c, toR: r + dir, toC: c, isCapture: false, needsPromo });
+          if (r === startRow && !st.board[r + dir * 2][c]) {
+            moves.push({ fromR: r, fromC: c, toR: r + dir * 2, toC: c, isCapture: false, needsPromo: false });
+          }
+        }
+        for (const dc of [-1, 1]) {
+          const nc = c + dc;
+          const nr = r + dir;
+          if (!inBounds(nr, nc)) continue;
+          const target = st.board[nr][nc];
+          if (target && colorOf(target) !== col) {
+            moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, isCapture: true, needsPromo: nr === promoRow });
+          } else if (st.enPassant && st.enPassant.r === nr && st.enPassant.c === nc) {
+            moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, isCapture: true, isEnPassant: true, needsPromo: false });
+          }
+        }
+      } else if (t === "n") {
+        const jumps = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+        for (const [dr, dc] of jumps) addIfValid(r + dr, c + dc);
+      } else if (t === "k") {
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr || dc) addIfValid(r + dr, c + dc);
+          }
+        }
+        // Castling
+        const homeRow = col === "w" ? 7 : 0;
+        const opp = enemyOf(col);
+        if (r === homeRow && c === 4 && !isInCheck(st.board, col)) {
+          const kRight = col === "w" ? st.castling.wK : st.castling.bK;
+          if (kRight && !st.board[homeRow][5] && !st.board[homeRow][6] &&
+              !isSquareAttacked(st.board, homeRow, 5, opp) && !isSquareAttacked(st.board, homeRow, 6, opp)) {
+            moves.push({ fromR: r, fromC: c, toR: homeRow, toC: 6, isCapture: false, isCastle: true });
+          }
+          const qRight = col === "w" ? st.castling.wQ : st.castling.bQ;
+          if (qRight && !st.board[homeRow][1] && !st.board[homeRow][2] && !st.board[homeRow][3] &&
+              !isSquareAttacked(st.board, homeRow, 2, opp) && !isSquareAttacked(st.board, homeRow, 3, opp)) {
+            moves.push({ fromR: r, fromC: c, toR: homeRow, toC: 2, isCapture: false, isCastle: true });
+          }
+        }
+      } else {
+        const dirs = [];
+        if (t === "r" || t === "q") dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+        if (t === "b" || t === "q") dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+        for (const [dr, dc] of dirs) {
+          let nr = r + dr, nc = c + dc;
+          while (inBounds(nr, nc)) {
+            const target = st.board[nr][nc];
+            if (!target) {
+              moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, isCapture: false });
+            } else {
+              if (colorOf(target) !== col) {
+                moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, isCapture: true });
+              }
+              break;
+            }
+            nr += dr; nc += dc;
+          }
+        }
+      }
+
+      return moves;
+    }
+
+    function legalMovesForSquare(st, r, c) {
+      const piece = st.board[r][c];
+      if (!piece) return [];
+      const col = colorOf(piece);
+      return pseudoMovesForSquare(st, r, c).filter(mv => {
+        const res = applyMoveRaw(st, mv);
+        return !isInCheck(res.board, col);
+      });
+    }
+
+    function allLegalMoves(st, col) {
+      const list = [];
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (colorOf(st.board[r][c]) === col) {
+            list.push(...legalMovesForSquare(st, r, c));
+          }
+        }
+      }
+      return list;
+    }
+
+    function commitMove(mv, promoPiece = "q") {
+      if (state.gameOver) return;
+      const mover = state.turn;
+      const res = applyMoveRaw(state, { ...mv, promo: promoPiece });
+      const nextTurn = enemyOf(mover);
+      const nextName = nextTurn === "w" ? "White" : "Black";
+      const moverName = mover === "w" ? "White" : "Black";
+      const oppMoves = allLegalMoves({ ...state, board: res.board, castling: res.castling, enPassant: res.enPassant }, nextTurn);
+      const oppInCheck = isInCheck(res.board, nextTurn);
+
+      let gameOver = false;
+      let statusText = `${nextName}'s move`;
+      if (oppMoves.length === 0) {
+        gameOver = true;
+        statusText = oppInCheck
+          ? `Checkmate! ${moverName} wins!`
+          : `Stalemate! Draw game.`;
+      } else if (oppInCheck) {
+        statusText = `${nextName} is in Check!`;
+      }
+
+      state = {
+        ...state,
+        board: res.board,
+        turn: nextTurn,
+        castling: res.castling,
+        enPassant: res.enPassant,
+        capturedW: res.capturedW,
+        capturedB: res.capturedB,
+        gameOver,
+        status: statusText,
+        updatedAt: Date.now()
+      };
+      selected = null;
+      legalMovesForSelected = [];
+      pendingPromotion = null;
+      syncState();
+    }
+
+    function onSquareClick(r, c) {
+      if (state.gameOver || pendingPromotion) return;
+      if (vsBot && state.turn === "b") return;
+
+      const clickedPiece = state.board[r][c];
+      const matchingMove = legalMovesForSelected.find(m => m.toR === r && m.toC === c);
+
+      if (matchingMove) {
+        if (matchingMove.needsPromo) {
+          pendingPromotion = matchingMove;
+          render();
+          return;
+        }
+        commitMove(matchingMove);
+        return;
+      }
+
+      if (clickedPiece && colorOf(clickedPiece) === state.turn) {
+        if (selected && selected.r === r && selected.c === c) {
+          selected = null;
+          legalMovesForSelected = [];
+        } else {
+          selected = { r, c };
+          legalMovesForSelected = legalMovesForSquare(state, r, c);
+        }
+        render();
+      } else {
+        selected = null;
+        legalMovesForSelected = [];
+        render();
+      }
+    }
+
+    function scheduleBotTurn() {
+      if (botTimer) {
+        clearTimeout(botTimer);
+        botTimer = null;
+      }
+      if (!vsBot || state.gameOver || state.turn !== "b") return;
+      botTimer = setTimeout(() => {
+        if (!vsBot || state.gameOver || state.turn !== "b") return;
+        const moves = allLegalMoves(state, "b");
+        if (!moves.length) return;
+        // Prefer captures and promotions
+        let best = moves[Math.floor(Math.random() * moves.length)];
+        let bestScore = -999;
+        for (const m of moves) {
+          let sc = Math.random() * 1.2;
+          if (m.needsPromo) sc += 8;
+          if (m.isCapture) {
+            const target = state.board[m.toR][m.toC];
+            sc += target ? (PIECE_VALUES[typeOf(target)] || 1) : 1;
+          }
+          if (sc > bestScore) { bestScore = sc; best = m; }
+        }
+        commitMove(best, "q");
+      }, 420);
+    }
+
+    function syncState() {
+      render();
+      if (useRoomSync && fb && typeof fb.set === "function" && typeof fb.ref === "function") {
+        fb.set(fb.ref(fb.db, `rooms/${roomCode}/games/chess/state`), state).catch(() => {});
+      }
+    }
+
+    function render() {
+      const boardEl = document.getElementById("board");
+      const turnLabel = document.getElementById("turn-label");
+      const statusLabel = document.getElementById("status-label");
+      const capWEl = document.getElementById("cap-white");
+      const capBEl = document.getElementById("cap-black");
+      const promoBar = document.getElementById("promo-bar");
+
+      turnLabel.textContent = state.gameOver
+        ? "Game Over"
+        : `${state.turn === "w" ? "White" : "Black"}${vsBot && state.turn === "b" ? " (Bot)" : ""}'s Turn`;
+      statusLabel.textContent = state.status || "";
+
+      capWEl.textContent = (state.capturedW || []).map(p => GLYPHS[p] || p).join(" ") || "—";
+      capBEl.textContent = (state.capturedB || []).map(p => GLYPHS[p] || p).join(" ") || "—";
+      promoBar.classList.toggle("show", Boolean(pendingPromotion));
+
+      const kingInCheckPos = !state.gameOver && isInCheck(state.board, state.turn)
+        ? findKing(state.board, state.turn)
+        : null;
+
+      boardEl.innerHTML = "";
+      for (let vr = 0; vr < 8; vr++) {
+        for (let vc = 0; vc < 8; vc++) {
+          const r = flipBoard ? 7 - vr : vr;
+          const c = flipBoard ? 7 - vc : vc;
+          const isLight = (r + c) % 2 === 0;
+          const piece = state.board[r][c];
+          const isSel = selected && selected.r === r && selected.c === c;
+          const moveObj = legalMovesForSelected.find(m => m.toR === r && m.toC === c);
+          const isChk = kingInCheckPos && kingInCheckPos.r === r && kingInCheckPos.c === c;
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = [
+            "sq",
+            isLight ? "light" : "dark",
+            isSel ? "selected" : "",
+            isChk ? "in-check" : "",
+            moveObj ? (moveObj.isCapture ? "legal-capture" : "legal-move") : ""
+          ].filter(Boolean).join(" ");
+          btn.textContent = piece ? (GLYPHS[piece] || piece) : "";
+          btn.onclick = () => onSquareClick(r, c);
+          boardEl.appendChild(btn);
+        }
+      }
+
+      scheduleBotTurn();
+    }
+
+    document.querySelectorAll("[data-promo]").forEach(btn => {
+      btn.onclick = () => {
+        if (!pendingPromotion) return;
+        const mv = pendingPromotion;
+        pendingPromotion = null;
+        commitMove(mv, btn.dataset.promo);
+      };
+    });
+
+    document.getElementById("bot-toggle-btn").onclick = e => {
+      vsBot = !vsBot;
+      e.currentTarget.textContent = vsBot ? "🤖 vs Bot: On" : "🤖 vs Bot: Off";
+      e.currentTarget.classList.toggle("active-mode", vsBot);
+      render();
+    };
+
+    document.getElementById("flip-btn").onclick = () => {
+      flipBoard = !flipBoard;
+      render();
+    };
+
+    document.getElementById("new-game-btn").onclick = () => {
+      if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+      selected = null;
+      legalMovesForSelected = [];
+      pendingPromotion = null;
+      state = freshState();
+      syncState();
+    };
+
+    render();
+
+    import("../firebase-config.js")
+      .then(mod => {
+        if (!mod || typeof mod.ref !== "function" || typeof mod.onValue !== "function") return;
+        fb = mod;
+        const parsed = typeof mod.getRoomCodeFromURL === "function"
+          ? (mod.getRoomCodeFromURL() || "").toUpperCase()
+          : urlRoom;
+        if (parsed) roomCode = parsed;
+        applyRoomHeader();
+        useRoomSync = Boolean(roomCode && mod.isFirebaseConfigured && mod.db);
+        if (useRoomSync) {
+          mod.onValue(mod.ref(mod.db, `rooms/${roomCode}/games/chess/state`), snap => {
+            const remote = snap.val();
+            if (remote && Array.isArray(remote.board) && remote.board.length === 8) {
+              state = { ...freshState(), ...remote };
+              selected = null;
+              legalMovesForSelected = [];
+              render();
+            }
+          });
+        }
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>
