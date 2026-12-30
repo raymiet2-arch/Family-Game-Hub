@@ -16,8 +16,7 @@
       --border: rgba(255, 255, 255, 0.22);
       --sq-light: #e2e8f0;
       --sq-dark: #334155;
-      --sq-select: #facc15;
-      --sq-move: rgba(52, 211, 153, 0.58);
+      --sq-move: rgba(52, 211, 153, 0.62);
       --sq-jump: rgba(251, 113, 133, 0.72);
     }
     * { box-sizing: border-box; }
@@ -108,59 +107,74 @@
       overflow: hidden;
       border: 3px solid rgba(255, 255, 255, 0.35);
       box-shadow: 0 14px 30px rgba(0, 0, 0, 0.38);
+      touch-action: manipulation;
     }
     .sq {
       position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
-      border: none;
-      padding: 0;
       cursor: pointer;
       user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      border: none;
+      padding: 0;
       touch-action: manipulation;
     }
-    .sq.light { background: var(--sq-light); cursor: default; }
+    .sq.light { background: var(--sq-light); }
     .sq.dark { background: var(--sq-dark); }
-    .sq.selected { outline: 3px solid var(--sq-select); outline-offset: -3px; }
-    .sq.legal-move::after {
-      content: "";
-      width: 30%;
-      height: 30%;
-      border-radius: 50%;
-      background: var(--sq-move);
-      border: 2px solid rgba(15, 23, 42, 0.45);
-    }
-    .sq.legal-jump::after {
-      content: "";
-      position: absolute;
-      inset: 8%;
-      border-radius: 50%;
-      border: 4px solid var(--rose);
-      background: rgba(251, 113, 133, 0.22);
-    }
-    .checker-piece {
+    .checker {
       width: 72%;
       height: 72%;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: clamp(1.05rem, 3.8vw, 1.65rem);
-      font-weight: 950;
+      font-weight: 900;
+      font-size: clamp(0.95rem, 3.6vw, 1.45rem);
       box-shadow: 0 4px 8px rgba(0, 0, 0, 0.45), inset 0 2px 3px rgba(255, 255, 255, 0.35);
-      border: 3px solid rgba(255, 255, 255, 0.65);
+      pointer-events: none;
     }
-    .checker-piece.r {
-      background: radial-gradient(circle at 35% 30%, #fb7185, #e11d48 70%, #9f1239);
-      color: #fff;
+    .checker.r {
+      background: radial-gradient(circle at 35% 30%, #fda4af, #e11d48);
+      color: #ffffff;
+      border: 2px solid #881337;
     }
-    .checker-piece.b {
-      background: radial-gradient(circle at 35% 30%, #475569, #1e293b 70%, #090d16);
-      color: #fde68a;
-      border-color: rgba(251, 191, 36, 0.65);
+    .checker.b {
+      background: radial-gradient(circle at 35% 30%, #64748b, #0f172a);
+      color: #f8fafc;
+      border: 2px solid #020617;
     }
-    .cap-strip {
+    .checker.king::after {
+      content: "👑";
+      font-size: clamp(0.85rem, 3.2vw, 1.25rem);
+      line-height: 1;
+    }
+    .sq.selected {
+      background: #fde047 !important;
+      outline: 3px solid #f59e0b;
+      outline-offset: -3px;
+    }
+    .sq.legal-move::after {
+      content: "";
+      width: 34%;
+      height: 34%;
+      border-radius: 50%;
+      background: var(--sq-move);
+      border: 2px solid rgba(15, 23, 42, 0.55);
+      pointer-events: none;
+    }
+    .sq.legal-jump::after {
+      content: "";
+      position: absolute;
+      inset: 8%;
+      border-radius: 50%;
+      border: 4px solid rgba(251, 113, 133, 0.92);
+      background: rgba(251, 113, 133, 0.18);
+      pointer-events: none;
+    }
+    .score-strip {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
@@ -175,7 +189,7 @@
     <div class="top">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <a id="back-hub" class="btn" href="../index.html">← Hub</a>
-        <strong>🔴⚫ Checkers</strong>
+        <strong>🔴 Checkers</strong>
         <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
       </div>
       <div class="top-actions">
@@ -188,7 +202,7 @@
     <div class="panel">
       <div class="row">
         <strong>Seats &amp; Bot Assignment</strong>
-        <span class="meta">Jumps are mandatory • Reach far edge to crown a King (♔)</span>
+        <span class="meta">Claim Red or Black, or toggle Bot per side</span>
       </div>
       <div id="seats-roster" class="seats-roster"></div>
     </div>
@@ -202,9 +216,9 @@
       <div class="board-area" style="margin-top:12px;">
         <div id="board" class="checkers-board" role="grid" aria-label="Checkers board"></div>
 
-        <div class="cap-strip">
-          <div><span class="meta">Red Remaining:</span> <strong id="count-red">12</strong></div>
-          <div><span class="meta">Black Remaining:</span> <strong id="count-black">12</strong></div>
+        <div class="score-strip">
+          <div><span class="meta">Red pieces left:</span> <strong id="count-red">12</strong></div>
+          <div><span class="meta">Black pieces left:</span> <strong id="count-black">12</strong></div>
         </div>
       </div>
     </div>
@@ -213,6 +227,7 @@
   <script type="module">
     const SIDES = ["r", "b"];
     const SIDE_NAMES = { r: "Red", b: "Black" };
+    const VALID_PIECES = new Set(["r", "rk", "b", "bk"]);
 
     const params = new URLSearchParams(window.location.search);
     const urlRoom = (params.get("room") || "").trim().toUpperCase();
@@ -250,47 +265,57 @@
     let botSeats = { r: false, b: false };
     let botTimer = null;
 
-    function isBotControlled(side) { return Boolean(botSeats[side]); }
+    function isBotControlled(side) {
+      return Boolean(botSeats[side]);
+    }
 
     function canHumanControlSide(side) {
       if (isBotControlled(side)) return false;
       const owner = seats[side];
-      if (!useRoomSync) {
-        const anyClaimed = Boolean(seats.r || seats.b);
-        return !anyClaimed || (owner && owner.id === deviceId);
-      }
-      return Boolean(owner && owner.id === deviceId);
+      if (!owner || !owner.id) return true;
+      return owner.id === deviceId;
     }
 
     function amBotDriver() {
       if (!useRoomSync) return true;
       const humans = SIDES
-        .filter(s => seats[s] && !botSeats[s])
+        .filter(s => seats[s] && seats[s].id && !botSeats[s])
         .map(s => seats[s].id)
         .sort();
-      return humans.length === 0 || humans[0] === deviceId;
+      // If there are no human seat owners, or this device is the first human seat owner, or this device is a spectator/bot-only client, drive the bot
+      return humans.length === 0 || humans[0] === deviceId || !humans.includes(deviceId);
     }
 
     function initialBoard() {
-      // r = red man, rk = red king, b = black man, bk = black king
-      // Red starts at bottom (rows 5..7), Black starts at top (rows 0..2)
-      const b = Array.from({ length: 8 }, () => Array(8).fill(null));
+      const b = Array.from({ length: 8 }, () => Array(8).fill(""));
       for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
           if ((r + c) % 2 === 1) {
-            if (r <= 2) b[r][c] = "b";
-            else if (r >= 5) b[r][c] = "r";
+            if (r < 3) b[r][c] = "b";
+            else if (r > 4) b[r][c] = "r";
           }
         }
       }
       return b;
     }
 
+    function normalizeBoard(raw) {
+      if (!raw || typeof raw !== "object") return initialBoard();
+      return Array.from({ length: 8 }, (_, r) => {
+        const row = raw[r];
+        if (!row || typeof row !== "object") return Array(8).fill("");
+        return Array.from({ length: 8 }, (__, c) => {
+          const val = row[c];
+          return typeof val === "string" && VALID_PIECES.has(val) ? val : "";
+        });
+      });
+    }
+
     function freshState() {
       return {
         board: initialBoard(),
         turn: "r",
-        mustJumpFrom: null, // { r, c } when continuing a multi-jump
+        mustJumpFrom: null,
         gameOver: false,
         status: "Red's move — select a piece.",
         updatedAt: Date.now()
@@ -303,199 +328,185 @@
     let flipBoard = false;
 
     const inBounds = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
-    const colorOf = p => (p ? p[0] : null);
-    const isKing = p => Boolean(p && p.endsWith("k"));
-    const enemyOf = col => (col === "r" ? "b" : "r");
+    const ownerOf = p => (p ? p[0] : null);
+    const isKingPiece = p => Boolean(p && p.endsWith("k"));
+    const enemyOf = side => (side === "r" ? "b" : "r");
 
-    function cloneBoard(b) { return b.map(row => row.slice()); }
-
-    function stepDirsForPiece(piece) {
-      if (!piece) return [];
-      if (isKing(piece)) return [[-1, -1], [-1, 1], [1, -1], [1, 1]];
-      return colorOf(piece) === "r" ? [[-1, -1], [-1, 1]] : [[1, -1], [1, 1]];
+    function cloneBoard(b) {
+      return b.map(row => row.slice());
     }
 
-    function jumpsForSquare(board, r, c) {
+    function movesForPiece(board, r, c, jumpsOnly = false) {
       const piece = board[r][c];
       if (!piece) return [];
-      const col = colorOf(piece);
-      const opp = enemyOf(col);
-      const dirs = stepDirsForPiece(piece);
-      const jumps = [];
+      const side = ownerOf(piece);
+      const king = isKingPiece(piece);
+      const opp = enemyOf(side);
 
-      for (const [dr, dc] of dirs) {
+      const stepDirs = [];
+      if (side === "r" || king) stepDirs.push([-1, -1], [-1, 1]);
+      if (side === "b" || king) stepDirs.push([1, -1], [1, 1]);
+
+      const jumps = [];
+      const steps = [];
+
+      for (const [dr, dc] of stepDirs) {
+        const jr = r + dr * 2;
+        const jc = c + dc * 2;
         const mr = r + dr;
         const mc = c + dc;
-        const tr = r + dr * 2;
-        const tc = c + dc * 2;
-        if (inBounds(mr, mc) && inBounds(tr, tc)) {
+        if (inBounds(jr, jc) && inBounds(mr, mc)) {
           const mid = board[mr][mc];
-          if (mid && colorOf(mid) === opp && !board[tr][tc]) {
-            jumps.push({
-              fromR: r,
-              fromC: c,
-              toR: tr,
-              toC: tc,
-              capR: mr,
-              capC: mc,
-              isJump: true
-            });
+          if (mid && ownerOf(mid) === opp && !board[jr][jc]) {
+            jumps.push({ fromR: r, fromC: c, toR: jr, toC: jc, jumpR: mr, jumpC: mc, isJump: true });
+          }
+        }
+        const sr = r + dr;
+        const sc = c + dc;
+        if (!jumpsOnly && inBounds(sr, sc) && !board[sr][sc]) {
+          steps.push({ fromR: r, fromC: c, toR: sr, toC: sc, isJump: false });
+        }
+      }
+
+      return jumps.length ? jumps : (jumpsOnly ? [] : steps);
+    }
+
+    function allMovesForSide(st, side) {
+      const allJumps = [];
+      const allSteps = [];
+
+      if (st.mustJumpFrom && st.turn === side) {
+        const { r, c } = st.mustJumpFrom;
+        if (inBounds(r, c) && ownerOf(st.board[r][c]) === side) {
+          return movesForPiece(st.board, r, c, true);
+        }
+      }
+
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (ownerOf(st.board[r][c]) === side) {
+            const mvs = movesForPiece(st.board, r, c, false);
+            for (const m of mvs) {
+              if (m.isJump) allJumps.push(m);
+              else allSteps.push(m);
+            }
           }
         }
       }
-      return jumps;
+
+      return allJumps.length ? allJumps : allSteps;
     }
 
-    function simpleMovesForSquare(board, r, c) {
-      const piece = board[r][c];
-      if (!piece) return [];
-      const dirs = stepDirsForPiece(piece);
-      const moves = [];
-      for (const [dr, dc] of dirs) {
-        const tr = r + dr;
-        const tc = c + dc;
-        if (inBounds(tr, tc) && !board[tr][tc]) {
-          moves.push({ fromR: r, fromC: c, toR: tr, toC: tc, isJump: false });
-        }
-      }
-      return moves;
-    }
-
-    function allJumpsForSide(board, side) {
-      const list = [];
+    function countPieces(board, side) {
+      let n = 0;
       for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
-          if (colorOf(board[r][c]) === side) {
-            list.push(...jumpsForSquare(board, r, c));
-          }
+          if (ownerOf(board[r][c]) === side) n++;
         }
       }
-      return list;
+      return n;
     }
 
-    function legalMovesForSide(st, side) {
-      if (st.mustJumpFrom) {
-        return jumpsForSquare(st.board, st.mustJumpFrom.r, st.mustJumpFrom.c);
-      }
-      const forcedJumps = allJumpsForSide(st.board, side);
-      if (forcedJumps.length > 0) return forcedJumps;
-
-      const simple = [];
-      for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-          if (colorOf(st.board[r][c]) === side) {
-            simple.push(...simpleMovesForSquare(st.board, r, c));
-          }
-        }
-      }
-      return simple;
-    }
-
-    function legalMovesForSquare(st, r, c) {
-      return legalMovesForSide(st, st.turn).filter(m => m.fromR === r && m.fromC === c);
-    }
-
-    function countPieces(board) {
-      let rCount = 0;
-      let bCount = 0;
-      for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-          const p = board[r][c];
-          if (!p) continue;
-          if (colorOf(p) === "r") rCount++;
-          else bCount++;
-        }
-      }
-      return { r: rCount, b: bCount };
-    }
-
-    function commitMove(mv) {
-      if (state.gameOver) return;
-      const mover = state.turn;
-      const b = cloneBoard(state.board);
+    function applyMove(st, mv) {
+      const b = cloneBoard(st.board);
       let piece = b[mv.fromR][mv.fromC];
-      b[mv.fromR][mv.fromC] = null;
+      const side = ownerOf(piece);
+      const opp = enemyOf(side);
 
-      if (mv.isJump && inBounds(mv.capR, mv.capC)) {
-        b[mv.capR][mv.capC] = null;
+      b[mv.fromR][mv.fromC] = "";
+      if (mv.isJump && inBounds(mv.jumpR, mv.jumpC)) {
+        b[mv.jumpR][mv.jumpC] = "";
       }
 
-      const reachedPromo = !isKing(piece) && ((mover === "r" && mv.toR === 0) || (mover === "b" && mv.toR === 7));
-      if (reachedPromo) {
-        piece = mover + "k";
+      const reachedKingRow = (side === "r" && mv.toR === 0) || (side === "b" && mv.toR === 7);
+      const wasKing = isKingPiece(piece);
+      if (reachedKingRow && !wasKing) {
+        piece = side + "k";
       }
       b[mv.toR][mv.toC] = piece;
 
-      // Check for chained jumps from landing square
-      let nextTurn = enemyOf(mover);
-      let mustJumpFrom = null;
-      let statusText = `${SIDE_NAMES[nextTurn]}'s move`;
-
-      if (mv.isJump) {
-        const followUps = jumpsForSquare(b, mv.toR, mv.toC);
-        if (followUps.length > 0) {
-          nextTurn = mover;
-          mustJumpFrom = { r: mv.toR, c: mv.toC };
-          statusText = `${SIDE_NAMES[mover]} must continue jumping!`;
+      // Check for continuation jump if this was a jump and didn't just promote to king
+      let nextMustJump = null;
+      if (mv.isJump && (!reachedKingRow || wasKing)) {
+        const moreJumps = movesForPiece(b, mv.toR, mv.toC, true);
+        if (moreJumps.length > 0) {
+          nextMustJump = { r: mv.toR, c: mv.toC };
         }
       }
 
-      const counts = countPieces(b);
-      const nextMoves = legalMovesForSide({ ...state, board: b, turn: nextTurn, mustJumpFrom }, nextTurn);
+      let nextTurn = side;
       let gameOver = false;
+      let statusText = "";
 
-      if (counts.r === 0 || (nextTurn === "r" && nextMoves.length === 0)) {
-        gameOver = true;
-        mustJumpFrom = null;
-        statusText = "Black wins!";
-      } else if (counts.b === 0 || (nextTurn === "b" && nextMoves.length === 0)) {
-        gameOver = true;
-        mustJumpFrom = null;
-        statusText = "Red wins!";
-      } else if (!mustJumpFrom && allJumpsForSide(b, nextTurn).length > 0) {
-        statusText = `${SIDE_NAMES[nextTurn]}'s move — capture required!`;
+      if (nextMustJump) {
+        statusText = `${SIDE_NAMES[side]} must continue jumping!`;
+      } else {
+        nextTurn = opp;
+        const oppCount = countPieces(b, opp);
+        const oppMoves = allMovesForSide({ board: b, turn: nextTurn, mustJumpFrom: null }, nextTurn);
+        if (oppCount === 0 || oppMoves.length === 0) {
+          gameOver = true;
+          statusText = `${SIDE_NAMES[side]} wins!`;
+        } else {
+          statusText = `${SIDE_NAMES[nextTurn]}'s move — select a piece.`;
+        }
       }
 
-      state = {
-        ...state,
+      return {
         board: b,
         turn: nextTurn,
-        mustJumpFrom,
+        mustJumpFrom: nextMustJump,
         gameOver,
         status: statusText,
         updatedAt: Date.now()
       };
-
-      selected = mustJumpFrom ? { r: mustJumpFrom.r, c: mustJumpFrom.c } : null;
-      legalMovesForSelected = selected ? legalMovesForSquare(state, selected.r, selected.c) : [];
-      syncState();
     }
 
     function onSquareClick(r, c) {
       if (state.gameOver) return;
       if (!canHumanControlSide(state.turn)) return;
 
-      const matchingMove = legalMovesForSelected.find(m => m.toR === r && m.toC === c);
-      if (matchingMove) {
-        commitMove(matchingMove);
-        return;
+      const sideMoves = allMovesForSide(state, state.turn);
+      const clickedPiece = state.board[r][c];
+
+      if (selected) {
+        const activeMoves = legalMovesForSelected.length
+          ? legalMovesForSelected
+          : sideMoves.filter(m => m.fromR === selected.r && m.fromC === selected.c);
+        const matchingMove = activeMoves.find(m => m.toR === r && m.toC === c);
+
+        if (matchingMove) {
+          const next = applyMove(state, matchingMove);
+          state = { ...state, ...next };
+          if (state.mustJumpFrom) {
+            selected = { r: state.mustJumpFrom.r, c: state.mustJumpFrom.c };
+            legalMovesForSelected = movesForPiece(state.board, selected.r, selected.c, true);
+          } else {
+            selected = null;
+            legalMovesForSelected = [];
+          }
+          syncState();
+          return;
+        }
       }
 
       if (state.mustJumpFrom) {
-        selected = { r: state.mustJumpFrom.r, c: state.mustJumpFrom.c };
-        legalMovesForSelected = legalMovesForSquare(state, selected.r, selected.c);
-        render();
+        if (r === state.mustJumpFrom.r && c === state.mustJumpFrom.c) {
+          selected = { r, c };
+          legalMovesForSelected = movesForPiece(state.board, r, c, true);
+          render();
+        }
         return;
       }
 
-      const clickedPiece = state.board[r][c];
-      if (clickedPiece && colorOf(clickedPiece) === state.turn) {
+      if (clickedPiece && ownerOf(clickedPiece) === state.turn) {
+        const pieceMoves = sideMoves.filter(m => m.fromR === r && m.fromC === c);
         if (selected && selected.r === r && selected.c === c) {
           selected = null;
           legalMovesForSelected = [];
-        } else {
+        } else if (pieceMoves.length > 0) {
           selected = { r, c };
-          legalMovesForSelected = legalMovesForSquare(state, r, c);
+          legalMovesForSelected = pieceMoves;
         }
         render();
       } else {
@@ -503,6 +514,24 @@
         legalMovesForSelected = [];
         render();
       }
+    }
+
+    function pickBotMove(st, side) {
+      const moves = allMovesForSide(st, side);
+      if (!moves.length) return null;
+
+      let best = moves[Math.floor(Math.random() * moves.length)];
+      let bestScore = -999;
+      for (const m of moves) {
+        let sc = Math.random() * 1.5;
+        if (m.isJump) sc += 10;
+        if ((side === "r" && m.toR === 0) || (side === "b" && m.toR === 7)) sc += 6;
+        if (sc > bestScore) {
+          bestScore = sc;
+          best = m;
+        }
+      }
+      return best;
     }
 
     function scheduleBotTurn() {
@@ -517,22 +546,15 @@
       botTimer = setTimeout(() => {
         if (state.gameOver || !isBotControlled(state.turn)) return;
         if (useRoomSync && !amBotDriver()) return;
-        const moves = legalMovesForSide(state, state.turn);
-        if (!moves.length) return;
 
-        // Prefer jumps and moves that crown a piece
-        let best = moves[Math.floor(Math.random() * moves.length)];
-        let bestScore = -999;
-        for (const m of moves) {
-          let sc = Math.random() * 1.5;
-          if (m.isJump) sc += 6;
-          const piece = state.board[m.fromR][m.fromC];
-          if (!isKing(piece) && ((state.turn === "r" && m.toR === 0) || (state.turn === "b" && m.toR === 7))) {
-            sc += 4;
-          }
-          if (sc > bestScore) { bestScore = sc; best = m; }
-        }
-        commitMove(best);
+        const mv = pickBotMove(state, state.turn);
+        if (!mv) return;
+
+        const next = applyMove(state, mv);
+        state = { ...state, ...next };
+        selected = null;
+        legalMovesForSelected = [];
+        syncState();
       }, 420);
     }
 
@@ -562,7 +584,7 @@
 
     function toggleClaimSeat(side) {
       const owner = seats[side];
-      if (owner && owner.id !== deviceId) return;
+      if (owner && owner.id && owner.id !== deviceId) return;
       const nextSeats = { ...seats };
       const nextBots = { ...botSeats };
 
@@ -605,7 +627,7 @@
       SIDES.forEach(side => {
         const owner = seats[side];
         const isMe = Boolean(owner && owner.id === deviceId);
-        const takenByOther = Boolean(owner && owner.id !== deviceId);
+        const takenByOther = Boolean(owner && owner.id && owner.id !== deviceId);
         const botOn = Boolean(botSeats[side]);
 
         let statusText = "Open Seat";
@@ -649,8 +671,8 @@
       const boardEl = document.getElementById("board");
       const turnLabel = document.getElementById("turn-label");
       const statusLabel = document.getElementById("status-label");
-      const redCountEl = document.getElementById("count-red");
-      const blackCountEl = document.getElementById("count-black");
+      const countRedEl = document.getElementById("count-red");
+      const countBlackEl = document.getElementById("count-black");
 
       renderSeatsRoster();
 
@@ -659,13 +681,12 @@
       turnLabel.textContent = state.gameOver ? "Game Over" : `${sideName}'s Turn${botTag}`;
 
       const lockHint = !state.gameOver && !canHumanControlSide(state.turn) && !isBotControlled(state.turn)
-        ? ` — Waiting for ${sideName} seat`
+        ? ` — Claimed by another player`
         : "";
       statusLabel.textContent = (state.status || "") + lockHint;
 
-      const counts = countPieces(state.board);
-      redCountEl.textContent = String(counts.r);
-      blackCountEl.textContent = String(counts.b);
+      countRedEl.textContent = String(countPieces(state.board, "r"));
+      countBlackEl.textContent = String(countPieces(state.board, "b"));
 
       boardEl.innerHTML = "";
       for (let vr = 0; vr < 8; vr++) {
@@ -688,12 +709,22 @@
 
           if (piece) {
             const disc = document.createElement("span");
-            disc.className = `checker-piece ${colorOf(piece)}`;
-            disc.textContent = isKing(piece) ? "♔" : "";
+            disc.className = `checker ${ownerOf(piece)}${isKingPiece(piece) ? " king" : ""}`;
             btn.appendChild(disc);
           }
 
-          btn.onclick = () => onSquareClick(r, c);
+          let pointerHandled = false;
+          btn.addEventListener("pointerdown", e => {
+            if (e.button !== undefined && e.button !== 0) return;
+            pointerHandled = true;
+            onSquareClick(r, c);
+            setTimeout(() => { pointerHandled = false; }, 220);
+          });
+          btn.addEventListener("click", () => {
+            if (pointerHandled) return;
+            onSquareClick(r, c);
+          });
+
           boardEl.appendChild(btn);
         }
       }
@@ -730,20 +761,40 @@
         useRoomSync = Boolean(roomCode && mod.isFirebaseConfigured && mod.db);
         render();
         if (useRoomSync) {
-          mod.onValue(mod.ref(mod.db, `rooms/${roomCode}/games/checkers/seats`), snap => {
-            seats = { r: null, b: null, ...(snap.val() || {}) };
-            render();
+          mod.onValue(mod.ref(fb.db, `rooms/${roomCode}/games/checkers/seats`), snap => {
+            const val = snap.val();
+            if (val && typeof val === "object") {
+              seats = { r: val.r || null, b: val.b || null };
+              render();
+            }
           });
-          mod.onValue(mod.ref(mod.db, `rooms/${roomCode}/games/checkers/bots`), snap => {
-            botSeats = { r: false, b: false, ...(snap.val() || {}) };
-            render();
+          mod.onValue(mod.ref(fb.db, `rooms/${roomCode}/games/checkers/bots`), snap => {
+            const val = snap.val();
+            if (val && typeof val === "object") {
+              botSeats = { r: Boolean(val.r), b: Boolean(val.b) };
+              render();
+            }
           });
-          mod.onValue(mod.ref(mod.db, `rooms/${roomCode}/games/checkers/state`), snap => {
+          mod.onValue(mod.ref(fb.db, `rooms/${roomCode}/games/checkers/state`), snap => {
             const remote = snap.val();
-            if (remote && Array.isArray(remote.board) && remote.board.length === 8) {
-              state = { ...freshState(), ...remote };
-              selected = state.mustJumpFrom ? { ...state.mustJumpFrom } : null;
-              legalMovesForSelected = selected ? legalMovesForSquare(state, selected.r, selected.c) : [];
+            if (remote && remote.board) {
+              const normalizedBoard = normalizeBoard(remote.board);
+              const nextTurn = remote.turn === "b" ? "b" : "r";
+              const boardChanged = JSON.stringify(normalizedBoard) !== JSON.stringify(state.board);
+              const turnChanged = nextTurn !== state.turn;
+              state = {
+                ...freshState(),
+                ...remote,
+                board: normalizedBoard,
+                turn: nextTurn,
+                mustJumpFrom: remote.mustJumpFrom && typeof remote.mustJumpFrom === "object"
+                  ? { r: Number(remote.mustJumpFrom.r), c: Number(remote.mustJumpFrom.c) }
+                  : null
+              };
+              if (boardChanged || turnChanged) {
+                selected = null;
+                legalMovesForSelected = [];
+              }
               render();
             }
           });
