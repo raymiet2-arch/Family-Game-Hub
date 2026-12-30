@@ -103,11 +103,11 @@
 
     <div id="seats-box" class="seats-box" style="display:none;">
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-        <button id="seat-1-btn" class="btn">Claim P1</button>
-        <button id="seat-2-btn" class="btn">Claim P2</button>
+        <button id="seat-1-btn" class="btn">Claim P1 (Bot)</button>
+        <button id="seat-2-btn" class="btn">Claim P2 (Bot)</button>
         <button id="clear-seats-btn" class="btn">Reset Seats</button>
       </div>
-      <span id="seat-status" class="meta">Claim a seat so each phone controls one side.</span>
+      <span id="seat-status" class="meta">Unclaimed seats run as Bots automatically.</span>
     </div>
 
     <div class="colors-box">
@@ -126,7 +126,7 @@
         <span id="turn-dot" class="disc-dot" style="background:var(--p1);color:var(--p1);"></span>
         <span id="turn-text">Player 1's Turn</span>
       </div>
-      <div id="sync-note" class="meta">Tap a column to drop a disc.</div>
+      <div id="sync-note" class="meta">Tap a column to drop a disc (unclaimed seats are Bots).</div>
     </div>
 
     <div id="controller-pad" class="controller-pad">
@@ -188,7 +188,7 @@
     }
     if (useRoomSync) {
       document.getElementById("seats-box").style.display = "flex";
-      document.getElementById("sync-note").textContent = `Room ${roomCode}: each device plays its claimed seat.`;
+      document.getElementById("sync-note").textContent = `Room ${roomCode} • Unclaimed seats run as Bots`;
     }
     if (isPhoneView) padEl.classList.add("active");
     document.getElementById("toggle-pad-btn").onclick = () => padEl.classList.toggle("active");
@@ -228,19 +228,26 @@
       });
     }
 
+    function isBotSeat(seatNum) {
+      if (!useRoomSync) {
+        if (!seats[1] && !seats[2]) return seatNum === 2;
+        return !seats[seatNum];
+      }
+      return !seats[seatNum];
+    }
+
     function mySeat() {
-      if (!useRoomSync) return state.turn;
       if (seats[1] === deviceId) return 1;
       if (seats[2] === deviceId) return 2;
+      if (!useRoomSync && !seats[1] && !seats[2]) return state.turn === 1 ? 1 : 0;
       return 0;
     }
 
-    function canActNow() {
+    function canHumanActNow() {
       if (state.winner) return false;
+      if (isBotSeat(state.turn)) return false;
       if (!useRoomSync) return true;
-      const mine = mySeat();
-      if (!seats[1] || !seats[2]) return false;
-      return mine === state.turn;
+      return mySeat() === state.turn;
     }
 
     function claimSeat(seatNum) {
@@ -285,20 +292,49 @@
       return null;
     }
 
-    function saveState() {
-      state.updatedAt = Date.now();
-      render();
-      if (useRoomSync) {
-        set(ref(db, `rooms/${roomCode}/games/connect4/state`), state).catch(() => {});
+    function findDropRow(board, col) {
+      for (let r = ROWS - 1; r >= 0; r--) {
+        if (board[r][col] === 0) return r;
       }
+      return -1;
     }
 
-    function dropInColumn(col) {
-      if (!canActNow() || col < 0 || col >= COLS) return;
-      let targetRow = -1;
-      for (let r = ROWS - 1; r >= 0; r--) {
-        if (state.board[r][col] === 0) { targetRow = r; break; }
+    function pickBotColumn() {
+      const validCols = [];
+      for (let c = 0; c < COLS; c++) {
+        if (findDropRow(state.board, c) !== -1) validCols.push(c);
       }
+      if (!validCols.length) return -1;
+
+      const botPlayer = state.turn;
+      const oppPlayer = botPlayer === 1 ? 2 : 1;
+
+      // 1. Win immediately if possible
+      for (const c of validCols) {
+        const r = findDropRow(state.board, c);
+        const copy = state.board.map(row => [...row]);
+        copy[r][c] = botPlayer;
+        if (checkWin(copy, botPlayer)) return c;
+      }
+
+      // 2. Block opponent's immediate win
+      for (const c of validCols) {
+        const r = findDropRow(state.board, c);
+        const copy = state.board.map(row => [...row]);
+        copy[r][c] = oppPlayer;
+        if (checkWin(copy, oppPlayer)) return c;
+      }
+
+      // 3. Prefer center-leaning open columns
+      const centerOrder = [3, 2, 4, 1, 5, 0, 6].filter(c => validCols.includes(c));
+      return centerOrder[0];
+    }
+
+    function applyDrop(col, allowBot = false) {
+      if (state.winner || col < 0 || col >= COLS) return;
+      if (!allowBot && !canHumanActNow()) return;
+
+      const targetRow = findDropRow(state.board, col);
       if (targetRow === -1) return;
 
       const nextBoard = state.board.map(row => [...row]);
@@ -313,10 +349,34 @@
         winCells: winLine || [],
         updatedAt: Date.now()
       };
-      saveState();
+      render();
+      if (useRoomSync) {
+        set(ref(db, `rooms/${roomCode}/games/connect4/state`), state).catch(() => {});
+      }
+    }
+
+    let botTimer = null;
+    function scheduleBotIfNeeded() {
+      if (botTimer) {
+        clearTimeout(botTimer);
+        botTimer = null;
+      }
+      if (state.winner) return;
+      if (!isBotSeat(state.turn)) return;
+
+      botTimer = setTimeout(() => {
+        if (!state.winner && isBotSeat(state.turn)) {
+          const col = pickBotColumn();
+          if (col >= 0) applyDrop(col, true);
+        }
+      }, 360);
     }
 
     document.getElementById("new-game-btn").onclick = () => {
+      if (botTimer) {
+        clearTimeout(botTimer);
+        botTimer = null;
+      }
       state = {
         board: Array.from({ length: ROWS }, () => Array(COLS).fill(0)),
         turn: 1,
@@ -324,7 +384,10 @@
         winCells: [],
         updatedAt: Date.now()
       };
-      saveState();
+      render();
+      if (useRoomSync) {
+        set(ref(db, `rooms/${roomCode}/games/connect4/state`), state).catch(() => {});
+      }
     };
 
     function buildControls() {
@@ -334,13 +397,13 @@
         const btn = document.createElement("button");
         btn.className = "col-btn";
         btn.textContent = `↓ ${c + 1}`;
-        btn.onclick = () => dropInColumn(c);
+        btn.onclick = () => applyDrop(c, false);
         colDropsEl.appendChild(btn);
 
         const pBtn = document.createElement("button");
         pBtn.className = "pad-btn";
         pBtn.textContent = `${c + 1}`;
-        pBtn.onclick = () => dropInColumn(c);
+        pBtn.onclick = () => applyDrop(c, false);
         padGridEl.appendChild(pBtn);
       }
     }
@@ -365,10 +428,11 @@
         padTurnLabel.textContent = "Draw!";
       } else {
         const activeHex = state.turn === 1 ? colors[1] : colors[2];
+        const botTag = isBotSeat(state.turn) ? " [Bot]" : "";
         turnDot.style.background = activeHex;
         turnDot.style.color = activeHex;
-        turnText.textContent = `Player ${state.turn}'s Turn`;
-        padTurnLabel.textContent = `P${state.turn}'s Turn`;
+        turnText.textContent = `Player ${state.turn}'s Turn${botTag}`;
+        padTurnLabel.textContent = `P${state.turn}'s Turn${botTag}`;
       }
     }
 
@@ -386,20 +450,20 @@
         const s1Taken = Boolean(seats[1]) && !s1Mine;
         const s2Taken = Boolean(seats[2]) && !s2Mine;
 
-        s1Btn.textContent = s1Mine ? "P1: You ✓" : (s1Taken ? "P1: Taken" : "Claim P1");
-        s2Btn.textContent = s2Mine ? "P2: You ✓" : (s2Taken ? "P2: Taken" : "Claim P2");
+        s1Btn.textContent = s1Mine ? "P1: You ✓" : (s1Taken ? "P1: Taken" : "Claim P1 (Bot)");
+        s2Btn.textContent = s2Mine ? "P2: You ✓" : (s2Taken ? "P2: Taken" : "Claim P2 (Bot)");
         s1Btn.classList.toggle("claimed", s1Mine);
         s2Btn.classList.toggle("claimed", s2Mine);
         s1Btn.disabled = s1Taken;
         s2Btn.disabled = s2Taken;
 
         const mine = mySeat();
-        if (!seats[1] || !seats[2]) {
-          seatStatus.textContent = "Need two separate devices to claim P1 & P2.";
+        if (!seats[1] && !seats[2]) {
+          seatStatus.textContent = "Both P1 & P2 running as Bots — claim a seat to take control!";
         } else if (mine === 0) {
-          seatStatus.textContent = "Spectating — both seats are taken by other devices.";
+          seatStatus.textContent = "Spectating — unclaimed seat runs as a Bot.";
         } else {
-          seatStatus.textContent = `You control Player ${mine}.`;
+          seatStatus.textContent = `You control Player ${mine} (unclaimed seat is a Bot).`;
         }
       }
 
@@ -415,16 +479,18 @@
           if (val === 1) cell.classList.add("p1");
           if (val === 2) cell.classList.add("p2");
           if (winSet.has(`${r},${c}`)) cell.classList.add("win");
-          cell.onclick = () => dropInColumn(c);
+          cell.onclick = () => applyDrop(c, false);
           boardEl.appendChild(cell);
         }
       }
 
-      const allowed = canActNow();
+      const allowed = canHumanActNow();
       document.querySelectorAll(".col-btn, .pad-btn").forEach((b, idx) => {
         const colFull = !state.board || state.board[0][idx] !== 0;
         b.disabled = !allowed || colFull;
       });
+
+      scheduleBotIfNeeded();
     }
 
     buildControls();
