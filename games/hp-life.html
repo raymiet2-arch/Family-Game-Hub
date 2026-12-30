@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Wizarding Life — Family Game Night Hub</title>
+  <style>
+    :root {
+      --bg-1: #161b2e;
+      --bg-2: #28304d;
+      --cyan: #38bdf8;
+      --lime: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --purple: #c084fc;
+      --card: rgba(255, 255, 255, 0.11);
+      --border: rgba(255, 255, 255, 0.22);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100dvh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #f8fafc;
+      background: linear-gradient(160deg, var(--bg-1), var(--bg-2));
+      touch-action: pan-y;
+    }
+    .wrap {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .top, .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 16px;
+      backdrop-filter: blur(8px);
+    }
+    .top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .top-actions, .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.14);
+      text-decoration: none;
+      touch-action: manipulation;
+    }
+    .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.22); }
+    .btn.primary { background: linear-gradient(135deg, var(--amber), #f59e0b); color: #0f172a; border: none; }
+    .btn.claimed { background: rgba(52, 211, 153, 0.24); border-color: var(--lime); }
+    .btn.bot-on { background: rgba(56, 189, 248, 0.24); border-color: var(--cyan); color: var(--cyan); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .meta { font-size: 0.84rem; color: rgba(248, 250, 252, 0.85); }
+    .players-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .p-card {
+      background: rgba(15, 23, 42, 0.48);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .p-card.active-turn {
+      border-color: var(--amber);
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.35);
+    }
+    .stats-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .pill {
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    .track {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .tile {
+      background: rgba(15, 23, 42, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 8px;
+      min-height: 82px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+      font-size: 0.76rem;
+    }
+    .tile.milestone { border-color: var(--purple); background: rgba(192, 132, 252, 0.14); }
+    .tile.finish { border-color: var(--lime); background: rgba(52, 211, 153, 0.16); }
+    .tile-title { font-weight: 800; color: #f8fafc; }
+    .tokens { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+    .tok {
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 900;
+      color: #0f172a;
+      background: var(--amber);
+    }
+    .event-box {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 14px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+    .choice-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <a id="back-hub" class="btn" href="../index.html">← Hub</a>
+        <strong>⚡ Wizarding Life</strong>
+        <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
+      </div>
+      <div class="top-actions">
+        <button id="add-bot-btn" class="btn" type="button">+ Add Bot</button>
+        <button id="new-game-btn" class="btn primary" type="button">New Journey</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="row">
+        <strong id="turn-heading">Player 1's Turn</strong>
+        <span id="status-text" class="meta" style="font-weight:800;color:var(--amber);">Spin the wand spinner to advance!</span>
+      </div>
+      <div id="players-grid" class="players-grid"></div>
+
+      <div class="choice-row">
+        <button id="spin-btn" class="btn primary" type="button">🪄 Spin Spinner (1–6)</button>
+        <span id="last-spin" class="meta">Last roll: —</span>
+      </div>
+
+      <div id="event-box" class="event-box" style="display:none;">
+        <div id="event-title" style="font-weight:900;color:var(--amber);"></div>
+        <div id="event-desc" class="meta" style="margin-top:4px;"></div>
+        <div id="event-choices" class="choice-row"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="row">
+        <strong>Wizarding Journey Track</strong>
+        <span class="meta">First to Ministry &amp; Beyond (or highest Wizarding Score at finish) wins!</span>
+      </div>
+      <div id="track" class="track"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    const HOUSES = [
+      { name: "Gryffindor", badge: "🦁", color: "#fb7185" },
+      { name: "Ravenclaw", badge: "🦅", color: "#38bdf8" },
+      { name: "Hufflepuff", badge: "🦡", color: "#fbbf24" },
+      { name: "Slytherin", badge: "🐍", color: "#34d399" }
+    ];
+
+    const SPACES = [
+      { title: "Platform 9¾", kind: "start", tip: "Board the Hogwarts Express!" },
+      { title: "Diagon Alley", kind: "event", tip: "Pick up supplies & wand." },
+      { title: "Sorting Ceremony", kind: "event", tip: "Settle into your House." },
+      { title: "Potions Class", kind: "event", tip: "Brew carefully or lose points." },
+      { title: "Quidditch Tryouts", kind: "event", tip: "Take to the skies!" },
+      { title: "Hogsmeade Trip", kind: "event", tip: "Butterbeer & Honeydukes." },
+      { title: "O.W.L. Exams", kind: "milestone", tip: "Major Hogwarts milestone!" },
+      { title: "Forbidden Forest", kind: "event", tip: "Watch your step at night." },
+      { title: "Triwizard Task", kind: "event", tip: "Bravery or cleverness?" },
+      { title: "N.E.W.T. Mastery", kind: "milestone", tip: "Advanced wizarding studies!" },
+      { title: "Ministry Career", kind: "event", tip: "Choose your wizarding path." },
+      { title: "Order & Legacy", kind: "finish", tip: "Journey complete!" }
+    ];
+
+    const CARDS = [
+      {
+        title: "Ollivanders Wand Match",
+        desc: "A holly and phoenix feather wand chooses you. Gain +40 Galleons and +15 House Points.",
+        apply: p => { p.galleons += 40; p.points += 15; }
+      },
+      {
+        title: "Choc Frog Famous Witch/Wizard",
+        desc: "You pull a rare card and trade extras with friends. Gain +25 Galleons and +10 House Points.",
+        apply: p => { p.galleons += 25; p.points += 10; }
+      },
+      {
+        title: "Sneaky Peeves Prank",
+        desc: "Peeves drops water balloons in the corridor! Lose 15 Galleons, or stay calm for +10 House Points.",
+        choices: [
+          { label: "Pay 15 Galleons for dry robes", apply: p => { p.galleons = Math.max(0, p.galleons - 15); } },
+          { label: "Keep calm (+10 House Points)", apply: p => { p.points += 10; } }
+        ]
+      },
+      {
+        title: "Quidditch Cup Spotlight",
+        desc: "You spot the Golden Snitch near the goalposts! Gain +50 Galleons and +25 House Points.",
+        apply: p => { p.galleons += 50; p.points += 25; }
+      },
+      {
+        title: "Library Restricted Section",
+        desc: "Late-night study pays off on exams. Gain +20 House Points and +20 Galleons.",
+        apply: p => { p.points += 20; p.galleons += 20; }
+      },
+      {
+        title: "Cauldron Leak in Potions",
+        desc: "Your potion fizzes over the desk. Pay 20 Galleons to replace ingredients.",
+        apply: p => { p.galleons = Math.max(0, p.galleons - 20); }
+      }
+    ];
+
+    const params = new URLSearchParams(window.location.search);
+    const urlRoom = (params.get("room") || "").trim().toUpperCase();
+    let playerName = (params.get("name") || "").trim();
+    if (!playerName) {
+      try { playerName = (localStorage.getItem("family_hub_player_name") || "").trim(); } catch (_) {}
+    }
+
+    let deviceId = "dev_local";
+    try {
+      deviceId = localStorage.getItem("family_hub_device_id") || ("dev_" + Math.random().toString(36).slice(2, 9));
+      localStorage.setItem("family_hub_device_id", deviceId);
+    } catch (_) {}
+
+    let roomCode = urlRoom;
+    let fb = null;
+    let useRoomSync = false;
+    let botTimer = null;
+
+    function applyRoomHeader() {
+      const badge = document.getElementById("room-badge");
+      const hubLink = document.getElementById("back-hub");
+      if (roomCode) {
+        if (badge) badge.textContent = playerName ? `Room ${roomCode} • ${playerName}` : `Room ${roomCode}`;
+        const qs = new URLSearchParams({ room: roomCode });
+        if (playerName) qs.set("name", playerName);
+        if (hubLink) hubLink.href = `../index.html?${qs.toString()}`;
+      } else {
+        if (badge) badge.textContent = playerName ? `Local • ${playerName}` : "Local Mode";
+        if (hubLink) hubLink.href = playerName ? `../index.html?name=${encodeURIComponent(playerName)}` : "../index.html";
+      }
+    }
+    applyRoomHeader();
+
+    function makePlayer(idx, name, isBot = false) {
+      const h = HOUSES[idx % HOUSES.length];
+      return {
+        id: isBot ? `bot_${idx + 1}` : deviceId,
+        name: name || (isBot ? `Wizard Bot ${idx + 1}` : (playerName || `Player ${idx + 1}`)),
+        house: h.name,
+        badge: h.badge,
+        isBot: Boolean(isBot),
+        pos: 0,
+        galleons: 100,
+        points: 10,
+        finished: false
+      };
+    }
+
+    function freshState() {
+      return {
+        players: [
+          makePlayer(0, playerName || "Player 1", false),
+          makePlayer(1, "Hermione Bot", true)
+        ],
+        turnIdx: 0,
+        lastRoll: 0,
+        pendingCardIdx: -1,
+        gameOver: false,
+        status: "Spin the wand spinner to take your turn!",
+        updatedAt: Date.now()
+      };
+    }
+
+    let state = freshState();
+
+    function currentPlayer() {
+      const list = Array.isArray(state.players) ? state.players : [];
+      return list[state.turnIdx % Math.max(1, list.length)] || null;
+    }
+
+    function advanceTurn() {
+      const list = state.players;
+      if (list.every(p => p.finished)) {
+        state.gameOver = true;
+        const winner = [...list].sort((a, b) => (b.points + b.galleons) - (a.points + a.galleons))[0];
+        state.status = `Journey complete! ${winner.name} (${winner.house}) leads with ${winner.points + winner.galleons} total score!`;
+        return;
+      }
+
+      let next = (state.turnIdx + 1) % list.length;
+      let guard = 0;
+      while (list[next].finished && guard < list.length) {
+        next = (next + 1) % list.length;
+        guard++;
+      }
+      state.turnIdx = next;
+      state.status = `${list[next].name}'s turn (${list[next].house}).`;
+    }
+
+    function resolveCardEffect(choiceIdx = 0) {
+      const card = CARDS[state.pendingCardIdx];
+      const p = currentPlayer();
+      if (!card || !p) return;
+
+      if (Array.isArray(card.choices) && card.choices.length > 0) {
+        const chosen = card.choices[choiceIdx] || card.choices[0];
+        chosen.apply(p);
+      } else if (typeof card.apply === "function") {
+        card.apply(p);
+      }
+
+      state.pendingCardIdx = -1;
+      advanceTurn();
+      syncState();
+    }
+
+    function performSpin() {
+      if (state.gameOver || state.pendingCardIdx >= 0) return;
+      const p = currentPlayer();
+      if (!p || p.finished) return;
+
+      const roll = Math.floor(Math.random() * 6) + 1;
+      state.lastRoll = roll;
+      const targetIdx = Math.min(SPACES.length - 1, p.pos + roll);
+      p.pos = targetIdx;
+
+      const space = SPACES[targetIdx];
+      if (space.kind === "milestone") {
+        p.points += 20;
+        p.galleons += 30;
+      }
+      if (space.kind === "finish") {
+        p.finished = true;
+        p.points += 35;
+        p.galleons += 50;
+      }
+
+      const cardIdx = Math.floor(Math.random() * CARDS.length);
+      if (p.isBot) {
+        const card = CARDS[cardIdx];
+        if (Array.isArray(card.choices) && card.choices.length > 0) {
+          card.choices[card.choices.length - 1].apply(p);
+        } else if (typeof card.apply === "function") {
+          card.apply(p);
+        }
+        state.pendingCardIdx = -1;
+        state.status = `${p.name} rolled ${roll} → ${space.title} (${card.title}).`;
+        advanceTurn();
+        syncState();
+      } else {
+        state.pendingCardIdx = cardIdx;
+        state.status = `${p.name} rolled ${roll} and landed on ${space.title}!`;
+        syncState();
+      }
+    }
+
+    function addBotPlayer() {
+      if (state.players.length >= 4) return;
+      const idx = state.players.length;
+      const botNames = ["Ron Bot", "Luna Bot", "Neville Bot", "Ginny Bot"];
+      state.players.push(makePlayer(idx, botNames[idx % botNames.length], true));
+      state.updatedAt = Date.now();
+      syncState();
+    }
+
+    function cycleHouse(pIdx) {
+      const p = state.players[pIdx];
+      if (!p) return;
+      const curIdx = HOUSES.findIndex(h => h.name === p.house);
+      const nextH = HOUSES[(curIdx + 1) % HOUSES.length];
+      p.house = nextH.name;
+      p.badge = nextH.badge;
+      state.updatedAt = Date.now();
+      syncState();
+    }
+
+    function syncState() {
+      render();
+      if (useRoomSync && fb && typeof fb.set === "function" && typeof fb.ref === "function") {
+        fb.set(fb.ref(fb.db, `rooms/${roomCode}/games/hp_life/state`), state).catch(() => {});
+      }
+    }
+
+    function scheduleBotTurn() {
+      if (botTimer) {
+        clearTimeout(botTimer);
+        botTimer = null;
+      }
+      if (state.gameOver || state.pendingCardIdx >= 0) return;
+      const p = currentPlayer();
+      if (!p || !p.isBot || p.finished) return;
+
+      botTimer = setTimeout(() => {
+        if (state.gameOver || state.pendingCardIdx >= 0) return;
+        const cur = currentPlayer();
+        if (!cur || !cur.isBot || cur.finished) return;
+        performSpin();
+      }, 650);
+    }
+
+    function render() {
+      const players = Array.isArray(state.players) && state.players.length ? state.players : freshState().players;
+      state.players = players;
+      const cur = currentPlayer();
+
+      document.getElementById("turn-heading").textContent = state.gameOver
+        ? "Journey Complete"
+        : `${cur ? cur.name : "Player"}'s Turn`;
+      document.getElementById("status-text").textContent = state.status || "";
+      document.getElementById("last-spin").textContent = state.lastRoll ? `Last roll: ${state.lastRoll}` : "Last roll: —";
+
+      const grid = document.getElementById("players-grid");
+      grid.innerHTML = "";
+      players.forEach((p, idx) => {
+        const card = document.createElement("div");
+        card.className = `p-card${idx === state.turnIdx && !state.gameOver ? " active-turn" : ""}`;
+        card.innerHTML = `
+          <div class="row">
+            <strong>${p.badge} ${p.name}</strong>
+            <button type="button" class="btn" style="padding:4px 9px;font-size:0.74rem;">${p.house}</button>
+          </div>
+          <div class="stats-line">
+            <span class="pill">🪙 ${p.galleons} Galleons</span>
+            <span class="pill">⭐ ${p.points} House Pts</span>
+            <span class="pill">Step ${p.pos + 1}/${SPACES.length}</span>
+          </div>
+        `;
+        card.querySelector("button").onclick = () => cycleHouse(idx);
+        grid.appendChild(card);
+      });
+
+      const eventBox = document.getElementById("event-box");
+      const eventTitle = document.getElementById("event-title");
+      const eventDesc = document.getElementById("event-desc");
+      const eventChoices = document.getElementById("event-choices");
+      eventChoices.innerHTML = "";
+
+      if (state.pendingCardIdx >= 0 && CARDS[state.pendingCardIdx]) {
+        const c = CARDS[state.pendingCardIdx];
+        eventBox.style.display = "block";
+        eventTitle.textContent = `📜 ${c.title}`;
+        eventDesc.textContent = c.desc;
+
+        if (Array.isArray(c.choices) && c.choices.length > 0) {
+          c.choices.forEach((ch, cIdx) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "btn primary";
+            b.textContent = ch.label;
+            b.onclick = () => resolveCardEffect(cIdx);
+            eventChoices.appendChild(b);
+          });
+        } else {
+          const ok = document.createElement("button");
+          ok.type = "button";
+          ok.className = "btn primary";
+          ok.textContent = "Continue Turn";
+          ok.onclick = () => resolveCardEffect(0);
+          eventChoices.appendChild(ok);
+        }
+      } else {
+        eventBox.style.display = "none";
+      }
+
+      const spinBtn = document.getElementById("spin-btn");
+      spinBtn.disabled = Boolean(state.gameOver || state.pendingCardIdx >= 0 || (cur && cur.isBot));
+
+      const trackEl = document.getElementById("track");
+      trackEl.innerHTML = "";
+      SPACES.forEach((sp, idx) => {
+        const t = document.createElement("div");
+        t.className = `tile ${sp.kind === "milestone" ? "milestone" : ""} ${sp.kind === "finish" ? "finish" : ""}`;
+        const here = players.filter(pl => pl.pos === idx);
+        t.innerHTML = `
+          <div>
+            <div class="tile-title">${idx + 1}. ${sp.title}</div>
+            <div class="meta" style="font-size:0.7rem;">${sp.tip}</div>
+          </div>
+          <div class="tokens">${here.map(pl => `<span class="tok">${pl.badge} ${pl.name.split(" ")[0]}</span>`).join("")}</div>
+        `;
+        trackEl.appendChild(t);
+      });
+
+      scheduleBotTurn();
+    }
+
+    document.getElementById("spin-btn").onclick = () => performSpin();
+    document.getElementById("add-bot-btn").onclick = () => addBotPlayer();
+    document.getElementById("new-game-btn").onclick = () => {
+      if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+      state = freshState();
+      syncState();
+    };
+
+    render();
+
+    import("../firebase-config.js")
+      .then(mod => {
+        if (!mod || typeof mod.ref !== "function" || typeof mod.onValue !== "function") return;
+        fb = mod;
+        const parsed = typeof mod.getRoomCodeFromURL === "function"
+          ? (mod.getRoomCodeFromURL() || "").toUpperCase()
+          : urlRoom;
+        if (parsed) roomCode = parsed;
+        applyRoomHeader();
+        useRoomSync = Boolean(roomCode && mod.isFirebaseConfigured && mod.db);
+        render();
+        if (useRoomSync) {
+          mod.onValue(mod.ref(fb.db, `rooms/${roomCode}/games/hp_life/state`), snap => {
+            const remote = snap.val();
+            if (remote && Array.isArray(remote.players) && remote.players.length > 0) {
+              state = { ...freshState(), ...remote };
+              render();
+            }
+          });
+        }
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>
