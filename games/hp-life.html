@@ -525,6 +525,7 @@
       ];
 
       const TOTAL_SPACES = 124;
+      const MAX_SPACE_IDX = TOTAL_SPACES - 1;
 
       function interpolatePolyline(pts, t) {
         if (pts.length === 1) return { x: pts[0][0], y: pts[0][1] };
@@ -552,9 +553,9 @@
       }
 
       const BOARD_SPACES = Array.from({ length: TOTAL_SPACES }, (_, idx) => {
-        const pt = interpolatePolyline(WAYPOINTS, idx / (TOTAL_SPACES - 1));
+        const pt = interpolatePolyline(WAYPOINTS, idx / MAX_SPACE_IDX);
         if (idx === 0) return { ...pt, icon: "🚂", kind: "start" };
-        if (idx === TOTAL_SPACES - 1) return { ...pt, icon: "🏆", kind: "finish" };
+        if (idx === MAX_SPACE_IDX) return { ...pt, icon: "🏆", kind: "finish" };
         if (idx % 14 === 0) return { ...pt, icon: "🧦", kind: "elf" };
         if (idx % 18 === 0) return { ...pt, icon: "📜", kind: "milestone" };
         if (idx % 5 === 0) return { ...pt, icon: "🪄", kind: "encounter" };
@@ -702,7 +703,7 @@
             isBot,
             claimedBy: isBot ? "" : (typeof src.claimedBy === "string" ? src.claimedBy : base.claimedBy),
             name: src.name || (isBot ? DEFAULT_BOT_NAMES[idx % DEFAULT_BOT_NAMES.length] : base.name),
-            pos: Math.max(0, Math.min(TOTAL_SPACES - 1, Number(src.pos) || 0)),
+            pos: Math.max(0, Math.min(MAX_SPACE_IDX, Number(src.pos) || 0)),
             elves: Array.isArray(src.elves) ? src.elves : []
           };
         });
@@ -902,16 +903,16 @@
             bonusNote += ` [${card.title}]`;
           }
           state.pendingEncounterIdx = -1;
-          state.status = `${p.token} ${p.name} spun ${roll} and moved ${roll} spaces → Stop #${targetIdx + 1}.${bonusNote}`;
+          state.status = `${p.token} ${p.name} spun ${roll} → Space ${targetIdx} / ${MAX_SPACE_IDX}.${bonusNote}`;
           advanceTurn();
           syncState();
         } else if (landedOnEncounter) {
           state.pendingEncounterIdx = encounterIdx;
-          state.status = `${p.token} ${p.name} spun ${roll} and moved ${roll} spaces → Wizard Encounter at #${targetIdx + 1}!`;
+          state.status = `${p.token} ${p.name} spun ${roll} → Encounter at Space ${targetIdx}!`;
           syncState();
         } else {
           state.pendingEncounterIdx = -1;
-          state.status = `${p.token} ${p.name} spun ${roll} and moved ${roll} spaces → Stop #${targetIdx + 1}.${bonusNote}`;
+          state.status = `${p.token} ${p.name} spun ${roll} → Space ${targetIdx} / ${MAX_SPACE_IDX}.${bonusNote}`;
           advanceTurn();
           syncState();
         }
@@ -937,9 +938,8 @@
           p.started = true;
         }
 
-        const moveTotal = roll;
-        const startIdx = Math.max(0, Math.min(TOTAL_SPACES - 1, Number(p.pos) || 0));
-        const targetIdx = Math.min(TOTAL_SPACES - 1, startIdx + moveTotal);
+        const startIdx = Math.max(0, Math.min(MAX_SPACE_IDX, Number(p.pos) || 0));
+        const targetIdx = Math.min(MAX_SPACE_IDX, startIdx + roll);
 
         let stepPos = startIdx;
         function hopNext() {
@@ -948,7 +948,7 @@
             p.pos = stepPos;
             hoppingPlayerIdx = pIdx;
             render();
-            hopTimer = setTimeout(hopNext, 145);
+            hopTimer = setTimeout(hopNext, 130);
           } else {
             hopTimer = null;
             hoppingPlayerIdx = -1;
@@ -1120,7 +1120,7 @@
                   <span class="pill">🏅 ${totalScore}</span>
                 </div>
                 <div class="meta" style="font-size:0.74rem;">
-                  ${p.finished ? `Retired (#${p.retiredOrder}) • Pension: +${p.pensionGalleons}G / +${p.pensionPoints} Pts` : `Space ${p.pos} • Route: ${p.pathType || "Start"} • Elves: ${elves.length ? elves.join(", ") : "None yet"}`}
+                  ${p.finished ? `Retired (#${p.retiredOrder}) • Pension: +${p.pensionGalleons}G / +${p.pensionPoints} Pts` : `Space ${p.pos} / ${MAX_SPACE_IDX} • Route: ${p.pathType || "Start"} • Elves: ${elves.length ? elves.join(", ") : "None yet"}`}
                 </div>
               `;
               card.querySelector(".claim-btn").onclick = () => claimSeat(idx);
@@ -1210,7 +1210,7 @@
               [8, 8]
             ];
             tokensLayer.innerHTML = players.map((pl, idx) => {
-              const sp = BOARD_SPACES[Math.max(0, Math.min(TOTAL_SPACES - 1, Number(pl.pos) || 0))];
+              const sp = BOARD_SPACES[Math.max(0, Math.min(MAX_SPACE_IDX, Number(pl.pos) || 0))];
               const hInfo = getHouseInfo(pl.house);
               const [ox, oy] = offsets[idx % offsets.length];
               const leftPct = ((sp.x + ox) / 1200) * 100;
