@@ -221,4 +221,73 @@
         <div class="game-tags">Party • Word &amp; Hint</div>
       </a>
 
-      <a
+      <a class="game-card" href="games/uno.html">
+        <div class="game-icon">🃏</div>
+        <div class="game-title">Color Clash Cards</div>
+        <div class="game-desc">Match colors, numbers, or action cards—and drop Wilds to clear your hand first.</div>
+        <div class="game-tags">Up to 4P • Cards &amp; Bots</div>
+      </a>
+
+      <a class="game-card" href="games/monopoly.html">
+        <div class="game-icon">🎩</div>
+        <div class="game-title">Property Tycoon</div>
+        <div class="game-desc">Roll the dice, buy properties, upgrade buildings, and collect rent around the block.</div>
+        <div class="game-tags">Up to 4P • Board &amp; Bots</div>
+      </a>
+
+      <a class="game-card" href="games/rps.html">
+        <div class="game-icon">✊✋✌️</div>
+        <div class="game-title">Rock-Paper-Scissors Showdown</div>
+        <div class="game-desc">First to 3 points with a 1× per-match 2× Double Down boost, live seats, and bots.</div>
+        <div class="game-tags">2P • Quick Mind Game</div>
+      </a>
+
+      <a class="game-card" href="games/yahtzee.html">
+        <div class="game-icon">🎲</div>
+        <div class="game-title">Yahtzee</div>
+        <div class="game-desc">Roll five dice, hold keepers, chase straights and Yahtzees, and play solo, with bots, or in room sync.</div>
+        <div class="game-tags">Up to 4P • Dice &amp; Scorecard</div>
+      </a>
+    </main>
+  </div>
+
+  <script type="module">
+    const inputEl = document.getElementById("room-input");
+    const statusEl = document.getElementById("room-status");
+    const fbEl = document.getElementById("firebase-indicator");
+
+    function normalizeCode(raw) {
+      return (raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+    }
+
+    function applyRoom(code) {
+      const clean = normalizeCode(code);
+      const url = new URL(window.location.href);
+      if (clean) {
+        url.searchParams.set("room", clean);
+        try { localStorage.setItem("family_hub_room", clean); } catch (_) {}
+        statusEl.textContent = `Active Room: ${clean}`;
+      } else {
+        url.searchParams.delete("room");
+        try { localStorage.removeItem("family_hub_room"); } catch (_) {}
+        statusEl.textContent = "Local Mode (No Room Code)";
+      }
+      inputEl.value = clean;
+      try { window.history.replaceState({}, "", url.toString()); } catch (_) {}
+
+      document.querySelectorAll("#games-grid .game-card").forEach(card => {
+        const baseHref = card.getAttribute("href").split("?")[0];
+        card.setAttribute("href", clean ? `${baseHref}?room=${encodeURIComponent(clean)}` : baseHref);
+      });
+    }
+
+    document.getElementById("set-room-btn").addEventListener("click", () => {
+      applyRoom(inputEl.value);
+    });
+
+    inputEl.addEventListener("keydown", e => {
+      if (e.key === "Enter") applyRoom(inputEl.value);
+    });
+
+    document.getElementById("random-room-btn").addEventListener("click", () => {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
