@@ -338,9 +338,9 @@
       --house-bg: #0f172a;
       position: absolute;
       transform: translate(-50%, -50%);
-      z-index: 5;
-      width: 36px;
-      height: 36px;
+      z-index: 12;
+      width: 38px;
+      height: 38px;
       border-radius: 50%;
       background: var(--house-bg);
       border: 4px solid var(--house-ring);
@@ -370,11 +370,11 @@
     }
     .player-icon-pin.active-pin {
       box-shadow: 0 0 0 3px #ffffff, 0 0 16px var(--house-ring), 0 6px 14px rgba(0, 0, 0, 0.7);
-      z-index: 6;
+      z-index: 14;
     }
     .player-icon-pin.hopping {
       animation: tokenHop 0.16s ease-out;
-      z-index: 7;
+      z-index: 16;
     }
 
     .house-btn.house-gryffindor {
@@ -458,7 +458,6 @@
         <img id="castle-bg" class="castle-bg" src="./hogwarts-castle.jpg" alt="Hogwarts Castle" />
         <svg class="life-map-svg" viewBox="0 0 1200 900" preserveAspectRatio="none">
           <rect x="0" y="0" width="1200" height="900" fill="#091526" opacity="0.28" />
-
           <path id="track-border" fill="none" stroke="#fffbeb" stroke-width="44" stroke-linecap="round" stroke-linejoin="round" />
           <path id="track-road" fill="none" stroke="#f59e0b" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" />
           <path id="track-dash" fill="none" stroke="#fef3c7" stroke-width="3" stroke-dasharray="10 12" stroke-linecap="round" stroke-linejoin="round" />
@@ -653,6 +652,7 @@
       let needleDeg = 0;
       let moveSeq = 0;
       let lastLocalPushAt = 0;
+      let initialRemoteApplied = false;
 
       function storageKey() {
         return `hp_life_state_v1_${roomCode || "local"}`;
@@ -754,6 +754,45 @@
         };
       }
 
+      function computeScore(p) {
+        const elvesCount = Array.isArray(p.elves) ? p.elves.length : 0;
+        return (Number(p.points) || 0) + (Number(p.galleons) || 0) + elvesCount * 15;
+      }
+
+      function findLeaderIndex(list) {
+        if (!Array.isArray(list) || !list.length) return 0;
+        let bestIdx = 0;
+        for (let i = 1; i < list.length; i++) {
+          if (computeScore(list[i]) > computeScore(list[bestIdx])) {
+            bestIdx = i;
+          }
+        }
+        return bestIdx;
+      }
+
+      function normalizeFourSeats(list) {
+        const arr = Array.isArray(list) ? list : [];
+        return Array.from({ length: SEAT_COUNT }, (_, idx) => {
+          const base = makeSeat(idx);
+          const src = arr[idx] || {};
+          const isBot = Boolean(src.isBot);
+          const rawPos = Number(src.pos);
+          const pos = Number.isFinite(rawPos) ? Math.max(0, Math.min(MAX_SPACE_IDX, Math.round(rawPos))) : 0;
+          return {
+            ...base,
+            ...src,
+            id: base.id,
+            isBot,
+            claimedBy: isBot ? "" : (typeof src.claimedBy === "string" ? src.claimedBy : base.claimedBy),
+            name: src.name || (isBot ? DEFAULT_BOT_NAMES[idx % DEFAULT_BOT_NAMES.length] : base.name),
+            pos,
+            elves: Array.isArray(src.elves) ? src.elves : [],
+            finished: Boolean(src.finished),
+            started: Boolean(src.started || isBot || pos > 0 || Boolean(src.finished))
+          };
+        });
+      }
+
       function hydrateState(raw) {
         const base = freshState();
         const normalizedPlayers = normalizeFourSeats(raw.players);
@@ -781,43 +820,6 @@
 
       const savedLocal = loadLocalSnapshot();
       let state = savedLocal ? hydrateState(savedLocal) : freshState();
-
-      function computeScore(p) {
-        const elvesCount = Array.isArray(p.elves) ? p.elves.length : 0;
-        return (Number(p.points) || 0) + (Number(p.galleons) || 0) + elvesCount * 15;
-      }
-
-      function findLeaderIndex(list) {
-        if (!Array.isArray(list) || !list.length) return 0;
-        let bestIdx = 0;
-        for (let i = 1; i < list.length; i++) {
-          if (computeScore(list[i]) > computeScore(list[bestIdx])) {
-            bestIdx = i;
-          }
-        }
-        return bestIdx;
-      }
-
-      function normalizeFourSeats(list) {
-        const arr = Array.isArray(list) ? list : [];
-        return Array.from({ length: SEAT_COUNT }, (_, idx) => {
-          const base = makeSeat(idx);
-          const src = arr[idx] || {};
-          const isBot = Boolean(src.isBot);
-          return {
-            ...base,
-            ...src,
-            id: base.id,
-            isBot,
-            claimedBy: isBot ? "" : (typeof src.claimedBy === "string" ? src.claimedBy : base.claimedBy),
-            name: src.name || (isBot ? DEFAULT_BOT_NAMES[idx % DEFAULT_BOT_NAMES.length] : base.name),
-            pos: Math.max(0, Math.min(MAX_SPACE_IDX, Number(src.pos) || 0)),
-            elves: Array.isArray(src.elves) ? src.elves : [],
-            finished: Boolean(src.finished),
-            started: Boolean(src.started || isBot || (Number(src.pos) || 0) > 0 || Boolean(src.finished))
-          };
-        });
-      }
 
       function currentPlayer() {
         state.players = normalizeFourSeats(state.players);
@@ -995,7 +997,12 @@
         syncState();
       }
 
-      function finalizeLanding(p, roll, targetIdx) {
+      function finalizeLanding(pIdx, roll, targetIdx) {
+        state.players = normalizeFourSeats(state.players);
+        const p = state.players[pIdx];
+        if (!p) return;
+        p.pos = targetIdx;
+
         const sp = BOARD_SPACES[targetIdx];
         let bonusNote = "";
         if (sp.kind === "elf") {
@@ -1048,8 +1055,9 @@
           clearTimeout(hopTimer);
           hopTimer = null;
         }
+        state.players = normalizeFourSeats(state.players);
         const pIdx = state.turnIdx;
-        const p = currentPlayer();
+        const p = state.players[pIdx];
         if (!p || p.finished || state.gameOver) return;
 
         if (!p.started) {
@@ -1063,7 +1071,7 @@
           p.started = true;
         }
 
-        const startIdx = Math.max(0, Math.min(MAX_SPACE_IDX, Number(p.pos) || 0));
+        const startIdx = Math.max(0, Math.min(MAX_SPACE_IDX, Math.round(Number(p.pos) || 0)));
         const targetIdx = Math.min(MAX_SPACE_IDX, startIdx + roll);
 
         let stepPos = startIdx;
@@ -1071,15 +1079,14 @@
           if (seqAtStart !== moveSeq) return;
           if (stepPos < targetIdx) {
             stepPos += 1;
-            p.pos = stepPos;
+            state.players[pIdx].pos = stepPos;
             hoppingPlayerIdx = pIdx;
             render();
             hopTimer = setTimeout(hopNext, 130);
           } else {
             hopTimer = null;
             hoppingPlayerIdx = -1;
-            p.pos = targetIdx;
-            finalizeLanding(p, roll, targetIdx);
+            finalizeLanding(pIdx, roll, targetIdx);
           }
         }
         hopNext();
@@ -1191,6 +1198,28 @@
             return `<div class="map-node ${sp.kind}" style="left:${leftPct}%;top:${topPct}%;" title="Space ${idx}">${symbol}</div>`;
           }).join("");
         }
+      }
+
+      function renderTokensLayer(players) {
+        const tokensLayer = document.getElementById("map-tokens");
+        if (!tokensLayer) return;
+        const offsets = [
+          [-10, -10],
+          [10, -10],
+          [-10, 10],
+          [10, 10]
+        ];
+        tokensLayer.innerHTML = players.map((pl, idx) => {
+          const clampedPos = Math.max(0, Math.min(MAX_SPACE_IDX, Math.round(Number(pl.pos) || 0)));
+          const sp = BOARD_SPACES[clampedPos] || BOARD_SPACES[0];
+          const hInfo = getHouseInfo(pl.house);
+          const [ox, oy] = offsets[idx % offsets.length];
+          const leftPct = Math.max(2, Math.min(98, ((sp.x + ox) / 1200) * 100));
+          const topPct = Math.max(2, Math.min(98, ((sp.y + oy) / 900) * 100));
+          const activeCls = idx === state.turnIdx && !state.gameOver ? " active-pin" : "";
+          const hopCls = idx === hoppingPlayerIdx ? " hopping" : "";
+          return `<div id="hp-token-${idx}" data-pos="${clampedPos}" class="player-icon-pin ${hInfo.cls}${activeCls}${hopCls}" style="left:${leftPct}%;top:${topPct}%;">${pl.token}</div>`;
+        }).join("");
       }
 
       function render() {
@@ -1348,26 +1377,7 @@
             }
           }
 
-          const tokensLayer = document.getElementById("map-tokens");
-          if (tokensLayer) {
-            const offsets = [
-              [-8, -8],
-              [8, -8],
-              [-8, 8],
-              [8, 8]
-            ];
-            tokensLayer.innerHTML = players.map((pl, idx) => {
-              const sp = BOARD_SPACES[Math.max(0, Math.min(MAX_SPACE_IDX, Number(pl.pos) || 0))];
-              const hInfo = getHouseInfo(pl.house);
-              const [ox, oy] = offsets[idx % offsets.length];
-              const leftPct = ((sp.x + ox) / 1200) * 100;
-              const topPct = ((sp.y + oy) / 900) * 100;
-              const activeCls = idx === state.turnIdx && !state.gameOver ? " active-pin" : "";
-              const hopCls = idx === hoppingPlayerIdx ? " hopping" : "";
-              return `<div class="player-icon-pin ${hInfo.cls}${activeCls}${hopCls}" style="left:${leftPct}%;top:${topPct}%;">${pl.token}</div>`;
-            }).join("");
-          }
-
+          renderTokensLayer(players);
           scheduleBotTurn();
         } catch (err) {
           console.error("Harry Potter Wizarding Life render error:", err);
@@ -1379,10 +1389,9 @@
       document.getElementById("new-game-btn").onclick = () => resetSeats();
       document.getElementById("play-again-btn").onclick = () => resetSeats();
 
-      let initialRemoteApplied = false;
       window.__hpApplyRemoteState = function (remote) {
         if (isBusy() || !remote || !Array.isArray(remote.players) || remote.players.length === 0) return;
-        if (Date.now() - lastLocalPushAt < 400 && initialRemoteApplied) return;
+        if (Date.now() - lastLocalPushAt < 500 && initialRemoteApplied) return;
         const remoteTs = Number(remote.updatedAt) || 0;
         const localTs = Number(state.updatedAt) || 0;
         if (initialRemoteApplied && remoteTs > 0 && localTs > 0 && remoteTs <= localTs) return;
