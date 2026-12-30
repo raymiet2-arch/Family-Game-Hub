@@ -11,6 +11,7 @@
       --cyan: #38bdf8;
       --lime: #34d399;
       --amber: #fbbf24;
+      --rose: #fb7185;
       --card: rgba(255, 255, 255, 0.11);
       --border: rgba(255, 255, 255, 0.22);
     }
@@ -32,7 +33,7 @@
       flex-direction: column;
       gap: 16px;
     }
-    .hub-header, .room-bar, .room-pass {
+    .hub-header, .room-bar, .room-pass, .room-lobby {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 20px;
@@ -60,17 +61,28 @@
       align-items: center;
       gap: 8px;
     }
-    .room-input {
-      width: 120px;
+    .room-input, .name-input, .chat-input {
       padding: 8px 12px;
       border-radius: 999px;
       border: 1px solid var(--border);
-      background: rgba(15, 23, 42, 0.5);
+      background: rgba(15, 23, 42, 0.55);
       color: #f8fafc;
-      font-weight: 800;
+      font-weight: 700;
       font-size: 0.9rem;
+    }
+    .room-input {
+      width: 112px;
+      font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.08em;
+    }
+    .name-input {
+      width: 165px;
+    }
+    .chat-input {
+      flex: 1;
+      min-width: 180px;
+      font-weight: 500;
     }
     .btn {
       border: 1px solid var(--border);
@@ -101,14 +113,75 @@
       font-weight: 800;
       color: var(--amber);
     }
-    .room-pass {
+    .error-msg {
+      width: 100%;
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--rose);
+      display: none;
+    }
+    .error-msg.show {
+      display: block;
+    }
+    .room-pass, .room-lobby {
       display: none;
       justify-content: flex-start;
       align-items: center;
       gap: 18px;
     }
-    .room-pass.active {
+    .room-pass.active, .room-lobby.active {
       display: flex;
+    }
+    .room-lobby {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 12px;
+    }
+    .lobby-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .players-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .player-chip {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #e0f2fe;
+    }
+    .chat-box {
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      max-height: 180px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .chat-msg {
+      font-size: 0.86rem;
+      line-height: 1.35;
+    }
+    .chat-sender {
+      font-weight: 900;
+      color: var(--lime);
+      margin-right: 6px;
+    }
+    .chat-form {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
     }
     .qr-box {
       background: #ffffff;
@@ -182,6 +255,37 @@
       font-weight: 800;
       color: var(--lime);
     }
+    /* Modal gate when joining a room without a name */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 380px;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+    }
+    .modal-card h2 {
+      margin: 0;
+      font-size: 1.2rem;
+    }
     body.tv-mode .games-grid {
       grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
     }
@@ -208,13 +312,35 @@
 
     <section class="room-bar" aria-label="Room controls">
       <div class="room-controls">
-        <label for="room-input" class="subtitle" style="margin:0;font-weight:800;">Room Code:</label>
+        <label for="player-name-input" class="subtitle" style="margin:0;font-weight:800;">Your Name*:</label>
+        <input id="player-name-input" class="name-input" type="text" maxlength="24" placeholder="Enter your name" required />
+
+        <label for="room-input" class="subtitle" style="margin:0;font-weight:800;">Room:</label>
         <input id="room-input" class="room-input" type="text" maxlength="8" placeholder="ABCD" />
-        <button id="set-room-btn" class="btn primary" type="button">Apply Room</button>
-        <button id="random-room-btn" class="btn" type="button">New Code</button>
-        <button id="clear-room-btn" class="btn" type="button">Clear</button>
+
+        <button id="set-room-btn" class="btn primary" type="button">Join Room</button>
+        <button id="random-room-btn" class="btn" type="button">New Room</button>
+        <button id="clear-room-btn" class="btn" type="button">Leave</button>
       </div>
       <div id="firebase-indicator" class="subtitle" style="margin:0;">Local / Pass-and-Play Ready</div>
+      <div id="room-error" class="error-msg" role="alert">Please enter your name before joining a room or chat.</div>
+    </section>
+
+    <section id="room-lobby" class="room-lobby" aria-label="Room players and chat">
+      <div class="lobby-top">
+        <div>
+          <strong>Room Chat &amp; Players</strong>
+          <span class="subtitle" style="margin-left:8px;">Signed in as <strong id="active-player-label" style="color:var(--lime);">—</strong></span>
+        </div>
+        <div id="players-list" class="players-list"></div>
+      </div>
+
+      <div id="chat-box" class="chat-box" aria-live="polite"></div>
+
+      <form id="chat-form" class="chat-form">
+        <input id="chat-input" class="chat-input" type="text" maxlength="240" placeholder="Say something in the room chat..." />
+        <button class="btn primary" type="submit">Send</button>
+      </form>
     </section>
 
     <section id="room-pass" class="room-pass" aria-label="Room pass and QR code">
@@ -328,10 +454,32 @@
     </main>
   </div>
 
+  <!-- Required Name Gate when joining a room via link or button without a name -->
+  <div id="name-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <form id="modal-name-form" class="modal-card">
+      <h2 id="modal-title">Enter Your Name to Join</h2>
+      <p class="subtitle" style="margin:0;">A name is required to enter room <strong id="modal-room-code">----</strong> and use the room chat.</p>
+      <input id="modal-name-input" class="name-input" style="width:100%;" type="text" maxlength="24" placeholder="Your name" required />
+      <div id="modal-error" class="error-msg">Please enter a name to continue.</div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+        <button id="modal-cancel-btn" class="btn" type="button">Cancel</button>
+        <button class="btn primary" type="submit">Join Room</button>
+      </div>
+    </form>
+  </div>
+
   <script type="module">
+    const nameInputEl = document.getElementById("player-name-input");
     const inputEl = document.getElementById("room-input");
     const statusEl = document.getElementById("room-status");
     const fbEl = document.getElementById("firebase-indicator");
+    const errorEl = document.getElementById("room-error");
+    const lobbyEl = document.getElementById("room-lobby");
+    const activePlayerLabelEl = document.getElementById("active-player-label");
+    const playersListEl = document.getElementById("players-list");
+    const chatBoxEl = document.getElementById("chat-box");
+    const chatFormEl = document.getElementById("chat-form");
+    const chatInputEl = document.getElementById("chat-input");
     const passEl = document.getElementById("room-pass");
     const passCodeEl = document.getElementById("room-pass-code");
     const joinUrlEl = document.getElementById("room-join-url");
@@ -339,12 +487,42 @@
     const hostTvBtn = document.getElementById("host-tv-btn");
     const copyLinkBtn = document.getElementById("copy-link-btn");
 
-    // Optional: set a Firebase config object here if you wire up Realtime Database / Firestore sync.
-    // Leave null to run in Room Code / Local Mode cleanly without hanging on "Checking room sync...".
-    const FIREBASE_CONFIG = null;
+    const modalEl = document.getElementById("name-modal");
+    const modalFormEl = document.getElementById("modal-name-form");
+    const modalInputEl = document.getElementById("modal-name-input");
+    const modalRoomEl = document.getElementById("modal-room-code");
+    const modalErrorEl = document.getElementById("modal-error");
+    const modalCancelBtn = document.getElementById("modal-cancel-btn");
+
+    let fb = null;
+    let activeRoom = "";
+    let pendingRoomCode = "";
+    let roomMessages = [];
+    let roomPlayers = {};
+
+    let deviceId = "dev_local";
+    try {
+      deviceId = localStorage.getItem("family_hub_device_id") || ("dev_" + Math.random().toString(36).slice(2, 9));
+      localStorage.setItem("family_hub_device_id", deviceId);
+    } catch (_) {}
 
     function normalizeCode(raw) {
       return (raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+    }
+
+    function normalizeName(raw) {
+      return (raw || "").replace(/\s+/g, " ").trim().slice(0, 24);
+    }
+
+    function getSavedName() {
+      try { return normalizeName(localStorage.getItem("family_hub_player_name") || ""); } catch (_) { return ""; }
+    }
+
+    function saveName(name) {
+      try {
+        if (name) localStorage.setItem("family_hub_player_name", name);
+        else localStorage.removeItem("family_hub_player_name");
+      } catch (_) {}
     }
 
     function generateRoomCode(length = 4) {
@@ -356,7 +534,53 @@
       return out;
     }
 
-    // Deterministic matrix renderer for the room join URL on the canvas
+    function showNameError(msg = "Please enter your name before joining a room or chat.") {
+      errorEl.textContent = msg;
+      errorEl.classList.add("show");
+      nameInputEl.focus();
+    }
+
+    function clearNameError() {
+      errorEl.classList.remove("show");
+    }
+
+    function openNameModal(targetRoom) {
+      pendingRoomCode = normalizeCode(targetRoom);
+      modalRoomEl.textContent = pendingRoomCode || "----";
+      modalInputEl.value = getSavedName();
+      modalErrorEl.classList.remove("show");
+      modalEl.classList.add("open");
+      setTimeout(() => modalInputEl.focus(), 30);
+    }
+
+    function closeNameModal() {
+      pendingRoomCode = "";
+      modalEl.classList.remove("open");
+    }
+
+    modalCancelBtn.addEventListener("click", () => {
+      closeNameModal();
+      if (!activeRoom) {
+        inputEl.value = "";
+      }
+    });
+
+    modalFormEl.addEventListener("submit", e => {
+      e.preventDefault();
+      const cleanName = normalizeName(modalInputEl.value);
+      if (!cleanName) {
+        modalErrorEl.classList.add("show");
+        modalInputEl.focus();
+        return;
+      }
+      const target = pendingRoomCode;
+      nameInputEl.value = cleanName;
+      saveName(cleanName);
+      clearNameError();
+      closeNameModal();
+      applyRoom(target, cleanName);
+    });
+
     function renderQrMatrix(canvas, text) {
       const ctx = canvas.getContext("2d");
       const size = canvas.width;
@@ -422,6 +646,106 @@
       }
     }
 
+    function localRoomStorageKey(code, suffix) {
+      return `family_hub_room_${code}_${suffix}`;
+    }
+
+    function renderPlayersAndChat() {
+      if (!activeRoom) {
+        lobbyEl.classList.remove("active");
+        return;
+      }
+      lobbyEl.classList.add("active");
+      const currentName = normalizeName(nameInputEl.value) || getSavedName();
+      activePlayerLabelEl.textContent = currentName || "Guest";
+
+      const mergedPlayers = { ...roomPlayers };
+      if (currentName) {
+        mergedPlayers[deviceId] = { name: currentName, updatedAt: Date.now() };
+      }
+
+      const names = Object.values(mergedPlayers)
+        .map(p => (typeof p === "string" ? p : p && p.name))
+        .filter(Boolean);
+
+      playersListEl.innerHTML = "";
+      names.forEach(n => {
+        const chip = document.createElement("span");
+        chip.className = "player-chip";
+        chip.textContent = n;
+        playersListEl.appendChild(chip);
+      });
+
+      chatBoxEl.innerHTML = "";
+      if (!roomMessages.length) {
+        const empty = document.createElement("div");
+        empty.className = "subtitle";
+        empty.textContent = "No messages yet. Say hello to the room!";
+        chatBoxEl.appendChild(empty);
+      } else {
+        roomMessages.slice(-40).forEach(m => {
+          const row = document.createElement("div");
+          row.className = "chat-msg";
+          const sender = document.createElement("span");
+          sender.className = "chat-sender";
+          sender.textContent = (m.sender || "Player") + ":";
+          const body = document.createElement("span");
+          body.textContent = m.text || "";
+          row.appendChild(sender);
+          row.appendChild(body);
+          chatBoxEl.appendChild(row);
+        });
+        chatBoxEl.scrollTop = chatBoxEl.scrollHeight;
+      }
+    }
+
+    function loadLocalRoomData(code) {
+      roomPlayers = {};
+      roomMessages = [];
+      try {
+        const pRaw = localStorage.getItem(localRoomStorageKey(code, "players"));
+        if (pRaw) roomPlayers = JSON.parse(pRaw) || {};
+      } catch (_) {}
+      try {
+        const mRaw = localStorage.getItem(localRoomStorageKey(code, "chat"));
+        if (mRaw) roomMessages = JSON.parse(mRaw) || [];
+      } catch (_) {}
+    }
+
+    function saveLocalRoomData(code) {
+      try {
+        localStorage.setItem(localRoomStorageKey(code, "players"), JSON.stringify(roomPlayers));
+        localStorage.setItem(localRoomStorageKey(code, "chat"), JSON.stringify(roomMessages.slice(-60)));
+      } catch (_) {}
+    }
+
+    function syncPresenceToRoom(code, playerName) {
+      if (!code || !playerName) return;
+      roomPlayers[deviceId] = { name: playerName, updatedAt: Date.now() };
+      saveLocalRoomData(code);
+      if (fb && fb.isFirebaseConfigured && fb.db && typeof fb.ref === "function" && typeof fb.set === "function") {
+        fb.set(fb.ref(fb.db, `rooms/${code}/players/${deviceId}`), {
+          name: playerName,
+          updatedAt: Date.now()
+        }).catch(() => {});
+      }
+    }
+
+    function attachFirebaseRoomListeners(code) {
+      if (!fb || !fb.isFirebaseConfigured || !fb.db || typeof fb.ref !== "function" || typeof fb.onValue !== "function") {
+        return;
+      }
+      fb.onValue(fb.ref(fb.db, `rooms/${code}/players`), snap => {
+        roomPlayers = snap.val() || {};
+        renderPlayersAndChat();
+      });
+      fb.onValue(fb.ref(fb.db, `rooms/${code}/chat`), snap => {
+        const val = snap.val() || {};
+        roomMessages = Object.values(val).sort((a, b) => (a.ts || 0) - (b.ts || 0));
+        renderPlayersAndChat();
+      });
+    }
+
     function updateRoomPass(clean, url) {
       if (!clean) {
         passEl.classList.remove("active");
@@ -437,7 +761,8 @@
     }
 
     function updateSyncIndicator(clean) {
-      if (!FIREBASE_CONFIG) {
+      const hasFb = Boolean(fb && fb.isFirebaseConfigured && fb.db);
+      if (!hasFb) {
         fbEl.textContent = clean
           ? `Room ${clean} ready (Local / URL room sharing active)`
           : "Local / Pass-and-Play Ready";
@@ -448,18 +773,33 @@
         : "Room sync idle (No room code)";
     }
 
-    function applyRoom(code) {
+    function applyRoom(code, explicitName = null) {
       const clean = normalizeCode(code);
+      const playerName = normalizeName(explicitName !== null ? explicitName : nameInputEl.value);
+
+      if (clean && !playerName) {
+        showNameError();
+        return false;
+      }
+
+      clearNameError();
       const url = new URL(window.location.href);
 
       if (clean) {
+        activeRoom = clean;
+        saveName(playerName);
+        nameInputEl.value = playerName;
         url.searchParams.set("room", clean);
         try { localStorage.setItem("family_hub_room", clean); } catch (_) {}
-        statusEl.textContent = `Active Room: ${clean}`;
+        statusEl.textContent = `Room ${clean} • ${playerName}`;
+        loadLocalRoomData(clean);
+        syncPresenceToRoom(clean, playerName);
+        attachFirebaseRoomListeners(clean);
       } else {
+        activeRoom = "";
         url.searchParams.delete("room");
         try { localStorage.removeItem("family_hub_room"); } catch (_) {}
-        statusEl.textContent = "Local Mode (No Room Code)";
+        statusEl.textContent = playerName ? `Local Mode • ${playerName}` : "Local Mode (No Room Code)";
       }
 
       inputEl.value = clean;
@@ -467,27 +807,95 @@
 
       document.querySelectorAll("#games-grid .game-card").forEach(card => {
         const baseHref = card.getAttribute("href").split("?")[0];
-        card.setAttribute("href", clean ? `${baseHref}?room=${encodeURIComponent(clean)}` : baseHref);
+        if (!clean) {
+          card.setAttribute("href", baseHref);
+        } else {
+          const qs = new URLSearchParams({ room: clean, name: playerName });
+          card.setAttribute("href", `${baseHref}?${qs.toString()}`);
+        }
       });
 
       updateRoomPass(clean, url);
       updateSyncIndicator(clean);
+      renderPlayersAndChat();
+      return true;
     }
 
+    nameInputEl.addEventListener("input", () => {
+      const cleanName = normalizeName(nameInputEl.value);
+      if (cleanName) {
+        clearNameError();
+        saveName(cleanName);
+        if (activeRoom) {
+          statusEl.textContent = `Room ${activeRoom} • ${cleanName}`;
+          syncPresenceToRoom(activeRoom, cleanName);
+          applyRoom(activeRoom, cleanName);
+        }
+      }
+    });
+
     document.getElementById("set-room-btn").addEventListener("click", () => {
-      applyRoom(inputEl.value);
+      const code = normalizeCode(inputEl.value) || generateRoomCode(4);
+      const name = normalizeName(nameInputEl.value);
+      if (!name) {
+        openNameModal(code);
+        return;
+      }
+      applyRoom(code, name);
     });
 
     inputEl.addEventListener("keydown", e => {
-      if (e.key === "Enter") applyRoom(inputEl.value);
+      if (e.key === "Enter") {
+        e.preventDefault();
+        const code = normalizeCode(inputEl.value) || generateRoomCode(4);
+        const name = normalizeName(nameInputEl.value);
+        if (!name) {
+          openNameModal(code);
+          return;
+        }
+        applyRoom(code, name);
+      }
     });
 
     document.getElementById("random-room-btn").addEventListener("click", () => {
-      applyRoom(generateRoomCode(4));
+      const code = generateRoomCode(4);
+      const name = normalizeName(nameInputEl.value);
+      if (!name) {
+        openNameModal(code);
+        return;
+      }
+      applyRoom(code, name);
     });
 
     document.getElementById("clear-room-btn").addEventListener("click", () => {
       applyRoom("");
+    });
+
+    chatFormEl.addEventListener("submit", e => {
+      e.preventDefault();
+      if (!activeRoom) return;
+      const playerName = normalizeName(nameInputEl.value) || getSavedName();
+      if (!playerName) {
+        openNameModal(activeRoom);
+        return;
+      }
+      const text = (chatInputEl.value || "").trim();
+      if (!text) return;
+
+      const msg = {
+        sender: playerName,
+        senderId: deviceId,
+        text,
+        ts: Date.now()
+      };
+      roomMessages.push(msg);
+      saveLocalRoomData(activeRoom);
+      chatInputEl.value = "";
+      renderPlayersAndChat();
+
+      if (fb && fb.isFirebaseConfigured && fb.db && typeof fb.ref === "function" && typeof fb.push === "function") {
+        fb.push(fb.ref(fb.db, `rooms/${activeRoom}/chat`), msg).catch(() => {});
+      }
     });
 
     copyLinkBtn.addEventListener("click", async () => {
@@ -509,7 +917,13 @@
       hostTvBtn.textContent = isTv ? "📺 Exit TV Mode" : "📺 Host on TV";
 
       if (!normalizeCode(inputEl.value)) {
-        applyRoom(generateRoomCode(4));
+        const code = generateRoomCode(4);
+        const name = normalizeName(nameInputEl.value);
+        if (!name) {
+          openNameModal(code);
+        } else {
+          applyRoom(code, name);
+        }
       }
 
       try {
@@ -521,13 +935,42 @@
       } catch (_) {}
     });
 
-    // Load initial room code from ?room= query param or saved localStorage
+    // Load saved name and initial room code from ?room= query param or localStorage
     const params = new URLSearchParams(window.location.search);
+    const urlName = normalizeName(params.get("name"));
+    const savedName = urlName || getSavedName();
+    if (savedName) {
+      nameInputEl.value = savedName;
+      saveName(savedName);
+    }
+
     let initialRoom = normalizeCode(params.get("room"));
     if (!initialRoom) {
       try { initialRoom = normalizeCode(localStorage.getItem("family_hub_room")); } catch (_) {}
     }
-    applyRoom(initialRoom);
+
+    if (initialRoom) {
+      if (savedName) {
+        applyRoom(initialRoom, savedName);
+      } else {
+        inputEl.value = initialRoom;
+        openNameModal(initialRoom);
+      }
+    } else if (savedName) {
+      statusEl.textContent = `Local Mode • ${savedName}`;
+    }
+
+    import("./firebase-config.js")
+      .then(mod => {
+        if (!mod) return;
+        fb = mod;
+        updateSyncIndicator(activeRoom);
+        if (activeRoom && normalizeName(nameInputEl.value)) {
+          syncPresenceToRoom(activeRoom, normalizeName(nameInputEl.value));
+          attachFirebaseRoomListeners(activeRoom);
+        }
+      })
+      .catch(() => {});
   </script>
 </body>
 </html>
