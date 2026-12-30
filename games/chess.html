@@ -96,7 +96,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: clamp(1.6rem, 6vw, 2.75rem);
+      font-family: "Noto Sans Symbols 2", "DejaVu Sans", "Segoe UI Symbol", system-ui, sans-serif;
+      font-size: clamp(1.65rem, 6.2vw, 2.8rem);
       line-height: 1;
       cursor: pointer;
       user-select: none;
@@ -104,8 +105,16 @@
       padding: 0;
       touch-action: manipulation;
     }
-    .sq.light { background: var(--sq-light); color: #0f172a; }
-    .sq.dark { background: var(--sq-dark); color: #f8fafc; }
+    .sq.light { background: var(--sq-light); }
+    .sq.dark { background: var(--sq-dark); }
+    .piece-w {
+      color: #ffffff;
+      text-shadow: 0 0 2px #0f172a, 0 2px 4px rgba(15, 23, 42, 0.85);
+    }
+    .piece-b {
+      color: #0f172a;
+      text-shadow: 0 0 2px rgba(255, 255, 255, 0.75);
+    }
     .sq.selected { outline: 3px solid var(--sq-select); outline-offset: -3px; box-shadow: inset 0 0 14px rgba(250, 204, 21, 0.65); }
     .sq.in-check { background: var(--sq-check) !important; }
     .sq.legal-move::after {
@@ -229,7 +238,7 @@
         board: initialBoard(),
         turn: "w",
         castling: { wK: true, wQ: true, bK: true, bQ: true },
-        enPassant: null, // { r, c } target square
+        enPassant: null,
         capturedW: [],
         capturedB: [],
         gameOver: false,
@@ -241,9 +250,9 @@
     let state = freshState();
     let selected = null;
     let legalMovesForSelected = [];
-    let pendingPromotion = null; // { fromR, fromC, toR, toC }
+    let pendingPromotion = null;
     let flipBoard = false;
-    let vsBot = false; // Black plays as bot when enabled
+    let vsBot = false;
     let botTimer = null;
 
     const inBounds = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
@@ -265,20 +274,17 @@
     }
 
     function isSquareAttacked(board, tr, tc, byCol) {
-      // Pawns
-      const pDir = byCol === "w" ? 1 : -1; // white pawns attack up-left/up-right (row - 1), so attacker is at tr + 1
+      const pDir = byCol === "w" ? 1 : -1;
       for (const dc of [-1, 1]) {
         const sr = tr + pDir;
         const sc = tc + dc;
         if (inBounds(sr, sc) && board[sr][sc] === byCol + "p") return true;
       }
-      // Knights
       const kJumps = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
       for (const [dr, dc] of kJumps) {
         const sr = tr + dr, sc = tc + dc;
         if (inBounds(sr, sc) && board[sr][sc] === byCol + "n") return true;
       }
-      // King
       for (let dr = -1; dr <= 1; dr++) {
         for (let dc = -1; dc <= 1; dc++) {
           if (!dr && !dc) continue;
@@ -286,7 +292,6 @@
           if (inBounds(sr, sc) && board[sr][sc] === byCol + "k") return true;
         }
       }
-      // Orthogonal (rook / queen)
       const ortho = [[-1,0],[1,0],[0,-1],[0,1]];
       for (const [dr, dc] of ortho) {
         let sr = tr + dr, sc = tc + dc;
@@ -299,7 +304,6 @@
           sr += dr; sc += dc;
         }
       }
-      // Diagonal (bishop / queen)
       const diag = [[-1,-1],[-1,1],[1,-1],[1,1]];
       for (const [dr, dc] of diag) {
         let sr = tr + dr, sc = tc + dc;
@@ -332,14 +336,12 @@
 
       b[mv.fromR][mv.fromC] = null;
 
-      // En passant capture
       if (t === "p" && st.enPassant && mv.toR === st.enPassant.r && mv.toC === st.enPassant.c && !captured) {
         const capRow = col === "w" ? mv.toR + 1 : mv.toR - 1;
         captured = b[capRow][mv.toC];
         b[capRow][mv.toC] = null;
       }
 
-      // Castling rook move
       if (t === "k" && Math.abs(mv.toC - mv.fromC) === 2) {
         if (mv.toC === 6) {
           b[mv.fromR][5] = b[mv.fromR][7];
@@ -350,22 +352,21 @@
         }
       }
 
-      // Double pawn step sets en passant target
       if (t === "p" && Math.abs(mv.toR - mv.fromR) === 2) {
         nextEp = { r: (mv.fromR + mv.toR) / 2, c: mv.fromC };
       }
 
-      // Promotion
-      const promoType = mv.promo || (t === "p" && (mv.toR === 0 || mv.toR === 7) ? "q" : null);
+      // Only promote a pawn when it reaches the last rank (0 for White, 7 for Black)
+      const reachedLastRank = t === "p" && (mv.toR === 0 || mv.toR === 7);
+      const promoType = reachedLastRank ? (mv.promo || "q") : null;
       b[mv.toR][mv.toC] = promoType ? col + promoType : piece;
 
-      // Update castling rights
       if (piece === "wk") { castling.wK = false; castling.wQ = false; }
       if (piece === "bk") { castling.bK = false; castling.bQ = false; }
-      if (mv.fromR === 7 && mv.fromC === 0 || mv.toR === 7 && mv.toC === 0) castling.wQ = false;
-      if (mv.fromR === 7 && mv.fromC === 7 || mv.toR === 7 && mv.toC === 7) castling.wK = false;
-      if (mv.fromR === 0 && mv.fromC === 0 || mv.toR === 0 && mv.toC === 0) castling.bQ = false;
-      if (mv.fromR === 0 && mv.fromC === 7 || mv.toR === 0 && mv.toC === 7) castling.bK = false;
+      if ((mv.fromR === 7 && mv.fromC === 0) || (mv.toR === 7 && mv.toC === 0)) castling.wQ = false;
+      if ((mv.fromR === 7 && mv.fromC === 7) || (mv.toR === 7 && mv.toC === 7)) castling.wK = false;
+      if ((mv.fromR === 0 && mv.fromC === 0) || (mv.toR === 0 && mv.toC === 0)) castling.bQ = false;
+      if ((mv.fromR === 0 && mv.fromC === 7) || (mv.toR === 0 && mv.toC === 7)) castling.bK = false;
 
       const capW = st.capturedW.slice();
       const capB = st.capturedB.slice();
@@ -431,7 +432,6 @@
             if (dr || dc) addIfValid(r + dr, c + dc);
           }
         }
-        // Castling
         const homeRow = col === "w" ? 7 : 0;
         const opp = enemyOf(col);
         if (r === homeRow && c === 4 && !isInCheck(st.board, col)) {
@@ -574,7 +574,6 @@
         if (!vsBot || state.gameOver || state.turn !== "b") return;
         const moves = allLegalMoves(state, "b");
         if (!moves.length) return;
-        // Prefer captures and promotions
         let best = moves[Math.floor(Math.random() * moves.length)];
         let bestScore = -999;
         for (const m of moves) {
@@ -625,6 +624,7 @@
           const c = flipBoard ? 7 - vc : vc;
           const isLight = (r + c) % 2 === 0;
           const piece = state.board[r][c];
+          const pCol = colorOf(piece);
           const isSel = selected && selected.r === r && selected.c === c;
           const moveObj = legalMovesForSelected.find(m => m.toR === r && m.toC === c);
           const isChk = kingInCheckPos && kingInCheckPos.r === r && kingInCheckPos.c === c;
@@ -634,6 +634,7 @@
           btn.className = [
             "sq",
             isLight ? "light" : "dark",
+            piece ? (pCol === "w" ? "piece-w" : "piece-b") : "",
             isSel ? "selected" : "",
             isChk ? "in-check" : "",
             moveObj ? (moveObj.isCapture ? "legal-capture" : "legal-move") : ""
