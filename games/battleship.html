@@ -40,71 +40,27 @@
     .btn.primary { background: linear-gradient(135deg, var(--cyan), var(--lime)); color: #0f172a; border: none; }
     .btn.warn { background: linear-gradient(135deg, var(--amber), var(--pink)); color: #1e1b4b; border: none; }
     .btn.claimed { background: rgba(52, 211, 153, 0.24); border-color: var(--lime); }
+    .btn.bot-on { background: rgba(251, 191, 36, 0.24); border-color: var(--amber); color: var(--amber); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
-    .boards-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(260px, 1fr));
-      gap: 14px;
-    }
-    @media (max-width: 680px) {
-      .boards-grid { grid-template-columns: 1fr; }
-    }
+    .boards-grid { display: grid; grid-template-columns: repeat(2, minmax(260px, 1fr)); gap: 14px; }
+    @media (max-width: 680px) { .boards-grid { grid-template-columns: 1fr; } }
     .board-card {
-      background: rgba(15, 23, 42, 0.36);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+      background: rgba(15, 23, 42, 0.36); border: 1px solid var(--border);
+      border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 8px;
     }
-    .grid-8x8 {
-      display: grid;
-      grid-template-columns: repeat(8, 1fr);
-      gap: 5px;
-    }
+    .grid-8x8 { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
     .cell {
-      aspect-ratio: 1 / 1;
-      border-radius: 9px;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      background: rgba(30, 41, 59, 0.72);
-      color: #f8fafc;
-      font-weight: 900;
-      font-size: 0.85rem;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0;
-      touch-action: manipulation;
-      transition: transform 0.14s ease, box-shadow 0.14s ease;
+      aspect-ratio: 1 / 1; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(30, 41, 59, 0.72); color: #f8fafc; font-weight: 900; font-size: 0.85rem;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0;
+      touch-action: manipulation; transition: transform 0.14s ease, box-shadow 0.14s ease;
     }
-    .cell.ship {
-      background: rgba(56, 189, 248, 0.38);
-      border-color: var(--cyan);
-    }
-    .cell.hit {
-      background: rgba(251, 113, 133, 0.85);
-      border-color: #fecdd3;
-      color: #ffffff;
-    }
-    .cell.sunk {
-      background: rgba(244, 63, 94, 0.95);
-      border-color: #ffffff;
-      color: #ffffff;
-    }
-    .cell.miss {
-      background: rgba(148, 163, 184, 0.28);
-      border-color: rgba(226, 232, 240, 0.35);
-      color: #cbd5e1;
-    }
-    .cell.last-shot {
-      outline: 3px solid var(--amber);
-      box-shadow: 0 0 12px var(--amber);
-      transform: scale(1.06);
-      z-index: 2;
-    }
+    .cell.ship { background: rgba(56, 189, 248, 0.38); border-color: var(--cyan); }
+    .cell.hit { background: rgba(251, 113, 133, 0.85); border-color: #fecdd3; color: #ffffff; }
+    .cell.sunk { background: rgba(244, 63, 94, 0.95); border-color: #ffffff; color: #ffffff; }
+    .cell.miss { background: rgba(148, 163, 184, 0.28); border-color: rgba(226, 232, 240, 0.35); color: #cbd5e1; }
+    .cell.last-shot { outline: 3px solid var(--amber); box-shadow: 0 0 12px var(--amber); transform: scale(1.06); z-index: 2; }
     .cell:disabled { cursor: default; }
     .meta { font-size: 0.82rem; color: rgba(248, 250, 252, 0.82); }
     .fleet-pills { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -133,14 +89,16 @@
     <div class="panel">
       <div class="row">
         <div id="seats-row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-          <button id="seat-1-btn" class="btn" type="button">Claim P1 (Bot)</button>
-          <button id="seat-2-btn" class="btn" type="button">Claim P2 (Bot)</button>
+          <button id="seat-1-btn" class="btn" type="button">Claim P1</button>
+          <button id="bot-1-btn" class="btn" type="button">P1 Bot: Off</button>
+          <button id="seat-2-btn" class="btn" type="button">Claim P2</button>
+          <button id="bot-2-btn" class="btn" type="button">P2 Bot: Off</button>
           <button id="clear-seats-btn" class="btn" type="button">Reset Seats</button>
         </div>
-        <button id="lock-fleet-btn" class="btn warn" type="button">🔒 Lock Fleet & Start</button>
+        <button id="lock-fleet-btn" class="btn warn" type="button">🔒 Lock Fleet &amp; Start</button>
       </div>
       <div id="status-line" class="meta" style="margin-top:8px;">
-        Place your 4 ships (sizes 4, 3, 3, 2) on your fleet board, then click Lock Fleet & Start. Unclaimed seats run as Bots.
+        Place your 4 ships (sizes 4, 3, 3, 2) on your fleet board, then click Lock Fleet &amp; Start. Toggle Bot: On for any seat that should run as a Bot.
       </div>
     </div>
 
@@ -225,30 +183,25 @@
     }
 
     let seats = { 1: null, 2: null };
+    let botSeats = { 1: false, 2: false };
     let horizontalAxis = true;
     let manualCursor = 0;
 
     let state = {
-      phase: "setup", // "setup" | "battle" | "gameover"
+      phase: "setup",
       turn: 1,
       winner: 0,
-      lastShot: null, // { targetPlayer, r, c, result }
+      lastShot: null,
       locked: { 1: false, 2: false },
-      fleets: {
-        1: randomFleet(),
-        2: randomFleet()
-      },
-      shotsOn: {
-        1: emptyGrid(),
-        2: emptyGrid()
-      },
+      fleets: { 1: randomFleet(), 2: randomFleet() },
+      shotsOn: { 1: emptyGrid(), 2: emptyGrid() },
       updatedAt: Date.now()
     };
 
     function activePlayerNum() {
-      if (seats[1] === deviceId) return 1;
-      if (seats[2] === deviceId) return 2;
-      if (!useRoomSync && !seats[1] && !seats[2]) return 1;
+      if (seats[1] === deviceId && !botSeats[1]) return 1;
+      if (seats[2] === deviceId && !botSeats[2]) return 2;
+      if (!useRoomSync && !seats[1] && !seats[2] && !botSeats[1]) return 1;
       return 0;
     }
 
@@ -257,11 +210,7 @@
     }
 
     function isBotSeat(pNum) {
-      if (!useRoomSync) {
-        if (!seats[1] && !seats[2]) return pNum === 2;
-        return !seats[pNum];
-      }
-      return !seats[pNum];
+      return Boolean(botSeats[pNum]);
     }
 
     function ensureBotsReady() {
@@ -280,7 +229,7 @@
     }
 
     function placeShipAt(pNum, r, c) {
-      if (!pNum || state.phase !== "setup" || state.locked[pNum]) return;
+      if (!pNum || state.phase !== "setup" || state.locked[pNum] || isBotSeat(pNum)) return;
       const spec = SHIP_SPECS[manualCursor % SHIP_SPECS.length];
       const coords = [];
       for (let k = 0; k < spec.len; k++) {
@@ -368,9 +317,7 @@
       for (const [hr, hc] of hitCells) {
         for (const [dr, dc] of dirs) {
           const nr = hr + dr, nc = hc + dc;
-          if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE && !shotGrid[nr][nc]) {
-            adj.push([nr, nc]);
-          }
+          if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE && !shotGrid[nr][nc]) adj.push([nr, nc]);
         }
       }
 
@@ -405,6 +352,13 @@
       }
     }
 
+    function syncRoster() {
+      if (useRoomSync) {
+        set(ref(db, `rooms/${roomCode}/games/battleship/seats`), seats).catch(() => {});
+        set(ref(db, `rooms/${roomCode}/games/battleship/bots`), botSeats).catch(() => {});
+      }
+    }
+
     document.getElementById("rotate-btn").onclick = () => {
       horizontalAxis = !horizontalAxis;
       document.getElementById("rotate-btn").textContent = `↻ Axis: ${horizontalAxis ? "Horizontal" : "Vertical"}`;
@@ -412,7 +366,7 @@
 
     document.getElementById("auto-place-btn").onclick = () => {
       const me = activePlayerNum();
-      if (me && state.phase === "setup" && !state.locked[me]) {
+      if (me && !isBotSeat(me) && state.phase === "setup" && !state.locked[me]) {
         state.fleets[me] = randomFleet();
         syncBattle();
       }
@@ -420,7 +374,7 @@
 
     document.getElementById("lock-fleet-btn").onclick = () => {
       const me = activePlayerNum();
-      if (!me) return;
+      if (!me || isBotSeat(me)) return;
       if (state.fleets[me].ships.length < SHIP_SPECS.length) {
         state.fleets[me] = randomFleet();
       }
@@ -453,25 +407,44 @@
     };
 
     function claimSeat(pNum) {
-      if (!useRoomSync) return;
       const owner = seats[pNum];
       if (owner && owner !== deviceId) return;
       const next = {
         1: seats[1] === deviceId ? null : seats[1],
         2: seats[2] === deviceId ? null : seats[2]
       };
-      next[pNum] = owner === deviceId ? null : deviceId;
+      const isReleasing = owner === deviceId;
+      next[pNum] = isReleasing ? null : deviceId;
+      if (!isReleasing) botSeats = { ...botSeats, [pNum]: false };
       seats = next;
-      set(ref(db, `rooms/${roomCode}/games/battleship/seats`), seats).catch(() => {});
+      syncRoster();
+      render();
+    }
+
+    function toggleBotSeat(pNum) {
+      const owner = seats[pNum];
+      if (owner && owner !== deviceId) return;
+      const nextBotOn = !botSeats[pNum];
+      botSeats = { ...botSeats, [pNum]: nextBotOn };
+      if (nextBotOn && seats[pNum] === deviceId) {
+        seats = { ...seats, [pNum]: null };
+      }
+      syncRoster();
       render();
     }
 
     document.getElementById("seat-1-btn").onclick = () => claimSeat(1);
     document.getElementById("seat-2-btn").onclick = () => claimSeat(2);
+    document.getElementById("bot-1-btn").onclick = () => toggleBotSeat(1);
+    document.getElementById("bot-2-btn").onclick = () => toggleBotSeat(2);
     document.getElementById("clear-seats-btn").onclick = () => {
-      if (!useRoomSync) return;
+      if (botTimer) {
+        clearTimeout(botTimer);
+        botTimer = null;
+      }
       seats = { 1: null, 2: null };
-      set(ref(db, `rooms/${roomCode}/games/battleship/seats`), seats).catch(() => {});
+      botSeats = { 1: false, 2: false };
+      syncRoster();
       render();
     };
 
@@ -533,16 +506,27 @@
 
       const s1Btn = document.getElementById("seat-1-btn");
       const s2Btn = document.getElementById("seat-2-btn");
-      if (useRoomSync) {
-        const s1Mine = seats[1] === deviceId;
-        const s2Mine = seats[2] === deviceId;
-        s1Btn.textContent = s1Mine ? "P1: You ✓" : (seats[1] ? "P1: Taken" : "Claim P1 (Bot)");
-        s2Btn.textContent = s2Mine ? "P2: You ✓" : (seats[2] ? "P2: Taken" : "Claim P2 (Bot)");
-        s1Btn.classList.toggle("claimed", s1Mine);
-        s2Btn.classList.toggle("claimed", s2Mine);
-        s1Btn.disabled = Boolean(seats[1]) && !s1Mine;
-        s2Btn.disabled = Boolean(seats[2]) && !s2Mine;
-      }
+      const b1Btn = document.getElementById("bot-1-btn");
+      const b2Btn = document.getElementById("bot-2-btn");
+
+      const s1Mine = seats[1] === deviceId;
+      const s2Mine = seats[2] === deviceId;
+      const s1Taken = Boolean(seats[1]) && !s1Mine;
+      const s2Taken = Boolean(seats[2]) && !s2Mine;
+
+      s1Btn.textContent = s1Mine ? "P1: You ✓" : (s1Taken ? "P1: Taken" : "Claim P1");
+      s2Btn.textContent = s2Mine ? "P2: You ✓" : (s2Taken ? "P2: Taken" : "Claim P2");
+      s1Btn.classList.toggle("claimed", s1Mine);
+      s2Btn.classList.toggle("claimed", s2Mine);
+      s1Btn.disabled = s1Taken;
+      s2Btn.disabled = s2Taken;
+
+      b1Btn.textContent = botSeats[1] ? "P1 Bot: On" : "P1 Bot: Off";
+      b2Btn.textContent = botSeats[2] ? "P2 Bot: On" : "P2 Bot: Off";
+      b1Btn.classList.toggle("bot-on", Boolean(botSeats[1]));
+      b2Btn.classList.toggle("bot-on", Boolean(botSeats[2]));
+      b1Btn.disabled = s1Taken;
+      b2Btn.disabled = s2Taken;
 
       const statusEl = document.getElementById("status-line");
       if (state.phase === "gameover") {
@@ -565,7 +549,6 @@
       const rightGridEl = document.getElementById("right-grid");
 
       if (spectator) {
-        // Host / TV spectator view: show P1 Radar and P2 Radar without revealing hidden ships
         const p1Fleet = state.fleets[1];
         const p2Fleet = state.fleets[2];
         document.getElementById("left-board-title").textContent = `P1 Radar${isBotSeat(1) ? " • Bot" : ""}`;
@@ -588,13 +571,13 @@
         renderFleetPills("left-fleet-pills", myFleet.ships);
         renderFleetPills("right-fleet-pills", enemyFleet.ships);
 
-        const canPlace = Boolean(me) && state.phase === "setup" && !state.locked[me];
+        const canPlace = Boolean(me) && !isBotSeat(me) && state.phase === "setup" && !state.locked[me];
         const canFire = Boolean(me) && state.phase === "battle" && !state.winner && state.turn === me && !isBotSeat(me);
         renderBoardGrid(leftGridEl, effectiveMe, true, canPlace, false);
         renderBoardGrid(rightGridEl, enemy, false, false, canFire);
       }
 
-      document.getElementById("lock-fleet-btn").disabled = !me || state.phase !== "setup" || state.locked[me];
+      document.getElementById("lock-fleet-btn").disabled = !me || isBotSeat(me) || state.phase !== "setup" || state.locked[me];
       scheduleBotTurn();
     }
 
@@ -603,6 +586,10 @@
     if (useRoomSync) {
       onValue(ref(db, `rooms/${roomCode}/games/battleship/seats`), snap => {
         seats = { 1: null, 2: null, ...(snap.val() || {}) };
+        render();
+      });
+      onValue(ref(db, `rooms/${roomCode}/games/battleship/bots`), snap => {
+        botSeats = { 1: false, 2: false, ...(snap.val() || {}) };
         render();
       });
       onValue(ref(db, `rooms/${roomCode}/games/battleship/state`), snap => {

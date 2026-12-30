@@ -23,211 +23,65 @@
       background: linear-gradient(160deg, var(--bg-1), var(--bg-2));
       touch-action: pan-y;
     }
-    .wrap {
-      max-width: 920px;
-      margin: 0 auto;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
     .top, .panel {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 12px 16px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 12px 16px;
       backdrop-filter: blur(8px);
     }
-    .top {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-    }
-    .top-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
+    .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+    .top-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .btn {
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 7px 13px;
-      font-weight: 800;
-      font-size: 0.82rem;
-      cursor: pointer;
-      color: #f8fafc;
-      background: rgba(255, 255, 255, 0.14);
-      text-decoration: none;
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 7px 13px; font-weight: 800; font-size: 0.82rem;
+      cursor: pointer; color: #f8fafc; background: rgba(255, 255, 255, 0.14); text-decoration: none;
       touch-action: manipulation;
     }
-    .btn.primary {
-      background: linear-gradient(135deg, var(--cyan), var(--lime));
-      color: #0f172a;
-      border: none;
-    }
-    .btn.claimed {
-      background: rgba(52, 211, 153, 0.24);
-      border-color: var(--lime);
-    }
-    .btn.bot-on {
-      background: rgba(251, 191, 36, 0.24);
-      border-color: var(--amber);
-      color: var(--amber);
-    }
-    .btn:disabled {
-      opacity: 0.42;
-      cursor: not-allowed;
-    }
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .meta {
-      font-size: 0.84rem;
-      color: rgba(248, 250, 252, 0.85);
-    }
-    .series-bar {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-top: 8px;
-    }
-    @media (max-width: 680px) {
-      .series-bar { grid-template-columns: 1fr; }
-    }
+    .btn.primary { background: linear-gradient(135deg, var(--cyan), var(--lime)); color: #0f172a; border: none; }
+    .btn.claimed { background: rgba(52, 211, 153, 0.24); border-color: var(--lime); }
+    .btn.bot-on { background: rgba(251, 191, 36, 0.24); border-color: var(--amber); color: var(--amber); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .meta { font-size: 0.84rem; color: rgba(248, 250, 252, 0.85); }
+    .series-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px; }
+    @media (max-width: 680px) { .series-bar { grid-template-columns: 1fr; } }
     .score-card {
-      background: rgba(15, 23, 42, 0.48);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 14px;
-      padding: 10px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+      background: rgba(15, 23, 42, 0.48); border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px;
     }
-    .score-card.lead {
-      border-color: var(--lime);
-    }
-    .score-card.active-role {
-      box-shadow: 0 0 10px rgba(251, 191, 36, 0.3);
-    }
-    .score-num {
-      font-size: 1.25rem;
-      font-weight: 950;
-      color: var(--lime);
-    }
-    .spot-controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 2px;
-    }
-    .stage {
-      display: grid;
-      grid-template-columns: 220px 1fr;
-      gap: 16px;
-      align-items: center;
-    }
-    @media (max-width: 680px) {
-      .stage { grid-template-columns: 1fr; }
-    }
+    .score-card.lead { border-color: var(--lime); }
+    .score-card.active-role { box-shadow: 0 0 10px rgba(251, 191, 36, 0.3); }
+    .score-num { font-size: 1.25rem; font-weight: 950; color: var(--lime); }
+    .spot-controls { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+    .stage { display: grid; grid-template-columns: 220px 1fr; gap: 16px; align-items: center; }
+    @media (max-width: 680px) { .stage { grid-template-columns: 1fr; } }
     .gallows-box {
-      background: rgba(15, 23, 42, 0.48);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 16px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
+      background: rgba(15, 23, 42, 0.48); border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 16px; padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 6px;
     }
-    svg {
-      width: 170px;
-      height: 190px;
-      overflow: visible;
-    }
-    .word-display {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      justify-content: center;
-      margin: 12px 0;
-    }
+    svg { width: 170px; height: 190px; overflow: visible; }
+    .word-display { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 12px 0; }
     .letter-slot {
-      min-width: 34px;
-      height: 44px;
-      padding: 0 6px;
-      border-bottom: 3px solid var(--cyan);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.45rem;
-      font-weight: 950;
-      text-transform: uppercase;
+      min-width: 34px; height: 44px; padding: 0 6px; border-bottom: 3px solid var(--cyan);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 1.45rem; font-weight: 950; text-transform: uppercase;
     }
-    .letter-slot.space {
-      border-bottom: none;
-      min-width: 16px;
-    }
-    .letter-slot.missed-reveal {
-      color: var(--rose);
-      border-bottom-color: var(--rose);
-    }
-    .setter-box {
-      display: grid;
-      grid-template-columns: 1fr 1fr auto;
-      gap: 8px;
-      margin-top: 10px;
-    }
-    @media (max-width: 640px) {
-      .setter-box { grid-template-columns: 1fr; }
-    }
+    .letter-slot.space { border-bottom: none; min-width: 16px; }
+    .letter-slot.missed-reveal { color: var(--rose); border-bottom-color: var(--rose); }
+    .setter-box { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 10px; }
+    @media (max-width: 640px) { .setter-box { grid-template-columns: 1fr; } }
     input[type="text"], input[type="password"], select {
-      width: 100%;
-      background: rgba(15, 23, 42, 0.65);
-      color: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 9px 12px;
-      font-size: 0.9rem;
-      font-weight: 700;
+      width: 100%; background: rgba(15, 23, 42, 0.65); color: #f8fafc;
+      border: 1px solid var(--border); border-radius: 12px; padding: 9px 12px; font-size: 0.9rem; font-weight: 700;
     }
-    .keypad {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(42px, 1fr));
-      gap: 6px;
-      margin-top: 10px;
-    }
+    .keypad { display: grid; grid-template-columns: repeat(auto-fit, minmax(42px, 1fr)); gap: 6px; margin-top: 10px; }
     .key-btn {
-      padding: 10px 4px;
-      border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      background: rgba(15, 23, 42, 0.58);
-      color: #f8fafc;
-      font-weight: 900;
-      font-size: 0.9rem;
-      cursor: pointer;
-      touch-action: manipulation;
+      padding: 10px 4px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(15, 23, 42, 0.58); color: #f8fafc; font-weight: 900; font-size: 0.9rem;
+      cursor: pointer; touch-action: manipulation;
     }
-    .key-btn.good {
-      background: rgba(52, 211, 153, 0.25);
-      border-color: var(--lime);
-      color: var(--lime);
-    }
-    .key-btn.bad {
-      background: rgba(251, 113, 133, 0.22);
-      border-color: var(--rose);
-      color: var(--rose);
-      opacity: 0.65;
-    }
-    .key-btn:disabled {
-      cursor: not-allowed;
-    }
+    .key-btn.good { background: rgba(52, 211, 153, 0.25); border-color: var(--lime); color: var(--lime); }
+    .key-btn.bad { background: rgba(251, 113, 133, 0.22); border-color: var(--rose); color: var(--rose); opacity: 0.65; }
+    .key-btn:disabled { cursor: not-allowed; }
   </style>
 </head>
 <body>
@@ -239,6 +93,7 @@
         <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
       </div>
       <div class="top-actions">
+        <button id="reset-seats-btn" class="btn" type="button">Reset Seats</button>
         <button id="swap-roles-btn" class="btn" type="button">Swap Roles</button>
         <button id="next-round-btn" class="btn" type="button" disabled>Next Round →</button>
         <button id="new-match-btn" class="btn primary" type="button">New Match</button>
@@ -429,6 +284,17 @@
       }
     }
 
+    function resetAllSeats() {
+      if (botTimer) {
+        clearTimeout(botTimer);
+        botTimer = null;
+      }
+      seats = { 1: null, 2: null };
+      botSeats = { 1: false, 2: false };
+      syncRoster();
+      render();
+    }
+
     function sanitizeWord(raw) {
       return (raw || "")
         .toUpperCase()
@@ -581,9 +447,7 @@
       const nextBotOn = !botSeats[spot];
       const nextBots = { ...botSeats, [spot]: nextBotOn };
       const nextSeats = { ...seats };
-      if (nextBotOn && nextSeats[spot] === deviceId) {
-        nextSeats[spot] = null;
-      }
+      if (nextBotOn && nextSeats[spot] === deviceId) nextSeats[spot] = null;
       botSeats = nextBots;
       seats = nextSeats;
       syncRoster();
@@ -631,10 +495,14 @@
       }
     }
 
+    document.getElementById("reset-seats-btn").onclick = () => resetAllSeats();
+
     document.getElementById("start-round-btn").onclick = () => {
-      const w = document.getElementById("secret-word-input").value;
-      const h = document.getElementById("secret-hint-input").value;
-      startRoundWithWord(w, h, false);
+      startRoundWithWord(
+        document.getElementById("secret-word-input").value,
+        document.getElementById("secret-hint-input").value,
+        false
+      );
     };
 
     document.getElementById("secret-word-input").addEventListener("keydown", e => {
@@ -658,8 +526,7 @@
 
     document.getElementById("toggle-hide-btn").onclick = () => {
       hideSecretInput = !hideSecretInput;
-      const inp = document.getElementById("secret-word-input");
-      inp.type = hideSecretInput ? "password" : "text";
+      document.getElementById("secret-word-input").type = hideSecretInput ? "password" : "text";
       document.getElementById("toggle-hide-btn").textContent = hideSecretInput ? "Hide Word: On" : "Hide Word: Off";
     };
 
@@ -669,9 +536,7 @@
 
     window.addEventListener("keydown", e => {
       if (document.activeElement && ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
-      if (/^[a-zA-Z]$/.test(e.key)) {
-        guessLetter(e.key.toUpperCase(), false);
-      }
+      if (/^[a-zA-Z]$/.test(e.key)) guessLetter(e.key.toUpperCase(), false);
     });
 
     function renderSpotControls(spot) {
@@ -801,9 +666,7 @@
         btn.className = "key-btn";
         btn.textContent = ch;
         const already = guessedSet.has(ch);
-        if (already) {
-          btn.classList.add(state.word.includes(ch) ? "good" : "bad");
-        }
+        if (already) btn.classList.add(state.word.includes(ch) ? "good" : "bad");
         btn.disabled = state.phase !== "guessing" || !guesserCanType || already || Boolean(state.matchWinner);
         btn.onclick = () => guessLetter(ch, false);
         keypad.appendChild(btn);

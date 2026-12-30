@@ -38,8 +38,10 @@
     }
     .btn.primary { background: linear-gradient(135deg, var(--cyan), var(--lime)); color: #071324; border: none; }
     .btn.claimed { background: rgba(0, 245, 155, 0.22); border-color: var(--lime); }
+    .btn.bot-on { background: rgba(255, 190, 11, 0.22); border-color: var(--amber); color: var(--amber); }
     .btn:disabled { opacity: 0.4; cursor: not-allowed; }
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+    .seat-group { display: inline-flex; gap: 4px; align-items: center; }
     .swatch {
       width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.35);
       cursor: pointer; padding: 0; transition: transform 0.12s ease; touch-action: manipulation;
@@ -51,9 +53,7 @@
       box-shadow: 0 18px 40px rgba(0,0,0,0.55); background: #091021;
     }
     canvas#arena { width: 100%; height: 100%; display: block; }
-    .pad-grid {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 4px;
-    }
+    .pad-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 4px; }
     .move-btn {
       padding: 18px 8px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.25);
       background: rgba(255,255,255,0.12); color: #fff; font-weight: 950; font-size: 1rem;
@@ -78,30 +78,28 @@
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
         <span class="meta">Clock: <strong id="clock-val" style="color:var(--amber);">90.0s</strong></span>
+        <button id="reset-seats-btn" class="btn" type="button">Reset Seats</button>
         <button id="restart-btn" class="btn primary" type="button">New Frenzy</button>
       </div>
     </div>
 
-    <!-- SEAT LOCK + COLOR PICKER -->
     <div class="panel">
       <div class="row">
         <div id="seat-buttons" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
         <div id="color-swatches" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"></div>
       </div>
       <div id="seat-msg" class="meta" style="margin-top:8px;">
-        Hold multiple direction buttons at once! Unclaimed seats run as Bots; swallow items smaller than your hole to grow.
+        Hold multiple direction buttons at once! Toggle Bot: On/Off per hole or claim a hole to drive.
       </div>
       <div id="scores" class="scores"></div>
     </div>
 
-    <!-- ARENA CANVAS -->
     <div class="panel" style="padding:10px;">
       <div class="canvas-frame">
         <canvas id="arena"></canvas>
       </div>
     </div>
 
-    <!-- MULTI-TOUCH DIRECTION PAD -->
     <div class="panel">
       <div class="row" style="margin-bottom:8px;">
         <strong id="pad-status">Hole Controller</strong>
@@ -143,22 +141,13 @@
     }
 
     let seats = { 1: null, 2: null, 3: null, 4: null };
+    let botSeats = { 1: false, 2: false, 3: false, 4: false };
     let holeColors = { ...DEFAULT_COLORS };
 
     function makeHole(id, idx) {
-      const spots = [
-        [240, 170], [640, 170], [240, 380], [640, 380]
-      ];
+      const spots = [[240, 170], [640, 170], [240, 380], [640, 380]];
       const [sx, sy] = spots[idx] || [440, 275];
-      return {
-        id,
-        x: sx,
-        y: sy,
-        vx: 0,
-        vy: 0,
-        radius: 22,
-        score: 0
-      };
+      return { id, x: sx, y: sy, vx: 0, vy: 0, radius: 22, score: 0 };
     }
 
     let holes = [makeHole(1, 0), makeHole(2, 1), makeHole(3, 2), makeHole(4, 3)];
@@ -212,13 +201,20 @@
 
     function mySeat() {
       for (const s of [1, 2, 3, 4]) {
-        if (seats[s] === deviceId) return s;
+        if (seats[s] === deviceId && !botSeats[s]) return s;
       }
       return 0;
     }
 
     function isBotSeat(seatId) {
-      return !seats[seatId];
+      return Boolean(botSeats[seatId]);
+    }
+
+    function syncRoster() {
+      if (useFirebase) {
+        set(ref(db, `rooms/${roomCode}/games/blackhole/seats`), seats).catch(() => {});
+        set(ref(db, `rooms/${roomCode}/games/blackhole/bots`), botSeats).catch(() => {});
+      }
     }
 
     function claimSeat(s) {
@@ -228,13 +224,35 @@
       for (const k of [1, 2, 3, 4]) {
         if (next[k] === deviceId) next[k] = null;
       }
-      if (owner !== deviceId) next[s] = deviceId;
-      seats = next;
-      if (useFirebase) {
-        set(ref(db, `rooms/${roomCode}/games/blackhole/seats`), seats).catch(() => {});
+      const releasing = owner === deviceId;
+      if (!releasing) {
+        next[s] = deviceId;
+        botSeats = { ...botSeats, [s]: false };
       }
+      seats = next;
+      syncRoster();
       renderSeatUI();
     }
+
+    function toggleBotSeat(s) {
+      const owner = seats[s];
+      if (owner && owner !== deviceId) return;
+      const nextBotOn = !botSeats[s];
+      botSeats = { ...botSeats, [s]: nextBotOn };
+      if (nextBotOn && seats[s] === deviceId) {
+        seats = { ...seats, [s]: null };
+      }
+      syncRoster();
+      renderSeatUI();
+    }
+
+    function resetSeatsAndBots() {
+      seats = { 1: null, 2: null, 3: null, 4: null };
+      botSeats = { 1: false, 2: false, 3: false, 4: false };
+      syncRoster();
+      renderSeatUI();
+    }
+    document.getElementById("reset-seats-btn").onclick = resetSeatsAndBots;
 
     function pickColor(hex) {
       const s = mySeat() || 1;
@@ -255,13 +273,28 @@
         const owner = seats[s];
         const isMe = owner === deviceId;
         const taken = Boolean(owner) && !isMe;
+        const botOn = Boolean(botSeats[s]);
+
+        const grp = document.createElement("div");
+        grp.className = "seat-group";
+
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "btn" + (isMe ? " claimed" : "");
-        btn.textContent = isMe ? `Hole ${s}: You ✓` : (taken ? `Hole ${s}: Taken` : `Claim Hole ${s} (Bot)`);
+        btn.textContent = isMe ? `Hole ${s}: You ✓` : (taken ? `Hole ${s}: Taken` : `Claim H${s}`);
         btn.disabled = taken;
         btn.onclick = () => claimSeat(s);
-        seatBox.appendChild(btn);
+
+        const botBtn = document.createElement("button");
+        botBtn.type = "button";
+        botBtn.className = "btn" + (botOn ? " bot-on" : "");
+        botBtn.textContent = botOn ? "Bot: On" : "Bot: Off";
+        botBtn.disabled = taken;
+        botBtn.onclick = () => toggleBotSeat(s);
+
+        grp.appendChild(btn);
+        grp.appendChild(botBtn);
+        seatBox.appendChild(grp);
       });
 
       swatchBox.innerHTML = `<span class="meta">Ring Color:</span>`;
@@ -279,10 +312,10 @@
       const seatMsg = document.getElementById("seat-msg");
       if (mine) {
         padStatus.textContent = `Controlling Hole ${mine}`;
-        seatMsg.textContent = `Hole ${mine} locked in! Hold multiple directions at once; unclaimed holes run as Bots.`;
+        seatMsg.textContent = `Hole ${mine} locked in! Hold multiple directions at once; toggle Bot: On/Off on any hole.`;
       } else {
-        padStatus.textContent = "All 4 Holes Active (Bots Driving Unclaimed)";
-        seatMsg.textContent = "Unclaimed holes run as Bots automatically — tap Claim Hole to take over any open seat.";
+        padStatus.textContent = "Hole Controller";
+        seatMsg.textContent = "Claim a hole to steer or toggle Bot: On/Off on any hole seat.";
       }
     }
 
@@ -360,17 +393,10 @@
           best = p;
         }
       }
-      if (!best) {
-        return { up: false, down: false, left: false, right: false };
-      }
+      if (!best) return { up: false, down: false, left: false, right: false };
       const dx = best.x - h.x;
       const dy = best.y - h.y;
-      return {
-        left: dx < -10,
-        right: dx > 10,
-        up: dy < -10,
-        down: dy > 10
-      };
+      return { left: dx < -10, right: dx > 10, up: dy < -10, down: dy > 10 };
     }
 
     function resetFrenzy() {
@@ -409,7 +435,9 @@
       if (remMs <= 0) return;
 
       holes.forEach(h => {
-        const ctrl = isBotSeat(h.id) ? computeBotDir(h) : (inputs[h.id] || {});
+        const bot = isBotSeat(h.id);
+        const humanOwned = seats[h.id] === deviceId && !bot;
+        const ctrl = bot ? computeBotDir(h) : (humanOwned ? (inputs[h.id] || {}) : {});
         let ax = 0, ay = 0;
         if (ctrl.left) ax -= 1;
         if (ctrl.right) ax += 1;
@@ -417,7 +445,7 @@
         if (ctrl.down) ay += 1;
         if (ax && ay) { ax *= 0.7071; ay *= 0.7071; }
 
-        const accel = isBotSeat(h.id) ? 490 : 560;
+        const accel = bot ? 490 : 560;
         h.vx += ax * accel * dt;
         h.vy += ay * accel * dt;
         h.vx *= Math.pow(0.08, dt);
@@ -467,7 +495,6 @@
 
     function drawScene() {
       ctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
-
       ctx.fillStyle = "#0a1124";
       ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
 
@@ -582,6 +609,10 @@
     if (useFirebase) {
       onValue(ref(db, `rooms/${roomCode}/games/blackhole/seats`), snap => {
         seats = { 1: null, 2: null, 3: null, 4: null, ...(snap.val() || {}) };
+        renderSeatUI();
+      });
+      onValue(ref(db, `rooms/${roomCode}/games/blackhole/bots`), snap => {
+        botSeats = { 1: false, 2: false, 3: false, 4: false, ...(snap.val() || {}) };
         renderSeatUI();
       });
       onValue(ref(db, `rooms/${roomCode}/games/blackhole/colors`), snap => {

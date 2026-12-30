@@ -3,337 +3,280 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Who's the Spy? — Family Game Night Hub</title>
+  <title>Spyfall — Family Game Night Hub</title>
   <style>
     :root {
-      --bg-1: #120624;
-      --bg-2: #24104a;
-      --accent: #a855f7;
-      --cyan: #00e5ff;
-      --lime: #00f59b;
-      --pink: #ff2e93;
-      --card: rgba(255, 255, 255, 0.08);
-      --border: rgba(255, 255, 255, 0.18);
+      --bg-1: #1e263b;
+      --bg-2: #2f3b5c;
+      --cyan: #38bdf8;
+      --lime: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --card: rgba(255, 255, 255, 0.11);
+      --border: rgba(255, 255, 255, 0.22);
     }
     * { box-sizing: border-box; }
     html, body {
       margin: 0; padding: 0; min-height: 100dvh;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      color: #fff;
-      background: linear-gradient(135deg, var(--bg-1), var(--bg-2));
+      color: #f8fafc;
+      background: linear-gradient(160deg, var(--bg-1), var(--bg-2));
+      touch-action: pan-y;
     }
-    .wrap { max-width: 780px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .wrap { max-width: 780px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
     .top, .panel {
-      background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 14px 16px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 12px 16px;
+      backdrop-filter: blur(8px);
     }
     .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
     .btn {
       border: 1px solid var(--border); border-radius: 999px;
-      padding: 8px 14px; font-weight: 800; font-size: 0.86rem;
-      cursor: pointer; color: #fff; background: rgba(255,255,255,0.12); text-decoration: none;
+      padding: 8px 14px; font-weight: 800; font-size: 0.85rem;
+      cursor: pointer; color: #f8fafc; background: rgba(255, 255, 255, 0.14); text-decoration: none;
+      touch-action: manipulation;
     }
-    .btn.primary { background: linear-gradient(135deg, var(--cyan), var(--lime)); color: #071324; border: none; }
-    .btn.pink { background: linear-gradient(135deg, var(--pink), var(--accent)); border: none; }
-    .btn.active { outline: 2px solid #fff; }
-    select, input.field {
-      border: 1px solid var(--border); background: rgba(0,0,0,0.35); color: #fff;
-      border-radius: 999px; padding: 8px 14px; font-weight: 700; outline: none;
+    .btn.primary { background: linear-gradient(135deg, var(--cyan), var(--lime)); color: #0f172a; border: none; }
+    .btn.warn { background: linear-gradient(135deg, var(--amber), var(--rose)); color: #1e1b4b; border: none; }
+    .btn.claimed { background: rgba(52, 211, 153, 0.24); border-color: var(--lime); }
+    .btn.bot-on { background: rgba(251, 191, 36, 0.24); border-color: var(--amber); color: var(--amber); }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+    .seats-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .seat-chip {
+      display: inline-flex; gap: 5px; align-items: center; padding: 5px 8px; border-radius: 12px;
+      background: rgba(15, 23, 42, 0.45); border: 1px solid rgba(255, 255, 255, 0.16);
     }
-    .player-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-    .p-pill {
-      padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border);
-      background: rgba(255,255,255,0.1); color: #fff; font-weight: 800; cursor: pointer;
+    .role-card {
+      text-align: center; padding: 20px 14px; border-radius: 18px;
+      background: rgba(15, 23, 42, 0.5); border: 1px solid rgba(255, 255, 255, 0.2);
     }
-    .p-pill.selected { background: linear-gradient(135deg, var(--cyan), #2563eb); color: #fff; border-color: #fff; }
-    .secret-box {
-      margin-top: 12px; border-radius: 20px; padding: 22px; text-align: center;
-      background: rgba(0,0,0,0.35); border: 1px dashed rgba(255,255,255,0.28);
+    .secret-box { font-size: 1.6rem; font-weight: 950; margin: 12px 0; color: var(--amber); }
+    .secret-box.spy { color: var(--rose); }
+    .loc-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .loc-chip {
+      padding: 5px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 800;
+      background: rgba(15, 23, 42, 0.45); border: 1px solid rgba(255, 255, 255, 0.16);
     }
-    .word-big { font-size: clamp(1.8rem, 6vw, 2.8rem); font-weight: 950; margin: 10px 0; }
-    .spy-tag { color: var(--pink); text-shadow: 0 0 18px rgba(255,46,147,0.65); }
-    .civ-tag { color: var(--lime); text-shadow: 0 0 18px rgba(0,245,155,0.45); }
-    .meta { font-size: 0.84rem; color: rgba(255,255,255,0.78); }
+    .meta { font-size: 0.84rem; color: rgba(248, 250, 252, 0.84); }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="top">
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <a id="back-hub" class="btn" href="../index.html">← Hub</a>
-        <strong>🕵️ Who's the Spy?</strong>
+        <strong>🕵️ Spyfall</strong>
         <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <select id="category-select">
-          <option value="places">Places</option>
-          <option value="food">Food & Snacks</option>
-          <option value="movies">Movies & TV</option>
-          <option value="everyday">Everyday Objects</option>
-        </select>
-        <button id="deal-btn" class="btn primary">Deal New Round</button>
+        <button id="reset-seats-btn" class="btn" type="button">Reset Seats</button>
+        <button id="new-round-btn" class="btn primary" type="button">New Secret Round</button>
       </div>
     </div>
 
-    <!-- PHASE & CONTROLS -->
     <div class="panel">
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
-        <div>
-          <strong id="phase-label">Phase: Secret Roles</strong>
-          <div id="round-info" class="meta">Select your name below and tap Reveal Card on your phone.</div>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button id="phase-discuss-btn" class="btn">Discussion</button>
-          <button id="phase-reveal-btn" class="btn pink">Reveal Spy & Word</button>
-        </div>
+      <div class="row">
+        <strong>Player Seats</strong>
+        <span class="meta">One player is the Spy — everyone else shares the secret location</span>
       </div>
-
-      <div id="manual-roster-row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
-        <input id="custom-name-input" class="field" type="text" maxlength="16" placeholder="Add player name..." />
-        <button id="add-custom-btn" class="btn">+ Player</button>
-      </div>
-
-      <div id="player-pills" class="player-grid"></div>
+      <div id="seats-bar" class="seats-bar"></div>
     </div>
 
-    <!-- PRIVATE ROLE CARD -->
+    <div class="panel role-card">
+      <div id="viewing-seat-label" class="meta" style="font-weight:800;">Inspecting Seat 1</div>
+      <div id="secret-display" class="secret-box">Tap "Reveal Role"</div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <button id="toggle-reveal-btn" class="btn warn" type="button">👁️ Reveal Role</button>
+        <button id="cycle-inspect-btn" class="btn" type="button">Next Seat →</button>
+      </div>
+      <div id="status-line" class="meta" style="margin-top:12px;">
+        Ask clever questions without giving away the location!
+      </div>
+    </div>
+
     <div class="panel">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-        <strong>Your Secret Card</strong>
-        <button id="toggle-secret-btn" class="btn primary">Hold / Tap to Reveal</button>
-      </div>
-
-      <div id="secret-box" class="secret-box">
-        <div id="card-subtitle" class="meta">Pick your player pill above, then tap Reveal.</div>
-        <div id="card-main" class="word-big">••••••</div>
-        <div id="card-hint" class="meta">Keep your screen hidden from everyone else!</div>
-      </div>
-    </div>
-
-    <!-- SPY GUESS & END-OF-ROUND REVEAL -->
-    <div id="reveal-panel" class="panel" style="display:none;">
-      <strong>Round Reveal</strong>
-      <p id="reveal-summary" class="meta" style="margin:8px 0 12px;"></p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-        <input id="spy-guess-input" class="field" type="text" placeholder="Spy's guess for the secret word..." />
-        <button id="check-guess-btn" class="btn primary">Check Spy Guess</button>
-        <span id="guess-result" class="meta"></span>
-      </div>
+      <strong>Possible Locations</strong>
+      <div id="loc-grid" class="loc-grid"></div>
     </div>
   </div>
 
   <script type="module">
     import { db, ref, set, onValue, isFirebaseConfigured, getRoomCodeFromURL } from "../firebase-config.js";
 
-    const DECKS = {
-      places: [
-        ["Airport", "Travel"], ["Water Park", "Summer Fun"], ["Submarine", "Underwater"],
-        ["Library", "Quiet Zone"], ["Arcade", "Tokens & High Scores"], ["Campground", "Outdoors"]
-      ],
-      food: [
-        ["Tacos", "Mexican"], ["Popcorn", "Movie Snack"], ["Pancakes", "Breakfast"],
-        ["Sushi", "Japanese"], ["Pizza", "Slices"], ["Ice Cream", "Frozen Treat"]
-      ],
-      movies: [
-        ["Jurassic Park", "Dinosaurs"], ["Harry Potter", "Magic"], ["Toy Story", "Animation"],
-        ["Star Wars", "Space"], ["Frozen", "Snow & Sisters"], ["The Matrix", "Sci-Fi"]
-      ],
-      everyday: [
-        ["Flashlight", "Darkness"], ["Umbrella", "Rain"], ["Backpack", "School / Gear"],
-        ["Alarm Clock", "Morning"], ["Sunglasses", "Bright Sun"], ["Keys", "Locks & Doors"]
-      ]
-    };
+    const LOCATIONS = [
+      "Airport", "Airplane", "Beach Resort", "Casino", "Hospital",
+      "Movie Theater", "Pirate Ship", "Space Station", "Submarine", "Supermarket",
+      "Theme Park", "Train Station"
+    ];
 
+    const SEATS = [1, 2, 3, 4];
     const roomCode = (getRoomCodeFromURL() || "").toUpperCase();
-    const useFirebase = Boolean(roomCode && isFirebaseConfigured);
+    const useRoomSync = Boolean(roomCode && isFirebaseConfigured);
 
-    let players = ["Player 1", "Player 2", "Player 3", "Player 4"];
-    let selectedPlayer = "";
-    let revealed = false;
-
-    let round = {
-      category: "places",
-      word: "Airport",
-      hint: "Travel",
-      spyName: "Player 2",
-      phase: "secret", // "secret" | "discuss" | "reveal"
-      roundId: 0
-    };
+    let deviceId = localStorage.getItem("family_hub_device_id");
+    if (!deviceId) {
+      deviceId = "dev_" + Math.random().toString(36).slice(2, 9);
+      localStorage.setItem("family_hub_device_id", deviceId);
+    }
 
     if (roomCode) {
       document.getElementById("room-badge").textContent = `Room ${roomCode}`;
       document.getElementById("back-hub").href = `../index.html?room=${roomCode}`;
     }
 
-    function syncRound() {
+    let seats = { 1: null, 2: null, 3: null, 4: null };
+    let botSeats = { 1: false, 2: false, 3: false, 4: false };
+    let inspectSeat = 1;
+    let revealed = false;
+
+    function makeRoundState() {
+      const loc = LOCATIONS[Math.floor(Math.random() * LOCATIONS.length)];
+      const spySeat = SEATS[Math.floor(Math.random() * SEATS.length)];
+      return { location: loc, spySeat, updatedAt: Date.now() };
+    }
+
+    let state = makeRoundState();
+
+    function syncState() {
       render();
-      if (useFirebase) {
-        set(ref(db, `rooms/${roomCode}/games/spy/round`), round).catch(() => {});
+      if (useRoomSync) {
+        set(ref(db, `rooms/${roomCode}/games/spy/state`), state).catch(() => {});
       }
     }
 
-    function dealRound() {
-      const cat = document.getElementById("category-select").value;
-      const list = DECKS[cat] || DECKS.places;
-      const [word, hint] = list[Math.floor(Math.random() * list.length)];
-      const activeRoster = players.length >= 2 ? players : ["Player 1", "Player 2", "Player 3"];
-      const spyName = activeRoster[Math.floor(Math.random() * activeRoster.length)];
+    function syncRoster() {
+      if (useRoomSync) {
+        set(ref(db, `rooms/${roomCode}/games/spy/seats`), seats).catch(() => {});
+        set(ref(db, `rooms/${roomCode}/games/spy/bots`), botSeats).catch(() => {});
+      }
+    }
 
+    function claimSeat(s) {
+      const owner = seats[s];
+      if (owner && owner !== deviceId) return;
+      const next = { ...seats };
+      SEATS.forEach(k => { if (next[k] === deviceId) next[k] = null; });
+      const releasing = owner === deviceId;
+      if (!releasing) {
+        next[s] = deviceId;
+        botSeats = { ...botSeats, [s]: false };
+        inspectSeat = s;
+      }
+      seats = next;
       revealed = false;
-      round = {
-        category: cat,
-        word,
-        hint,
-        spyName,
-        phase: "secret",
-        roundId: (round.roundId || 0) + 1
-      };
-      document.getElementById("guess-result").textContent = "";
-      document.getElementById("spy-guess-input").value = "";
-      syncRound();
+      syncRoster();
+      render();
     }
 
-    document.getElementById("deal-btn").onclick = dealRound;
-    document.getElementById("category-select").onchange = () => {
-      round.category = document.getElementById("category-select").value;
-      syncRound();
-    };
+    function toggleBotSeat(s) {
+      const owner = seats[s];
+      if (owner && owner !== deviceId) return;
+      const nextBotOn = !botSeats[s];
+      botSeats = { ...botSeats, [s]: nextBotOn };
+      if (nextBotOn && seats[s] === deviceId) {
+        seats = { ...seats, [s]: null };
+      }
+      syncRoster();
+      render();
+    }
 
-    document.getElementById("phase-discuss-btn").onclick = () => {
-      round.phase = "discuss";
-      syncRound();
-    };
-
-    document.getElementById("phase-reveal-btn").onclick = () => {
-      round.phase = "reveal";
-      syncRound();
-    };
-
-    document.getElementById("add-custom-btn").onclick = () => {
-      const inp = document.getElementById("custom-name-input");
-      const name = inp.value.trim();
-      if (!name) return;
-      if (!players.includes(name)) players.push(name);
-      if (!selectedPlayer) selectedPlayer = name;
-      inp.value = "";
+    document.getElementById("reset-seats-btn").onclick = () => {
+      seats = { 1: null, 2: null, 3: null, 4: null };
+      botSeats = { 1: false, 2: false, 3: false, 4: false };
+      revealed = false;
+      syncRoster();
       render();
     };
 
-    document.getElementById("toggle-secret-btn").onclick = () => {
-      if (!selectedPlayer) return;
+    document.getElementById("new-round-btn").onclick = () => {
+      revealed = false;
+      state = makeRoundState();
+      syncState();
+    };
+
+    document.getElementById("toggle-reveal-btn").onclick = () => {
       revealed = !revealed;
-      renderSecretCard();
+      render();
     };
 
-    document.getElementById("check-guess-btn").onclick = () => {
-      const guess = document.getElementById("spy-guess-input").value.trim().toLowerCase();
-      const resEl = document.getElementById("guess-result");
-      if (!guess) return;
-      if (guess === (round.word || "").toLowerCase()) {
-        resEl.textContent = `Spot on! The Spy guessed "${round.word}" and stole the win!`;
-        resEl.style.color = "var(--pink)";
-      } else {
-        resEl.textContent = `Not quite — secret word was "${round.word}". Civilians win!`;
-        resEl.style.color = "var(--lime)";
-      }
+    document.getElementById("cycle-inspect-btn").onclick = () => {
+      inspectSeat = (inspectSeat % 4) + 1;
+      revealed = false;
+      render();
     };
 
-    function renderSecretCard() {
-      const sub = document.getElementById("card-subtitle");
-      const main = document.getElementById("card-main");
-      const hint = document.getElementById("card-hint");
-      const btn = document.getElementById("toggle-secret-btn");
+    function renderSeatsBar() {
+      const bar = document.getElementById("seats-bar");
+      bar.innerHTML = "";
+      SEATS.forEach(s => {
+        const owner = seats[s];
+        const isMe = owner === deviceId;
+        const taken = Boolean(owner) && !isMe;
+        const botOn = Boolean(botSeats[s]);
 
-      if (!selectedPlayer) {
-        sub.textContent = "Select your name pill above first.";
-        main.textContent = "••••••";
-        main.className = "word-big";
-        hint.textContent = "Each player views their own card on their own phone.";
-        btn.textContent = "Reveal Card";
-        return;
-      }
+        const chip = document.createElement("div");
+        chip.className = "seat-chip";
 
-      btn.textContent = revealed ? "Hide Card" : "Reveal Card";
-      if (!revealed) {
-        sub.textContent = `Card ready for ${selectedPlayer}`;
-        main.textContent = "HIDDEN";
-        main.className = "word-big";
-        hint.textContent = "Tap Reveal Card when no one else is looking.";
-        return;
-      }
+        const cBtn = document.createElement("button");
+        cBtn.type = "button";
+        cBtn.className = "btn" + (isMe ? " claimed" : "");
+        cBtn.textContent = isMe ? `S${s}: You ✓` : (taken ? `S${s}: Taken` : `Claim S${s}`);
+        cBtn.disabled = taken;
+        cBtn.onclick = () => claimSeat(s);
 
-      const isSpy = selectedPlayer === round.spyName;
-      if (isSpy) {
-        sub.textContent = `${selectedPlayer} — Undercover`;
-        main.textContent = "YOU ARE THE SPY";
-        main.className = "word-big spy-tag";
-        hint.textContent = `Category Hint: ${round.hint}. Blend in and figure out the word!`;
-      } else {
-        sub.textContent = `${selectedPlayer} — Civilian`;
-        main.textContent = round.word;
-        main.className = "word-big civ-tag";
-        hint.textContent = `Category: ${round.hint}. Give clever clues without giving it away!`;
-      }
+        const bBtn = document.createElement("button");
+        bBtn.type = "button";
+        bBtn.className = "btn" + (botOn ? " bot-on" : "");
+        bBtn.textContent = botOn ? "Bot: On" : "Bot: Off";
+        bBtn.disabled = taken;
+        bBtn.onclick = () => toggleBotSeat(s);
+
+        chip.appendChild(cBtn);
+        chip.appendChild(bBtn);
+        bar.appendChild(chip);
+      });
     }
 
     function render() {
-      document.getElementById("category-select").value = round.category || "places";
-      const phaseNames = {
-        secret: "Phase: Secret Roles",
-        discuss: "Phase: Give Clues & Vote",
-        reveal: "Phase: Final Reveal"
-      };
-      document.getElementById("phase-label").textContent = phaseNames[round.phase] || "Phase: Secret Roles";
-      document.getElementById("round-info").textContent =
-        `Round #${round.roundId || 1} • Category: ${(round.category || "places").toUpperCase()} • ${players.length} players`;
+      renderSeatsBar();
+      const isBot = Boolean(botSeats[inspectSeat]);
+      document.getElementById("viewing-seat-label").textContent =
+        `Inspecting Seat ${inspectSeat}${isBot ? " (Bot)" : ""}`;
 
-      const pillsEl = document.getElementById("player-pills");
-      pillsEl.innerHTML = "";
-      players.forEach(pName => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "p-pill" + (pName === selectedPlayer ? " selected" : "");
-        b.textContent = pName;
-        b.onclick = () => {
-          selectedPlayer = pName;
-          revealed = false;
-          render();
-        };
-        pillsEl.appendChild(b);
-      });
+      const revBtn = document.getElementById("toggle-reveal-btn");
+      revBtn.textContent = revealed ? "🙈 Hide Role" : "👁️ Reveal Role";
 
-      const revealPanel = document.getElementById("reveal-panel");
-      if (round.phase === "reveal") {
-        revealPanel.style.display = "block";
-        document.getElementById("reveal-summary").textContent =
-          `The Spy was ${round.spyName}, and the Secret Word was "${round.word}" (${round.hint}).`;
+      const secretEl = document.getElementById("secret-display");
+      if (!revealed) {
+        secretEl.textContent = "•••••••••• (Hidden)";
+        secretEl.classList.remove("spy");
+      } else if (state.spySeat === inspectSeat) {
+        secretEl.textContent = "🕵️ YOU ARE THE SPY!";
+        secretEl.classList.add("spy");
       } else {
-        revealPanel.style.display = "none";
+        secretEl.textContent = `📍 Location: ${state.location}`;
+        secretEl.classList.remove("spy");
       }
 
-      renderSecretCard();
+      const locGrid = document.getElementById("loc-grid");
+      locGrid.innerHTML = LOCATIONS.map(l => `<span class="loc-chip">${l}</span>`).join("");
     }
 
     render();
 
-    if (useFirebase) {
-      onValue(ref(db, `rooms/${roomCode}/players`), snap => {
-        const obj = snap.val();
-        const names = Object.values(obj || {}).map(v => v && v.name).filter(Boolean);
-        if (names.length) {
-          players = names;
-          if (!selectedPlayer || !players.includes(selectedPlayer)) {
-            selectedPlayer = players[0];
-          }
-          render();
-        }
+    if (useRoomSync) {
+      onValue(ref(db, `rooms/${roomCode}/games/spy/seats`), snap => {
+        seats = { 1: null, 2: null, 3: null, 4: null, ...(snap.val() || {}) };
+        render();
       });
-
-      onValue(ref(db, `rooms/${roomCode}/games/spy/round`), snap => {
+      onValue(ref(db, `rooms/${roomCode}/games/spy/bots`), snap => {
+        botSeats = { 1: false, 2: false, 3: false, 4: false, ...(snap.val() || {}) };
+        render();
+      });
+      onValue(ref(db, `rooms/${roomCode}/games/spy/state`), snap => {
         const remote = snap.val();
-        if (remote && remote.word) {
-          const changedRound = remote.roundId !== round.roundId;
-          round = { ...round, ...remote };
-          if (changedRound) revealed = false;
+        if (remote && remote.location) {
+          state = { ...state, ...remote };
+          revealed = false;
           render();
         }
       });

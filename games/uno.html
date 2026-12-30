@@ -27,127 +27,44 @@
       background: linear-gradient(160deg, var(--bg-1), var(--bg-2));
       touch-action: pan-y;
     }
-    .wrap {
-      max-width: 960px;
-      margin: 0 auto;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
     .top, .panel {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 12px 16px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 12px 16px;
       backdrop-filter: blur(8px);
     }
-    .top {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-    }
-    .top-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
+    .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+    .top-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .btn {
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 7px 13px;
-      font-weight: 800;
-      font-size: 0.82rem;
-      cursor: pointer;
-      color: #f8fafc;
-      background: rgba(255, 255, 255, 0.14);
-      text-decoration: none;
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 7px 13px; font-weight: 800; font-size: 0.82rem;
+      cursor: pointer; color: #f8fafc; background: rgba(255, 255, 255, 0.14); text-decoration: none;
       touch-action: manipulation;
     }
-    .btn.primary {
-      background: linear-gradient(135deg, var(--cyan), var(--lime));
-      color: #0f172a;
-      border: none;
-    }
-    .btn.claimed {
-      background: rgba(52, 211, 153, 0.24);
-      border-color: var(--lime);
-    }
-    .btn.bot-on {
-      background: rgba(251, 191, 36, 0.24);
-      border-color: var(--amber);
-      color: var(--amber);
-    }
-    .btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .meta {
-      font-size: 0.84rem;
-      color: rgba(248, 250, 252, 0.85);
-    }
+    .btn.primary { background: linear-gradient(135deg, var(--cyan), var(--lime)); color: #0f172a; border: none; }
+    .btn.claimed { background: rgba(52, 211, 153, 0.24); border-color: var(--lime); }
+    .btn.bot-on { background: rgba(251, 191, 36, 0.24); border-color: var(--amber); color: var(--amber); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+    .meta { font-size: 0.84rem; color: rgba(248, 250, 252, 0.85); }
     .seats-roster {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
-      gap: 10px;
-      margin-top: 10px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 10px; margin-top: 10px;
     }
     .seat-slot {
-      background: rgba(15, 23, 42, 0.44);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 14px;
-      padding: 10px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
+      background: rgba(15, 23, 42, 0.44); border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px;
     }
-    .seat-slot.active-turn {
-      border-color: var(--amber);
-      box-shadow: 0 0 12px rgba(251, 191, 36, 0.35);
-    }
-    .seat-slot.inactive-slot {
-      opacity: 0.52;
-    }
-    .seat-controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
+    .seat-slot.active-turn { border-color: var(--amber); box-shadow: 0 0 12px rgba(251, 191, 36, 0.35); }
+    .seat-slot.inactive-slot { opacity: 0.52; }
+    .seat-controls { display: flex; flex-wrap: wrap; gap: 6px; }
     .table-stage {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 20px;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      border-radius: 20px;
-      background: rgba(15, 23, 42, 0.36);
-      border: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; gap: 20px; align-items: center; justify-content: center;
+      padding: 16px; border-radius: 20px; background: rgba(15, 23, 42, 0.36); border: 1px solid var(--border);
     }
     .play-card {
-      width: 96px;
-      height: 136px;
-      border-radius: 16px;
-      border: 3px solid rgba(255, 255, 255, 0.85);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-weight: 950;
-      font-size: 1.5rem;
-      color: #ffffff;
-      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+      width: 96px; height: 136px; border-radius: 16px; border: 3px solid rgba(255, 255, 255, 0.85);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-weight: 950; font-size: 1.5rem; color: #ffffff;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
       user-select: none;
     }
     .play-card.red { background: linear-gradient(155deg, #f87171, var(--red-c)); }
@@ -157,48 +74,22 @@
     .play-card.wild { background: linear-gradient(135deg, #334155, #1e293b); border-color: var(--amber); }
     .play-card.back { background: linear-gradient(155deg, #3b4970, #1e263b); border-color: rgba(255,255,255,0.45); }
     .play-card.draw-btn { cursor: pointer; }
-    .play-card.hidden-card {
-      width: 64px;
-      height: 92px;
-      font-size: 1rem;
-      opacity: 0.78;
-    }
+    .play-card.hidden-card { width: 64px; height: 92px; font-size: 1rem; opacity: 0.78; }
     .play-card.hand-btn {
-      width: 82px;
-      height: 118px;
-      font-size: 1.25rem;
-      cursor: pointer;
+      width: 82px; height: 118px; font-size: 1.25rem; cursor: pointer;
       transition: transform 0.14s ease, box-shadow 0.14s ease;
     }
     .play-card.hand-btn:hover:not(:disabled) { transform: translateY(-6px); }
     .play-card.hand-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-    .hand-grid {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 10px;
-    }
+    .hand-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
     .wild-banner {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
-      padding: 10px 14px;
-      border-radius: 14px;
-      background: rgba(251, 191, 36, 0.16);
-      border: 1px solid var(--amber);
-      margin-top: 10px;
+      display: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      padding: 10px 14px; border-radius: 14px; background: rgba(251, 191, 36, 0.16);
+      border: 1px solid var(--amber); margin-top: 10px;
     }
     .color-chip {
-      padding: 8px 15px;
-      border-radius: 999px;
-      font-weight: 900;
-      font-size: 0.85rem;
-      border: 2px solid #fff;
-      cursor: pointer;
-      color: #fff;
-      touch-action: manipulation;
+      padding: 8px 15px; border-radius: 999px; font-weight: 900; font-size: 0.85rem;
+      border: 2px solid #fff; cursor: pointer; color: #fff; touch-action: manipulation;
     }
   </style>
 </head>
@@ -288,22 +179,13 @@
     let seats = { 1: null, 2: null, 3: null, 4: null };
     let botSeats = { 1: false, 2: false, 3: false, 4: false };
 
-    function isSeatActive(s) {
-      return Boolean(seats[s]) || Boolean(botSeats[s]);
-    }
-
-    function isBotControlled(s) {
-      return Boolean(botSeats[s]);
-    }
-
+    function isSeatActive(s) { return Boolean(seats[s]) || Boolean(botSeats[s]); }
+    function isBotControlled(s) { return Boolean(botSeats[s]); }
     function activeSeatList() {
       const list = SEATS.filter(s => isSeatActive(s));
       return list.length ? list : [1];
     }
-
-    function firstActiveSeat() {
-      return activeSeatList()[0];
-    }
+    function firstActiveSeat() { return activeSeatList()[0]; }
 
     function buildDeck() {
       const deck = [];
@@ -328,9 +210,7 @@
       const deck = buildDeck();
       const hands = { 1: [], 2: [], 3: [], 4: [] };
       for (let c = 0; c < 7; c++) {
-        SEATS.forEach(s => {
-          if (deck.length) hands[s].push(deck.pop());
-        });
+        SEATS.forEach(s => { if (deck.length) hands[s].push(deck.pop()); });
       }
       let first = deck.pop() || { color: "red", val: "5" };
       while (first.color === "wild" && deck.length) {
@@ -404,9 +284,7 @@
         drawn.push(c);
       }
       g.lastAction = `Seat ${seatNum} drew ${drawn.length} card${drawn.length === 1 ? "" : "s"}.`;
-      if (advanceTurnAfter) {
-        g.turn = nextSeat(seatNum, 1, g.dir);
-      }
+      if (advanceTurnAfter) g.turn = nextSeat(seatNum, 1, g.dir);
       g.updatedAt = Date.now();
       state = g;
       syncState();
@@ -449,7 +327,6 @@
         startWildColorChoice(seatNum, cardIdx);
         return;
       }
-
       if (!chosenWildColor && !isPlayable(card, g)) return;
 
       hand.splice(cardIdx, 1);
@@ -501,9 +378,7 @@
 
     function pickBestColorForHand(hand) {
       const counts = { red: 0, blue: 0, green: 0, yellow: 0 };
-      hand.forEach(c => {
-        if (counts[c.color] !== undefined) counts[c.color]++;
-      });
+      hand.forEach(c => { if (counts[c.color] !== undefined) counts[c.color]++; });
       return COLORS.reduce((best, col) => (counts[col] > counts[best] ? col : best), "red");
     }
 
@@ -545,13 +420,12 @@
 
     function ensureTurnValidAfterRosterChange() {
       if (!isSeatActive(state.turn)) {
-        const g = {
+        state = {
           ...state,
           turn: firstActiveSeat(),
           pendingWildCard: null,
           lastAction: `Turn moved to Seat ${firstActiveSeat()}.`
         };
-        state = g;
         syncState();
       }
     }
@@ -595,9 +469,7 @@
     function toggleBotSeat(s) {
       const nextBots = { ...botSeats, [s]: !botSeats[s] };
       const nextSeats = { ...seats };
-      if (nextBots[s] && nextSeats[s] === deviceId) {
-        nextSeats[s] = null;
-      }
+      if (nextBots[s] && nextSeats[s] === deviceId) nextSeats[s] = null;
       botSeats = nextBots;
       seats = nextSeats;
       syncRoster();
@@ -605,10 +477,7 @@
       render();
     }
 
-    document.getElementById("reset-seats-btn").onclick = () => {
-      resetAllSeats();
-    };
-
+    document.getElementById("reset-seats-btn").onclick = () => resetAllSeats();
     document.getElementById("new-deal-btn").onclick = () => {
       if (botTimer) {
         clearTimeout(botTimer);
@@ -617,7 +486,6 @@
       state = makeFreshGame(firstActiveSeat());
       syncState();
     };
-
     document.getElementById("draw-pile-btn").onclick = () => {
       const me = mySeat();
       if (!me || state.winner || state.pendingWildCard || state.turn !== me || isBotControlled(me) || !isSeatActive(me)) return;
@@ -679,7 +547,6 @@
     function render() {
       try {
         renderSeatsRoster();
-
         document.getElementById("dir-badge").textContent =
           state.dir === 1 ? "Direction: Clockwise ↻" : "Direction: Counter-Clockwise ↺";
 
@@ -708,12 +575,7 @@
         const wildBannerButtons = document.getElementById("wild-banner-buttons");
         const me = mySeat();
         const pending = state.pendingWildCard;
-        const canPickWild = Boolean(
-          pending &&
-          Number(pending.seatNum) === me &&
-          !isBotControlled(me) &&
-          isSeatActive(me)
-        );
+        const canPickWild = Boolean(pending && Number(pending.seatNum) === me && !isBotControlled(me) && isSeatActive(me));
 
         const buildColorChipsHtml = () => COLORS.map(c =>
           `<button type="button" class="color-chip" data-wild-color="${c}" style="background:${colorMap[c]};color:${c === "yellow" ? "#0f172a" : "#fff"};">${c.toUpperCase()}</button>`
@@ -724,7 +586,6 @@
           wildPicker.innerHTML = buildColorChipsHtml();
           wildBanner.style.display = "flex";
           wildBannerButtons.innerHTML = buildColorChipsHtml();
-
           document.querySelectorAll("[data-wild-color]").forEach(b => {
             b.onclick = () => applyChosenWildColor(b.dataset.wildColor);
           });
@@ -759,9 +620,7 @@
           handTitle.textContent = `Your Private Hand (Seat ${me})`;
           handHint.textContent = state.pendingWildCard
             ? "Choose a Wild color above to finish your play."
-            : (canActNow
-              ? "Your turn! Match color, number, or symbol—or play a Wild."
-              : "Waiting for your turn.");
+            : (canActNow ? "Your turn! Match color, number, or symbol—or play a Wild." : "Waiting for your turn.");
 
           myHand.forEach((card, idx) => {
             const btn = document.createElement("button");
@@ -808,11 +667,7 @@
             const remote = snap.val();
             if (remote && remote.hands && Array.isArray(remote.discard)) {
               const incomingPending = remote.pendingWildCard !== undefined ? remote.pendingWildCard : null;
-              if (
-                state.pendingWildCard &&
-                !incomingPending &&
-                (remote.updatedAt || 0) <= (state.updatedAt || 0)
-              ) {
+              if (state.pendingWildCard && !incomingPending && (remote.updatedAt || 0) <= (state.updatedAt || 0)) {
                 return;
               }
               state = {

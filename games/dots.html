@@ -3,83 +3,59 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Dots & Boxes (9×9) — Family Game Night Hub</title>
+  <title>Dots &amp; Boxes — Family Game Night Hub</title>
   <style>
     :root {
-      --bg-1: #1e263b; --bg-2: #2f3b5c; --p1: #34d399; --p2: #f472b6;
-      --cyan: #38bdf8; --amber: #fbbf24; --card: rgba(255, 255, 255, 0.11); --border: rgba(255, 255, 255, 0.22);
-      --dot-sz: 10px; --cell-sz: 34px; --line-th: 8px;
+      --bg-1: #1e263b;
+      --bg-2: #2f3b5c;
+      --cyan: #38bdf8;
+      --lime: #34d399;
+      --amber: #fbbf24;
+      --p1: #38bdf8;
+      --p2: #f472b6;
+      --card: rgba(255, 255, 255, 0.11);
+      --border: rgba(255, 255, 255, 0.22);
     }
     * { box-sizing: border-box; }
     html, body {
       margin: 0; padding: 0; min-height: 100dvh;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #f8fafc;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #f8fafc;
       background: linear-gradient(160deg, var(--bg-1), var(--bg-2));
       touch-action: pan-y;
     }
-    .wrap { max-width: 780px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
-    .top, .hud, .seats, .colors {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    .wrap { max-width: 720px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .top, .panel {
       background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 12px 16px;
       backdrop-filter: blur(8px);
     }
+    .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
     .btn {
       border: 1px solid var(--border); border-radius: 999px;
       padding: 8px 14px; font-weight: 800; font-size: 0.85rem;
       cursor: pointer; color: #f8fafc; background: rgba(255, 255, 255, 0.14); text-decoration: none;
+      touch-action: manipulation;
     }
-    .btn.primary { background: linear-gradient(135deg, var(--cyan), var(--p1)); color: #0f172a; border: none; }
-    .btn.claimed { background: rgba(52, 211, 153, 0.24); border-color: var(--p1); }
+    .btn.primary { background: linear-gradient(135deg, var(--cyan), var(--lime)); color: #0f172a; border: none; }
+    .btn.claimed { background: rgba(52, 211, 153, 0.24); border-color: var(--lime); }
+    .btn.bot-on { background: rgba(251, 191, 36, 0.24); border-color: var(--amber); color: var(--amber); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .swatch-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .swatch {
-      width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.35);
-      cursor: pointer; padding: 0;
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+    .board-box { display: flex; justify-content: center; padding: 8px 0; }
+    svg#board-svg {
+      width: 100%; max-width: 460px; height: auto; aspect-ratio: 1 / 1;
+      background: rgba(15, 23, 42, 0.45); border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.2); touch-action: manipulation;
     }
-    .swatch.selected { border: 3px solid #fff; transform: scale(1.12); }
-    .swatch:disabled { opacity: 0.25; cursor: not-allowed; }
-    .scores { display: flex; gap: 14px; font-weight: 900; }
-    .p1-txt { color: var(--p1); }
-    .p2-txt { color: var(--p2); }
-    .arena {
-      background: var(--card); border: 1px solid var(--border); border-radius: 24px;
-      padding: 14px; display: flex; justify-content: center; overflow-x: auto;
-    }
-    .grid {
-      display: grid;
-      align-items: center; justify-items: center; touch-action: manipulation;
-    }
-    .dot { width: var(--dot-sz); height: var(--dot-sz); border-radius: 50%; background: #f8fafc; }
-    .line-h {
-      width: 100%; height: var(--line-th); border-radius: 999px; border: none; cursor: pointer;
-      background: rgba(255,255,255,0.18); padding: 0; transition: box-shadow 0.15s ease, transform 0.15s ease;
-    }
-    .line-v {
-      width: var(--line-th); height: 100%; border-radius: 999px; border: none; cursor: pointer;
-      background: rgba(255,255,255,0.18); padding: 0; transition: box-shadow 0.15s ease, transform 0.15s ease;
-    }
-    .line-h:disabled, .line-v:disabled { cursor: not-allowed; opacity: 0.85; }
-    .line-h.p1, .line-v.p1 { background: var(--p1); box-shadow: 0 0 6px rgba(52, 211, 153, 0.55); }
-    .line-h.p2, .line-v.p2 { background: var(--p2); box-shadow: 0 0 6px rgba(244, 114, 182, 0.55); }
-    .line-h.last-move, .line-v.last-move {
-      outline: 2.5px solid var(--amber);
-      box-shadow: 0 0 12px var(--amber);
-      transform: scale(1.08);
-      z-index: 2;
-    }
-    .box {
-      width: 100%; height: 100%; border-radius: 6px;
-      display: flex; align-items: center; justify-content: center;
-      font-weight: 950; font-size: 0.72rem; background: rgba(15, 23, 42, 0.28);
-    }
-    .box.p1 { background: color-mix(in srgb, var(--p1) 25%, transparent); color: var(--p1); }
-    .box.p2 { background: color-mix(in srgb, var(--p2) 25%, transparent); color: var(--p2); }
-    .meta { font-size: 0.82rem; color: rgba(248, 250, 252, 0.82); }
-    @media (max-width: 540px) {
-      :root { --dot-sz: 7px; --cell-sz: 24px; --line-th: 6px; }
-      .arena { padding: 10px; }
-      .box { font-size: 0.56rem; border-radius: 4px; }
-    }
+    .edge-hit { stroke: transparent; stroke-width: 18; cursor: pointer; }
+    .edge-line { stroke: rgba(255, 255, 255, 0.16); stroke-width: 4; stroke-linecap: round; pointer-events: none; }
+    .edge-line.p1 { stroke: var(--p1); stroke-width: 6; }
+    .edge-line.p2 { stroke: var(--p2); stroke-width: 6; }
+    .box-fill.p1 { fill: rgba(56, 189, 248, 0.28); }
+    .box-fill.p2 { fill: rgba(244, 114, 182, 0.28); }
+    .box-label { font-size: 18px; font-weight: 900; fill: #ffffff; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+    .dot-node { fill: #f8fafc; pointer-events: none; }
+    .meta { font-size: 0.84rem; color: rgba(248, 250, 252, 0.84); }
   </style>
 </head>
 <body>
@@ -87,50 +63,38 @@
     <div class="top">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <a id="back-hub" class="btn" href="../index.html">← Hub</a>
-        <strong>🟦 Dots & Boxes (9×9)</strong>
+        <strong>🟦 Dots &amp; Boxes</strong>
         <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
       </div>
-      <button id="reset-btn" class="btn primary">New 9×9 Board</button>
+      <button id="new-game-btn" class="btn primary" type="button">New Grid</button>
     </div>
 
-    <div id="seats-box" class="seats" style="display:none;">
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button id="seat-1-btn" class="btn">Claim P1 (Bot)</button>
-        <button id="seat-2-btn" class="btn">Claim P2 (Bot)</button>
-        <button id="clear-seats-btn" class="btn">Reset Seats</button>
+    <div class="panel">
+      <div class="row">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button id="seat-1-btn" class="btn" type="button">Claim P1 (Cyan)</button>
+          <button id="bot-1-btn" class="btn" type="button">P1 Bot: Off</button>
+          <button id="seat-2-btn" class="btn" type="button">Claim P2 (Pink)</button>
+          <button id="bot-2-btn" class="btn" type="button">P2 Bot: Off</button>
+          <button id="clear-seats-btn" class="btn" type="button">Reset Seats</button>
+        </div>
+        <div id="score-badge" class="meta" style="font-weight:800;">P1: 0 • P2: 0</div>
       </div>
-      <span id="seat-status" class="meta">Unclaimed seats run as Bots automatically.</span>
-    </div>
-
-    <div class="colors">
-      <div class="swatch-row">
-        <strong class="meta">P1 Color:</strong>
-        <div id="p1-swatches" class="swatch-row"></div>
-      </div>
-      <div class="swatch-row">
-        <strong class="meta">P2 Color:</strong>
-        <div id="p2-swatches" class="swatch-row"></div>
+      <div id="status-line" class="meta" style="margin-top:8px;">
+        Tap any line between dots. Completing a box scores 1 point and earns an extra turn! Toggle Bot: On for any Bot seat.
       </div>
     </div>
 
-    <div class="hud">
-      <strong id="turn-status">Player 1's Turn</strong>
-      <div class="scores">
-        <span class="p1-txt">P1: <span id="score1">0</span></span>
-        <span class="p2-txt">P2: <span id="score2">0</span></span>
-      </div>
-    </div>
-
-    <div class="arena">
-      <div id="grid" class="grid"></div>
+    <div class="panel board-box">
+      <svg id="board-svg" viewBox="0 0 420 420" aria-label="Dots and Boxes board"></svg>
     </div>
   </div>
 
   <script type="module">
     import { db, ref, set, onValue, isFirebaseConfigured, getRoomCodeFromURL } from "../firebase-config.js";
 
-    const N = 9;
-    const PALETTE = ["#34d399", "#f472b6", "#38bdf8", "#fbbf24", "#c084fc", "#fb7185"];
+    const DOTS = 5;
+    const BOXES = DOTS - 1;
     const roomCode = (getRoomCodeFromURL() || "").toUpperCase();
     const useRoomSync = Boolean(roomCode && isFirebaseConfigured);
 
@@ -140,341 +104,356 @@
       localStorage.setItem("family_hub_device_id", deviceId);
     }
 
-    let seats = { 1: null, 2: null };
-    let colors = { 1: "#34d399", 2: "#f472b6" };
-
-    function freshState() {
-      return {
-        hLines: Array.from({ length: N + 1 }, () => Array(N).fill(0)),
-        vLines: Array.from({ length: N }, () => Array(N + 1).fill(0)),
-        boxes: Array.from({ length: N }, () => Array(N).fill(0)),
-        turn: 1,
-        lastMove: null,
-        updatedAt: Date.now()
-      };
-    }
-
-    let state = freshState();
-
     if (roomCode) {
       document.getElementById("room-badge").textContent = `Room ${roomCode}`;
       document.getElementById("back-hub").href = `../index.html?room=${roomCode}`;
     }
-    if (useRoomSync) {
-      document.getElementById("seats-box").style.display = "flex";
+
+    function freshEdges() {
+      return {
+        h: Array.from({ length: DOTS }, () => Array(BOXES).fill(0)),
+        v: Array.from({ length: BOXES }, () => Array(DOTS).fill(0))
+      };
     }
 
-    function applyGridTemplate() {
-      const grid = document.getElementById("grid");
-      const trackSizes = [];
-      for (let i = 0; i < N * 2 + 1; i++) {
-        trackSizes.push(i % 2 === 0 ? "var(--dot-sz)" : "var(--cell-sz)");
-      }
-      const template = trackSizes.join(" ");
-      grid.style.gridTemplateColumns = template;
-      grid.style.gridTemplateRows = template;
-    }
-    applyGridTemplate();
-
-    function applyColors() {
-      document.documentElement.style.setProperty("--p1", colors[1] || "#34d399");
-      document.documentElement.style.setProperty("--p2", colors[2] || "#f472b6");
+    function freshBoxes() {
+      return Array.from({ length: BOXES }, () => Array(BOXES).fill(0));
     }
 
-    function pickColor(playerNum, hex) {
-      const other = playerNum === 1 ? 2 : 1;
-      if (colors[other] === hex) return;
-      colors = { ...colors, [playerNum]: hex };
-      applyColors();
-      renderSwatches();
-      if (useRoomSync) {
-        set(ref(db, `rooms/${roomCode}/games/dots/colors`), colors).catch(() => {});
-      }
-    }
+    let seats = { 1: null, 2: null };
+    let botSeats = { 1: false, 2: false };
+    let state = {
+      edges: freshEdges(),
+      boxes: freshBoxes(),
+      turn: 1,
+      updatedAt: Date.now()
+    };
 
-    function renderSwatches() {
-      [1, 2].forEach(pNum => {
-        const box = document.getElementById(`p${pNum}-swatches`);
-        const otherHex = colors[pNum === 1 ? 2 : 1];
-        box.innerHTML = "";
-        PALETTE.forEach(hex => {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "swatch" + (colors[pNum] === hex ? " selected" : "");
-          btn.style.background = hex;
-          btn.disabled = otherHex === hex;
-          btn.onclick = () => pickColor(pNum, hex);
-          box.appendChild(btn);
-        });
-      });
-    }
-
-    function isBotSeat(seatNum) {
-      if (!useRoomSync) {
-        if (!seats[1] && !seats[2]) return seatNum === 2;
-        return !seats[seatNum];
-      }
-      return !seats[seatNum];
-    }
-
-    function mySeat() {
-      if (seats[1] === deviceId) return 1;
-      if (seats[2] === deviceId) return 2;
-      if (!useRoomSync && !seats[1] && !seats[2]) return state.turn === 1 ? 1 : 0;
+    function activePlayerNum() {
+      if (seats[1] === deviceId && !botSeats[1]) return 1;
+      if (seats[2] === deviceId && !botSeats[2]) return 2;
+      if (!useRoomSync && !seats[1] && !seats[2] && !botSeats[1]) return 1;
       return 0;
     }
 
-    function canHumanActNow() {
-      if (isBotSeat(state.turn)) return false;
-      if (!useRoomSync) return true;
-      return mySeat() === state.turn;
+    function isBotSeat(pNum) {
+      return Boolean(botSeats[pNum]);
     }
 
-    function claimSeat(seatNum) {
-      if (!useRoomSync) return;
-      const owner = seats[seatNum];
+    function countScores(boxes) {
+      let p1 = 0, p2 = 0;
+      for (let r = 0; r < BOXES; r++) {
+        for (let c = 0; c < BOXES; c++) {
+          if (boxes[r][c] === 1) p1++;
+          else if (boxes[r][c] === 2) p2++;
+        }
+      }
+      return { p1, p2, total: p1 + p2 };
+    }
+
+    function claimCompletedBoxes(edges, boxes, player) {
+      let claimed = 0;
+      for (let r = 0; r < BOXES; r++) {
+        for (let c = 0; c < BOXES; c++) {
+          if (boxes[r][c]) continue;
+          const top = edges.h[r][c];
+          const bot = edges.h[r + 1][c];
+          const left = edges.v[r][c];
+          const right = edges.v[r][c + 1];
+          if (top && bot && left && right) {
+            boxes[r][c] = player;
+            claimed++;
+          }
+        }
+      }
+      return claimed;
+    }
+
+    function playEdge(kind, r, c, actorNum) {
+      const { total } = countScores(state.boxes);
+      if (!actorNum || total >= BOXES * BOXES || state.turn !== actorNum) return;
+
+      const nextEdges = {
+        h: state.edges.h.map(row => [...row]),
+        v: state.edges.v.map(row => [...row])
+      };
+      const nextBoxes = state.boxes.map(row => [...row]);
+
+      if (kind === "h") {
+        if (nextEdges.h[r][c]) return;
+        nextEdges.h[r][c] = actorNum;
+      } else {
+        if (nextEdges.v[r][c]) return;
+        nextEdges.v[r][c] = actorNum;
+      }
+
+      const gained = claimCompletedBoxes(nextEdges, nextBoxes, actorNum);
+      state = {
+        edges: nextEdges,
+        boxes: nextBoxes,
+        turn: gained > 0 ? actorNum : (actorNum === 1 ? 2 : 1),
+        updatedAt: Date.now()
+      };
+      syncState();
+    }
+
+    function countBoxSides(edges, r, c) {
+      return (edges.h[r][c] ? 1 : 0) +
+             (edges.h[r + 1][c] ? 1 : 0) +
+             (edges.v[r][c] ? 1 : 0) +
+             (edges.v[r][c + 1] ? 1 : 0);
+    }
+
+    function pickBotMove() {
+      const candidates = [];
+      for (let r = 0; r < DOTS; r++) {
+        for (let c = 0; c < BOXES; c++) {
+          if (!state.edges.h[r][c]) candidates.push({ kind: "h", r, c });
+        }
+      }
+      for (let r = 0; r < BOXES; r++) {
+        for (let c = 0; c < DOTS; c++) {
+          if (!state.edges.v[r][c]) candidates.push({ kind: "v", r, c });
+        }
+      }
+      if (!candidates.length) return null;
+
+      for (const mv of candidates) {
+        const testE = { h: state.edges.h.map(x => [...x]), v: state.edges.v.map(x => [...x]) };
+        const testB = state.boxes.map(x => [...x]);
+        testE[mv.kind][mv.r][mv.c] = 2;
+        if (claimCompletedBoxes(testE, testB, 2) > 0) return mv;
+      }
+
+      const safe = candidates.filter(mv => {
+        const testE = { h: state.edges.h.map(x => [...x]), v: state.edges.v.map(x => [...x]) };
+        testE[mv.kind][mv.r][mv.c] = 2;
+        for (let r = 0; r < BOXES; r++) {
+          for (let c = 0; c < BOXES; c++) {
+            if (!state.boxes[r][c] && countBoxSides(testE, r, c) === 3) return false;
+          }
+        }
+        return true;
+      });
+
+      const pool = safe.length ? safe : candidates;
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    let botTimer = null;
+    function scheduleBotTurn() {
+      if (botTimer) {
+        clearTimeout(botTimer);
+        botTimer = null;
+      }
+      const { total } = countScores(state.boxes);
+      if (total >= BOXES * BOXES) return;
+      if (!isBotSeat(state.turn)) return;
+
+      botTimer = setTimeout(() => {
+        const { total: nowTotal } = countScores(state.boxes);
+        if (nowTotal >= BOXES * BOXES || !isBotSeat(state.turn)) return;
+        const mv = pickBotMove();
+        if (mv) playEdge(mv.kind, mv.r, mv.c, state.turn);
+      }, 320);
+    }
+
+    function syncState() {
+      render();
+      if (useRoomSync) {
+        set(ref(db, `rooms/${roomCode}/games/dots/state`), state).catch(() => {});
+      }
+    }
+
+    function syncRoster() {
+      if (useRoomSync) {
+        set(ref(db, `rooms/${roomCode}/games/dots/seats`), seats).catch(() => {});
+        set(ref(db, `rooms/${roomCode}/games/dots/bots`), botSeats).catch(() => {});
+      }
+    }
+
+    document.getElementById("new-game-btn").onclick = () => {
+      if (botTimer) {
+        clearTimeout(botTimer);
+        botTimer = null;
+      }
+      state = {
+        edges: freshEdges(),
+        boxes: freshBoxes(),
+        turn: 1,
+        updatedAt: Date.now()
+      };
+      syncState();
+    };
+
+    function claimSeat(pNum) {
+      const owner = seats[pNum];
       if (owner && owner !== deviceId) return;
       const next = {
         1: seats[1] === deviceId ? null : seats[1],
         2: seats[2] === deviceId ? null : seats[2]
       };
-      next[seatNum] = owner === deviceId ? null : deviceId;
+      const isReleasing = owner === deviceId;
+      next[pNum] = isReleasing ? null : deviceId;
+      if (!isReleasing) botSeats = { ...botSeats, [pNum]: false };
       seats = next;
-      set(ref(db, `rooms/${roomCode}/games/dots/seats`), seats).catch(() => {});
+      syncRoster();
+      render();
+    }
+
+    function toggleBotSeat(pNum) {
+      const owner = seats[pNum];
+      if (owner && owner !== deviceId) return;
+      const nextBotOn = !botSeats[pNum];
+      botSeats = { ...botSeats, [pNum]: nextBotOn };
+      if (nextBotOn && seats[pNum] === deviceId) {
+        seats = { ...seats, [pNum]: null };
+      }
+      syncRoster();
       render();
     }
 
     document.getElementById("seat-1-btn").onclick = () => claimSeat(1);
     document.getElementById("seat-2-btn").onclick = () => claimSeat(2);
+    document.getElementById("bot-1-btn").onclick = () => toggleBotSeat(1);
+    document.getElementById("bot-2-btn").onclick = () => toggleBotSeat(2);
     document.getElementById("clear-seats-btn").onclick = () => {
-      if (!useRoomSync) return;
+      if (botTimer) {
+        clearTimeout(botTimer);
+        botTimer = null;
+      }
       seats = { 1: null, 2: null };
-      set(ref(db, `rooms/${roomCode}/games/dots/seats`), seats).catch(() => {});
+      botSeats = { 1: false, 2: false };
+      syncRoster();
       render();
     };
-
-    function countBoxEdges(h, v, br, bc) {
-      let edges = 0;
-      if (h[br][bc]) edges++;
-      if (h[br + 1][bc]) edges++;
-      if (v[br][bc]) edges++;
-      if (v[br][bc + 1]) edges++;
-      return edges;
-    }
-
-    function evaluateMove(h, v, type, r, c) {
-      const th = h.map(row => [...row]);
-      const tv = v.map(row => [...row]);
-      if (type === "h") th[r][c] = 1;
-      else tv[r][c] = 1;
-
-      let completed = 0;
-      let createsThirdEdge = 0;
-      for (let br = 0; br < N; br++) {
-        for (let bc = 0; bc < N; bc++) {
-          const edges = countBoxEdges(th, tv, br, bc);
-          if (edges === 4) completed++;
-          else if (edges === 3) createsThirdEdge++;
-        }
-      }
-      return { completed, createsThirdEdge };
-    }
-
-    function pickBotLine() {
-      const candidates = [];
-      for (let r = 0; r <= N; r++) {
-        for (let c = 0; c < N; c++) {
-          if (!state.hLines[r][c]) candidates.push({ type: "h", r, c });
-        }
-      }
-      for (let r = 0; r < N; r++) {
-        for (let c = 0; c <= N; c++) {
-          if (!state.vLines[r][c]) candidates.push({ type: "v", r, c });
-        }
-      }
-      if (!candidates.length) return null;
-
-      const scoringMoves = candidates.filter(m => evaluateMove(state.hLines, state.vLines, m.type, m.r, m.c).completed > 0);
-      if (scoringMoves.length) {
-        scoringMoves.sort((a, b) =>
-          evaluateMove(state.hLines, state.vLines, b.type, b.r, b.c).completed -
-          evaluateMove(state.hLines, state.vLines, a.type, a.r, a.c).completed
-        );
-        return scoringMoves[0];
-      }
-
-      const safeMoves = candidates.filter(m => evaluateMove(state.hLines, state.vLines, m.type, m.r, m.c).createsThirdEdge === 0);
-      const pool = safeMoves.length ? safeMoves : candidates;
-      return pool[Math.floor(Math.random() * pool.length)];
-    }
-
-    function applyLine(type, r, c, allowBot = false) {
-      if (!allowBot && !canHumanActNow()) return;
-      const h = state.hLines.map(row => [...row]);
-      const v = state.vLines.map(row => [...row]);
-      const b = state.boxes.map(row => [...row]);
-
-      if (type === "h") {
-        if (h[r][c]) return;
-        h[r][c] = state.turn;
-      } else {
-        if (v[r][c]) return;
-        v[r][c] = state.turn;
-      }
-
-      let claimedBox = false;
-      for (let br = 0; br < N; br++) {
-        for (let bc = 0; bc < N; bc++) {
-          if (!b[br][bc] && h[br][bc] && h[br + 1][bc] && v[br][bc] && v[br][bc + 1]) {
-            b[br][bc] = state.turn;
-            claimedBox = true;
-          }
-        }
-      }
-
-      state = {
-        hLines: h,
-        vLines: v,
-        boxes: b,
-        turn: claimedBox ? state.turn : (state.turn === 1 ? 2 : 1),
-        lastMove: { type, r, c, player: state.turn },
-        updatedAt: Date.now()
-      };
-      render();
-      if (useRoomSync) {
-        set(ref(db, `rooms/${roomCode}/games/dots/state`), state).catch(() => {});
-      }
-    }
-
-    let botTimer = null;
-    function scheduleBotIfNeeded() {
-      if (botTimer) {
-        clearTimeout(botTimer);
-        botTimer = null;
-      }
-      let totalBoxes = 0;
-      for (let r = 0; r < N; r++) {
-        for (let c = 0; c < N; c++) {
-          if (state.boxes[r][c]) totalBoxes++;
-        }
-      }
-      if (totalBoxes >= N * N) return;
-      if (!isBotSeat(state.turn)) return;
-
-      botTimer = setTimeout(() => {
-        if (!isBotSeat(state.turn)) return;
-        const move = pickBotLine();
-        if (move) applyLine(move.type, move.r, move.c, true);
-      }, 220);
-    }
-
-    document.getElementById("reset-btn").onclick = () => {
-      if (botTimer) {
-        clearTimeout(botTimer);
-        botTimer = null;
-      }
-      state = freshState();
-      render();
-      if (useRoomSync) {
-        set(ref(db, `rooms/${roomCode}/games/dots/state`), state).catch(() => {});
-      }
-    };
-
-    function isLastLine(type, r, c) {
-      const lm = state.lastMove;
-      return Boolean(lm && lm.type === type && lm.r === r && lm.c === c);
-    }
 
     function render() {
-      applyColors();
-      renderSwatches();
-
+      const me = activePlayerNum();
       const s1Btn = document.getElementById("seat-1-btn");
       const s2Btn = document.getElementById("seat-2-btn");
-      const seatStatus = document.getElementById("seat-status");
+      const b1Btn = document.getElementById("bot-1-btn");
+      const b2Btn = document.getElementById("bot-2-btn");
 
-      if (useRoomSync) {
-        const s1Mine = seats[1] === deviceId;
-        const s2Mine = seats[2] === deviceId;
-        const s1Taken = Boolean(seats[1]) && !s1Mine;
-        const s2Taken = Boolean(seats[2]) && !s2Mine;
+      const s1Mine = seats[1] === deviceId;
+      const s2Mine = seats[2] === deviceId;
+      const s1Taken = Boolean(seats[1]) && !s1Mine;
+      const s2Taken = Boolean(seats[2]) && !s2Mine;
 
-        s1Btn.textContent = s1Mine ? "P1: You ✓" : (s1Taken ? "P1: Taken" : "Claim P1 (Bot)");
-        s2Btn.textContent = s2Mine ? "P2: You ✓" : (s2Taken ? "P2: Taken" : "Claim P2 (Bot)");
-        s1Btn.classList.toggle("claimed", s1Mine);
-        s2Btn.classList.toggle("claimed", s2Mine);
-        s1Btn.disabled = s1Taken;
-        s2Btn.disabled = s2Taken;
+      s1Btn.textContent = s1Mine ? "P1 (Cyan): You ✓" : (s1Taken ? "P1: Taken" : "Claim P1 (Cyan)");
+      s2Btn.textContent = s2Mine ? "P2 (Pink): You ✓" : (s2Taken ? "P2: Taken" : "Claim P2 (Pink)");
+      s1Btn.classList.toggle("claimed", s1Mine);
+      s2Btn.classList.toggle("claimed", s2Mine);
+      s1Btn.disabled = s1Taken;
+      s2Btn.disabled = s2Taken;
 
-        const mine = mySeat();
-        if (!seats[1] && !seats[2]) seatStatus.textContent = "Both P1 & P2 running as Bots — claim a seat to take control!";
-        else if (!mine) seatStatus.textContent = "Spectating — unclaimed seat runs as a Bot.";
-        else seatStatus.textContent = `You control Player ${mine} (unclaimed seat is a Bot).`;
-      }
+      b1Btn.textContent = botSeats[1] ? "P1 Bot: On" : "P1 Bot: Off";
+      b2Btn.textContent = botSeats[2] ? "P2 Bot: On" : "P2 Bot: Off";
+      b1Btn.classList.toggle("bot-on", Boolean(botSeats[1]));
+      b2Btn.classList.toggle("bot-on", Boolean(botSeats[2]));
+      b1Btn.disabled = s1Taken;
+      b2Btn.disabled = s2Taken;
 
-      let s1 = 0, s2 = 0;
-      for (let r = 0; r < N; r++) {
-        for (let c = 0; c < N; c++) {
-          if (state.boxes[r][c] === 1) s1++;
-          if (state.boxes[r][c] === 2) s2++;
-        }
-      }
-      document.getElementById("score1").textContent = s1;
-      document.getElementById("score2").textContent = s2;
+      const { p1, p2, total } = countScores(state.boxes);
+      document.getElementById("score-badge").textContent = `P1: ${p1} • P2: ${p2}`;
 
-      const statusEl = document.getElementById("turn-status");
-      const botTag = isBotSeat(state.turn) ? " [Bot]" : "";
-      if (s1 + s2 === N * N) {
-        statusEl.textContent = s1 === s2 ? "Tie Game!" : (s1 > s2 ? "Player 1 Wins!" : "Player 2 Wins!");
+      const statusLine = document.getElementById("status-line");
+      if (total >= BOXES * BOXES) {
+        const who = p1 > p2 ? (isBotSeat(1) ? "Bot 1 (Cyan)" : "P1 (Cyan)") :
+                    p2 > p1 ? (isBotSeat(2) ? "Bot 2 (Pink)" : "P2 (Pink)") : null;
+        statusLine.textContent = who
+          ? `🏆 ${who} wins ${Math.max(p1, p2)} to ${Math.min(p1, p2)}! Tap New Grid to replay.`
+          : `🤝 Tie game (${p1}–${p2})! Tap New Grid to replay.`;
       } else {
-        statusEl.textContent = `Player ${state.turn}'s Turn${botTag}`;
+        const turnWho = isBotSeat(state.turn)
+          ? `Bot ${state.turn} (${state.turn === 1 ? "Cyan" : "Pink"})`
+          : `P${state.turn} (${state.turn === 1 ? "Cyan" : "Pink"})`;
+        statusLine.textContent = state.turn === me && !isBotSeat(me)
+          ? `Your turn (P${me}) — tap any line between dots.`
+          : `${turnWho}'s turn to draw a line.`;
       }
 
-      const allowed = canHumanActNow();
-      const grid = document.getElementById("grid");
-      grid.innerHTML = "";
+      const svg = document.getElementById("board-svg");
+      svg.innerHTML = "";
+      const pad = 52;
+      const span = (420 - pad * 2) / BOXES;
+      const canClick = Boolean(me) && !isBotSeat(me) && state.turn === me && total < BOXES * BOXES;
 
-      for (let gr = 0; gr < N * 2 + 1; gr++) {
-        for (let gc = 0; gc < N * 2 + 1; gc++) {
-          const rEven = gr % 2 === 0;
-          const cEven = gc % 2 === 0;
+      for (let r = 0; r < BOXES; r++) {
+        for (let c = 0; c < BOXES; c++) {
+          const owner = state.boxes[r][c];
+          const x = pad + c * span;
+          const y = pad + r * span;
+          const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+          rect.setAttribute("x", x + 3);
+          rect.setAttribute("y", y + 3);
+          rect.setAttribute("width", span - 6);
+          rect.setAttribute("height", span - 6);
+          rect.setAttribute("rx", 8);
+          rect.setAttribute("class", "box-fill" + (owner === 1 ? " p1" : owner === 2 ? " p2" : ""));
+          svg.appendChild(rect);
 
-          if (rEven && cEven) {
-            const dot = document.createElement("div");
-            dot.className = "dot";
-            grid.appendChild(dot);
-          } else if (rEven && !cEven) {
-            const r = gr / 2, c = (gc - 1) / 2;
-            const val = state.hLines[r][c];
-            const btn = document.createElement("button");
-            btn.className = "line-h" +
-              (val === 1 ? " p1" : val === 2 ? " p2" : "") +
-              (isLastLine("h", r, c) ? " last-move" : "");
-            btn.disabled = !allowed || Boolean(val);
-            btn.onclick = () => applyLine("h", r, c, false);
-            grid.appendChild(btn);
-          } else if (!rEven && cEven) {
-            const r = (gr - 1) / 2, c = gc / 2;
-            const val = state.vLines[r][c];
-            const btn = document.createElement("button");
-            btn.className = "line-v" +
-              (val === 1 ? " p1" : val === 2 ? " p2" : "") +
-              (isLastLine("v", r, c) ? " last-move" : "");
-            btn.disabled = !allowed || Boolean(val);
-            btn.onclick = () => applyLine("v", r, c, false);
-            grid.appendChild(btn);
-          } else {
-            const r = (gr - 1) / 2, c = (gc - 1) / 2;
-            const val = state.boxes[r][c];
-            const box = document.createElement("div");
-            box.className = "box" + (val === 1 ? " p1" : val === 2 ? " p2" : "");
-            box.textContent = val === 1 ? "1" : val === 2 ? "2" : "";
-            grid.appendChild(box);
+          if (owner) {
+            const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            txt.setAttribute("x", x + span / 2);
+            txt.setAttribute("y", y + span / 2);
+            txt.setAttribute("class", "box-label");
+            txt.textContent = owner === 1 ? "1" : "2";
+            svg.appendChild(txt);
           }
         }
       }
 
-      scheduleBotIfNeeded();
+      for (let r = 0; r < DOTS; r++) {
+        for (let c = 0; c < BOXES; c++) {
+          const x1 = pad + c * span, y1 = pad + r * span, x2 = pad + (c + 1) * span;
+          const val = state.edges.h[r][c];
+          const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          line.setAttribute("x1", x1); line.setAttribute("y1", y1); line.setAttribute("x2", x2); line.setAttribute("y2", y1);
+          line.setAttribute("class", "edge-line" + (val === 1 ? " p1" : val === 2 ? " p2" : ""));
+          svg.appendChild(line);
+
+          if (!val && canClick) {
+            const hit = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            hit.setAttribute("x1", x1); hit.setAttribute("y1", y1); hit.setAttribute("x2", x2); hit.setAttribute("y2", y1);
+            hit.setAttribute("class", "edge-hit");
+            hit.onclick = () => playEdge("h", r, c, me);
+            svg.appendChild(hit);
+          }
+        }
+      }
+
+      for (let r = 0; r < BOXES; r++) {
+        for (let c = 0; c < DOTS; c++) {
+          const x1 = pad + c * span, y1 = pad + r * span, y2 = pad + (r + 1) * span;
+          const val = state.edges.v[r][c];
+          const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          line.setAttribute("x1", x1); line.setAttribute("y1", y1); line.setAttribute("x2", x1); line.setAttribute("y2", y2);
+          line.setAttribute("class", "edge-line" + (val === 1 ? " p1" : val === 2 ? " p2" : ""));
+          svg.appendChild(line);
+
+          if (!val && canClick) {
+            const hit = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            hit.setAttribute("x1", x1); hit.setAttribute("y1", y1); hit.setAttribute("x2", x1); hit.setAttribute("y2", y2);
+            hit.setAttribute("class", "edge-hit");
+            hit.onclick = () => playEdge("v", r, c, me);
+            svg.appendChild(hit);
+          }
+        }
+      }
+
+      for (let r = 0; r < DOTS; r++) {
+        for (let c = 0; c < DOTS; c++) {
+          const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          dot.setAttribute("cx", pad + c * span);
+          dot.setAttribute("cy", pad + r * span);
+          dot.setAttribute("r", 6.5);
+          dot.setAttribute("class", "dot-node");
+          svg.appendChild(dot);
+        }
+      }
+
+      scheduleBotTurn();
     }
 
     render();
@@ -484,17 +463,14 @@
         seats = { 1: null, 2: null, ...(snap.val() || {}) };
         render();
       });
-      onValue(ref(db, `rooms/${roomCode}/games/dots/colors`), snap => {
-        const remoteColors = snap.val();
-        if (remoteColors) {
-          colors = { 1: remoteColors[1] || "#34d399", 2: remoteColors[2] || "#f472b6" };
-          render();
-        }
+      onValue(ref(db, `rooms/${roomCode}/games/dots/bots`), snap => {
+        botSeats = { 1: false, 2: false, ...(snap.val() || {}) };
+        render();
       });
       onValue(ref(db, `rooms/${roomCode}/games/dots/state`), snap => {
         const remote = snap.val();
-        if (remote && Array.isArray(remote.hLines) && remote.hLines.length === N + 1) {
-          state = { ...freshState(), ...remote };
+        if (remote && remote.edges && remote.boxes) {
+          state = { ...state, ...remote };
           render();
         }
       });
