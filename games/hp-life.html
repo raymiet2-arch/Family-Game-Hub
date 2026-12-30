@@ -81,7 +81,7 @@
 
     .players-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
       gap: 10px;
       margin-top: 8px;
     }
@@ -272,7 +272,7 @@
       border-color: var(--amber);
       background: rgba(120, 53, 15, 0.94);
     }
-    .road-stop.chance {
+    .road-stop.encounter {
       border-color: var(--rose);
       background: rgba(136, 19, 55, 0.94);
     }
@@ -324,14 +324,15 @@
       </div>
       <div class="top-actions">
         <button id="add-bot-btn" class="btn" type="button">+ Add Bot</button>
+        <button id="reset-seats-btn" class="btn" type="button">Reset Seats</button>
         <button id="new-game-btn" class="btn primary" type="button">New Road</button>
       </div>
     </div>
 
     <div class="panel">
       <div class="row">
-        <strong>Wizards, Tokens, Adopted Elves &amp; Pensions</strong>
-        <span class="meta">Tap Token icon or House badge on your card to customize</span>
+        <strong>Seats, Tokens, Adopted Elves &amp; Pensions</strong>
+        <span class="meta">Claim a seat, tap Token icon or House badge to customize</span>
       </div>
       <div id="players-grid" class="players-grid"></div>
     </div>
@@ -390,7 +391,6 @@
       { galleons: 15, points: 10, label: "4th Retired" }
     ];
 
-    // Custom Harry Potter cartoon SVG stickers scattered around the board
     const CARTOON_SVGS = [
       `<svg width="78" height="78" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
         <circle cx="40" cy="40" r="36" fill="#fef08a" stroke="#78350f" stroke-width="3"/>
@@ -446,30 +446,17 @@
       { title: "Crossroads", icon: "🛤️", kind: "start" },
       { title: "Diagon Alley", icon: "🛍️", kind: "event" },
       { title: "Ollivanders", icon: "🪄", kind: "event" },
-      { title: "Chance: Howler", icon: "💌", kind: "chance" },
       { title: "Charms Hall", icon: "✨", kind: "event" },
       { title: "Potions Lab", icon: "🧪", kind: "event" },
-      { title: "Adopt Elf", icon: "🧦", kind: "elf" },
-      { title: "Chance: Weasley", icon: "🧨", kind: "chance" },
       { title: "Hogsmeade", icon: "🍺", kind: "event" },
-      { title: "Quidditch Cup", icon: "🥎", kind: "milestone" },
-      { title: "Chance: Jelly", icon: "🍬", kind: "chance" },
       { title: "Library Wing", icon: "📚", kind: "event" },
       { title: "Dueling Ring", icon: "⚡", kind: "event" },
-      { title: "Adopt Elf", icon: "🧦", kind: "elf" },
-      { title: "Chance: Peeves", icon: "👻", kind: "chance" },
       { title: "Room of Req.", icon: "🚪", kind: "event" },
       { title: "Triwizard Task", icon: "🐉", kind: "event" },
-      { title: "O.W.L. Trials", icon: "📜", kind: "milestone" },
-      { title: "Chance: Nargles", icon: "🌿", kind: "chance" },
       { title: "Gringotts", icon: "🪙", kind: "event" },
-      { title: "Adopt Elf", icon: "🧦", kind: "elf" },
-      { title: "Ministry", icon: "🏛️", kind: "event" },
-      { title: "Chance: Trolley", icon: "🛒", kind: "chance" },
-      { title: "N.E.W.T.s", icon: "📖", kind: "milestone" }
+      { title: "Ministry", icon: "🏛️", kind: "event" }
     ];
 
-    // 124 stops along a long S-curve road
     const TOTAL_STOPS = 124;
     const ROAD_STOPS = Array.from({ length: TOTAL_STOPS }, (_, idx) => {
       if (idx === 0) return { title: "Crossroads", icon: "🛤️", kind: "start" };
@@ -477,24 +464,17 @@
       if (idx % 14 === 0) return { title: "Adopt House Elf", icon: "🧦", kind: "elf" };
       if (idx % 18 === 0) return { title: "Grand Milestone", icon: "📜", kind: "milestone" };
       if (idx % 5 === 0) {
-        const chanceTitles = [
-          "Chance: Howler!",
-          "Chance: Dungbomb!",
-          "Chance: Bertie Bott's",
-          "Chance: Weasley Joke",
-          "Chance: Nargle Alert"
-        ];
         return {
-          title: chanceTitles[(idx / 5) % chanceTitles.length],
-          icon: "🎲",
-          kind: "chance"
+          title: "Wizard Encounter",
+          icon: "🪄",
+          kind: "encounter"
         };
       }
       const base = STOPS_CATALOG[idx % STOPS_CATALOG.length];
       return {
         title: base.title,
         icon: base.icon,
-        kind: base.kind === "start" || base.kind === "finish" ? "event" : base.kind
+        kind: "event"
       };
     });
 
@@ -506,9 +486,10 @@
       return { x, y };
     }
 
-    const CARDS = [
+    // Only revealed when a player actually lands on a Wizard Encounter stop
+    const ENCOUNTER_CARDS = [
       {
-        title: "🎲 Chance: Screaming Howler!",
+        title: "🪄 Wizard Encounter: Screaming Howler!",
         desc: "A fiery red envelope yells about your messy dorm! Pay 15 Galleons or bow dramatically for +15 House Points.",
         choices: [
           { label: "Pay 15 Galleons", apply: p => { p.galleons = Math.max(0, p.galleons - 15); } },
@@ -516,28 +497,28 @@
         ]
       },
       {
-        title: "🎲 Chance: Bertie Bott's Earwax Bean",
+        title: "🪄 Wizard Encounter: Bertie Bott's Earwax Bean",
         desc: "You took a dare and won! Gain +30 Galleons and +15 House Points.",
         apply: p => { p.galleons += 30; p.points += 15; }
       },
       {
-        title: "🎲 Chance: Fred & George Portable Swamp",
-        desc: "You buy a box of extendable ears & joke boxes! Gain +40 Galleons and +10 House Points.",
+        title: "🪄 Wizard Encounter: Fred & George Portable Swamp",
+        desc: "You buy extendable ears & joke boxes! Gain +40 Galleons and +10 House Points.",
         apply: p => { p.galleons += 40; p.points += 10; }
       },
       {
-        title: "🎲 Chance: Adopt a Grateful House Elf",
-        desc: "A cheerful house elf brings you butterbeer and adopts your household! (+20 Pts, +15G).",
+        title: "🪄 Wizard Encounter: Grateful House Elf",
+        desc: "A cheerful house elf brings you butterbeer and joins your household! (+20 Pts, +15G).",
         adoptElf: true,
         apply: p => { p.points += 20; p.galleons += 15; }
       },
       {
-        title: "🎲 Chance: Dungbomb in the Corridor",
+        title: "🪄 Wizard Encounter: Dungbomb in the Corridor",
         desc: "Filch blames the nearest wizard! Pay 20 Galleons to scrub the hallway.",
         apply: p => { p.galleons = Math.max(0, p.galleons - 20); }
       },
       {
-        title: "🎲 Chance: Chocolate Frog Famous Card",
+        title: "🪄 Wizard Encounter: Chocolate Frog Famous Card",
         desc: "You pull a holographic wizard card from a frog box! Gain +25 Galleons and +15 House Points.",
         apply: p => { p.galleons += 25; p.points += 15; }
       }
@@ -581,7 +562,8 @@
     function makePlayer(idx, name, isBot = false) {
       const h = HOUSES[idx % HOUSES.length];
       return {
-        id: isBot ? `bot_${idx + 1}` : deviceId,
+        id: isBot ? `bot_${idx + 1}` : `seat_${idx + 1}`,
+        claimedBy: isBot ? "" : (idx === 0 ? deviceId : ""),
         name: name || (isBot ? `Wizard Bot ${idx + 1}` : (playerName || `Player ${idx + 1}`)),
         house: h.name,
         badge: h.badge,
@@ -608,10 +590,10 @@
         ],
         turnIdx: 0,
         lastRoll: 0,
-        pendingCardIdx: -1,
+        pendingEncounterIdx: -1,
         retiredCount: 0,
         gameOver: false,
-        status: "Choose Hogwarts Schooling (60G) or Jump Right Into the Real World (Free)!",
+        status: "Claim your seat if needed, then choose Hogwarts (60G) or Real World (Free)!",
         updatedAt: Date.now()
       };
     }
@@ -621,6 +603,36 @@
     function currentPlayer() {
       const list = Array.isArray(state.players) ? state.players : [];
       return list[state.turnIdx % Math.max(1, list.length)] || null;
+    }
+
+    function claimSeat(pIdx) {
+      const p = state.players[pIdx];
+      if (!p) return;
+      p.isBot = false;
+      p.claimedBy = deviceId;
+      if (playerName) p.name = playerName;
+      state.updatedAt = Date.now();
+      syncState();
+    }
+
+    function resetSeats() {
+      const botNames = ["Wizard Bot 1", "Hermione Bot", "Ron Bot", "Luna Bot"];
+      state.players = state.players.map((pl, idx) => {
+        const base = makePlayer(idx, idx === 0 ? (playerName || "Player 1") : botNames[idx % botNames.length], idx > 0);
+        return {
+          ...pl,
+          id: base.id,
+          name: base.name,
+          isBot: base.isBot,
+          claimedBy: idx === 0 ? deviceId : "",
+          started: base.isBot ? true : pl.started,
+          pathType: base.isBot ? (idx % 2 === 0 ? "Hogwarts" : "Real World") : pl.pathType
+        };
+      });
+      state.pendingEncounterIdx = -1;
+      state.status = "Seats reset! Claim any open seat or add a bot.";
+      state.updatedAt = Date.now();
+      syncState();
     }
 
     function adoptNextElf(player) {
@@ -702,8 +714,8 @@
       }
     }
 
-    function resolveCardEffect(choiceIdx = 0) {
-      const card = CARDS[state.pendingCardIdx];
+    function resolveEncounterEffect(choiceIdx = 0) {
+      const card = ENCOUNTER_CARDS[state.pendingEncounterIdx];
       const p = currentPlayer();
       if (!card || !p) return;
 
@@ -717,7 +729,7 @@
         card.apply(p);
       }
 
-      state.pendingCardIdx = -1;
+      state.pendingEncounterIdx = -1;
       advanceTurn();
       syncState();
     }
@@ -755,30 +767,38 @@
         bonusNote += applyRetirementPension(p);
       }
 
-      const cardIdx = Math.floor(Math.random() * CARDS.length);
+      const landedOnEncounter = stop.kind === "encounter";
+      const encounterIdx = landedOnEncounter ? Math.floor(Math.random() * ENCOUNTER_CARDS.length) : -1;
+
       if (p.isBot) {
-        const card = CARDS[cardIdx];
-        if (card.adoptElf) {
-          adoptNextElf(p);
+        if (landedOnEncounter && ENCOUNTER_CARDS[encounterIdx]) {
+          const card = ENCOUNTER_CARDS[encounterIdx];
+          if (card.adoptElf) adoptNextElf(p);
+          if (Array.isArray(card.choices) && card.choices.length > 0) {
+            card.choices[card.choices.length - 1].apply(p);
+          } else if (typeof card.apply === "function") {
+            card.apply(p);
+          }
+          bonusNote += ` [${card.title}]`;
         }
-        if (Array.isArray(card.choices) && card.choices.length > 0) {
-          card.choices[card.choices.length - 1].apply(p);
-        } else if (typeof card.apply === "function") {
-          card.apply(p);
-        }
-        state.pendingCardIdx = -1;
+        state.pendingEncounterIdx = -1;
         state.status = `${p.token} ${p.name} spun ${roll} → #${targetIdx + 1} ${stop.title}.${bonusNote}`;
         advanceTurn();
         syncState();
+      } else if (landedOnEncounter) {
+        state.pendingEncounterIdx = encounterIdx;
+        state.status = `${p.token} ${p.name} spun ${roll} → #${targetIdx + 1} Wizard Encounter! Reveal your encounter below.`;
+        syncState();
       } else {
-        state.pendingCardIdx = cardIdx;
-        state.status = `${p.token} ${p.name} spun ${roll} → #${targetIdx + 1} ${stop.title}!${bonusNote}`;
+        state.pendingEncounterIdx = -1;
+        state.status = `${p.token} ${p.name} spun ${roll} → #${targetIdx + 1} ${stop.title}.${bonusNote}`;
+        advanceTurn();
         syncState();
       }
     }
 
     function performSpin() {
-      if (state.gameOver || state.pendingCardIdx >= 0 || spinAnimTimer) return;
+      if (state.gameOver || state.pendingEncounterIdx >= 0 || spinAnimTimer) return;
       const p = currentPlayer();
       if (!p || p.finished) return;
       if (!p.started && !p.isBot) return;
@@ -845,12 +865,12 @@
         clearTimeout(botTimer);
         botTimer = null;
       }
-      if (state.gameOver || state.pendingCardIdx >= 0 || spinAnimTimer) return;
+      if (state.gameOver || state.pendingEncounterIdx >= 0 || spinAnimTimer) return;
       const p = currentPlayer();
       if (!p || !p.isBot || p.finished) return;
 
       botTimer = setTimeout(() => {
-        if (state.gameOver || state.pendingCardIdx >= 0 || spinAnimTimer) return;
+        if (state.gameOver || state.pendingEncounterIdx >= 0 || spinAnimTimer) return;
         const cur = currentPlayer();
         if (!cur || !cur.isBot || cur.finished) return;
         performSpin();
@@ -902,26 +922,33 @@
         p.elves = elves;
 
         const totalScore = p.points + p.galleons + elves.length * 15;
+        const isMine = !p.isBot && p.claimedBy === deviceId;
+        const seatLabel = p.isBot ? "Bot Seat" : (isMine ? "Your Seat" : "Open Seat");
+
         const card = document.createElement("div");
         card.className = `p-card${idx === state.turnIdx && !state.gameOver ? " active-turn" : ""}${p.finished ? " retired-card" : ""}`;
         card.innerHTML = `
           <div class="row">
             <strong>${icon} ${p.name}</strong>
-            <div style="display:flex;gap:4px;">
+            <div style="display:flex;gap:4px;flex-wrap:wrap;">
+              ${!isMine ? `<button type="button" class="btn claim-btn" style="padding:3px 8px;font-size:0.72rem;">Claim Seat</button>` : ""}
               <button type="button" class="btn tok-btn" style="padding:3px 8px;font-size:0.74rem;" title="Change Token">${icon}</button>
               <button type="button" class="btn house-btn" style="padding:3px 9px;font-size:0.74rem;">${p.badge} ${p.house}</button>
             </div>
           </div>
           <div class="stats-line">
+            <span class="pill">${seatLabel}</span>
             <span class="pill">🪙 ${p.galleons}G</span>
             <span class="pill">⭐ ${p.points} Pts</span>
             <span class="pill">🧦 Elves: ${elves.length}</span>
-            <span class="pill">🏅 Score: ${totalScore}</span>
+            <span class="pill">🏅 ${totalScore}</span>
           </div>
           <div class="meta" style="font-size:0.74rem;">
             ${p.finished ? `Retired (#${p.retiredOrder}) • Pension: +${p.pensionGalleons}G / +${p.pensionPoints} Pts` : `Path: ${p.pathType || "Start"} • Elves: ${elves.length ? elves.join(", ") : "None yet"}`}
           </div>
         `;
+        const claimBtn = card.querySelector(".claim-btn");
+        if (claimBtn) claimBtn.onclick = () => claimSeat(idx);
         card.querySelector(".tok-btn").onclick = () => cycleToken(idx);
         card.querySelector(".house-btn").onclick = () => cycleHouse(idx);
         grid.appendChild(card);
@@ -933,7 +960,7 @@
       const eventChoices = document.getElementById("event-choices");
       eventChoices.innerHTML = "";
 
-      const needsStartChoice = Boolean(!state.gameOver && cur && !cur.isBot && !cur.started && state.pendingCardIdx < 0);
+      const needsStartChoice = Boolean(!state.gameOver && cur && !cur.isBot && !cur.started && state.pendingEncounterIdx < 0);
 
       if (needsStartChoice) {
         eventBox.style.display = "block";
@@ -955,10 +982,10 @@
 
         eventChoices.appendChild(hogBtn);
         eventChoices.appendChild(realBtn);
-      } else if (state.pendingCardIdx >= 0 && CARDS[state.pendingCardIdx]) {
-        const c = CARDS[state.pendingCardIdx];
+      } else if (state.pendingEncounterIdx >= 0 && ENCOUNTER_CARDS[state.pendingEncounterIdx]) {
+        const c = ENCOUNTER_CARDS[state.pendingEncounterIdx];
         eventBox.style.display = "block";
-        eventTitle.textContent = `📜 ${c.title}`;
+        eventTitle.textContent = c.title;
         eventDesc.textContent = c.desc;
 
         if (Array.isArray(c.choices) && c.choices.length > 0) {
@@ -967,7 +994,7 @@
             b.type = "button";
             b.className = "btn primary";
             b.textContent = ch.label;
-            b.onclick = () => resolveCardEffect(cIdx);
+            b.onclick = () => resolveEncounterEffect(cIdx);
             eventChoices.appendChild(b);
           });
         } else {
@@ -975,7 +1002,7 @@
           ok.type = "button";
           ok.className = "btn primary";
           ok.textContent = "Continue";
-          ok.onclick = () => resolveCardEffect(0);
+          ok.onclick = () => resolveEncounterEffect(0);
           eventChoices.appendChild(ok);
         }
       } else {
@@ -985,7 +1012,7 @@
       const spinBtn = document.getElementById("spin-btn");
       spinBtn.disabled = Boolean(
         state.gameOver ||
-        state.pendingCardIdx >= 0 ||
+        state.pendingEncounterIdx >= 0 ||
         spinAnimTimer ||
         needsStartChoice ||
         (cur && cur.isBot)
@@ -1024,6 +1051,7 @@
 
     document.getElementById("spin-btn").onclick = () => performSpin();
     document.getElementById("add-bot-btn").onclick = () => addBotPlayer();
+    document.getElementById("reset-seats-btn").onclick = () => resetSeats();
     document.getElementById("new-game-btn").onclick = () => {
       if (botTimer) { clearTimeout(botTimer); botTimer = null; }
       if (spinAnimTimer) { clearTimeout(spinAnimTimer); spinAnimTimer = null; }
