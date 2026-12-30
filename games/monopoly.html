@@ -323,7 +323,7 @@
                 <div id="dice-readout" class="dice-box">🎲 Dice: —</div>
               </div>
             </div>
-            <div class="meta" style="margin-top:4px;">Taxes &amp; tolls build the Pot for State Fair Lot • Doubles roll again (3rd double = Income Tax!)</div>
+            <div class="meta" style="margin-top:4px;">Full color set required to upgrade • Taxes &amp; tolls build the Pot for State Fair Lot • Doubles roll again (3rd double = Income Tax!)</div>
           </div>
 
           <div class="action-row">
@@ -539,6 +539,23 @@
       };
     }
 
+    function hasFullColorSet(g, seatNum, tile) {
+      if (!tile || tile.type !== "prop" || !tile.color) return false;
+      const setTiles = TILES.filter(t => t.type === "prop" && t.color === tile.color);
+      if (!setTiles.length) return false;
+      const owners = g.owners || {};
+      return setTiles.every(t => owners[t.id] && owners[t.id].owner === seatNum);
+    }
+
+    function canUpgradeTile(g, seatNum, tile) {
+      if (!tile || tile.type !== "prop") return false;
+      const own = g.owners && g.owners[tile.id];
+      if (!own || own.owner !== seatNum || (own.houses || 0) >= 3) return false;
+      if (!hasFullColorSet(g, seatNum, tile)) return false;
+      const cash = (g.players && g.players[seatNum] && g.players[seatNum].cash) || 0;
+      return cash >= tile.houseCost;
+    }
+
     function computeRent(g, tile, ownerSeat) {
       if (tile.type === "rail") {
         const depotCount = TILES.filter(t => t.type === "rail" && g.owners[t.id] && g.owners[t.id].owner === ownerSeat).length;
@@ -688,12 +705,11 @@
       if (g.winner || g.turn !== seatNum || g.pendingBuyTile !== null) return;
       const pos = g.players[seatNum].pos;
       const tile = TILES[pos];
-      const own = g.owners[tile.id];
-      if (!tile || tile.type !== "prop" || !own || own.owner !== seatNum || own.houses >= 3) return;
-      if (g.players[seatNum].cash < tile.houseCost) return;
+      if (!canUpgradeTile(g, seatNum, tile)) return;
 
+      const own = g.owners[tile.id];
       g.players[seatNum].cash -= tile.houseCost;
-      own.houses += 1;
+      own.houses = (own.houses || 0) + 1;
       g.lastLog = "Seat " + seatNum + " upgraded " + tile.name + " (Level " + own.houses + " 🏠) for $" + tile.houseCost + "!";
       g.updatedAt = Date.now();
       state = g;
@@ -734,8 +750,8 @@
         } else {
           const pos = (state.players[s] && state.players[s].pos) || 0;
           const tile = TILES[pos];
-          const own = state.owners && state.owners[tile && tile.id];
-          if (tile && tile.type === "prop" && own && own.owner === s && (own.houses || 0) < 3 && ((state.players[s] && state.players[s].cash) || 0) >= tile.houseCost + 250) {
+          const cash = (state.players[s] && state.players[s].cash) || 0;
+          if (tile && canUpgradeTile(state, s, tile) && cash >= tile.houseCost + 250) {
             upgradeCurrentTile(s);
           }
           endTurnForSeat(s);
@@ -967,16 +983,11 @@
         const pendingTile = state.pendingBuyTile !== null && state.pendingBuyTile !== undefined ? TILES[state.pendingBuyTile] : null;
         const myCash = (me && state.players && state.players[me] && state.players[me].cash) || 0;
         const myPosTile = (me && state.players && state.players[me]) ? TILES[state.players[me].pos || 0] : null;
-        const myOwn = myPosTile && state.owners ? state.owners[myPosTile.id] : null;
         const canUpgrade = Boolean(
           myTurn &&
           state.pendingBuyTile === null &&
           myPosTile &&
-          myPosTile.type === "prop" &&
-          myOwn &&
-          myOwn.owner === me &&
-          (myOwn.houses || 0) < 3 &&
-          myCash >= myPosTile.houseCost
+          canUpgradeTile(state, me, myPosTile)
         );
 
         document.getElementById("roll-btn").disabled = !myTurn || state.hasRolled || state.pendingBuyTile !== null;
