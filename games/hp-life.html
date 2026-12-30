@@ -465,7 +465,7 @@
     <div class="panel">
       <div class="row">
         <strong>4 Wizard Seats — Toggle Seats ON/OFF, Claim, or Use Bots</strong>
-        <span class="meta">Stops at 10, 30, 60, 90 • Paydays = Galleons + Money Joke • Yellow = 50 HP Events</span>
+        <span id="deck-counter-label" class="meta">Stops at 10, 30, 60, 90 • Paydays = Galleons + Money Joke • 150 Non-Repeating Events</span>
       </div>
       <div id="players-grid" class="players-grid"></div>
     </div>
@@ -691,74 +691,252 @@
         return { ...pt, icon: "•", kind: "encounter", stopType: "" };
       });
 
-      const ENCOUNTER_CARDS = [
-        { title: "🪄 1. Crimson Howler at Breakfast!", desc: "A screaming red envelope calls you out in front of the Great Hall for 'borrowing' a flying car. Pay 15G or take a dramatic bow (+15 Pts).", choices: [{ label: "Hush Money (-15G)", apply: p => { p.galleons = Math.max(0, p.galleons - 15); } }, { label: "Dramatic Bow (+15 Pts)", apply: p => { p.points += 15; } }] },
-        { title: "🪄 2. Bertie Bott's Earwax Surprise!", desc: "Ron swore it was toasted marshmallow. It was definitely earwax. Courage under fire earns +25G and +15 Pts!", apply: p => { p.galleons += 25; p.points += 15; } },
-        { title: "🪄 3. Lockhart's Pop Quiz Ambush!", desc: "Gilderoy asks your favorite color—which happens to be his own robes. You survive with +20G and +15 Pts!", apply: p => { p.galleons += 20; p.points += 15; } },
-        { title: "🪄 4. Weasleys' Puking Pastilles!", desc: "You faked a sudden illness to skip Potions and sold the spare half at Diagon Alley! Gain +35G and +10 Pts.", apply: p => { p.galleons += 35; p.points += 10; } },
-        { title: "🪄 5. Filch Caught You Out of Bed!", desc: "Mrs. Norris spots your glow stick and Filch wants 20G for 'polishing chains'—or blame Peeves (+10 Pts).", choices: [{ label: "Pay Filch (-20G)", apply: p => { p.galleons = Math.max(0, p.galleons - 20); } }, { label: "Blame Peeves (+10 Pts)", apply: p => { p.points += 10; } }] },
-        { title: "🪄 6. Trelawney's Dramatic Doom Prediction!", desc: "Professor Trelawney gasps that you have 'the Grim'—turns out it's just a stray dog. +25 Pts and +15G!", apply: p => { p.points += 25; p.galleons += 15; } },
-        { title: "🪄 7. Snitch Hit You in the Nose!", desc: "You looked away for half a second and the Golden Snitch bounced right off your forehead. +30G and +15 Pts!", apply: p => { p.galleons += 30; p.points += 15; } },
-        { title: "🪄 8. Grateful House Elf Delivery!", desc: "A loyal house elf sneaks you treacle tart and offers to help around your quarters! (+20 Pts, +15G).", adoptElf: true, apply: p => { p.points += 20; p.galleons += 15; } },
-        { title: "🪄 9. Malfoy's 'My Father Will Hear About This'!", desc: "Draco threatens to write home over Potions marks. Keep cool (+20 Pts) or toss him 15G for broom polish.", choices: [{ label: "Keep Cool (+20 Pts)", apply: p => { p.points += 20; } }, { label: "Toss 15G (-15G)", apply: p => { p.galleons = Math.max(0, p.galleons - 15); } }] },
-        { title: "🪄 10. Grand Staircase Shifted Mid-Step!", desc: "The stairs swung away while you were halfway up. You land safely with +20G and +10 Pts.", apply: p => { p.galleons += 20; p.points += 10; } },
-        { title: "🪄 11. Mandrake Earmuff Slip!", desc: "A baby Mandrake wailed when your earmuff slipped! Plug your ears (+15 Pts) or buy potion tonic (-15G).", choices: [{ label: "Plug Ears (+15 Pts)", apply: p => { p.points += 15; } }, { label: "Buy Tonic (-15G)", apply: p => { p.galleons = Math.max(0, p.galleons - 15); } }] },
-        { title: "🪄 12. Chocolate Frog Famous Wizard Card!", desc: "You pulled a rare Dumbledore card and traded duplicates in the common room! +20G and +15 Pts.", apply: p => { p.galleons += 20; p.points += 15; } },
-        { title: "🪄 13. Peeves's Chalkboard Eraser Trap!", desc: "Peeves rigged a chalkboard eraser over the doorway. Dodge it (+15 Pts) or laugh it off (+10G).", choices: [{ label: "Dodge & Roll (+15 Pts)", apply: p => { p.points += 15; } }, { label: "Laugh Along (+10G)", apply: p => { p.galleons += 10; } }] },
-        { title: "🪄 14. Room of Requirement Appeared!", desc: "Just what you needed popped right out of the wall—extra practice space and supplies! +25 Pts and +20G.", apply: p => { p.points += 25; p.galleons += 20; } },
-        { title: "🪄 15. Bludger Dodged by an Inch!", desc: "A rogue Bludger tore past your sleeve during Quidditch practice! +20 Pts and +25G.", apply: p => { p.points += 20; p.galleons += 25; } },
-        { title: "🪄 16. Honeydukes Sugar Quill Stash!", desc: "You snuck back from Hogsmeade with a Sugar Quill and Fizzing Whizzbees! +15 Pts and +15G.", apply: p => { p.points += 15; p.galleons += 15; } },
-        { title: "🪄 17. Boggart in the Wardrobe!", desc: "A Boggart tried to spook you—you turned it into something ridiculous! +25 Pts.", apply: p => { p.points += 25; } },
-        { title: "🪄 18. Leaky Cauldron Hearth Warmth!", desc: "Tom pours a warm butterbeer by the fire after a rainy trek. +20G and +10 Pts.", apply: p => { p.galleons += 20; p.points += 10; } },
-        { title: "🪄 19. Niffler Raided Your Pouch!", desc: "A shiny-loving Niffler made off with a few coins before you caught it! Pay 15G or chase it (+10 Pts).", choices: [{ label: "Chase Niffler (+10 Pts)", apply: p => { p.points += 10; } }, { label: "Shake Loose (-15G)", apply: p => { p.galleons = Math.max(0, p.galleons - 15); } }] },
-        { title: "🪄 20. Felix Felicis Lucky Morning!", desc: "Everything lines up in your favor today—every charm lands cleanly! +30G and +20 Pts.", apply: p => { p.galleons += 30; p.points += 20; } },
-        { title: "🪄 21. Patronus Charm Spark!", desc: "You conjured a steady silver wisp in Defense class! +25 Pts.", apply: p => { p.points += 25; } },
-        { title: "🪄 22. Ollivanders Wand Core Resonance!", desc: "Your wand sent a shower of golden sparks across the shop! +20G and +15 Pts.", apply: p => { p.galleons += 20; p.points += 15; } },
-        { title: "🪄 23. Cornish Pixies Chaos!", desc: "Pixies lifted a classmate's bag to the chandelier! Help rescue it (+20 Pts) or duck for cover (+10G).", choices: [{ label: "Rescue Bag (+20 Pts)", apply: p => { p.points += 20; } }, { label: "Duck & Cover (+10G)", apply: p => { p.galleons += 10; } }] },
-        { title: "🪄 24. Gringotts Vault Cart Ride!", desc: "A wild underground mine-cart ride ends with a small silver tip! +35G.", apply: p => { p.galleons += 35; } },
-        { title: "🪄 25. Three Broomsticks Butterbeer Round!", desc: "Good company and warm mugs lift everyone's spirits! +15G and +15 Pts.", apply: p => { p.galleons += 15; p.points += 15; } },
-        { title: "🪄 26. Pensieve Memory Glimpse!", desc: "Watching an ancient duel sharpens your strategy! +25 Pts.", apply: p => { p.points += 25; } },
-        { title: "🪄 27. Fireworks in the Courtyard!", desc: "Dr. Filibuster's Fabulous No-Heat Wet-Start Fireworks light up the sky! +20G and +15 Pts.", apply: p => { p.galleons += 20; p.points += 15; } },
-        { title: "🪄 28. Owl Post Express Delivery!", desc: "A snowy owl arrives with an urgent parchment and a small reward! +25G and +10 Pts.", apply: p => { p.galleons += 25; p.points += 10; } },
-        { title: "🪄 29. Polyjuice Potion Bubble!", desc: "Your cauldron bubbled a lively turquoise instead of turning to sludge! +20 Pts and +15G.", apply: p => { p.points += 20; p.galleons += 15; } },
-        { title: "🪄 30. Quidditch Keeper Save!", desc: "You blocked a tough shot right before the buzzer! +25 Pts and +15G.", apply: p => { p.points += 25; p.galleons += 15; } },
-        { title: "🪄 31. Forbidden Forest Glow!", desc: "You stayed on the marked path and spotted glowing mooncalves! +20 Pts and +10G.", apply: p => { p.points += 20; p.galleons += 10; } },
-        { title: "🪄 32. Zonko's Joke Shop Bargain!", desc: "Picked up trick wands and sneezing powder at a discount! +20G and +10 Pts.", apply: p => { p.galleons += 20; p.points += 10; } },
-        { title: "🪄 33. Time-Turner Double Check!", desc: "You double-checked your notes and caught a tiny mistake! +25 Pts.", apply: p => { p.points += 25; } },
-        { title: "🪄 34. Floo Network Ash Sneeze!", desc: "Green flames flared a little too brightly—dust off and keep rolling! +15G and +10 Pts.", apply: p => { p.galleons += 15; p.points += 10; } },
-        { title: "🪄 35. Sorting Hat Whisper!", desc: "A quiet word of encouragement boosts your confidence! +20 Pts and +15G.", apply: p => { p.points += 20; p.galleons += 15; } },
-        { title: "🪄 36. Hippogriff Bow of Respect!", desc: "You bowed low and waited—the Hippogriff bowed right back! +30 Pts and +15G.", apply: p => { p.points += 30; p.galleons += 15; } },
-        { title: "🪄 37. Mirror of Erised Reflection!", desc: "A moment of focus reminds you what you're playing for! +20 Pts.", apply: p => { p.points += 20; } },
-        { title: "🪄 38. Shrieking Shack Echo!", desc: "Strange creaks echoed through the floorboards—keep moving briskly! +15G and +15 Pts.", apply: p => { p.galleons += 15; p.points += 15; } },
-        { title: "🪄 39. Goblet of Fire Spark!", desc: "Blue-white flames flared brightly as you passed the trophy room! +25 Pts and +15G.", apply: p => { p.points += 25; p.galleons += 15; } },
-        { title: "🪄 40. Remembrall Reminder!", desc: "You remembered where you left your spellbook just in time! +15 Pts and +20G.", apply: p => { p.points += 15; p.galleons += 20; } },
-        { title: "🪄 41. Lake Monster Ripples!", desc: "Large ripples disturbed the Black Lake near the boathouse! +20G and +15 Pts.", apply: p => { p.galleons += 20; p.points += 15; } },
-        { title: "🪄 42. Dragon Egg Warmth!", desc: "Careful handling in Care of Magical Creatures earns praise! +25 Pts and +20G.", apply: p => { p.points += 25; p.galleons += 20; } },
-        { title: "🪄 43. Weasleys' Wizard Wheezes Display!", desc: "Vibrant purple-and-gold boxes catch your eye in Diagon Alley! +25G and +15 Pts.", apply: p => { p.galleons += 25; p.points += 15; } },
-        { title: "🪄 44. Portkey Tug!", desc: "A sudden pull behind the navel—and you're right back on your feet! +20 Pts and +15G.", apply: p => { p.points += 20; p.galleons += 15; } },
-        { title: "🪄 45. Dementor Chill Fended Off!", desc: "Warm memories and steady focus keep the chill away! +30 Pts.", apply: p => { p.points += 30; } },
-        { title: "🪄 46. Elder Wand Lore!", desc: "You read up on wand woods and cores in the library! +20 Pts and +15G.", apply: p => { p.points += 20; p.galleons += 15; } },
-        { title: "🪄 47. Phoenix Feather Gleam!", desc: "A single warm golden feather shimmers beside your inkwell! +25 Pts and +25G.", apply: p => { p.points += 25; p.galleons += 25; } },
-        { title: "🪄 48. House Cup Cheer!", desc: "Your House table cheers your latest spellwork! +20 Pts and +20G.", apply: p => { p.points += 20; p.galleons += 20; } },
-        { title: "🪄 49. Midnight Astronomy Tower!", desc: "Clear skies reveal bright constellations above the castle! +20 Pts and +15G.", apply: p => { p.points += 20; p.galleons += 15; } },
-        { title: "🪄 50. Great Hall Feast Finale!", desc: "Floating candles and platters of feast food celebrate your journey! +30G and +20 Pts.", apply: p => { p.galleons += 30; p.points += 20; } }
+      const BASE_ENCOUNTER_CARDS = [
+        { title: "Crimson Howler at Breakfast!", desc: "A screaming red envelope calls you out in front of the Great Hall for 'borrowing' a flying car. Pay 15G or take a dramatic bow (+15 Pts).", choices: [{ label: "Hush Money (-15G)", apply: p => { p.galleons = Math.max(0, p.galleons - 15); } }, { label: "Dramatic Bow (+15 Pts)", apply: p => { p.points += 15; } }] },
+        { title: "Bertie Bott's Earwax Surprise!", desc: "Ron swore it was toasted marshmallow. It was definitely earwax. Courage under fire earns +25G and +15 Pts!", apply: p => { p.galleons += 25; p.points += 15; } },
+        { title: "Lockhart's Pop Quiz Ambush!", desc: "Gilderoy asks your favorite color—which happens to be his own robes. You survive with +20G and +15 Pts!", apply: p => { p.galleons += 20; p.points += 15; } },
+        { title: "Weasleys' Puking Pastilles!", desc: "You faked a sudden illness to skip Potions and sold the spare half at Diagon Alley! Gain +35G and +10 Pts.", apply: p => { p.galleons += 35; p.points += 10; } },
+        { title: "Filch Caught You Out of Bed!", desc: "Mrs. Norris spots your glow stick and Filch wants 20G for 'polishing chains'—or blame Peeves (+10 Pts).", choices: [{ label: "Pay Filch (-20G)", apply: p => { p.galleons = Math.max(0, p.galleons - 20); } }, { label: "Blame Peeves (+10 Pts)", apply: p => { p.points += 10; } }] },
+        { title: "Trelawney's Dramatic Doom Prediction!", desc: "Professor Trelawney gasps that you have 'the Grim'—turns out it's just a stray dog. +25 Pts and +15G!", apply: p => { p.points += 25; p.galleons += 15; } },
+        { title: "Snitch Hit You in the Nose!", desc: "You looked away for half a second and the Golden Snitch bounced right off your forehead. +30G and +15 Pts!", apply: p => { p.galleons += 30; p.points += 15; } },
+        { title: "Grateful House Elf Delivery!", desc: "A loyal house elf sneaks you treacle tart and offers to help around your quarters! (+20 Pts, +15G).", adoptElf: true, apply: p => { p.points += 20; p.galleons += 15; } },
+        { title: "Malfoy's 'My Father Will Hear About This'!", desc: "Draco threatens to write home over Potions marks. Keep cool (+20 Pts) or toss him 15G for broom polish.", choices: [{ label: "Keep Cool (+20 Pts)", apply: p => { p.points += 20; } }, { label: "Toss 15G (-15G)", apply: p => { p.galleons = Math.max(0, p.galleons - 15); } }] },
+        { title: "Grand Staircase Shifted Mid-Step!", desc: "The stairs swung away while you were halfway up. You land safely with +20G and +10 Pts.", apply: p => { p.galleons += 20; p.points += 10; } },
+        { title: "Mandrake Earmuff Slip!", desc: "A baby Mandrake wailed when your earmuff slipped! Plug your ears (+15 Pts) or buy potion tonic (-15G).", choices: [{ label: "Plug Ears (+15 Pts)", apply: p => { p.points += 15; } }, { label: "Buy Tonic (-15G)", apply: p => { p.galleons = Math.max(0, p.galleons - 15); } }] },
+        { title: "Chocolate Frog Famous Wizard Card!", desc: "You pulled a rare Dumbledore card and traded duplicates in the common room! +20G and +15 Pts.", apply: p => { p.galleons += 20; p.points += 15; } },
+        { title: "Peeves's Chalkboard Eraser Trap!", desc: "Peeves rigged a chalkboard eraser over the doorway. Dodge it (+15 Pts) or laugh it off (+10G).", choices: [{ label: "Dodge & Roll (+15 Pts)", apply: p => { p.points += 15; } }, { label: "Laugh Along (+10G)", apply: p => { p.galleons += 10; } }] },
+        { title: "Room of Requirement Appeared!", desc: "Just what you needed popped right out of the wall—extra practice space and supplies! +25 Pts and +20G.", apply: p => { p.points += 25; p.galleons += 20; } },
+        { title: "Bludger Dodged by an Inch!", desc: "A rogue Bludger tore past your sleeve during Quidditch practice! +20 Pts and +25G.", apply: p => { p.points += 20; p.galleons += 25; } },
+        { title: "Honeydukes Sugar Quill Stash!", desc: "You snuck back from Hogsmeade with a Sugar Quill and Fizzing Whizzbees! +15 Pts and +15G.", apply: p => { p.points += 15; p.galleons += 15; } },
+        { title: "Boggart in the Wardrobe!", desc: "A Boggart tried to spook you—you turned it into something ridiculous! +25 Pts.", apply: p => { p.points += 25; } },
+        { title: "Leaky Cauldron Hearth Warmth!", desc: "Tom pours a warm butterbeer by the fire after a rainy trek. +20G and +10 Pts.", apply: p => { p.galleons += 20; p.points += 10; } },
+        { title: "Niffler Raided Your Pouch!", desc: "A shiny-loving Niffler made off with a few coins before you caught it! Pay 15G or chase it (+10 Pts).", choices: [{ label: "Chase Niffler (+10 Pts)", apply: p => { p.points += 10; } }, { label: "Shake Loose (-15G)", apply: p => { p.galleons = Math.max(0, p.galleons - 15); } }] },
+        { title: "Felix Felicis Lucky Morning!", desc: "Everything lines up in your favor today—every charm lands cleanly! +30G and +20 Pts.", apply: p => { p.galleons += 30; p.points += 20; } },
+        { title: "Patronus Charm Spark!", desc: "You conjured a steady silver wisp in Defense class! +25 Pts.", apply: p => { p.points += 25; } },
+        { title: "Ollivanders Wand Core Resonance!", desc: "Your wand sent a shower of golden sparks across the shop! +20G and +15 Pts.", apply: p => { p.galleons += 20; p.points += 15; } },
+        { title: "Cornish Pixies Chaos!", desc: "Pixies lifted a classmate's bag to the chandelier! Help rescue it (+20 Pts) or duck for cover (+10G).", choices: [{ label: "Rescue Bag (+20 Pts)", apply: p => { p.points += 20; } }, { label: "Duck & Cover (+10G)", apply: p => { p.galleons += 10; } }] },
+        { title: "Gringotts Vault Cart Ride!", desc: "A wild underground mine-cart ride ends with a small silver tip! +35G.", apply: p => { p.galleons += 35; } },
+        { title: "Three Broomsticks Butterbeer Round!", desc: "Good company and warm mugs lift everyone's spirits! +15G and +15 Pts.", apply: p => { p.galleons += 15; p.points += 15; } },
+        { title: "Pensieve Memory Glimpse!", desc: "Watching an ancient duel sharpens your strategy! +25 Pts.", apply: p => { p.points += 25; } },
+        { title: "Fireworks in the Courtyard!", desc: "Dr. Filibuster's Fabulous No-Heat Wet-Start Fireworks light up the sky! +20G and +15 Pts.", apply: p => { p.galleons += 20; p.points += 15; } },
+        { title: "Owl Post Express Delivery!", desc: "A snowy owl arrives with an urgent parchment and a small reward! +25G and +10 Pts.", apply: p => { p.galleons += 25; p.points += 10; } },
+        { title: "Polyjuice Potion Bubble!", desc: "Your cauldron bubbled a lively turquoise instead of turning to sludge! +20 Pts and +15G.", apply: p => { p.points += 20; p.galleons += 15; } },
+        { title: "Quidditch Keeper Save!", desc: "You blocked a tough shot right before the buzzer! +25 Pts and +15G.", apply: p => { p.points += 25; p.galleons += 15; } },
+        { title: "Forbidden Forest Glow!", desc: "You stayed on the marked path and spotted glowing mooncalves! +20 Pts and +10G.", apply: p => { p.points += 20; p.galleons += 10; } },
+        { title: "Zonko's Joke Shop Bargain!", desc: "Picked up trick wands and sneezing powder at a discount! +20G and +10 Pts.", apply: p => { p.galleons += 20; p.points += 10; } },
+        { title: "Time-Turner Double Check!", desc: "You double-checked your notes and caught a tiny mistake! +25 Pts.", apply: p => { p.points += 25; } },
+        { title: "Floo Network Ash Sneeze!", desc: "Green flames flared a little too brightly—dust off and keep rolling! +15G and +10 Pts.", apply: p => { p.galleons += 15; p.points += 10; } },
+        { title: "Sorting Hat Whisper!", desc: "A quiet word of encouragement boosts your confidence! +20 Pts and +15G.", apply: p => { p.points += 20; p.galleons += 15; } },
+        { title: "Hippogriff Bow of Respect!", desc: "You bowed low and waited—the Hippogriff bowed right back! +30 Pts and +15G.", apply: p => { p.points += 30; p.galleons += 15; } },
+        { title: "Mirror of Erised Reflection!", desc: "A moment of focus reminds you what you're playing for! +20 Pts.", apply: p => { p.points += 20; } },
+        { title: "Shrieking Shack Echo!", desc: "Strange creaks echoed through the floorboards—keep moving briskly! +15G and +15 Pts.", apply: p => { p.galleons += 15; p.points += 15; } },
+        { title: "Goblet of Fire Spark!", desc: "Blue-white flames flared brightly as you passed the trophy room! +25 Pts and +15G.", apply: p => { p.points += 25; p.galleons += 15; } },
+        { title: "Remembrall Reminder!", desc: "You remembered where you left your spellbook just in time! +15 Pts and +20G.", apply: p => { p.points += 15; p.galleons += 20; } },
+        { title: "Lake Monster Ripples!", desc: "Large ripples disturbed the Black Lake near the boathouse! +20G and +15 Pts.", apply: p => { p.galleons += 20; p.points += 15; } },
+        { title: "Dragon Egg Warmth!", desc: "Careful handling in Care of Magical Creatures earns praise! +25 Pts and +20G.", apply: p => { p.points += 25; p.galleons += 20; } },
+        { title: "Weasleys' Wizard Wheezes Display!", desc: "Vibrant purple-and-gold boxes catch your eye in Diagon Alley! +25G and +15 Pts.", apply: p => { p.galleons += 25; p.points += 15; } },
+        { title: "Portkey Tug!", desc: "A sudden pull behind the navel—and you're right back on your feet! +20 Pts and +15G.", apply: p => { p.points += 20; p.galleons += 15; } },
+        { title: "Dementor Chill Fended Off!", desc: "Warm memories and steady focus keep the chill away! +30 Pts.", apply: p => { p.points += 30; } },
+        { title: "Elder Wand Lore!", desc: "You read up on wand woods and cores in the library! +20 Pts and +15G.", apply: p => { p.points += 20; p.galleons += 15; } },
+        { title: "Phoenix Feather Gleam!", desc: "A single warm golden feather shimmers beside your inkwell! +25 Pts and +25G.", apply: p => { p.points += 25; p.galleons += 25; } },
+        { title: "House Cup Cheer!", desc: "Your House table cheers your latest spellwork! +20 Pts and +20G.", apply: p => { p.points += 20; p.galleons += 20; } },
+        { title: "Midnight Astronomy Tower!", desc: "Clear skies reveal bright constellations above the castle! +20 Pts and +15G.", apply: p => { p.points += 20; p.galleons += 15; } },
+        { title: "Great Hall Feast Finale!", desc: "Floating candles and platters of feast food celebrate your journey! +30G and +20 Pts.", apply: p => { p.galleons += 30; p.points += 20; } }
       ];
 
-      const recentEncounterIndices = [];
+      // Build 100 additional unique wizarding events so the full deck reaches 150 distinct encounters.
+      const EXPANDED_EVENT_TEMPLATES = [
+        ["Wingardium Leviosa Quill Lift", "Your feather quill hovered neatly over your parchment in Charms class!", 15, 15],
+        ["Reparo Cracked Teacup", "A quick wand flick mended a cracked teacup before tea time.", 20, 10],
+        ["Lumos Solem Courtyard Flare", "A bright beam of sunlight cleared the misty courtyard path.", 15, 20],
+        ["Nox Midnight Lantern Dim", "You dimmed a stray lantern quietly during curfew patrol.", 10, 15],
+        ["Accio Lost Parchment", "Your summoning charm retrieved a blowing scroll right off the lawn!", 20, 15],
+        ["Alohomora Locked Chest", "A stuck trunk clicked open smoothly without waking the room.", 25, 10],
+        ["Expelliarmus Practice Duel", "Your Disarming Charm sent a training dummy spinning cleanly!", 15, 25],
+        ["Tarantallegra Dancing Shoes", "Enchanted boots tapped a lively jig down the corridor!", 20, 15],
+        ["Silencio Rowdy Toad", "A loud croaking toad settled down for a peaceful study break.", 15, 15],
+        ["Rictusempra Tickle Spar", "A lighthearted dueling spar left everyone grinning.", 10, 20],
+        ["Mimblewimble Tongue Twister", "A tangled tongue knot broke into laughter after a quick counter-charm.", 20, 10],
+        ["Aguamenti Cauldron Fill", "Clear spring water filled a dry cauldron right on cue.", 15, 15],
+        ["Incendio Hearth Kindling", "A warm spark lit the common room fireplace in one try.", 20, 15],
+        ["Finite Incantatem Spark", "You cancelled a stray jinx before it reached the doorway.", 15, 25],
+        ["Specialis Revelio Ink Check", "Hidden ink appeared on an old map under your wand!", 25, 15],
+        ["Herbivicus Moon-Moss Bloom", "Silver-green moss unfurled under a gentle herbology charm.", 20, 20],
+        ["Arresto Momentum Falling Book", "A stack of heavy tomes floated gently to the table.", 15, 20],
+        ["Diffindo Torn Robe Hem", "A clean severing charm trimmed a frayed cloak edge.", 20, 10],
+        ["Scourgify Cauldron Scrub", "Soap bubbles cleared out baked-on potion residue in seconds.", 15, 15],
+        ["Locomotor Luggage Glide", "Your trunk glided smoothly behind you across the flagstones.", 20, 15],
+        ["Draught of Peace Sip", "A calm, steady breath prepared you for a busy afternoon.", 15, 20],
+        ["Wolfsbane Potion Delivery", "Helping organize potion vials earned quiet appreciation.", 25, 15],
+        ["Veritaserum Storage Check", "Crystal flasks were locked safely on the high shelf.", 20, 15],
+        ["Amortentia Steam Swirl", "Shimmery silver steam rose in a neat spiral from the kettle.", 15, 20],
+        ["Wiggenweld Tonic Brew", "Your brewing notes stayed crystal-clear from start to finish.", 25, 15],
+        ["Skele-Gro Vial Trade", "Traded extra potion ingredients in the supply closet.", 30, 10],
+        ["Pepperup Potion Warmth", "A brisk puff of steam warmed you up after a chilly breeze.", 20, 15],
+        ["Gillyweed Pond Scout", "Spotted shiny pebbles along the shallow edge of the lake.", 25, 15],
+        ["Bezoar Stone Find", "Found a smooth, cool stone tucked beside a potion crate.", 20, 20],
+        ["Moonstone Vial Polish", "Buffed a glass vial until it caught the candlelight.", 15, 15],
+        ["Bowtruckle Twig Handshake", "A tiny leafy guardian perched briefly on your sleeve!", 20, 25],
+        ["Thestral Carriage Wave", "A quiet nod by the edge of the forest felt oddly calming.", 25, 20],
+        ["Fwooper Feather Song", "Brightly colored feathers rustled softly in the creature pen.", 20, 15],
+        ["Jobberknoll Quiet Watch", "A silent blue bird tilted its head as you passed by.", 15, 20],
+        ["Puffskein Purr", "A round, soft puffskein rolled happily across the rug.", 20, 15],
+        ["Chizpurfle Jar Sweep", "Cleared tiny pests away from a stack of spellbooks.", 25, 15],
+        ["Ashwinder Ember Trail", "Spotted a glowing trail of warm cinders in the hearth.", 20, 20],
+        ["Diricawl Feather Puff", "A fluffy bird vanished and reappeared a few paces away!", 25, 15],
+        ["Graph Horn Ridge Glimpse", "High rocky crags echoed with distant mountain wind.", 20, 20],
+        ["Knarlap Garden Check", "Made sure no garden hedgehogs wandered onto the path.", 15, 20],
+        ["Hogsmeade Post Owl", "Delivered an urgent note to the village owlery on time.", 25, 15],
+        ["Madam Puddifoot Tea Break", "Enjoyed a quiet cup of spiced tea away from the crowd.", 15, 15],
+        ["Gladrags Wizardwear Window", "Admired bright patterned socks in the shop window.", 20, 15],
+        ["Scrivenshaft Feather Quills", "Picked up a fresh bundle of smooth writing quills.", 20, 10],
+        ["Borgin & Burkes Curio Glance", "Spotted a ticking pocket watch behind dusty glass.", 25, 15],
+        ["Knockturn Alley Shortcut", "Kept a brisk pace and slipped right back into bright Diagon Alley.", 20, 20],
+        ["Florean Fortescue Ice Cream", "Grabbed a cold scoop of chocolate-chili swirl on a sunny walk.", 20, 15],
+        ["Quality Quidditch Supplies", "Checked out sleek new broom handles and training gloves.", 25, 15],
+        ["Eeylops Owl Emporium", "Heard soft hoots from tawny, barn, and snowy owls.", 15, 20],
+        ["Magical Menagerie Chime", "Small bells tinkled above cages of curious creatures.", 20, 15],
+        ["King's Cross Platform 9¾", "Boarded right on schedule with steam curling across the platform.", 25, 20],
+        ["Hogwarts Express Snack Trolley", "Shared a pumpkin pasty and cauldron cake on the ride!", 15, 20],
+        ["Knight Bus Triple-Decker Hop", "Held onto the rail as the purple bus zipped around a corner!", 25, 15],
+        ["Ministry Atrium Fountain", "Golden wizard statues gleamed beneath the high enchanted ceiling.", 20, 20],
+        ["Department of Mysteries Hall", "Rows of glowing glass orbs hummed softly in the quiet room.", 25, 20],
+        ["Gringotts Marble Lobby", "Tall brass chandeliers sparkled above the busy teller desks.", 30, 15],
+        ["Twelve Grimmauld Place Tapestry", "Creaky floorboards echoed softly down the narrow hallway.", 20, 15],
+        ["Shell Cottage Sea Breeze", "Cool ocean air drifted past whitewashed stone walls.", 25, 15],
+        ["The Burrow Clock Check", "Every pointer on the family clock pointed to 'Traveling' or 'Tea'!", 20, 20],
+        ["Godric's Hollow Snowfall", "Soft snowflakes drifted over quiet cobblestones and hedges.", 20, 20],
+        ["Quidditch Pitch Wind Gust", "A brisk crosswind tested your balance above the stands.", 20, 20],
+        ["Golden Snitch Wing Flutter", "Silver wings fluttered for a split second near the goal hoop.", 30, 20],
+        ["Bludger Repulsor Drill", "Swung a beater's bat cleanly to send a practice ball wide.", 25, 15],
+        ["Quaffle Pass Streak", "Three crisp passes in a row set up a clean score!", 20, 25],
+        ["Chudley Cannons Banner", "Bright orange pennants waved proudly in the breeze.", 15, 15],
+        ["Holyhead Harpies Chant", "Dark green banners swayed as the crowd cheered.", 20, 15],
+        ["Seeker Dive Pull-Up", "Leveled out smoothly just above the grass line!", 25, 25],
+        ["Keeper Ring Patrol", "Kept sharp eyes on all three towering goal hoops.", 20, 20],
+        ["Beater Guard Shift", "Stayed alert for incoming Bludgers from every angle.", 20, 20],
+        ["Rainy Match Mud Splash", "Shook off a splash of pitch mud with a grin.", 15, 20],
+        ["House Hourglass Glimpse", "Colorful gems shimmered inside the tall common room hourglasses.", 20, 20],
+        ["Fat Lady Portrait Greeting", "Sang a clear high note to swing the portrait door open!", 20, 20],
+        ["Grey Lady Library Whisper", "A quiet floating figure drifted past the tall bookshelves.", 15, 25],
+        ["Fat Friar Feast Table", "A cheerful ghost welcomed guests near the banquet hall.", 20, 15],
+        ["Bloody Baron Corridor Pass", "Stepped aside politely as silver-shrouded steps echoed.", 15, 20],
+        ["Prefect's Bathroom Bubbles", "Giant colorful bubbles floated gently across the tiled pool.", 25, 15],
+        ["Hospital Wing Pepper-Up", "Rested up quickly after a long day of classes and chores.", 20, 15],
+        ["Owlery Letter Stamp", "Stamped and dispatched a thick roll of parchment.", 20, 15],
+        ["Clock Tower Pendulum Swing", "The giant brass pendulum swung steadily overhead.", 15, 20],
+        ["Viaduct Courtyard Breeze", "Fresh highland air swept across the stone bridge.", 20, 15],
+        ["Ancient Runes Translation", "Decoded a set of crisp carved runes in half the time.", 25, 20],
+        ["Arithmancy Number Chart", "Balanced a tricky spell-grid equation on the first try.", 20, 20],
+        ["Muggle Studies Gadget Note", "Compared a spinning compass with a Muggle pocket watch.", 20, 15],
+        ["Care of Creatures Feed Bag", "Measured out scoops of dragon liver and unicorn treats.", 25, 15],
+        ["Divination Tea Leaf Spiral", "Swirled a teacup and spotted a funny swirl at the bottom.", 15, 20],
+        ["History of Magic Chalk Dust", "Took crisp notes while chalk danced across the slate board.", 15, 20],
+        ["Transfiguration Matchstick Needle", "Turned a wooden match into a sharp silver sewing needle!", 25, 20],
+        ["Charms Feather Float", "Held a steady wand movement until the feather stayed aloft.", 20, 20],
+        ["Potions Stir Clockwise", "Counted out four slow clockwise stirs without splashing.", 20, 20],
+        ["Defense Against Jinxes Drill", "Blocked a practice hex with a clean shield flick.", 25, 20],
+        ["Midnight Snack Raid", "Found leftover treacle tart and warm milk in the kitchen.", 20, 15],
+        ["Dumbledore's Lemon Drop", "Enjoyed a bright citrus sweet on the stone steps.", 20, 20],
+        ["Hagrid's Rock Cake Crunch", "Test your teeth—and your bravery—on a giant rock cake!", 25, 20],
+        ["McGonagall Tartan Check", "Walked with extra-straight posture past the transfiguration door.", 15, 25],
+        ["Snape's Cauldron Inspection", "Kept your workstation spotless during a surprise check.", 20, 25],
+        ["Flitwick's Stack of Books", "Stood tall on a neat stack of spellbooks to reach the board.", 20, 20],
+        ["Sprout's Greenhouse Mist", "Warm humid air smelled of damp soil and sweet herbs.", 20, 20],
+        ["Hooch's Whistle Call", "A sharp whistle signaled the start of broom handling!", 20, 20],
+        ["Dobby's Matched Socks", "Spotted a pair of bright mismatched socks folded neatly.", 25, 20],
+        ["Fawkes's Golden Song", "A low, soothing phoenix melody lifted everyone's spirits.", 30, 25]
+      ];
+
+      const ENCOUNTER_CARDS = [
+        ...BASE_ENCOUNTER_CARDS.map((card, i) => ({
+          ...card,
+          id: `enc_${String(i + 1).padStart(3, "0")}`,
+          title: `🪄 ${i + 1}. ${card.title}`
+        })),
+        ...EXPANDED_EVENT_TEMPLATES.map(([name, desc, gDelta, pDelta], idx) => {
+          const num = BASE_ENCOUNTER_CARDS.length + idx + 1;
+          return {
+            id: `enc_${String(num).padStart(3, "0")}`,
+            title: `🪄 ${num}. ${name}`,
+            desc: `${desc} (+${gDelta}G, +${pDelta} Pts)`,
+            apply: p => {
+              p.galleons += gDelta;
+              p.points += pDelta;
+            }
+          };
+        })
+      ];
+
       const recentCareerScenarioIds = [];
 
-      function pickEncounterCardIndex() {
-        const total = ENCOUNTER_CARDS.length;
-        const avoidSet = new Set(recentEncounterIndices.slice(-25));
-        const candidates = [];
-        for (let i = 0; i < total; i++) {
-          if (!avoidSet.has(i)) candidates.push(i);
+      function buildShuffledDeck(count = ENCOUNTER_CARDS.length) {
+        const deck = Array.from({ length: count }, (_, i) => i);
+        for (let i = deck.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = deck[i];
+          deck[i] = deck[j];
+          deck[j] = tmp;
         }
-        const pool = candidates.length > 0 ? candidates : Array.from({ length: total }, (_, i) => i);
-        const idx = pool[Math.floor(Math.random() * pool.length)];
-        recentEncounterIndices.push(idx);
-        if (recentEncounterIndices.length > 40) recentEncounterIndices.shift();
-        return idx;
+        return deck;
+      }
+
+      function sanitizeDeck(rawDeck) {
+        const total = ENCOUNTER_CARDS.length;
+        if (!Array.isArray(rawDeck)) return buildShuffledDeck(total);
+        const seen = new Set();
+        const cleaned = [];
+        for (const val of rawDeck) {
+          const n = Number(val);
+          if (Number.isInteger(n) && n >= 0 && n < total && !seen.has(n)) {
+            seen.add(n);
+            cleaned.push(n);
+          }
+        }
+        for (let i = 0; i < total; i++) {
+          if (!seen.has(i)) cleaned.push(i);
+        }
+        return cleaned;
+      }
+
+      function sanitizeUsedEncounterIndices(rawList) {
+        if (!Array.isArray(rawList)) return [];
+        const seen = new Set();
+        const result = [];
+        for (const item of rawList) {
+          let idx = -1;
+          if (typeof item === "number" && Number.isInteger(item)) {
+            idx = item;
+          } else if (typeof item === "string") {
+            const byId = ENCOUNTER_CARDS.findIndex(c => c.id === item);
+            if (byId >= 0) {
+              idx = byId;
+            } else {
+              const parsed = Number(item);
+              if (Number.isInteger(parsed)) idx = parsed;
+            }
+          }
+          if (idx >= 0 && idx < ENCOUNTER_CARDS.length && !seen.has(idx)) {
+            seen.add(idx);
+            result.push(idx);
+          }
+        }
+        return result;
+      }
+
+      // Draws the next card from the shuffled 150-card play-through deck so no card ever repeats.
+      function drawUniqueEncounterIndex() {
+        state.encounterDeck = sanitizeDeck(state.encounterDeck);
+        let cursor = Math.max(0, Math.min(state.encounterDeck.length, Number(state.encounterCursor) || 0));
+        if (cursor >= state.encounterDeck.length) {
+          return -1;
+        }
+        const picked = state.encounterDeck[cursor];
+        state.encounterCursor = cursor + 1;
+        const usedSet = new Set(sanitizeUsedEncounterIndices(state.usedEncounterIds));
+        usedSet.add(picked);
+        state.usedEncounterIds = Array.from(usedSet);
+        return picked;
       }
 
       function getParamCI(searchParams, key) {
@@ -889,7 +1067,7 @@
       }
 
       function storageKey() {
-        return `hp_life_state_v8_${roomCode || "local"}`;
+        return `hp_life_state_v10_${roomCode || "local"}`;
       }
 
       function saveLocalSnapshot(st) {
@@ -978,6 +1156,9 @@
           turnIdx: 0,
           lastRoll: 0,
           pendingEncounterIdx: -1,
+          encounterDeck: buildShuffledDeck(ENCOUNTER_CARDS.length),
+          encounterCursor: 0,
+          usedEncounterIds: [],
           pendingStopType: "",
           pendingCareerOffer: null,
           pendingPaydayCard: null,
@@ -1049,7 +1230,7 @@
         }
       }
 
-      function hydrateState(raw) {
+      function hydrateState(raw, preserveLocalDeck = false) {
         const base = freshState();
         const normalizedPlayers = normalizeFourSeats(raw.players);
         const activePlayers = normalizedPlayers.filter(p => p.enabled);
@@ -1060,10 +1241,25 @@
             ? raw.winnerIdx
             : findLeaderIndex(normalizedPlayers))
           : -1;
+
+        const hasLocalDeck = preserveLocalDeck && state && Array.isArray(state.encounterDeck) && state.encounterDeck.length === ENCOUNTER_CARDS.length;
+        const deck = hasLocalDeck ? sanitizeDeck(state.encounterDeck) : sanitizeDeck(raw.encounterDeck);
+
+        const remoteUsed = sanitizeUsedEncounterIndices(raw.usedEncounterIds);
+        const localUsed = hasLocalDeck ? sanitizeUsedEncounterIndices(state.usedEncounterIds) : [];
+        const mergedUsed = Array.from(new Set([...remoteUsed, ...localUsed]));
+
+        const remoteCursor = Number(raw.encounterCursor) || 0;
+        const localCursor = hasLocalDeck ? (Number(state.encounterCursor) || 0) : 0;
+        const cursor = Math.max(0, Math.min(deck.length, Math.max(remoteCursor, localCursor, mergedUsed.length)));
+
         return {
           ...base,
           ...raw,
           players: normalizedPlayers,
+          encounterDeck: deck,
+          encounterCursor: cursor,
+          usedEncounterIds: mergedUsed,
           turnIdx: Math.max(0, Math.min(SEAT_COUNT - 1, Number(raw.turnIdx) || 0)),
           lastRoll: Number(raw.lastRoll) || 0,
           pendingEncounterIdx: typeof raw.pendingEncounterIdx === "number" ? raw.pendingEncounterIdx : -1,
@@ -1081,7 +1277,7 @@
       }
 
       const savedLocal = loadLocalSnapshot();
-      let state = savedLocal ? hydrateState(savedLocal) : freshState();
+      let state = savedLocal ? hydrateState(savedLocal, false) : freshState();
 
       function currentPlayer() {
         state.players = normalizeFourSeats(state.players);
@@ -1186,7 +1382,6 @@
       function resetSeats() {
         clearTimers();
         clearLocalSnapshot();
-        recentEncounterIndices.length = 0;
         recentCareerScenarioIds.length = 0;
         recentPaydayJokeIndices.length = 0;
         needleDeg = 0;
@@ -1200,6 +1395,9 @@
           turnIdx: 0,
           lastRoll: 0,
           pendingEncounterIdx: -1,
+          encounterDeck: buildShuffledDeck(ENCOUNTER_CARDS.length),
+          encounterCursor: 0,
+          usedEncounterIds: [],
           pendingStopType: "",
           pendingCareerOffer: null,
           pendingPaydayCard: null,
@@ -1207,9 +1405,39 @@
           gameOver: false,
           winnerIdx: -1,
           outcomeText: "",
-          status: "All 4 seats reset and open! Toggle Seat ON/OFF or Bot ON/OFF anytime.",
+          status: `All 4 seats reset and open! Fresh ${ENCOUNTER_CARDS.length}-event deck shuffled (0/${ENCOUNTER_CARDS.length} used).`,
           updatedAt: Date.now()
         };
+        syncState();
+      }
+
+      function startNewJourney() {
+        clearTimers();
+        recentCareerScenarioIds.length = 0;
+        recentPaydayJokeIndices.length = 0;
+        needleDeg = 0;
+        const needleEl = document.getElementById("spinner-needle");
+        if (needleEl) needleEl.style.transform = "rotate(0deg)";
+        const capEl = document.getElementById("spinner-cap");
+        if (capEl) capEl.textContent = "—";
+
+        const keptSeats = normalizeFourSeats(state.players).map((p, idx) => {
+          const fresh = makeSeat(idx, p.claimedBy, p.isBot, p.name, p.enabled);
+          fresh.house = p.house;
+          fresh.badge = p.badge;
+          fresh.token = p.token;
+          return fresh;
+        });
+
+        state = {
+          ...freshState(),
+          players: keptSeats,
+          encounterDeck: buildShuffledDeck(ENCOUNTER_CARDS.length),
+          encounterCursor: 0,
+          usedEncounterIds: [],
+          status: `New play-through started — all ${ENCOUNTER_CARDS.length} wizard events are freshly shuffled and will not repeat!`
+        };
+        ensureValidTurnIndex();
         syncState();
       }
 
@@ -1480,12 +1708,12 @@
         const stopKey = FORCED_STOPS[targetIdx] || sp.stopType;
         const isForcedStop = Boolean(stopKey) && !p.finished;
         const landedOnEncounter = !isForcedStop && sp.kind === "encounter" && !p.finished;
-        const encounterIdx = landedOnEncounter ? pickEncounterCardIndex() : -1;
+        const encounterIdx = landedOnEncounter ? drawUniqueEncounterIndex() : -1;
 
         if (p.isBot) {
           if (isForcedStop) {
             bonusNote += applyBotStopDecision(p, stopKey);
-          } else if (landedOnEncounter && ENCOUNTER_CARDS[encounterIdx]) {
+          } else if (landedOnEncounter && encounterIdx >= 0 && ENCOUNTER_CARDS[encounterIdx]) {
             const card = ENCOUNTER_CARDS[encounterIdx];
             if (card.adoptElf) adoptNextElf(p);
             if (Array.isArray(card.choices) && card.choices.length > 0) {
@@ -1494,6 +1722,8 @@
               card.apply(p);
             }
             bonusNote += ` [${card.title}]`;
+          } else if (landedOnEncounter && encounterIdx < 0) {
+            bonusNote += ` [All ${ENCOUNTER_CARDS.length} unique events used this journey]`;
           }
           state.pendingEncounterIdx = -1;
           state.pendingStopType = "";
@@ -1529,7 +1759,7 @@
           state.status = `${p.token} ${p.name} spun ${roll} → Payday at Space ${targetIdx}! +${paydayInfo.payout}G`;
           state.updatedAt = Date.now();
           syncState();
-        } else if (landedOnEncounter) {
+        } else if (landedOnEncounter && encounterIdx >= 0) {
           state.pendingEncounterIdx = encounterIdx;
           state.pendingStopType = "";
           state.pendingCareerOffer = null;
@@ -1538,6 +1768,9 @@
           state.updatedAt = Date.now();
           syncState();
         } else {
+          if (landedOnEncounter && encounterIdx < 0) {
+            bonusNote += ` All ${ENCOUNTER_CARDS.length} unique wizard events have already appeared in this play-through!`;
+          }
           state.pendingEncounterIdx = -1;
           state.pendingStopType = "";
           state.pendingCareerOffer = null;
@@ -1804,11 +2037,20 @@
       function render() {
         renderBoardOnce();
         state.players = normalizeFourSeats(state.players);
+        state.encounterDeck = sanitizeDeck(state.encounterDeck);
+        state.usedEncounterIds = sanitizeUsedEncounterIndices(state.usedEncounterIds);
+        state.encounterCursor = Math.max(0, Math.min(state.encounterDeck.length, Math.max(Number(state.encounterCursor) || 0, state.usedEncounterIds.length)));
         ensureValidTurnIndex();
         const players = state.players;
         const cur = currentPlayer();
         const activeCount = players.filter(p => p.enabled).length;
         const myTurn = isCurrentTurnOwnedByMe(cur);
+
+        const deckLbl = document.getElementById("deck-counter-label");
+        if (deckLbl) {
+          const remaining = Math.max(0, ENCOUNTER_CARDS.length - state.encounterCursor);
+          deckLbl.textContent = `Stops at 10, 30, 60, 90 • Paydays = Galleons + Money Joke • Unique Events Left: ${remaining}/${ENCOUNTER_CARDS.length} (No Repeats)`;
+        }
 
         const winBanner = document.getElementById("win-banner");
         const winTitle = document.getElementById("win-banner-title");
@@ -1999,8 +2241,8 @@
 
       document.getElementById("spin-btn").onclick = () => performSpin();
       document.getElementById("reset-seats-btn").onclick = () => resetSeats();
-      document.getElementById("new-game-btn").onclick = () => resetSeats();
-      document.getElementById("play-again-btn").onclick = () => resetSeats();
+      document.getElementById("new-game-btn").onclick = () => startNewJourney();
+      document.getElementById("play-again-btn").onclick = () => startNewJourney();
 
       window.__hpApplyRemoteState = function (remote) {
         if (isBusy() || !remote || !Array.isArray(remote.players) || remote.players.length === 0) return;
@@ -2009,7 +2251,7 @@
         const localTs = Number(state.updatedAt) || 0;
         if (initialRemoteApplied && remoteTs > 0 && localTs > 0 && remoteTs <= localTs) return;
         initialRemoteApplied = true;
-        state = hydrateState(remote);
+        state = hydrateState(remote, true);
         saveLocalSnapshot(state);
         render();
       };
