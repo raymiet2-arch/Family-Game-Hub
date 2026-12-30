@@ -81,6 +81,11 @@
       border-color: #38bdf8;
       color: #bae6fd;
     }
+    .btn.music-on {
+      background: rgba(52, 211, 153, 0.22);
+      border-color: var(--lime);
+      color: #a7f3d0;
+    }
     .btn:disabled { opacity: 0.42; cursor: not-allowed; }
     .meta { font-size: 0.82rem; color: rgba(248, 250, 252, 0.88); }
 
@@ -219,17 +224,22 @@
 
     .event-box {
       width: 100%;
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid rgba(251, 191, 36, 0.45);
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(251, 191, 36, 0.55);
       border-radius: 12px;
       padding: 10px 12px;
       text-align: left;
     }
     .choice-row {
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
       gap: 6px;
       margin-top: 8px;
+    }
+    .choice-row .btn {
+      width: 100%;
+      text-align: left;
+      border-radius: 12px;
     }
 
     /* Wizarding Grounds Winding Board Canvas */
@@ -297,12 +307,19 @@
       height: 28px;
       font-size: 0.85rem;
     }
-    .map-node.milestone {
-      background: #1e3a8a;
-      border-color: #93c5fd;
+    .map-node.stop {
+      background: #dc2626;
+      border-color: #fde047;
+      width: 28px;
+      height: 28px;
+      font-size: 0.82rem;
+    }
+    .map-node.payday {
+      background: #059669;
+      border-color: #d1fae5;
       width: 26px;
       height: 26px;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
     }
     .map-node.elf {
       background: #b45309;
@@ -408,6 +425,9 @@
         <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
       </div>
       <div class="top-actions">
+        <button id="music-toggle-btn" class="btn music-on" type="button">🎵 Loop: ON</button>
+        <input id="music-file-input" type="file" accept="audio/*" style="display:none;" />
+        <button id="music-upload-btn" class="btn" type="button">📂 Load Song</button>
         <button id="reset-seats-btn" class="btn" type="button">Reset Seats</button>
         <button id="new-game-btn" class="btn primary" type="button">New Journey</button>
       </div>
@@ -423,8 +443,8 @@
 
     <div class="panel">
       <div class="row">
-        <strong>4 Wizard Seats, Bot Toggles, House Tokens, Elves &amp; Pensions</strong>
-        <span class="meta">Claim a seat, toggle Bot ON/OFF, or tap Token/House</span>
+        <strong>4 Wizard Seats, Bot Toggles, Careers, Factions &amp; Pensions</strong>
+        <span class="meta">Stops at 10, 30, 60, 90 • Paydays every ~10 tiles • Yellow = Random HP Event</span>
       </div>
       <div id="players-grid" class="players-grid"></div>
     </div>
@@ -469,6 +489,9 @@
     </div>
   </div>
 
+  <!-- Continuous looping background audio track -->
+  <audio id="bgm-audio" src="./wizarding-theme.mp3" loop preload="auto"></audio>
+
   <script>
     (function () {
       const SEAT_COUNT = 4;
@@ -486,6 +509,13 @@
 
       const HP_ICONS = ["⚡", "🦉", "🧹", "🧙‍♂️", "🏰", "🐉"];
       const HOUSE_ELVES = ["Dobby", "Winky", "Kreacher", "Hokey"];
+
+      const CAREERS = [
+        { id: "auror", label: "🛡️ Auror", salary: 55, pts: 15 },
+        { id: "potions", label: "🧪 Potions Master", salary: 50, pts: 15 },
+        { id: "magizoologist", label: "🐉 Magizoologist", salary: 45, pts: 20 },
+        { id: "ministry", label: "📜 Ministry Official", salary: 60, pts: 10 }
+      ];
 
       const PENSION_TIERS = [
         { galleons: 80, points: 40, label: "1st Order of Merlin" },
@@ -552,6 +582,15 @@
       const TOTAL_SPACES = 124;
       const MAX_SPACE_IDX = TOTAL_SPACES - 1;
 
+      const FORCED_STOPS = {
+        10: "career",
+        30: "worldcup",
+        60: "army",
+        90: "teacher"
+      };
+
+      const PAYDAY_SPACES = new Set([18, 25, 38, 46, 54, 68, 76, 84, 98, 108, 116]);
+
       function interpolatePolyline(pts, t) {
         if (pts.length === 1) return { x: pts[0][0], y: pts[0][1] };
         const segLengths = [];
@@ -577,14 +616,18 @@
         return { x: pts[pts.length - 1][0], y: pts[pts.length - 1][1] };
       }
 
-      // Standard yellow spaces stay yellow and trigger a random wizard encounter when landed on
       const BOARD_SPACES = Array.from({ length: TOTAL_SPACES }, (_, idx) => {
         const pt = interpolatePolyline(WAYPOINTS, idx / MAX_SPACE_IDX);
-        if (idx === 0) return { ...pt, icon: "🚂", kind: "start" };
-        if (idx === MAX_SPACE_IDX) return { ...pt, icon: "🏆", kind: "finish" };
-        if (idx % 14 === 0) return { ...pt, icon: "🧦", kind: "elf" };
-        if (idx % 18 === 0) return { ...pt, icon: "📜", kind: "milestone" };
-        return { ...pt, icon: "•", kind: "encounter" };
+        if (idx === 0) return { ...pt, icon: "🚂", kind: "start", stopType: "" };
+        if (idx === MAX_SPACE_IDX) return { ...pt, icon: "🏆", kind: "finish", stopType: "" };
+        if (FORCED_STOPS[idx]) {
+          return { ...pt, icon: "🛑", kind: "stop", stopType: FORCED_STOPS[idx] };
+        }
+        if (PAYDAY_SPACES.has(idx)) {
+          return { ...pt, icon: "🪙", kind: "payday", stopType: "" };
+        }
+        if (idx % 14 === 0) return { ...pt, icon: "🧦", kind: "elf", stopType: "" };
+        return { ...pt, icon: "•", kind: "encounter", stopType: "" };
       });
 
       const ENCOUNTER_CARDS = [
@@ -679,9 +722,81 @@
       let moveSeq = 0;
       let lastLocalPushAt = 0;
       let initialRemoteApplied = false;
+      let musicMuted = false;
+      let uploadedSongUrl = "";
+
+      const bgmAudio = document.getElementById("bgm-audio");
+
+      function ensureMusicPlaying() {
+        if (!bgmAudio || musicMuted) return;
+        bgmAudio.loop = true;
+        const p = bgmAudio.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(() => {});
+        }
+      }
+
+      function toggleMusicLoop() {
+        musicMuted = !musicMuted;
+        const btn = document.getElementById("music-toggle-btn");
+        if (bgmAudio) {
+          bgmAudio.loop = true;
+          bgmAudio.muted = musicMuted;
+          if (!musicMuted) {
+            ensureMusicPlaying();
+          }
+        }
+        if (btn) {
+          btn.textContent = musicMuted ? "🔇 Loop: OFF" : "🎵 Loop: ON";
+          btn.classList.toggle("music-on", !musicMuted);
+        }
+      }
+
+      if (bgmAudio) {
+        bgmAudio.loop = true;
+        bgmAudio.addEventListener("ended", () => {
+          if (!musicMuted) {
+            bgmAudio.currentTime = 0;
+            ensureMusicPlaying();
+          }
+        });
+      }
+
+      document.addEventListener("pointerdown", () => {
+        ensureMusicPlaying();
+      }, { passive: true });
+
+      const musicUploadBtn = document.getElementById("music-upload-btn");
+      const musicFileInput = document.getElementById("music-file-input");
+      if (musicUploadBtn && musicFileInput) {
+        musicUploadBtn.onclick = () => musicFileInput.click();
+        musicFileInput.onchange = (e) => {
+          const file = e.target && e.target.files && e.target.files[0];
+          if (!file || !bgmAudio) return;
+          if (uploadedSongUrl) {
+            try { URL.revokeObjectURL(uploadedSongUrl); } catch (_) {}
+          }
+          uploadedSongUrl = URL.createObjectURL(file);
+          bgmAudio.src = uploadedSongUrl;
+          bgmAudio.loop = true;
+          musicMuted = false;
+          bgmAudio.muted = false;
+          const toggleBtn = document.getElementById("music-toggle-btn");
+          if (toggleBtn) {
+            toggleBtn.textContent = "🎵 Loop: ON";
+            toggleBtn.classList.add("music-on");
+          }
+          ensureMusicPlaying();
+        };
+      }
+
+      const musicToggleBtn = document.getElementById("music-toggle-btn");
+      if (musicToggleBtn) {
+        musicToggleBtn.onclick = () => toggleMusicLoop();
+      }
 
       function storageKey() {
-        return `hp_life_state_v1_${roomCode || "local"}`;
+        return `hp_life_state_v2_${roomCode || "local"}`;
       }
 
       function saveLocalSnapshot(st) {
@@ -750,6 +865,10 @@
           token: HP_ICONS[idx % HP_ICONS.length],
           started: Boolean(isBot),
           pathType: isBot ? (idx % 2 === 0 ? "Hogwarts" : "Real World") : "Undecided",
+          career: isBot ? CAREERS[idx % CAREERS.length].label : "",
+          salary: isBot ? CAREERS[idx % CAREERS.length].salary : 40,
+          faction: isBot ? (idx % 2 === 0 ? "Dumbledore's Army" : "Voldemort's Army") : "",
+          isTeacher: false,
           pos: 0,
           galleons: 120,
           points: 10,
@@ -771,6 +890,7 @@
           turnIdx: 0,
           lastRoll: 0,
           pendingEncounterIdx: -1,
+          pendingStopType: "",
           retiredCount: 0,
           gameOver: false,
           winnerIdx: -1,
@@ -812,6 +932,7 @@
             claimedBy: isBot ? "" : (typeof src.claimedBy === "string" ? src.claimedBy : base.claimedBy),
             name: src.name || (isBot ? DEFAULT_BOT_NAMES[idx % DEFAULT_BOT_NAMES.length] : base.name),
             pos,
+            salary: Number(src.salary) || base.salary,
             elves: Array.isArray(src.elves) ? src.elves : [],
             finished: Boolean(src.finished),
             started: Boolean(src.started || isBot || pos > 0 || Boolean(src.finished))
@@ -834,6 +955,7 @@
           turnIdx: Math.max(0, Math.min(SEAT_COUNT - 1, Number(raw.turnIdx) || 0)),
           lastRoll: Number(raw.lastRoll) || 0,
           pendingEncounterIdx: typeof raw.pendingEncounterIdx === "number" ? raw.pendingEncounterIdx : -1,
+          pendingStopType: typeof raw.pendingStopType === "string" ? raw.pendingStopType : "",
           retiredCount: Number(raw.retiredCount) || 0,
           gameOver,
           winnerIdx,
@@ -854,6 +976,7 @@
 
       function claimSeat(pIdx) {
         if (isBusy()) return;
+        ensureMusicPlaying();
         state.players = normalizeFourSeats(state.players);
         const p = state.players[pIdx];
         if (!p) return;
@@ -867,6 +990,7 @@
 
       function toggleBotSeat(pIdx) {
         if (isBusy()) return;
+        ensureMusicPlaying();
         state.players = normalizeFourSeats(state.players);
         const p = state.players[pIdx];
         if (!p) return;
@@ -880,6 +1004,11 @@
           if (!p.started) {
             p.started = true;
             p.pathType = pIdx % 2 === 0 ? "Hogwarts" : "Real World";
+          }
+          if (!p.career) {
+            const c = CAREERS[pIdx % CAREERS.length];
+            p.career = c.label;
+            p.salary = c.salary;
           }
           state.status = `Bot turned ON for Seat ${pIdx + 1} (${p.name}).`;
         } else {
@@ -905,6 +1034,7 @@
           turnIdx: 0,
           lastRoll: 0,
           pendingEncounterIdx: -1,
+          pendingStopType: "",
           retiredCount: 0,
           gameOver: false,
           winnerIdx: -1,
@@ -925,6 +1055,13 @@
         player.points += 20;
         player.galleons += 15;
         return label;
+      }
+
+      function applyPayday(player) {
+        const bonus = player.isTeacher ? 20 : 0;
+        const payout = (Number(player.salary) || 40) + bonus;
+        player.galleons += payout;
+        return ` 🪙 Payday! Collected +${payout}G${bonus ? " (includes +20G Hogwarts Professor pay)" : ""}.`;
       }
 
       function applyRetirementPension(player) {
@@ -948,6 +1085,7 @@
 
       function chooseStartPath(choice) {
         if (isBusy() || state.gameOver) return;
+        ensureMusicPlaying();
         const p = currentPlayer();
         if (!p || p.started || p.finished) return;
 
@@ -1001,8 +1139,71 @@
         }
       }
 
+      function resolveStopChoice(stopType, optionKey) {
+        if (isBusy() || state.gameOver) return;
+        ensureMusicPlaying();
+        const p = currentPlayer();
+        if (!p) return;
+
+        let summary = "";
+        if (stopType === "career") {
+          const chosen = CAREERS.find(c => c.id === optionKey) || CAREERS[0];
+          p.career = chosen.label;
+          p.salary = chosen.salary;
+          p.points += chosen.pts;
+          summary = `Chose ${chosen.label} (${chosen.salary}G payday, +${chosen.pts} Pts).`;
+        } else if (stopType === "worldcup") {
+          if (optionKey === "box") {
+            const fee = Math.min(p.galleons, 75);
+            p.galleons -= fee;
+            p.points += 40;
+            summary = `Quidditch World Cup Box Office seats (-${fee}G, sitting right by Draco's family, +40 Pts)!`;
+          } else if (optionKey === "mid") {
+            const fee = Math.min(p.galleons, 35);
+            p.galleons -= fee;
+            p.points += 20;
+            summary = `Quidditch World Cup VIP Stands (-${fee}G, +20 Pts).`;
+          } else {
+            const fee = Math.min(p.galleons, 10);
+            p.galleons -= fee;
+            p.points += 10;
+            summary = `Quidditch World Cup Top Tier (-${fee}G, +10 Pts).`;
+          }
+        } else if (stopType === "army") {
+          if (optionKey === "da") {
+            p.faction = "Dumbledore's Army";
+            p.points += 35;
+            p.galleons += 15;
+            summary = `Joined Dumbledore's Army (+35 Pts, +15G)!`;
+          } else {
+            p.faction = "Voldemort's Army";
+            p.galleons += 55;
+            p.points = Math.max(0, p.points - 10);
+            summary = `Joined Voldemort's Army (+55G, -10 Pts).`;
+          }
+        } else if (stopType === "teacher") {
+          if (optionKey === "yes") {
+            p.isTeacher = true;
+            p.career = p.career ? `${p.career} / Hogwarts Professor` : "Hogwarts Professor";
+            p.points += 35;
+            summary = `Became a Hogwarts Teacher (+35 Pts, +20G bonus on Paydays)!`;
+          } else {
+            p.isTeacher = false;
+            p.galleons += 40;
+            summary = `Stayed out of teaching (+40G freelance bonus).`;
+          }
+        }
+
+        state.pendingStopType = "";
+        state.status = `${p.token} ${p.name}: ${summary}`;
+        state.updatedAt = Date.now();
+        advanceTurn();
+        syncState();
+      }
+
       function resolveEncounterEffect(choiceIdx = 0) {
         if (isBusy() || state.gameOver) return;
+        ensureMusicPlaying();
         const card = ENCOUNTER_CARDS[state.pendingEncounterIdx];
         const p = currentPlayer();
         if (!card || !p) return;
@@ -1023,6 +1224,45 @@
         syncState();
       }
 
+      function applyBotStopDecision(p, stopType) {
+        if (stopType === "career") {
+          const c = CAREERS[Math.floor(Math.random() * CAREERS.length)];
+          p.career = c.label;
+          p.salary = c.salary;
+          p.points += c.pts;
+          return ` [Stop 10: ${c.label}]`;
+        }
+        if (stopType === "worldcup") {
+          if (p.galleons >= 75) {
+            p.galleons -= 75;
+            p.points += 40;
+            return " [Stop 30: Quidditch World Cup Box Office -75G, +40 Pts]";
+          }
+          const fee = Math.min(p.galleons, 10);
+          p.galleons -= fee;
+          p.points += 10;
+          return ` [Stop 30: World Cup Top Tier -${fee}G, +10 Pts]`;
+        }
+        if (stopType === "army") {
+          if (Math.random() < 0.5) {
+            p.faction = "Dumbledore's Army";
+            p.points += 35;
+            p.galleons += 15;
+            return " [Stop 60: Dumbledore's Army]";
+          }
+          p.faction = "Voldemort's Army";
+          p.galleons += 55;
+          p.points = Math.max(0, p.points - 10);
+          return " [Stop 60: Voldemort's Army]";
+        }
+        if (stopType === "teacher") {
+          p.isTeacher = true;
+          p.points += 35;
+          return " [Stop 90: Became Hogwarts Teacher +35 Pts]";
+        }
+        return "";
+      }
+
       function finalizeLanding(pIdx, roll, targetIdx) {
         state.players = normalizeFourSeats(state.players);
         const p = state.players[pIdx];
@@ -1031,22 +1271,26 @@
 
         const sp = BOARD_SPACES[targetIdx];
         let bonusNote = "";
+
+        if (PAYDAY_SPACES.has(targetIdx)) {
+          bonusNote += applyPayday(p);
+        }
         if (sp.kind === "elf") {
           const elfName = adoptNextElf(p);
           bonusNote += ` Adopted House Elf ${elfName}!`;
-        } else if (sp.kind === "milestone") {
-          p.points += 25;
-          p.galleons += 35;
         }
         if (sp.kind === "finish") {
           bonusNote += applyRetirementPension(p);
         }
 
-        const landedOnEncounter = sp.kind === "encounter" && !p.finished;
+        const isForcedStop = sp.kind === "stop" && Boolean(sp.stopType) && !p.finished;
+        const landedOnEncounter = !isForcedStop && sp.kind === "encounter" && !p.finished;
         const encounterIdx = landedOnEncounter ? Math.floor(Math.random() * ENCOUNTER_CARDS.length) : -1;
 
         if (p.isBot) {
-          if (landedOnEncounter && ENCOUNTER_CARDS[encounterIdx]) {
+          if (isForcedStop) {
+            bonusNote += applyBotStopDecision(p, sp.stopType);
+          } else if (landedOnEncounter && ENCOUNTER_CARDS[encounterIdx]) {
             const card = ENCOUNTER_CARDS[encounterIdx];
             if (card.adoptElf) adoptNextElf(p);
             if (Array.isArray(card.choices) && card.choices.length > 0) {
@@ -1057,17 +1301,26 @@
             bonusNote += ` [${card.title}]`;
           }
           state.pendingEncounterIdx = -1;
+          state.pendingStopType = "";
           state.status = `${p.token} ${p.name} spun ${roll} → Space ${targetIdx} / ${MAX_SPACE_IDX}.${bonusNote}`;
           state.updatedAt = Date.now();
           advanceTurn();
           syncState();
+        } else if (isForcedStop) {
+          state.pendingEncounterIdx = -1;
+          state.pendingStopType = sp.stopType;
+          state.status = `${p.token} ${p.name} stopped at Space ${targetIdx}! Make your choice to continue.${bonusNote}`;
+          state.updatedAt = Date.now();
+          syncState();
         } else if (landedOnEncounter) {
           state.pendingEncounterIdx = encounterIdx;
-          state.status = `${p.token} ${p.name} spun ${roll} → Encounter at Space ${targetIdx}!`;
+          state.pendingStopType = "";
+          state.status = `${p.token} ${p.name} spun ${roll} → Encounter at Space ${targetIdx}!${bonusNote}`;
           state.updatedAt = Date.now();
           syncState();
         } else {
           state.pendingEncounterIdx = -1;
+          state.pendingStopType = "";
           state.status = `${p.token} ${p.name} spun ${roll} → Space ${targetIdx} / ${MAX_SPACE_IDX}.${bonusNote}`;
           state.updatedAt = Date.now();
           advanceTurn();
@@ -1098,7 +1351,15 @@
         }
 
         const startIdx = Math.max(0, Math.min(MAX_SPACE_IDX, Math.round(Number(p.pos) || 0)));
-        const targetIdx = Math.min(MAX_SPACE_IDX, startIdx + roll);
+        let targetIdx = Math.min(MAX_SPACE_IDX, startIdx + roll);
+
+        // Force a stop if the hop crosses or lands on a forced-stop tile (10, 30, 60, 90)
+        for (let step = startIdx + 1; step <= targetIdx; step++) {
+          if (FORCED_STOPS[step]) {
+            targetIdx = step;
+            break;
+          }
+        }
 
         let stepPos = startIdx;
         function hopNext() {
@@ -1119,7 +1380,8 @@
       }
 
       function performSpin() {
-        if (state.gameOver || state.pendingEncounterIdx >= 0 || isBusy()) return;
+        if (state.gameOver || state.pendingEncounterIdx >= 0 || state.pendingStopType || isBusy()) return;
+        ensureMusicPlaying();
         const p = currentPlayer();
         if (!p || p.finished) return;
         if (!p.started && !p.isBot) return;
@@ -1176,12 +1438,12 @@
           clearTimeout(botTimer);
           botTimer = null;
         }
-        if (state.gameOver || state.pendingEncounterIdx >= 0 || isBusy()) return;
+        if (state.gameOver || state.pendingEncounterIdx >= 0 || state.pendingStopType || isBusy()) return;
         const p = currentPlayer();
         if (!p || !p.isBot || p.finished) return;
 
         botTimer = setTimeout(() => {
-          if (state.gameOver || state.pendingEncounterIdx >= 0 || isBusy()) return;
+          if (state.gameOver || state.pendingEncounterIdx >= 0 || state.pendingStopType || isBusy()) return;
           const cur = currentPlayer();
           if (!cur || !cur.isBot || cur.finished) return;
           performSpin();
@@ -1221,7 +1483,12 @@
             const leftPct = (sp.x / 1200) * 100;
             const topPct = (sp.y / 900) * 100;
             const symbol = sp.icon === "•" ? "" : sp.icon;
-            return `<div class="map-node ${sp.kind}" style="left:${leftPct}%;top:${topPct}%;" title="Space ${idx}">${symbol}</div>`;
+            const label = sp.kind === "stop"
+              ? `STOP! Space ${idx}`
+              : sp.kind === "payday"
+                ? `Payday Space ${idx}`
+                : `Space ${idx}`;
+            return `<div class="map-node ${sp.kind}" style="left:${leftPct}%;top:${topPct}%;" title="${label}">${symbol}</div>`;
           }).join("");
         }
       }
@@ -1246,6 +1513,77 @@
           const hopCls = idx === hoppingPlayerIdx ? " hopping" : "";
           return `<div id="hp-token-${idx}" data-pos="${clampedPos}" class="player-icon-pin ${hInfo.cls}${activeCls}${hopCls}" style="left:${leftPct}%;top:${topPct}%;">${pl.token}</div>`;
         }).join("");
+      }
+
+      function renderStopPanel(eventTitle, eventDesc, eventChoices, cur) {
+        const st = state.pendingStopType;
+        if (st === "career") {
+          eventTitle.textContent = "🛑 STOP! Choose Your Wizarding Career";
+          eventDesc.textContent = "Pick your profession in the wizarding world to lock in your Payday Galleons and House Points:";
+          CAREERS.forEach(c => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "btn primary";
+            b.textContent = `${c.label} (${c.salary}G Payday, +${c.pts} Pts)`;
+            b.disabled = isBusy();
+            b.onclick = () => resolveStopChoice("career", c.id);
+            eventChoices.appendChild(b);
+          });
+        } else if (st === "worldcup") {
+          eventTitle.textContent = "🛑 STOP! Quidditch World Cup";
+          eventDesc.textContent = "Pick your seats for the match—go up to the 75G Box Office right beside Draco's family!";
+          [
+            { key: "box", label: "👑 Box Office Seats (-75G, +40 Pts)", cost: 75 },
+            { key: "mid", label: "🎟️ VIP Stands (-35G, +20 Pts)", cost: 35 },
+            { key: "low", label: "🏟️ Top Tier (-10G, +10 Pts)", cost: 10 }
+          ].forEach(tier => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = tier.key === "box" ? "btn primary" : "btn";
+            b.textContent = tier.label;
+            b.disabled = isBusy() || (cur && cur.galleons < tier.cost);
+            b.onclick = () => resolveStopChoice("worldcup", tier.key);
+            eventChoices.appendChild(b);
+          });
+        } else if (st === "army") {
+          eventTitle.textContent = "🛑 STOP! Big Life Decision";
+          eventDesc.textContent = "Choose your side in the wizarding war:";
+          const daBtn = document.createElement("button");
+          daBtn.type = "button";
+          daBtn.className = "btn alt";
+          daBtn.textContent = "⚡ Dumbledore's Army (+35 Pts, +15G)";
+          daBtn.disabled = isBusy();
+          daBtn.onclick = () => resolveStopChoice("army", "da");
+
+          const vaBtn = document.createElement("button");
+          vaBtn.type = "button";
+          vaBtn.className = "btn";
+          vaBtn.textContent = "🐍 Voldemort's Army (+55G, -10 Pts)";
+          vaBtn.disabled = isBusy();
+          vaBtn.onclick = () => resolveStopChoice("army", "va");
+
+          eventChoices.appendChild(daBtn);
+          eventChoices.appendChild(vaBtn);
+        } else if (st === "teacher") {
+          eventTitle.textContent = "🛑 STOP! Become a Hogwarts Teacher?";
+          eventDesc.textContent = "Join the Hogwarts faculty for +35 Pts & +20G on every Payday, or stay outside for +40G now?";
+          const yesBtn = document.createElement("button");
+          yesBtn.type = "button";
+          yesBtn.className = "btn primary";
+          yesBtn.textContent = "🏰 Become Hogwarts Teacher (+35 Pts, +20G/Payday)";
+          yesBtn.disabled = isBusy();
+          yesBtn.onclick = () => resolveStopChoice("teacher", "yes");
+
+          const noBtn = document.createElement("button");
+          noBtn.type = "button";
+          noBtn.className = "btn alt";
+          noBtn.textContent = "🌍 Stay Outside (+40G)";
+          noBtn.disabled = isBusy();
+          noBtn.onclick = () => resolveStopChoice("teacher", "no");
+
+          eventChoices.appendChild(yesBtn);
+          eventChoices.appendChild(noBtn);
+        }
       }
 
       function render() {
@@ -1322,7 +1660,9 @@
                   <span class="pill">🏅 ${totalScore}</span>
                 </div>
                 <div class="meta" style="font-size:0.74rem;">
-                  ${p.finished ? `Retired (#${p.retiredOrder}) • Pension: +${p.pensionGalleons}G / +${p.pensionPoints} Pts` : `Space ${p.pos} / ${MAX_SPACE_IDX} • Route: ${p.pathType || "Start"} • Elves: ${elves.length ? elves.join(", ") : "None yet"}`}
+                  ${p.finished
+                    ? `Retired (#${p.retiredOrder}) • Pension: +${p.pensionGalleons}G / +${p.pensionPoints} Pts`
+                    : `Space ${p.pos} / ${MAX_SPACE_IDX} • ${p.career || "No Career Yet"}${p.faction ? ` • ${p.faction}` : ""}`}
                 </div>
               `;
               card.querySelector(".claim-btn").onclick = () => claimSeat(idx);
@@ -1339,7 +1679,7 @@
           const eventChoices = document.getElementById("event-choices");
           if (eventBox && eventTitle && eventDesc && eventChoices) {
             eventChoices.innerHTML = "";
-            const needsStartChoice = Boolean(!state.gameOver && cur && !cur.isBot && !cur.finished && !cur.started && state.pendingEncounterIdx < 0);
+            const needsStartChoice = Boolean(!state.gameOver && cur && !cur.isBot && !cur.finished && !cur.started && state.pendingEncounterIdx < 0 && !state.pendingStopType);
 
             if (needsStartChoice) {
               eventBox.style.display = "block";
@@ -1362,6 +1702,9 @@
 
               eventChoices.appendChild(hogBtn);
               eventChoices.appendChild(realBtn);
+            } else if (!state.gameOver && state.pendingStopType && cur && !cur.isBot) {
+              eventBox.style.display = "block";
+              renderStopPanel(eventTitle, eventDesc, eventChoices, cur);
             } else if (!state.gameOver && state.pendingEncounterIdx >= 0 && ENCOUNTER_CARDS[state.pendingEncounterIdx]) {
               const c = ENCOUNTER_CARDS[state.pendingEncounterIdx];
               eventBox.style.display = "block";
@@ -1396,6 +1739,7 @@
               spinBtn.disabled = Boolean(
                 state.gameOver ||
                 state.pendingEncounterIdx >= 0 ||
+                Boolean(state.pendingStopType) ||
                 isBusy() ||
                 needsStartChoice ||
                 (cur && cur.isBot)
