@@ -21,7 +21,8 @@
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       color: #fff;
       background: radial-gradient(circle at top, #1d144d, var(--bg-1) 70%);
-      touch-action: none;
+      touch-action: pan-y;
+      overscroll-behavior-y: contain;
     }
     .wrap { max-width: 900px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
     .top, .panel {

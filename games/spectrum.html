@@ -21,7 +21,8 @@
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       color: #fff;
       background: radial-gradient(circle at top, #1f1452, var(--bg-1) 70%);
-      touch-action: none;
+      touch-action: pan-y;
+      overscroll-behavior-y: contain;
     }
     .wrap { max-width: 900px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
     .top, .panel {
@@ -129,7 +130,6 @@
     const LOGICAL_W = 880;
     const LOGICAL_H = 550;
     const CX = 440, CY = 275;
-    // Oval track centerline radii and half-width
     const RX = 285, RY = 162;
     const HALF_TRACK_W = 54;
 
@@ -331,7 +331,6 @@
       syncInputState(s, key, val);
     }
 
-    // Independent multi-pointer tracking per button so holding Gas + Left/Right never cancels out
     function bindMultiTouchButton(id, key) {
       const el = document.getElementById(id);
       const activePointers = new Set();
@@ -496,7 +495,6 @@
         k.x += k.vx * dt;
         k.y += k.vy * dt;
 
-        // Outer arena barrier wall bounce
         const wallPad = 32;
         if (k.x < wallPad) { k.x = wallPad; k.vx = Math.abs(k.vx) * 0.4; }
         if (k.x > LOGICAL_W - wallPad) { k.x = LOGICAL_W - wallPad; k.vx = -Math.abs(k.vx) * 0.4; }
@@ -508,7 +506,6 @@
           skids.push({ x: k.x, y: k.y, color: kartColors[k.id] || DEFAULT_COLORS[k.id], alpha: 0.35 });
         }
 
-        // Orb pickup
         orbs.forEach(o => {
           if (!o.active) return;
           if (Math.hypot(k.x - o.x, k.y - o.y) < 28 && !k.item) {
@@ -520,7 +517,6 @@
           }
         });
 
-        // Slick hit
         slicks.forEach(sl => {
           if (sl.ownerId === k.id) return;
           if (Math.hypot(k.x - sl.x, k.y - sl.y) < 24) {
@@ -534,7 +530,6 @@
           }
         });
 
-        // Lap progress around oval centerline
         const ang = Math.atan2(k.y - CY, k.x - CX);
         let deltaAng = ang - k.prevAngle;
         if (deltaAng > Math.PI) deltaAng -= Math.PI * 2;
@@ -649,14 +644,12 @@
     function drawScene(now) {
       ctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
 
-      // Off-road grass infield
       const bgGrad = ctx.createRadialGradient(CX, CY, 50, CX, CY, 500);
       bgGrad.addColorStop(0, "#12312a");
       bgGrad.addColorStop(1, "#091818");
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
 
-      // Outer & inner track curbs
       ctx.save();
       ctx.lineCap = "round";
       ctx.strokeStyle = "rgba(255, 190, 11, 0.45)";
@@ -665,14 +658,12 @@
       ctx.ellipse(CX, CY, RX, RY, 0, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Asphalt surface
       ctx.strokeStyle = "#1f293d";
       ctx.lineWidth = HALF_TRACK_W * 2;
       ctx.beginPath();
       ctx.ellipse(CX, CY, RX, RY, 0, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Dashed racing line
       ctx.strokeStyle = "rgba(0, 229, 255, 0.45)";
       ctx.setLineDash([16, 16]);
       ctx.lineWidth = 3;
@@ -681,7 +672,6 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Infield banner
       ctx.fillStyle = "rgba(255,255,255,0.12)";
       ctx.font = "900 24px system-ui";
       ctx.textAlign = "center";
@@ -689,7 +679,6 @@
       ctx.font = "700 13px system-ui";
       ctx.fillText("STAY ON ASPHALT FOR FULL SPEED", CX, CY + 16);
 
-      // Checkered start/finish line
       const sqSize = 10;
       for (let i = -5; i < 5; i++) {
         ctx.fillStyle = (i + 5) % 2 === 0 ? "#ffffff" : "#090e24";
@@ -697,7 +686,6 @@
         ctx.fillRect(CX + RX, CY + i * sqSize, 10, sqSize);
       }
 
-      // Skid marks
       skids.forEach(s => {
         ctx.fillStyle = s.color;
         ctx.globalAlpha = Math.max(0, s.alpha);
@@ -707,7 +695,6 @@
       });
       ctx.globalAlpha = 1;
 
-      // Banana slicks
       slicks.forEach(sl => {
         ctx.save();
         ctx.translate(sl.x, sl.y);
@@ -723,7 +710,6 @@
         ctx.restore();
       });
 
-      // Power-up orbs
       orbs.forEach(o => {
         if (!o.active) return;
         const bob = Math.sin(now / 170 + o.id) * 3;
@@ -750,7 +736,6 @@
         ctx.restore();
       });
 
-      // Shock bombs
       projectiles.forEach(p => {
         ctx.save();
         ctx.translate(p.x, p.y);
@@ -764,7 +749,6 @@
         ctx.restore();
       });
 
-      // Karts + HD stick figures
       karts.forEach(k => {
         const col = kartColors[k.id] || DEFAULT_COLORS[k.id];
         ctx.save();
@@ -791,7 +775,6 @@
         ctx.fillText(`${tag} • L${k.lap}`, k.x, k.y - 22);
       });
 
-      // Popups
       popups.forEach(p => {
         ctx.save();
         ctx.globalAlpha = Math.min(1, p.life);
