@@ -425,7 +425,7 @@
         <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
       </div>
       <div class="top-actions">
-        <button id="music-toggle-btn" class="btn music-on" type="button">🎵 Loop: ON (No Song)</button>
+        <button id="music-toggle-btn" class="btn music-on" type="button">🎵 Loop: ON</button>
         <input id="music-file-input" type="file" accept="audio/*" style="display:none;" />
         <button id="music-upload-btn" class="btn" type="button">📂 Load Song</button>
         <button id="reset-seats-btn" class="btn" type="button">Reset Seats</button>
@@ -489,7 +489,7 @@
     </div>
   </div>
 
-  <!-- Continuous looping background audio track (place your song at ./wizarding-theme.mp3 or pick via Load Song) -->
+  <!-- Continuous looping background audio track (also supports custom ./wizarding-theme.mp3 or Load Song) -->
   <audio id="bgm-audio" loop preload="auto"></audio>
 
   <script>
@@ -511,12 +511,100 @@
       const HP_ICONS = ["⚡", "🦉", "🧹", "🧙‍♂️", "🏰", "🐉"];
       const HOUSE_ELVES = ["Dobby", "Winky", "Kreacher", "Hokey"];
 
-      const CAREERS = [
+      // 12 Wizarding Career Options (3 are randomly dealt per Career stop)
+      const CAREER_POOL = [
         { id: "auror", label: "🛡️ Auror", salary: 55, pts: 15 },
         { id: "potions", label: "🧪 Potions Master", salary: 50, pts: 15 },
         { id: "magizoologist", label: "🐉 Magizoologist", salary: 45, pts: 20 },
-        { id: "ministry", label: "📜 Ministry Official", salary: 60, pts: 10 }
+        { id: "ministry", label: "📜 Ministry Official", salary: 60, pts: 10 },
+        { id: "quidditch_pro", label: "🧹 Quidditch Seeker", salary: 65, pts: 15 },
+        { id: "curse_breaker", label: "🗝️ Gringotts Curse-Breaker", salary: 60, pts: 15 },
+        { id: "wandmaker", label: "🪄 Wandmaker", salary: 52, pts: 18 },
+        { id: "healer", label: "💚 St. Mungo's Healer", salary: 55, pts: 20 },
+        { id: "obliviator", label: "✨ Obliviator", salary: 48, pts: 15 },
+        { id: "herbologist", label: "🌿 Master Herbologist", salary: 46, pts: 18 },
+        { id: "prophet_reporter", label: "📰 Daily Prophet Reporter", salary: 44, pts: 16 },
+        { id: "broom_designer", label: "⚡ Broomstick Designer", salary: 58, pts: 14 }
       ];
+
+      // 12 Distinct Career Stop Prompts (randomly selected when landing on Career stop)
+      const CAREER_SCENARIOS = [
+        {
+          id: "ministry_draft",
+          title: "🛑 STOP! Ministry Career Placement",
+          desc: "The Department of Magical Employment lays out three open roles for you. Pick 1 of the 3 options:"
+        },
+        {
+          id: "diagon_offer",
+          title: "🛑 STOP! Diagon Alley Job Offer",
+          desc: "Three wizarding guilds send owl post offering an apprenticeship today. Choose 1 of 3:"
+        },
+        {
+          id: "owl_results",
+          title: "🛑 STOP! O.W.L. & N.E.W.T. Calling",
+          desc: "Your exam marks unlocked three very different paths in wizarding society. Pick 1 of 3:"
+        },
+        {
+          id: "hogsmeade_recruiter",
+          title: "🛑 STOP! Hogsmeade Guild Recruiter",
+          desc: "A recruiter spots your spellwork by the village square and pitches three openings. Choose 1 of 3:"
+        },
+        {
+          id: "gringotts_contract",
+          title: "🛑 STOP! Gringotts & Guild Charter",
+          desc: "Goblins and guild masters offer three distinct contracts with steady Payday Galleons. Pick 1 of 3:"
+        },
+        {
+          id: "order_merlin_track",
+          title: "🛑 STOP! Path of Renown",
+          desc: "Three prestigious callings await—weigh Payday Galleons against House Points and pick 1 of 3:"
+        },
+        {
+          id: "forbidden_fieldwork",
+          title: "🛑 STOP! Field & Lab Assignment",
+          desc: "Choose between high-stakes field expeditions, brewing labs, or wizarding administration (1 of 3):"
+        },
+        {
+          id: "spring_apprenticeship",
+          title: "🛑 STOP! Wizarding Apprenticeship",
+          desc: "Three mentors offer to take you under their wing for the rest of your journey. Pick 1 of 3:"
+        },
+        {
+          id: "london_floo_call",
+          title: "🛑 STOP! Floo Call From London",
+          desc: "Urgent magical dispatches arrive offering three career tracks right now. Choose 1 of 3:"
+        },
+        {
+          id: "potions_quidditch_guild",
+          title: "🛑 STOP! Guild Selection Day",
+          desc: "Three guild banners are raised—pick the one that fits your style best (1 of 3):"
+        },
+        {
+          id: "muggle_liaison_board",
+          title: "🛑 STOP! Wizarding Council Review",
+          desc: "The council approves you for three active roles. Select 1 of 3 to set your Payday:"
+        },
+        {
+          id: "midnight_owl_post",
+          title: "🛑 STOP! Midnight Owl Post",
+          desc: "Three sealed parchment offers land on your desk with different Galleon and Point perks. Pick 1 of 3:"
+        }
+      ];
+
+      function buildRandomCareerOffer(recentScenarioIds = []) {
+        const availableScenarios = CAREER_SCENARIOS.filter(s => !recentScenarioIds.includes(s.id));
+        const scenPool = availableScenarios.length > 0 ? availableScenarios : CAREER_SCENARIOS;
+        const scenario = scenPool[Math.floor(Math.random() * scenPool.length)];
+
+        const shuffledCareers = [...CAREER_POOL].sort(() => Math.random() - 0.5);
+        const options = shuffledCareers.slice(0, 3);
+        return {
+          scenarioId: scenario.id,
+          title: scenario.title,
+          desc: scenario.desc,
+          options
+        };
+      }
 
       const PENSION_TIERS = [
         { galleons: 80, points: 40, label: "1st Order of Merlin" },
@@ -880,7 +968,7 @@
         },
         {
           title: "🪄 Triwizard Maze Hedge Twist!",
-          desc: "High hedges shifted around you as you chose the right path! +25 Galleons and +20 House Points.",
+          desc: "High hedges shifted around you as you chose the right path! +25 House Points and +20 House Points.",
           apply: p => { p.galleons += 25; p.points += 20; }
         },
         {
@@ -911,6 +999,8 @@
       ];
 
       const recentEncounterIndices = [];
+      const recentCareerScenarioIds = [];
+
       function pickEncounterCardIndex() {
         const total = ENCOUNTER_CARDS.length;
         if (total <= 1) return 0;
@@ -959,8 +1049,51 @@
       let musicMuted = false;
       let hasLoadedSong = false;
       let uploadedSongUrl = "";
+      let synthLoopTimer = null;
+      let synthCtx = null;
 
       const bgmAudio = document.getElementById("bgm-audio");
+
+      // Built-in looping wizarding arpeggio fallback when no external MP3/file is attached
+      function playSynthBar() {
+        if (musicMuted || hasLoadedSong) return;
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          if (!synthCtx) synthCtx = new AudioContextClass();
+          if (synthCtx.state === "suspended") synthCtx.resume().catch(() => {});
+
+          const notes = [293.66, 369.99, 440.0, 587.33, 523.25, 440.0, 392.0, 329.63];
+          const now = synthCtx.currentTime;
+          notes.forEach((freq, i) => {
+            const osc = synthCtx.createOscillator();
+            const gain = synthCtx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, now + i * 0.24);
+            gain.gain.setValueAtTime(0.0001, now + i * 0.24);
+            gain.gain.linearRampToValueAtTime(0.025, now + i * 0.24 + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.24 + 0.22);
+            osc.connect(gain);
+            gain.connect(synthCtx.destination);
+            osc.start(now + i * 0.24);
+            osc.stop(now + i * 0.24 + 0.23);
+          });
+        } catch (_) {}
+      }
+
+      function startSynthLoop() {
+        stopSynthLoop();
+        if (musicMuted || hasLoadedSong) return;
+        playSynthBar();
+        synthLoopTimer = setInterval(playSynthBar, 1920);
+      }
+
+      function stopSynthLoop() {
+        if (synthLoopTimer) {
+          clearInterval(synthLoopTimer);
+          synthLoopTimer = null;
+        }
+      }
 
       function updateMusicButton() {
         const btn = document.getElementById("music-toggle-btn");
@@ -971,12 +1104,12 @@
           return;
         }
         btn.classList.add("music-on");
-        if (!hasLoadedSong) {
-          btn.textContent = "🎵 Loop: ON (No Song)";
-        } else if (bgmAudio && !bgmAudio.paused) {
-          btn.textContent = "🎵 Loop: ON (Playing)";
+        if (hasLoadedSong && bgmAudio && !bgmAudio.paused) {
+          btn.textContent = "🎵 Loop: ON (Song)";
+        } else if (synthLoopTimer) {
+          btn.textContent = "🎵 Loop: ON (Theme)";
         } else {
-          btn.textContent = "🎵 Loop: ON (Tap to Play)";
+          btn.textContent = "🎵 Loop: ON (Tap)";
         }
       }
 
@@ -984,21 +1117,23 @@
         if (!bgmAudio) return;
         bgmAudio.loop = true;
         if (musicMuted) {
+          stopSynthLoop();
           updateMusicButton();
           return;
         }
-        if (!bgmAudio.src) {
-          updateMusicButton();
-          return;
-        }
-        const p = bgmAudio.play();
-        if (p && typeof p.then === "function") {
-          p.then(() => {
+        if (hasLoadedSong && bgmAudio.src) {
+          stopSynthLoop();
+          const p = bgmAudio.play();
+          if (p && typeof p.then === "function") {
+            p.then(() => updateMusicButton()).catch(() => {
+              startSynthLoop();
+              updateMusicButton();
+            });
+          } else {
             updateMusicButton();
-          }).catch(() => {
-            updateMusicButton();
-          });
+          }
         } else {
+          startSynthLoop();
           updateMusicButton();
         }
       }
@@ -1008,15 +1143,12 @@
         if (bgmAudio) {
           bgmAudio.loop = true;
           bgmAudio.muted = musicMuted;
-          if (!musicMuted) {
-            if (!bgmAudio.src) {
-              bgmAudio.src = DEFAULT_BGM_SRC;
-              bgmAudio.load();
-            }
-            ensureMusicPlaying();
-          } else {
-            bgmAudio.pause();
-          }
+        }
+        if (musicMuted) {
+          if (bgmAudio) bgmAudio.pause();
+          stopSynthLoop();
+        } else {
+          ensureMusicPlaying();
         }
         updateMusicButton();
       }
@@ -1025,9 +1157,13 @@
         bgmAudio.loop = true;
         bgmAudio.addEventListener("canplay", () => {
           hasLoadedSong = true;
+          stopSynthLoop();
           ensureMusicPlaying();
         });
-        bgmAudio.addEventListener("play", updateMusicButton);
+        bgmAudio.addEventListener("play", () => {
+          stopSynthLoop();
+          updateMusicButton();
+        });
         bgmAudio.addEventListener("pause", updateMusicButton);
         bgmAudio.addEventListener("error", () => {
           if (!uploadedSongUrl) {
@@ -1074,6 +1210,7 @@
           bgmAudio.loop = true;
           musicMuted = false;
           hasLoadedSong = true;
+          stopSynthLoop();
           bgmAudio.muted = false;
           bgmAudio.load();
           ensureMusicPlaying();
@@ -1086,7 +1223,7 @@
       }
 
       function storageKey() {
-        return `hp_life_state_v3_${roomCode || "local"}`;
+        return `hp_life_state_v4_${roomCode || "local"}`;
       }
 
       function saveLocalSnapshot(st) {
@@ -1155,8 +1292,8 @@
           token: HP_ICONS[idx % HP_ICONS.length],
           started: Boolean(isBot),
           pathType: isBot ? (idx % 2 === 0 ? "Hogwarts" : "Real World") : "Undecided",
-          career: isBot ? CAREERS[idx % CAREERS.length].label : "",
-          salary: isBot ? CAREERS[idx % CAREERS.length].salary : 40,
+          career: isBot ? CAREER_POOL[idx % CAREER_POOL.length].label : "",
+          salary: isBot ? CAREER_POOL[idx % CAREER_POOL.length].salary : 40,
           faction: isBot ? (idx % 2 === 0 ? "Dumbledore's Army" : "Voldemort's Army") : "",
           isTeacher: false,
           pos: 0,
@@ -1181,6 +1318,7 @@
           lastRoll: 0,
           pendingEncounterIdx: -1,
           pendingStopType: "",
+          pendingCareerOffer: null,
           retiredCount: 0,
           gameOver: false,
           winnerIdx: -1,
@@ -1246,6 +1384,9 @@
           lastRoll: Number(raw.lastRoll) || 0,
           pendingEncounterIdx: typeof raw.pendingEncounterIdx === "number" ? raw.pendingEncounterIdx : -1,
           pendingStopType: typeof raw.pendingStopType === "string" ? raw.pendingStopType : "",
+          pendingCareerOffer: raw.pendingCareerOffer && Array.isArray(raw.pendingCareerOffer.options)
+            ? raw.pendingCareerOffer
+            : null,
           retiredCount: Number(raw.retiredCount) || 0,
           gameOver,
           winnerIdx,
@@ -1296,7 +1437,7 @@
             p.pathType = pIdx % 2 === 0 ? "Hogwarts" : "Real World";
           }
           if (!p.career) {
-            const c = CAREERS[pIdx % CAREERS.length];
+            const c = CAREER_POOL[pIdx % CAREER_POOL.length];
             p.career = c.label;
             p.salary = c.salary;
           }
@@ -1314,6 +1455,7 @@
         clearTimers();
         clearLocalSnapshot();
         recentEncounterIndices.length = 0;
+        recentCareerScenarioIds.length = 0;
         needleDeg = 0;
         const needleEl = document.getElementById("spinner-needle");
         if (needleEl) needleEl.style.transform = "rotate(0deg)";
@@ -1326,6 +1468,7 @@
           lastRoll: 0,
           pendingEncounterIdx: -1,
           pendingStopType: "",
+          pendingCareerOffer: null,
           retiredCount: 0,
           gameOver: false,
           winnerIdx: -1,
@@ -1438,11 +1581,14 @@
 
         let summary = "";
         if (stopType === "career") {
-          const chosen = CAREERS.find(c => c.id === optionKey) || CAREERS[0];
+          const offerOpts = (state.pendingCareerOffer && Array.isArray(state.pendingCareerOffer.options))
+            ? state.pendingCareerOffer.options
+            : CAREER_POOL.slice(0, 3);
+          const chosen = offerOpts.find(c => c.id === optionKey) || offerOpts[0];
           p.career = chosen.label;
           p.salary = chosen.salary;
           p.points += chosen.pts;
-          summary = `Chose ${chosen.label} (${chosen.salary}G payday, +${chosen.pts} Pts).`;
+          summary = `Chose ${chosen.label} (${chosen.salary}G Payday, +${chosen.pts} Pts).`;
         } else if (stopType === "worldcup") {
           if (optionKey === "box") {
             const fee = Math.min(p.galleons, 75);
@@ -1486,6 +1632,7 @@
         }
 
         state.pendingStopType = "";
+        state.pendingCareerOffer = null;
         state.status = `${p.token} ${p.name}: ${summary}`;
         state.updatedAt = Date.now();
         advanceTurn();
@@ -1517,11 +1664,14 @@
 
       function applyBotStopDecision(p, stopType) {
         if (stopType === "career") {
-          const c = CAREERS[Math.floor(Math.random() * CAREERS.length)];
+          const offer = buildRandomCareerOffer(recentCareerScenarioIds);
+          recentCareerScenarioIds.push(offer.scenarioId);
+          if (recentCareerScenarioIds.length > 6) recentCareerScenarioIds.shift();
+          const c = offer.options[Math.floor(Math.random() * offer.options.length)];
           p.career = c.label;
           p.salary = c.salary;
           p.points += c.pts;
-          return ` [Stop 10: ${c.label}]`;
+          return ` [${offer.title}: ${c.label}]`;
         }
         if (stopType === "worldcup") {
           if (p.galleons >= 75) {
@@ -1594,6 +1744,7 @@
           }
           state.pendingEncounterIdx = -1;
           state.pendingStopType = "";
+          state.pendingCareerOffer = null;
           state.status = `${p.token} ${p.name} spun ${roll} → Space ${targetIdx} / ${MAX_SPACE_IDX}.${bonusNote}`;
           state.updatedAt = Date.now();
           advanceTurn();
@@ -1601,18 +1752,28 @@
         } else if (isForcedStop) {
           state.pendingEncounterIdx = -1;
           state.pendingStopType = stopKey;
+          if (stopKey === "career") {
+            const offer = buildRandomCareerOffer(recentCareerScenarioIds);
+            recentCareerScenarioIds.push(offer.scenarioId);
+            if (recentCareerScenarioIds.length > 6) recentCareerScenarioIds.shift();
+            state.pendingCareerOffer = offer;
+          } else {
+            state.pendingCareerOffer = null;
+          }
           state.status = `${p.token} ${p.name} STOPPED at Space ${targetIdx}! Choose an option to continue.${bonusNote}`;
           state.updatedAt = Date.now();
           syncState();
         } else if (landedOnEncounter) {
           state.pendingEncounterIdx = encounterIdx;
           state.pendingStopType = "";
+          state.pendingCareerOffer = null;
           state.status = `${p.token} ${p.name} spun ${roll} → Encounter at Space ${targetIdx}!${bonusNote}`;
           state.updatedAt = Date.now();
           syncState();
         } else {
           state.pendingEncounterIdx = -1;
           state.pendingStopType = "";
+          state.pendingCareerOffer = null;
           state.status = `${p.token} ${p.name} spun ${roll} → Space ${targetIdx} / ${MAX_SPACE_IDX}.${bonusNote}`;
           state.updatedAt = Date.now();
           advanceTurn();
@@ -1809,9 +1970,13 @@
       function renderStopPanel(eventTitle, eventDesc, eventChoices, cur) {
         const st = state.pendingStopType;
         if (st === "career") {
-          eventTitle.textContent = "🛑 STOP! Choose Your Wizarding Career";
-          eventDesc.textContent = "Pick your profession in the wizarding world to lock in your Payday Galleons and House Points:";
-          CAREERS.forEach(c => {
+          const offer = (state.pendingCareerOffer && Array.isArray(state.pendingCareerOffer.options) && state.pendingCareerOffer.options.length === 3)
+            ? state.pendingCareerOffer
+            : buildRandomCareerOffer(recentCareerScenarioIds);
+          state.pendingCareerOffer = offer;
+          eventTitle.textContent = offer.title;
+          eventDesc.textContent = offer.desc;
+          offer.options.forEach(c => {
             const b = document.createElement("button");
             b.type = "button";
             b.className = "btn primary";
@@ -2058,6 +2223,7 @@
         render();
       };
 
+      updateMusicButton();
       render();
     })();
   </script>
