@@ -195,6 +195,7 @@
         <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="voice-jokes-btn" class="btn" type="button">🔊 Joke Voice: On</button>
         <button id="reset-seats-btn" class="btn" type="button">Reset Seats</button>
         <button id="restart-race-btn" class="btn primary" type="button">Restart Race</button>
       </div>
@@ -217,7 +218,6 @@
         </div>
       </div>
 
-      <!-- 1440x1080 4:3 high-resolution canvas -->
       <canvas id="track-canvas" width="1440" height="1080"></canvas>
 
       <div class="touch-pads" aria-label="Touch Kart Controls">
@@ -233,7 +233,7 @@
       </div>
 
       <div id="event-banner" class="meta" style="font-weight:800;color:var(--amber);">
-        Hit glowing ❓ Item Boxes for Turbo Mushrooms, Red Shells, Slip Peels, or Bubble Shields!
+        Hit glowing ❓ Item Boxes for power-ups AND a random joke!
       </div>
     </div>
   </div>
@@ -252,7 +252,45 @@
       8: "#fb923c"
     };
 
-    // World coordinates remain in 840x630 logical circuit space for consistent physics & radar
+    const POWERUP_JOKES = [
+      "Why don't race cars ever get tired? Because they're always re-tired!",
+      "What does a turbo mushroom say when it hits the gas? 'I'm a fungi at high speed!'",
+      "Why did the banana peel apply for a job on the track? It wanted to slip into a management role!",
+      "What do you call a turtle driving a kart? A shell-shocked speedster!",
+      "Why did the bubble shield win an argument? Because nothing could pop its point!",
+      "What's a race car's favorite snack? Fast food!",
+      "Why did the stick racer bring a pencil to the hairpin turn? To draw a sharper line!",
+      "What do you call a kart that tells bad dad jokes? A groan-prix champion!",
+      "Why don't tires ever tell secrets? Because they might spill the tread!",
+      "What did the finish line say to the first-place kart? 'Quit dragging your rubber!'"
+    ];
+
+    let voiceJokesEnabled = true;
+    let lastJokeIndex = -1;
+
+    function pickRandomJoke() {
+      if (!POWERUP_JOKES.length) return "";
+      let idx = Math.floor(Math.random() * POWERUP_JOKES.length);
+      if (POWERUP_JOKES.length > 1 && idx === lastJokeIndex) {
+        idx = (idx + 1) % POWERUP_JOKES.length;
+      }
+      lastJokeIndex = idx;
+      return POWERUP_JOKES[idx];
+    }
+
+    function speakJoke(jokeText) {
+      if (!voiceJokesEnabled || !jokeText) return;
+      try {
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(jokeText);
+          utter.rate = 1.05;
+          utter.pitch = 1.05;
+          window.speechSynthesis.speak(utter);
+        }
+      } catch (_) {}
+    }
+
     const WORLD_W = 840;
     const WORLD_H = 630;
     const WAYPOINTS = [
@@ -377,7 +415,7 @@
         boxes,
         projectiles: [],
         hazards: [],
-        banner: "8-Seat Grid Ready! Claim a seat or enable Bots to race in HD first-person + top-down radar."
+        banner: "8-Seat Grid Ready! Grab ❓ boxes for power-ups and a random joke!"
       };
     }
 
@@ -434,6 +472,12 @@
       syncRoster();
       renderSeats();
     }
+
+    const voiceBtn = document.getElementById("voice-jokes-btn");
+    voiceBtn.onclick = () => {
+      voiceJokesEnabled = !voiceJokesEnabled;
+      voiceBtn.textContent = voiceJokesEnabled ? "🔊 Joke Voice: On" : "🔇 Joke Voice: Off";
+    };
 
     document.getElementById("reset-seats-btn").onclick = () => resetSeats();
     document.getElementById("restart-race-btn").onclick = () => {
@@ -630,11 +674,16 @@
           }
         }
 
+        // Power-up box pickup + random joke
         race.boxes.forEach(b => {
           if (b.cooldown <= 0 && k.item === "none" && Math.hypot(k.x - b.x, k.y - b.y) < 24) {
             const pool = ["mushroom", "shell", "banana", "shield"];
-            k.item = pool[Math.floor(Math.random() * pool.length)];
+            const picked = pool[Math.floor(Math.random() * pool.length)];
+            k.item = picked;
             b.cooldown = 6.0;
+            const joke = pickRandomJoke();
+            race.banner = ITEMS[picked].icon + " P" + s + " got " + ITEMS[picked].label + "! 😂 \"" + joke + "\"";
+            if (!isBot(s) || s === me) speakJoke(joke);
             if (isBot(s) && Math.random() < 0.4) triggerUseItemForSeat(s);
           }
         });
@@ -799,7 +848,6 @@
       const h = canvas.height;
       const horizonY = Math.round(h * 0.44);
 
-      // Rich sky gradient & mountain silhouette
       const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
       skyGrad.addColorStop(0, "#090d16");
       skyGrad.addColorStop(0.55, "#1e3a8a");
@@ -819,12 +867,10 @@
       ctx.closePath();
       ctx.fill();
 
-      // Terrain base
       const isOffRoad = minTrackDist(cam.x, cam.y) > TRACK_HALF_WIDTH;
       ctx.fillStyle = isOffRoad ? "#14532d" : "#166534";
       ctx.fillRect(0, horizonY, w, h - horizonY);
 
-      // High-detail perspective road scanlines
       const fov = Math.PI * 0.48;
       const camHeight = 42;
       for (let sy = horizonY + 1; sy < h; sy += 2) {
@@ -861,7 +907,6 @@
         }
       }
 
-      // 3D depth-sorted sprites
       const sprites = [];
       race.boxes.forEach(b => {
         if (b.cooldown > 0) return;
@@ -921,11 +966,9 @@
         } else if (sp.kind === "kart") {
           const kw = size * 1.25;
           const kh = size * 0.78;
-          // Tires
           ctx.fillStyle = "#0f172a";
           ctx.fillRect(sp.x - kw * 0.58, sp.y - kh * 0.65, kw * 0.2, kh * 0.55);
           ctx.fillRect(sp.x + kw * 0.38, sp.y - kh * 0.65, kw * 0.2, kh * 0.55);
-          // Chassis
           ctx.fillStyle = KART_COLORS[sp.kart.seat];
           ctx.strokeStyle = "#0f172a";
           ctx.lineWidth = 3;
@@ -933,7 +976,6 @@
           ctx.roundRect(sp.x - kw * 0.5, sp.y - kh, kw, kh, 10);
           ctx.fill();
           ctx.stroke();
-          // Driver helmet
           ctx.fillStyle = "#ffffff";
           ctx.beginPath();
           ctx.arc(sp.x, sp.y - kh * 1.12, kw * 0.22, 0, Math.PI * 2);
@@ -946,7 +988,6 @@
         }
       });
 
-      // Turbo boost speed lines
       if (cam.boostTimer > 0) {
         ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
         ctx.lineWidth = 3;
@@ -959,7 +1000,6 @@
         }
       }
 
-      // Cockpit hood & steering wheel
       const steerTilt = keys.left ? -0.2 : (keys.right ? 0.2 : 0);
       ctx.save();
       ctx.translate(w * 0.5, h - 24);
