@@ -17,7 +17,7 @@
       --sq-light: #e2e8f0;
       --sq-dark: #475569;
       --sq-select: #facc15;
-      --sq-move: rgba(52, 211, 153, 0.55);
+      --sq-move: rgba(52, 211, 153, 0.62);
       --sq-check: rgba(251, 113, 133, 0.72);
     }
     * { box-sizing: border-box; }
@@ -108,6 +108,7 @@
       overflow: hidden;
       border: 3px solid rgba(255, 255, 255, 0.35);
       box-shadow: 0 14px 30px rgba(0, 0, 0, 0.38);
+      touch-action: none;
     }
     .sq {
       position: relative;
@@ -119,6 +120,8 @@
       line-height: 1;
       cursor: pointer;
       user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
       border: none;
       padding: 0;
       touch-action: manipulation;
@@ -133,23 +136,30 @@
       color: #0f172a;
       text-shadow: 0 0 2px rgba(255, 255, 255, 0.75);
     }
-    .sq.selected { outline: 3px solid var(--sq-select); outline-offset: -3px; box-shadow: inset 0 0 14px rgba(250, 204, 21, 0.65); }
+    .sq.selected {
+      background: #fde047 !important;
+      outline: 3px solid #f59e0b;
+      outline-offset: -3px;
+      box-shadow: inset 0 0 14px rgba(245, 158, 11, 0.75);
+    }
     .sq.in-check { background: var(--sq-check) !important; }
     .sq.legal-move::after {
       content: "";
-      width: 30%;
-      height: 30%;
+      width: 34%;
+      height: 34%;
       border-radius: 50%;
       background: var(--sq-move);
-      border: 2px solid rgba(15, 23, 42, 0.45);
+      border: 2px solid rgba(15, 23, 42, 0.55);
+      pointer-events: none;
     }
     .sq.legal-capture::after {
       content: "";
       position: absolute;
       inset: 6%;
       border-radius: 50%;
-      border: 4px solid rgba(251, 113, 133, 0.85);
-      background: transparent;
+      border: 4px solid rgba(251, 113, 133, 0.9);
+      background: rgba(251, 113, 133, 0.16);
+      pointer-events: none;
     }
     .cap-strip {
       display: flex;
@@ -259,17 +269,9 @@
     }
     applyRoomHeader();
 
-    // Seat ownership: { w: { id, name } | null, b: { id, name } | null }
     let seats = { w: null, b: null };
     let botSeats = { w: false, b: false };
     let botTimer = null;
-
-    function mySide() {
-      for (const s of SIDES) {
-        if (seats[s] && seats[s].id === deviceId && !botSeats[s]) return s;
-      }
-      return null;
-    }
 
     function isBotControlled(side) {
       return Boolean(botSeats[side]);
@@ -278,14 +280,8 @@
     function canHumanControlSide(side) {
       if (isBotControlled(side)) return false;
       const owner = seats[side];
-      if (!useRoomSync) {
-        // In local mode, if neither seat is claimed, allow pass-and-play; if claimed, only that owner plays that side
-        const anyClaimed = Boolean(seats.w || seats.b);
-        return !anyClaimed || (owner && owner.id === deviceId);
-      }
-      // In room mode, if the side is claimed, only the claimer can move it
-      if (owner) return owner.id === deviceId;
-      return false;
+      if (!owner) return true;
+      return owner.id === deviceId;
     }
 
     function amBotDriver() {
@@ -294,7 +290,7 @@
         .filter(s => seats[s] && !botSeats[s])
         .map(s => seats[s].id)
         .sort();
-      return humans.length === 0 || humans[0] === deviceId;
+      return humans.length === 0 || humans[0] === deviceId || !humans.includes(deviceId);
     }
 
     function initialBoard() {
@@ -790,7 +786,7 @@
       turnLabel.textContent = state.gameOver ? "Game Over" : `${sideName}'s Turn${botTag}`;
 
       const lockHint = !state.gameOver && !canHumanControlSide(state.turn) && !isBotControlled(state.turn)
-        ? ` — Waiting for ${sideName} seat`
+        ? ` — Claimed by another player`
         : "";
       statusLabel.textContent = (state.status || "") + lockHint;
 
@@ -825,7 +821,17 @@
             moveObj ? (moveObj.isCapture ? "legal-capture" : "legal-move") : ""
           ].filter(Boolean).join(" ");
           btn.textContent = piece ? (GLYPHS[piece] || piece) : "";
-          btn.onclick = () => onSquareClick(r, c);
+          let handledTouch = false;
+          btn.addEventListener("touchend", e => {
+            e.preventDefault();
+            handledTouch = true;
+            onSquareClick(r, c);
+            setTimeout(() => { handledTouch = false; }, 250);
+          }, { passive: false });
+          btn.addEventListener("click", () => {
+            if (handledTouch) return;
+            onSquareClick(r, c);
+          });
           boardEl.appendChild(btn);
         }
       }
@@ -872,15 +878,19 @@
         useRoomSync = Boolean(roomCode && mod.isFirebaseConfigured && mod.db);
         render();
         if (useRoomSync) {
-          mod.onValue(mod.ref(mod.db, `rooms/${roomCode}/games/chess/seats`), snap => {
-            seats = { w: null, b: null, ...(snap.val() || {}) };
-            render();
+          mod.onValue(mod.ref(fb.db, `rooms/${roomCode}/games/chess/seats`), snap => {
+            if (snap.val()) {
+              seats = { w: null, b: null, ...snap.val() };
+              render();
+            }
           });
-          mod.onValue(mod.ref(mod.db, `rooms/${roomCode}/games/chess/bots`), snap => {
-            botSeats = { w: false, b: false, ...(snap.val() || {}) };
-            render();
+          mod.onValue(mod.ref(fb.db, `rooms/${roomCode}/games/chess/bots`), snap => {
+            if (snap.val()) {
+              botSeats = { w: false, b: false, ...snap.val() };
+              render();
+            }
           });
-          mod.onValue(mod.ref(mod.db, `rooms/${roomCode}/games/chess/state`), snap => {
+          mod.onValue(mod.ref(fb.db, `rooms/${roomCode}/games/chess/state`), snap => {
             const remote = snap.val();
             if (remote && Array.isArray(remote.board) && remote.board.length === 8) {
               state = { ...freshState(), ...remote };
