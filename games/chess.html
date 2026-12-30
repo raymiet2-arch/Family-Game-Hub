@@ -295,7 +295,7 @@
 
     function initialBoard() {
       const back = ["r", "n", "b", "q", "k", "b", "n", "r"];
-      const b = Array.from({ length: 8 }, () => Array(8).fill(null));
+      const b = Array.from({ length: 8 }, () => Array(8).fill(""));
       for (let c = 0; c < 8; c++) {
         b[0][c] = "b" + back[c];
         b[1][c] = "bp";
@@ -306,12 +306,13 @@
     }
 
     function normalizeBoard(raw) {
-      if (!Array.isArray(raw) || raw.length !== 8) return initialBoard();
+      if (!raw || typeof raw !== "object") return initialBoard();
       return Array.from({ length: 8 }, (_, r) => {
-        const row = Array.isArray(raw[r]) ? raw[r] : [];
+        const row = raw[r];
+        if (!row || typeof row !== "object") return Array(8).fill("");
         return Array.from({ length: 8 }, (__, c) => {
           const val = row[c];
-          return typeof val === "string" && GLYPHS[val] ? val : null;
+          return typeof val === "string" && GLYPHS[val] ? val : "";
         });
       });
     }
@@ -321,7 +322,7 @@
         board: initialBoard(),
         turn: "w",
         castling: { wK: true, wQ: true, bK: true, bQ: true },
-        enPassant: null,
+        enPassant: "",
         capturedW: [],
         capturedB: [],
         gameOver: false,
@@ -412,24 +413,25 @@
       const col = colorOf(piece);
       const t = typeOf(piece);
       const castling = { ...(st.castling || { wK: true, wQ: true, bK: true, bQ: true }) };
-      let nextEp = null;
+      let nextEp = "";
       let captured = b[mv.toR][mv.toC];
 
-      b[mv.fromR][mv.fromC] = null;
+      b[mv.fromR][mv.fromC] = "";
 
-      if (t === "p" && st.enPassant && mv.toR === st.enPassant.r && mv.toC === st.enPassant.c && !captured) {
+      if (t === "p" && st.enPassant && typeof st.enPassant === "object" &&
+          mv.toR === st.enPassant.r && mv.toC === st.enPassant.c && !captured) {
         const capRow = col === "w" ? mv.toR + 1 : mv.toR - 1;
         captured = b[capRow][mv.toC];
-        b[capRow][mv.toC] = null;
+        b[capRow][mv.toC] = "";
       }
 
       if (t === "k" && Math.abs(mv.toC - mv.fromC) === 2) {
         if (mv.toC === 6) {
           b[mv.fromR][5] = b[mv.fromR][7];
-          b[mv.fromR][7] = null;
+          b[mv.fromR][7] = "";
         } else if (mv.toC === 2) {
           b[mv.fromR][3] = b[mv.fromR][0];
-          b[mv.fromR][0] = null;
+          b[mv.fromR][0] = "";
         }
       }
 
@@ -499,7 +501,7 @@
           const target = st.board[nr][nc];
           if (target && colorOf(target) !== col) {
             moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, isCapture: true, needsPromo: nr === promoRow });
-          } else if (st.enPassant && st.enPassant.r === nr && st.enPassant.c === nc) {
+          } else if (st.enPassant && typeof st.enPassant === "object" && st.enPassant.r === nr && st.enPassant.c === nc) {
             moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, isCapture: true, isEnPassant: true, needsPromo: false });
           }
         }
@@ -916,7 +918,7 @@
           });
           mod.onValue(mod.ref(fb.db, `rooms/${roomCode}/games/chess/state`), snap => {
             const remote = snap.val();
-            if (remote && Array.isArray(remote.board) && remote.board.length === 8) {
+            if (remote && remote.board) {
               const normalizedBoard = normalizeBoard(remote.board);
               const boardChanged = JSON.stringify(normalizedBoard) !== JSON.stringify(state.board);
               const turnChanged = (remote.turn || "w") !== state.turn;
