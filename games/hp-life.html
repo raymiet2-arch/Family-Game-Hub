@@ -84,6 +84,19 @@
     .btn:disabled { opacity: 0.42; cursor: not-allowed; }
     .meta { font-size: 0.82rem; color: rgba(248, 250, 252, 0.88); }
 
+    .win-banner {
+      display: none;
+      background: rgba(16, 185, 129, 0.18);
+      border: 2px solid var(--lime);
+      border-radius: 16px;
+      padding: 12px 16px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .win-banner.show { display: flex; }
+
     .players-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
@@ -106,6 +119,11 @@
     .p-card.retired-card {
       border-color: var(--lime);
       background: rgba(6, 78, 59, 0.45);
+    }
+    .p-card.winner-card {
+      border-color: var(--amber);
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.55);
+      background: rgba(120, 53, 15, 0.42);
     }
     .stats-line {
       display: flex;
@@ -395,6 +413,14 @@
       </div>
     </div>
 
+    <div id="win-banner" class="win-banner" role="status" aria-live="polite">
+      <div>
+        <div id="win-banner-title" style="font-weight:900;font-size:1rem;color:var(--lime);"></div>
+        <div id="win-banner-sub" class="meta"></div>
+      </div>
+      <button id="play-again-btn" class="btn primary" type="button">Start New Journey</button>
+    </div>
+
     <div class="panel">
       <div class="row">
         <strong>4 Wizard Seats, Bot Toggles, House Tokens, Elves &amp; Pensions</strong>
@@ -625,12 +651,14 @@
       let hopTimer = null;
       let hoppingPlayerIdx = -1;
       let needleDeg = 0;
+      let moveSeq = 0;
 
       function isBusy() {
         return Boolean(spinAnimTimer || hopTimer);
       }
 
       function clearTimers() {
+        moveSeq += 1;
         if (botTimer) { clearTimeout(botTimer); botTimer = null; }
         if (spinAnimTimer) { clearTimeout(spinAnimTimer); spinAnimTimer = null; }
         if (hopTimer) { clearTimeout(hopTimer); hopTimer = null; }
@@ -690,12 +718,30 @@
           pendingEncounterIdx: -1,
           retiredCount: 0,
           gameOver: false,
+          winnerIdx: -1,
+          outcomeText: "",
           status: "Seat 1: Choose Hogwarts Schooling (60G) or Real World (Free) to begin!",
           updatedAt: Date.now()
         };
       }
 
       let state = freshState();
+
+      function computeScore(p) {
+        const elvesCount = Array.isArray(p.elves) ? p.elves.length : 0;
+        return (Number(p.points) || 0) + (Number(p.galleons) || 0) + elvesCount * 15;
+      }
+
+      function findLeaderIndex(list) {
+        if (!Array.isArray(list) || !list.length) return 0;
+        let bestIdx = 0;
+        for (let i = 1; i < list.length; i++) {
+          if (computeScore(list[i]) > computeScore(list[bestIdx])) {
+            bestIdx = i;
+          }
+        }
+        return bestIdx;
+      }
 
       function normalizeFourSeats(list) {
         const arr = Array.isArray(list) ? list : [];
@@ -711,7 +757,8 @@
             claimedBy: isBot ? "" : (typeof src.claimedBy === "string" ? src.claimedBy : base.claimedBy),
             name: src.name || (isBot ? DEFAULT_BOT_NAMES[idx % DEFAULT_BOT_NAMES.length] : base.name),
             pos: Math.max(0, Math.min(MAX_SPACE_IDX, Number(src.pos) || 0)),
-            elves: Array.isArray(src.elves) ? src.elves : []
+            elves: Array.isArray(src.elves) ? src.elves : [],
+            finished: Boolean(src.finished)
           };
         });
       }
@@ -775,6 +822,8 @@
           pendingEncounterIdx: -1,
           retiredCount: 0,
           gameOver: false,
+          winnerIdx: -1,
+          outcomeText: "",
           status: "All 4 seats reset and open to claim! Toggle Bot ON/OFF anytime.",
           updatedAt: Date.now()
         };
@@ -813,7 +862,7 @@
       }
 
       function chooseStartPath(choice) {
-        if (isBusy()) return;
+        if (isBusy() || state.gameOver) return;
         const p = currentPlayer();
         if (!p || p.started || p.finished) return;
 
@@ -835,13 +884,20 @@
         syncState();
       }
 
+      function finishGameWithWinner(reasonPrefix = "") {
+        const winIdx = findLeaderIndex(state.players);
+        const winner = state.players[winIdx];
+        const winScore = computeScore(winner);
+        state.gameOver = true;
+        state.winnerIdx = winIdx;
+        state.outcomeText = `${winner.token} ${winner.name} (${winner.house}) wins with ${winScore} total points!`;
+        state.status = `${reasonPrefix}${state.outcomeText}`;
+      }
+
       function advanceTurn() {
         const list = state.players;
         if (list.every(p => p.finished)) {
-          state.gameOver = true;
-          const winner = [...list].sort((a, b) => (b.points + b.galleons + b.elves.length * 15) - (a.points + a.galleons + a.elves.length * 15))[0];
-          const winScore = winner.points + winner.galleons + winner.elves.length * 15;
-          state.status = `All wizards retired! ${winner.token} ${winner.name} (${winner.house}) claims top honors with ${winScore} points!`;
+          finishGameWithWinner("Journey complete! ");
           return;
         }
 
@@ -861,7 +917,7 @@
       }
 
       function resolveEncounterEffect(choiceIdx = 0) {
-        if (isBusy()) return;
+        if (isBusy() || state.gameOver) return;
         const card = ENCOUNTER_CARDS[state.pendingEncounterIdx];
         const p = currentPlayer();
         if (!card || !p) return;
@@ -896,7 +952,7 @@
           bonusNote += applyRetirementPension(p);
         }
 
-        const landedOnEncounter = sp.kind === "encounter";
+        const landedOnEncounter = sp.kind === "encounter" && !p.finished;
         const encounterIdx = landedOnEncounter ? Math.floor(Math.random() * ENCOUNTER_CARDS.length) : -1;
 
         if (p.isBot) {
@@ -929,14 +985,15 @@
         }
       }
 
-      function finishSpinMove(roll) {
+      function finishSpinMove(roll, seqAtStart) {
+        if (seqAtStart !== moveSeq) return;
         if (hopTimer) {
           clearTimeout(hopTimer);
           hopTimer = null;
         }
         const pIdx = state.turnIdx;
         const p = currentPlayer();
-        if (!p || p.finished) return;
+        if (!p || p.finished || state.gameOver) return;
 
         if (!p.started) {
           if (p.isBot && p.galleons >= 60 && roll >= 4) {
@@ -954,6 +1011,7 @@
 
         let stepPos = startIdx;
         function hopNext() {
+          if (seqAtStart !== moveSeq) return;
           if (stepPos < targetIdx) {
             stepPos += 1;
             p.pos = stepPos;
@@ -976,6 +1034,7 @@
         if (!p || p.finished) return;
         if (!p.started && !p.isBot) return;
 
+        const seq = ++moveSeq;
         const roll = Math.floor(Math.random() * 6) + 1;
         state.lastRoll = roll;
         state.updatedAt = Date.now();
@@ -993,9 +1052,10 @@
         render();
 
         spinAnimTimer = setTimeout(() => {
+          if (seq !== moveSeq) return;
           spinAnimTimer = null;
           if (capEl) capEl.textContent = String(roll);
-          finishSpinMove(roll);
+          finishSpinMove(roll, seq);
         }, 860);
       }
 
@@ -1082,11 +1142,26 @@
           const players = state.players;
           const cur = currentPlayer();
 
+          const winBanner = document.getElementById("win-banner");
+          const winTitle = document.getElementById("win-banner-title");
+          const winSub = document.getElementById("win-banner-sub");
+          if (winBanner && winTitle && winSub) {
+            if (state.gameOver) {
+              const winIdx = state.winnerIdx >= 0 ? state.winnerIdx : findLeaderIndex(players);
+              const w = players[winIdx];
+              winBanner.classList.add("show");
+              winTitle.textContent = `🏆 Journey Complete — ${w ? `${w.token} ${w.name} (${w.house})` : "Winner"} Leads!`;
+              winSub.textContent = state.outcomeText || `Final Score: ${w ? computeScore(w) : 0} pts (Galleons + House Points + Elf Stipends).`;
+            } else {
+              winBanner.classList.remove("show");
+            }
+          }
+
           const turnEl = document.getElementById("turn-heading");
           const statusEl = document.getElementById("status-text");
           if (turnEl) {
             turnEl.textContent = state.gameOver
-              ? "All Wizards Retired!"
+              ? "Game Over — Winner Crowned!"
               : `${cur ? `${cur.token} ${cur.name}` : "Seat 1"}'s Turn`;
           }
           if (statusEl) statusEl.textContent = state.status || "";
@@ -1099,6 +1174,7 @@
           const grid = document.getElementById("players-grid");
           if (grid) {
             grid.innerHTML = "";
+            const topIdx = state.gameOver ? (state.winnerIdx >= 0 ? state.winnerIdx : findLeaderIndex(players)) : -1;
             players.forEach((p, idx) => {
               const icon = p.token || HP_ICONS[idx % HP_ICONS.length];
               const hInfo = getHouseInfo(p.house);
@@ -1110,13 +1186,13 @@
 
               const isMine = Boolean(!p.isBot && p.claimedBy && p.claimedBy === deviceId);
               const seatLabel = p.isBot ? "Bot Wizard" : (isMine ? "Your Seat" : (p.claimedBy ? "Claimed" : "Open Seat"));
-              const totalScore = p.points + p.galleons + elves.length * 15;
+              const totalScore = computeScore(p);
 
               const card = document.createElement("div");
-              card.className = `p-card${idx === state.turnIdx && !state.gameOver ? " active-turn" : ""}${p.finished ? " retired-card" : ""}`;
+              card.className = `p-card${idx === state.turnIdx && !state.gameOver ? " active-turn" : ""}${p.finished ? " retired-card" : ""}${idx === topIdx ? " winner-card" : ""}`;
               card.innerHTML = `
                 <div class="row">
-                  <strong>${icon} ${p.name}</strong>
+                  <strong>${idx === topIdx ? "🏆 " : ""}${icon} ${p.name}</strong>
                   <div style="display:flex;gap:4px;flex-wrap:wrap;">
                     <button type="button" class="btn claim-btn" style="padding:3px 8px;font-size:0.72rem;" ${isMine ? "disabled" : ""}>Claim Seat</button>
                     <button type="button" class="btn bot-toggle-btn${p.isBot ? " bot-on" : ""}" style="padding:3px 8px;font-size:0.72rem;">${p.isBot ? "Bot: ON" : "Bot: OFF"}</button>
@@ -1172,7 +1248,7 @@
 
               eventChoices.appendChild(hogBtn);
               eventChoices.appendChild(realBtn);
-            } else if (state.pendingEncounterIdx >= 0 && ENCOUNTER_CARDS[state.pendingEncounterIdx]) {
+            } else if (!state.gameOver && state.pendingEncounterIdx >= 0 && ENCOUNTER_CARDS[state.pendingEncounterIdx]) {
               const c = ENCOUNTER_CARDS[state.pendingEncounterIdx];
               eventBox.style.display = "block";
               eventTitle.textContent = c.title;
@@ -1242,14 +1318,26 @@
       document.getElementById("spin-btn").onclick = () => performSpin();
       document.getElementById("reset-seats-btn").onclick = () => resetSeats();
       document.getElementById("new-game-btn").onclick = () => resetSeats();
+      document.getElementById("play-again-btn").onclick = () => resetSeats();
 
       window.__hpApplyRemoteState = function (remote) {
         if (isBusy() || !remote || !Array.isArray(remote.players) || remote.players.length === 0) return;
-        if ((Number(remote.updatedAt) || 0) < (Number(state.updatedAt) || 0)) return;
+        if ((Number(remote.updatedAt) || 0) <= (Number(state.updatedAt) || 0)) return;
+        const normalizedPlayers = normalizeFourSeats(remote.players);
+        const allFinished = normalizedPlayers.every(p => p.finished);
+        const gameOver = Boolean(remote.gameOver || allFinished);
+        const winnerIdx = gameOver
+          ? (typeof remote.winnerIdx === "number" && remote.winnerIdx >= 0 ? remote.winnerIdx : findLeaderIndex(normalizedPlayers))
+          : -1;
         state = {
           ...freshState(),
           ...remote,
-          players: normalizeFourSeats(remote.players)
+          players: normalizedPlayers,
+          gameOver,
+          winnerIdx,
+          outcomeText: remote.outcomeText || (gameOver && normalizedPlayers[winnerIdx]
+            ? `${normalizedPlayers[winnerIdx].token} ${normalizedPlayers[winnerIdx].name} (${normalizedPlayers[winnerIdx].house}) wins with ${computeScore(normalizedPlayers[winnerIdx])} total points!`
+            : "")
         };
         render();
       };
@@ -1274,19 +1362,3 @@
         window.__hpSync = {
           push(nextState) {
             if (active && typeof mod.set === "function") {
-              mod.set(mod.ref(mod.db, `rooms/${code}/games/hp_life/state`), nextState).catch(() => {});
-            }
-          }
-        };
-        if (active) {
-          mod.onValue(mod.ref(mod.db, `rooms/${code}/games/hp_life/state`), snap => {
-            if (typeof window.__hpApplyRemoteState === "function") {
-              window.__hpApplyRemoteState(snap.val());
-            }
-          });
-        }
-      }
-    } catch (_) {}
-  </script>
-</body>
-</html>
