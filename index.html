@@ -531,11 +531,3 @@
   </script>
 </body>
 </html>
-```[cite: 8]
-
-### What Changed and Why
-* **No more stuck `"Checking room sync..."`:** `#firebase-indicator` now updates immediately when a room is applied or cleared instead of sitting on a placeholder check without a backend listener[cite: 8].
-* **Room Pass + QR Code + Join Link:** Whenever a room code is active (either typed, generated via **New Code**, or passed in `?room=...`), the Room Pass card appears with a scannable canvas QR code, room code readout, and a one-click **Copy Join Link** button[cite: 8].
-* **Host on TV button:** Toggles `tv-mode` styling and requests fullscreen when hosting on a TV, automatically generating a room code if you weren't in one yet[cite: 8].
-
-If you have a specific Firebase Realtime Database or Firestore setup you want wired into `FIREBASE_CONFIG` (or if you want a standard QR spec library like `qrcode` instead of the canvas matrix), share those details and I'll plug them right in.
