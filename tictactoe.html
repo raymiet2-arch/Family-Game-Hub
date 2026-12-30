@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Neon Tic-Tac-Toe — Family Game Night Hub</title>
+  <style>
+    :root {
+      --bg-1: #0b0720; --bg-2: #220b38; --x-col: #ff2e93; --o-col: #00e5ff;
+      --lime: #00f59b; --card: rgba(255, 255, 255, 0.08); --border: rgba(255, 255, 255, 0.18);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100dvh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff;
+      background: linear-gradient(135deg, var(--bg-1), var(--bg-2));
+    }
+    .wrap { max-width: 680px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .top, .status, .seats, .colors {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 12px 16px;
+    }
+    .btn {
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 8px 14px; font-weight: 800; font-size: 0.85rem;
+      cursor: pointer; color: #fff; background: rgba(255,255,255,0.12); text-decoration: none;
+    }
+    .btn.primary { background: linear-gradient(135deg, var(--o-col), var(--lime)); color: #071324; border: none; }
+    .btn.active { background: linear-gradient(135deg, var(--x-col), #ff9e00); border: none; }
+    .btn.claimed { background: rgba(0, 245, 155, 0.22); border-color: var(--lime); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .swatch-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .swatch {
+      width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.35);
+      cursor: pointer; padding: 0;
+    }
+    .swatch.selected { border: 3px solid #fff; transform: scale(1.12); }
+    .swatch:disabled { opacity: 0.25; cursor: not-allowed; }
+    .grid-board {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 24px; padding: 16px;
+    }
+    .sq {
+      aspect-ratio: 1 / 1; border-radius: 20px; border: 2px solid rgba(255,255,255,0.16);
+      background: rgba(0,0,0,0.35); color: #fff; font-size: clamp(2.4rem, 9vw, 4rem);
+      font-weight: 950; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+    .sq:disabled { opacity: 0.65; cursor: not-allowed; }
+    .sq.x { color: var(--x-col); text-shadow: 0 0 18px var(--x-col); }
+    .sq.o { color: var(--o-col); text-shadow: 0 0 18px var(--o-col); }
+    .sq.fading { opacity: 0.45; border-style: dashed; }
+    .sq.win { border-color: var(--lime); box-shadow: 0 0 20px rgba(0,245,155,0.45); }
+    .meta { font-size: 0.82rem; color: rgba(255,255,255,0.78); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <a id="back-hub" class="btn" href="../index.html">← Hub</a>
+        <strong>❌ Neon Tic-Tac-Toe</strong>
+        <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="mode-classic-btn" class="btn active">Classic</button>
+        <button id="mode-infinite-btn" class="btn">Infinite 3-Mark</button>
+        <button id="reset-btn" class="btn primary">New Round</button>
+      </div>
+    </div>
+
+    <div id="seats-box" class="seats" style="display:none;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="seat-x-btn" class="btn">Claim X (Bot)</button>
+        <button id="seat-o-btn" class="btn">Claim O (Bot)</button>
+        <button id="clear-seats-btn" class="btn">Reset Seats</button>
+      </div>
+      <span id="seat-status" class="meta">Unclaimed seats run as Bots automatically.</span>
+    </div>
+
+    <div class="colors">
+      <div class="swatch-row">
+        <strong class="meta">X Color:</strong>
+        <div id="x-swatches" class="swatch-row"></div>
+      </div>
+      <div class="swatch-row">
+        <strong class="meta">O Color:</strong>
+        <div id="o-swatches" class="swatch-row"></div>
+      </div>
+    </div>
+
+    <div class="status">
+      <strong id="turn-label">Turn: X</strong>
+      <span id="sync-status" class="meta">Tap any square to play (unclaimed seats are Bots).</span>
+    </div>
+
+    <div id="board" class="grid-board"></div>
+  </div>
+
+  <script type="module">
+    import { db, ref, set, onValue, isFirebaseConfigured, getRoomCodeFromURL } from "../firebase-config.js";
+
+    const PALETTE = ["#ff2e93", "#00e5ff", "#00f59b", "#ffbe0b", "#a855f7", "#ff5454"];
+    const roomCode = (getRoomCodeFromURL() || "").toUpperCase();
+    const useRoomSync = Boolean(roomCode && isFirebaseConfigured);
+    const WINS = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+    let deviceId = localStorage.getItem("family_hub_device_id");
+    if (!deviceId) {
+      deviceId = "dev_" + Math.random().toString(36).slice(2, 9);
+      localStorage.setItem("family_hub_device_id", deviceId);
+    }
+
+    let seats = { X: null, O: null };
+    let colors = { X: "#ff2e93", O: "#00e5ff" };
+    let state = {
+      cells: Array(9).fill(""),
+      turn: "X",
+      mode: "classic",
+      queueX: [],
+      queueO: [],
+      winner: "",
+      winLine: [],
+      updatedAt: Date.now()
+    };
+
+    if (roomCode) {
+      document.getElementById("room-badge").textContent = `Room ${roomCode}`;
+      document.getElementById("back-hub").href = `../index.html?room=${roomCode}`;
+    }
+    if (useRoomSync) {
+      document.getElementById("seats-box").style.display = "flex";
+      document.getElementById("sync-status").textContent = `Synced with room ${roomCode} • Unclaimed = Bot`;
+    }
+
+    function applyColors() {
+      document.documentElement.style.setProperty("--x-col", colors.X || "#ff2e93");
+      document.documentElement.style.setProperty("--o-col", colors.O || "#00e5ff");
+    }
+
+    function pickColor(mark, hex) {
+      const other = mark === "X" ? "O" : "X";
+      if (colors[other] === hex) return;
+      colors = { ...colors, [mark]: hex };
+      applyColors();
+      renderSwatches();
+      if (useRoomSync) {
+        set(ref(db, `rooms/${roomCode}/games/tictactoe/colors`), colors).catch(() => {});
+      }
+    }
+
+    function renderSwatches() {
+      [["X", "x-swatches"], ["O", "o-swatches"]].forEach(([mark, id]) => {
+        const box = document.getElementById(id);
+        const otherHex = colors[mark === "X" ? "O" : "X"];
+        box.innerHTML = "";
+        PALETTE.forEach(hex => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "swatch" + (colors[mark] === hex ? " selected" : "");
+          btn.style.background = hex;
+          btn.disabled = otherHex === hex;
+          btn.onclick = () => pickColor(mark, hex);
+          box.appendChild(btn);
+        });
+      });
+    }
+
+    function isBotMark(mark) {
+      if (!useRoomSync) {
+        // In local mode, if neither seat is claimed, let O be a bot so you can play X vs Bot immediately
+        if (!seats.X && !seats.O) return mark === "O";
+        return !seats[mark];
+      }
+      return !seats[mark];
+    }
+
+    function myMark() {
+      if (seats.X === deviceId) return "X";
+      if (seats.O === deviceId) return "O";
+      if (!useRoomSync && !seats.X && !seats.O) return state.turn === "X" ? "X" : "";
+      return "";
+    }
+
+    function canHumanActNow() {
+      if (state.winner) return false;
+      if (isBotMark(state.turn)) return false;
+      if (!useRoomSync) return true;
+      return myMark() === state.turn;
+    }
+
+    function claimMark(mark) {
+      if (!useRoomSync) return;
+      const owner = seats[mark];
+      if (owner && owner !== deviceId) return;
+      const next = {
+        X: seats.X === deviceId ? null : seats.X,
+        O: seats.O === deviceId ? null : seats.O
+      };
+      next[mark] = owner === deviceId ? null : deviceId;
+      seats = next;
+      set(ref(db, `rooms/${roomCode}/games/tictactoe/seats`), seats).catch(() => {});
+      render();
+    }
+
+    document.getElementById("seat-x-btn").onclick = () => claimMark("X");
+    document.getElementById("seat-o-btn").onclick = () => claimMark("O");
+    document.getElementById("clear-seats-btn").onclick = () => {
+      if (!useRoomSync) return;
+      seats = { X: null, O: null };
+      set(ref(db, `rooms/${roomCode}/games/tictactoe/seats`), seats).catch(() => {});
+      render();
+    };
+
+    function evalWinner(cells) {
+      for (const line of WINS) {
+        const [a, b, c] = line;
+        if (cells[a] && cells[a] === cells[b] && cells[a] === cells[c]) {
+          return { winner: cells[a], winLine: line };
+        }
+      }
+      if (cells.every(Boolean)) return { winner: "DRAW", winLine: [] };
+      return { winner: "", winLine: [] };
+    }
+
+    function applyMove(idx, allowBot = false) {
+      if (state.winner || state.cells[idx]) return;
+      if (!allowBot && !canHumanActNow()) return;
+
+      const nextCells = [...state.cells];
+      const qX = [...(state.queueX || [])];
+      const qO = [...(state.queueO || [])];
+      const player = state.turn;
+
+      nextCells[idx] = player;
+      if (state.mode === "infinite") {
+        const q = player === "X" ? qX : qO;
+        q.push(idx);
+        if (q.length > 3) {
+          const oldest = q.shift();
+          nextCells[oldest] = "";
+        }
+      }
+
+      const res = evalWinner(nextCells);
+      state = {
+        ...state,
+        cells: nextCells,
+        queueX: qX,
+        queueO: qO,
+        turn: player === "X" ? "O" : "X",
+        winner: res.winner,
+        winLine: res.winLine,
+        updatedAt: Date.now()
+      };
+      render();
+      if (useRoomSync) {
+        set(ref(db, `rooms/${roomCode}/games/tictactoe/state`), state).catch(() => {});
+      }
+    }
+
+    function simulateCandidate(cells, qX, qO, mode, mark, idx) {
+      const c = [...cells];
+      const nqX = [...qX];
+      const nqO = [...qO];
+      c[idx] = mark;
+      if (mode === "infinite") {
+        const q = mark === "X" ? nqX : nqO;
+        q.push(idx);
+        if (q.length > 3) {
+          const oldest = q.shift();
+          c[oldest] = "";
+        }
+      }
+      return evalWinner(c).winner === mark;
+    }
+
+    function pickBotSquare() {
+      const avail = [];
+      for (let i = 0; i < 9; i++) {
+        if (!state.cells[i]) avail.push(i);
+      }
+      if (!avail.length) return -1;
+
+      const botMark = state.turn;
+      const oppMark = botMark === "X" ? "O" : "X";
+      const qX = state.queueX || [];
+      const qO = state.queueO || [];
+
+      // 1. Immediate win
+      for (const idx of avail) {
+        if (simulateCandidate(state.cells, qX, qO, state.mode, botMark, idx)) return idx;
+      }
+      // 2. Immediate block
+      for (const idx of avail) {
+        if (simulateCandidate(state.cells, qX, qO, state.mode, oppMark, idx)) return idx;
+      }
+      // 3. Center or corner preference
+      if (avail.includes(4)) return 4;
+      const corners = [0, 2, 6, 8].filter(i => avail.includes(i));
+      if (corners.length) return corners[Math.floor(Math.random() * corners.length)];
+      return avail[Math.floor(Math.random() * avail.length)];
+    }
+
+    let botTimer = null;
+    function scheduleBotIfNeeded() {
+      if (botTimer) {
+        clearTimeout(botTimer);
+        botTimer = null;
+      }
+      if (state.winner) return;
+      if (!isBotMark(state.turn)) return;
+      // In synced rooms, let the first connected client (or unclaimed seat owner) run the bot move
+      botTimer = setTimeout(() => {
+        if (!state.winner && isBotMark(state.turn)) {
+          const sq = pickBotSquare();
+          if (sq >= 0) applyMove(sq, true);
+        }
+      }, 360);
+    }
+
+    function newRound(modeOverride) {
+      if (botTimer) {
+        clearTimeout(botTimer);
+        botTimer = null;
+      }
+      const mode = modeOverride || state.mode || "classic";
+      state = {
+        cells: Array(9).fill(""),
+        turn: "X",
+        mode,
+        queueX: [],
+        queueO: [],
+        winner: "",
+        winLine: [],
+        updatedAt: Date.now()
+      };
+      render();
+      if (useRoomSync) {
+        set(ref(db, `rooms/${roomCode}/games/tictactoe/state`), state).catch(() => {});
+      }
+    }
+
+    document.getElementById("mode-classic-btn").onclick = () => newRound("classic");
+    document.getElementById("mode-infinite-btn").onclick = () => newRound("infinite");
+    document.getElementById("reset-btn").onclick = () => newRound(state.mode);
+
+    function render() {
+      applyColors();
+      renderSwatches();
+
+      const xBtn = document.getElementById("seat-x-btn");
+      const oBtn = document.getElementById("seat-o-btn");
+      const seatStatus = document.getElementById("seat-status");
+
+      if (useRoomSync) {
+        const xMine = seats.X === deviceId;
+        const oMine = seats.O === deviceId;
+        const xTaken = Boolean(seats.X) && !xMine;
+        const oTaken = Boolean(seats.O) && !oMine;
+
+        xBtn.textContent = xMine ? "X: You ✓" : (xTaken ? "X: Taken" : "Claim X (Bot)");
+        oBtn.textContent = oMine ? "O: You ✓" : (oTaken ? "O: Taken" : "Claim O (Bot)");
+        xBtn.classList.toggle("claimed", xMine);
+        oBtn.classList.toggle("claimed", oMine);
+        xBtn.disabled = xTaken;
+        oBtn.disabled = oTaken;
+
+        const mine = myMark();
+        if (!seats.X && !seats.O) seatStatus.textContent = "Both X & O running as Bots — claim a seat to take control!";
+        else if (!mine) seatStatus.textContent = "Spectating — unclaimed seat runs as a Bot.";
+        else seatStatus.textContent = `You are playing ${mine} (unclaimed seat is a Bot).`;
+      }
+
+      document.getElementById("mode-classic-btn").classList.toggle("active", state.mode === "classic");
+      document.getElementById("mode-infinite-btn").classList.toggle("active", state.mode === "infinite");
+
+      const turnLabel = document.getElementById("turn-label");
+      const botTag = isBotMark(state.turn) ? " [Bot]" : "";
+      if (state.winner === "DRAW") turnLabel.textContent = "It's a Draw!";
+      else if (state.winner) turnLabel.textContent = `Winner: ${state.winner}!`;
+      else turnLabel.textContent = `Turn: ${state.turn}${botTag} (${state.mode === "infinite" ? "3-Mark Limit" : "Classic"})`;
+
+      const nextFadeX = state.mode === "infinite" && (state.queueX || []).length >= 3 ? state.queueX[0] : -1;
+      const nextFadeO = state.mode === "infinite" && (state.queueO || []).length >= 3 ? state.queueO[0] : -1;
+      const winSet = new Set(state.winLine || []);
+      const allowed = canHumanActNow();
+
+      const board = document.getElementById("board");
+      board.innerHTML = "";
+      state.cells.forEach((val, i) => {
+        const btn = document.createElement("button");
+        btn.className = "sq";
+        if (val === "X") btn.classList.add("x");
+        if (val === "O") btn.classList.add("o");
+        if (winSet.has(i)) btn.classList.add("win");
+        if ((state.turn === "X" && i === nextFadeX) || (state.turn === "O" && i === nextFadeO)) btn.classList.add("fading");
+        btn.textContent = val;
+        btn.disabled = !allowed || Boolean(val);
+        btn.onclick = () => applyMove(i, false);
+        board.appendChild(btn);
+      });
+
+      scheduleBotIfNeeded();
+    }
+
+    render();
+
+    if (useRoomSync) {
+      onValue(ref(db, `rooms/${roomCode}/games/tictactoe/seats`), snap => {
+        seats = { X: null, O: null, ...(snap.val() || {}) };
+        render();
+      });
+      onValue(ref(db, `rooms/${roomCode}/games/tictactoe/colors`), snap => {
+        const remoteColors = snap.val();
+        if (remoteColors) {
+          colors = { X: remoteColors.X || "#ff2e93", O: remoteColors.O || "#00e5ff" };
+          render();
+        }
+      });
+      onValue(ref(db, `rooms/${roomCode}/games/tictactoe/state`), snap => {
+        const remote = snap.val();
+        if (remote && Array.isArray(remote.cells) && remote.cells.length === 9) {
+          state = { ...state, ...remote };
+          render();
+        }
+      });
+    }
+  </script>
+</body>
+</html>

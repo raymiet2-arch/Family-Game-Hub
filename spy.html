@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Who's the Spy? — Family Game Night Hub</title>
+  <style>
+    :root {
+      --bg-1: #120624;
+      --bg-2: #24104a;
+      --accent: #a855f7;
+      --cyan: #00e5ff;
+      --lime: #00f59b;
+      --pink: #ff2e93;
+      --card: rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.18);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100dvh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #fff;
+      background: linear-gradient(135deg, var(--bg-1), var(--bg-2));
+    }
+    .wrap { max-width: 780px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .top, .panel {
+      background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 14px 16px;
+    }
+    .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+    .btn {
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 8px 14px; font-weight: 800; font-size: 0.86rem;
+      cursor: pointer; color: #fff; background: rgba(255,255,255,0.12); text-decoration: none;
+    }
+    .btn.primary { background: linear-gradient(135deg, var(--cyan), var(--lime)); color: #071324; border: none; }
+    .btn.pink { background: linear-gradient(135deg, var(--pink), var(--accent)); border: none; }
+    .btn.active { outline: 2px solid #fff; }
+    select, input.field {
+      border: 1px solid var(--border); background: rgba(0,0,0,0.35); color: #fff;
+      border-radius: 999px; padding: 8px 14px; font-weight: 700; outline: none;
+    }
+    .player-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .p-pill {
+      padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.1); color: #fff; font-weight: 800; cursor: pointer;
+    }
+    .p-pill.selected { background: linear-gradient(135deg, var(--cyan), #2563eb); color: #fff; border-color: #fff; }
+    .secret-box {
+      margin-top: 12px; border-radius: 20px; padding: 22px; text-align: center;
+      background: rgba(0,0,0,0.35); border: 1px dashed rgba(255,255,255,0.28);
+    }
+    .word-big { font-size: clamp(1.8rem, 6vw, 2.8rem); font-weight: 950; margin: 10px 0; }
+    .spy-tag { color: var(--pink); text-shadow: 0 0 18px rgba(255,46,147,0.65); }
+    .civ-tag { color: var(--lime); text-shadow: 0 0 18px rgba(0,245,155,0.45); }
+    .meta { font-size: 0.84rem; color: rgba(255,255,255,0.78); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <a id="back-hub" class="btn" href="../index.html">← Hub</a>
+        <strong>🕵️ Who's the Spy?</strong>
+        <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <select id="category-select">
+          <option value="places">Places</option>
+          <option value="food">Food & Snacks</option>
+          <option value="movies">Movies & TV</option>
+          <option value="everyday">Everyday Objects</option>
+        </select>
+        <button id="deal-btn" class="btn primary">Deal New Round</button>
+      </div>
+    </div>
+
+    <!-- PHASE & CONTROLS -->
+    <div class="panel">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+        <div>
+          <strong id="phase-label">Phase: Secret Roles</strong>
+          <div id="round-info" class="meta">Select your name below and tap Reveal Card on your phone.</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="phase-discuss-btn" class="btn">Discussion</button>
+          <button id="phase-reveal-btn" class="btn pink">Reveal Spy & Word</button>
+        </div>
+      </div>
+
+      <div id="manual-roster-row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+        <input id="custom-name-input" class="field" type="text" maxlength="16" placeholder="Add player name..." />
+        <button id="add-custom-btn" class="btn">+ Player</button>
+      </div>
+
+      <div id="player-pills" class="player-grid"></div>
+    </div>
+
+    <!-- PRIVATE ROLE CARD -->
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <strong>Your Secret Card</strong>
+        <button id="toggle-secret-btn" class="btn primary">Hold / Tap to Reveal</button>
+      </div>
+
+      <div id="secret-box" class="secret-box">
+        <div id="card-subtitle" class="meta">Pick your player pill above, then tap Reveal.</div>
+        <div id="card-main" class="word-big">••••••</div>
+        <div id="card-hint" class="meta">Keep your screen hidden from everyone else!</div>
+      </div>
+    </div>
+
+    <!-- SPY GUESS & END-OF-ROUND REVEAL -->
+    <div id="reveal-panel" class="panel" style="display:none;">
+      <strong>Round Reveal</strong>
+      <p id="reveal-summary" class="meta" style="margin:8px 0 12px;"></p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input id="spy-guess-input" class="field" type="text" placeholder="Spy's guess for the secret word..." />
+        <button id="check-guess-btn" class="btn primary">Check Spy Guess</button>
+        <span id="guess-result" class="meta"></span>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { db, ref, set, onValue, isFirebaseConfigured, getRoomCodeFromURL } from "../firebase-config.js";
+
+    const DECKS = {
+      places: [
+        ["Airport", "Travel"], ["Water Park", "Summer Fun"], ["Submarine", "Underwater"],
+        ["Library", "Quiet Zone"], ["Arcade", "Tokens & High Scores"], ["Campground", "Outdoors"]
+      ],
+      food: [
+        ["Tacos", "Mexican"], ["Popcorn", "Movie Snack"], ["Pancakes", "Breakfast"],
+        ["Sushi", "Japanese"], ["Pizza", "Slices"], ["Ice Cream", "Frozen Treat"]
+      ],
+      movies: [
+        ["Jurassic Park", "Dinosaurs"], ["Harry Potter", "Magic"], ["Toy Story", "Animation"],
+        ["Star Wars", "Space"], ["Frozen", "Snow & Sisters"], ["The Matrix", "Sci-Fi"]
+      ],
+      everyday: [
+        ["Flashlight", "Darkness"], ["Umbrella", "Rain"], ["Backpack", "School / Gear"],
+        ["Alarm Clock", "Morning"], ["Sunglasses", "Bright Sun"], ["Keys", "Locks & Doors"]
+      ]
+    };
+
+    const roomCode = (getRoomCodeFromURL() || "").toUpperCase();
+    const useFirebase = Boolean(roomCode && isFirebaseConfigured);
+
+    let players = ["Player 1", "Player 2", "Player 3", "Player 4"];
+    let selectedPlayer = "";
+    let revealed = false;
+
+    let round = {
+      category: "places",
+      word: "Airport",
+      hint: "Travel",
+      spyName: "Player 2",
+      phase: "secret", // "secret" | "discuss" | "reveal"
+      roundId: 0
+    };
+
+    if (roomCode) {
+      document.getElementById("room-badge").textContent = `Room ${roomCode}`;
+      document.getElementById("back-hub").href = `../index.html?room=${roomCode}`;
+    }
+
+    function syncRound() {
+      render();
+      if (useFirebase) {
+        set(ref(db, `rooms/${roomCode}/games/spy/round`), round).catch(() => {});
+      }
+    }
+
+    function dealRound() {
+      const cat = document.getElementById("category-select").value;
+      const list = DECKS[cat] || DECKS.places;
+      const [word, hint] = list[Math.floor(Math.random() * list.length)];
+      const activeRoster = players.length >= 2 ? players : ["Player 1", "Player 2", "Player 3"];
+      const spyName = activeRoster[Math.floor(Math.random() * activeRoster.length)];
+
+      revealed = false;
+      round = {
+        category: cat,
+        word,
+        hint,
+        spyName,
+        phase: "secret",
+        roundId: (round.roundId || 0) + 1
+      };
+      document.getElementById("guess-result").textContent = "";
+      document.getElementById("spy-guess-input").value = "";
+      syncRound();
+    }
+
+    document.getElementById("deal-btn").onclick = dealRound;
+    document.getElementById("category-select").onchange = () => {
+      round.category = document.getElementById("category-select").value;
+      syncRound();
+    };
+
+    document.getElementById("phase-discuss-btn").onclick = () => {
+      round.phase = "discuss";
+      syncRound();
+    };
+
+    document.getElementById("phase-reveal-btn").onclick = () => {
+      round.phase = "reveal";
+      syncRound();
+    };
+
+    document.getElementById("add-custom-btn").onclick = () => {
+      const inp = document.getElementById("custom-name-input");
+      const name = inp.value.trim();
+      if (!name) return;
+      if (!players.includes(name)) players.push(name);
+      if (!selectedPlayer) selectedPlayer = name;
+      inp.value = "";
+      render();
+    };
+
+    document.getElementById("toggle-secret-btn").onclick = () => {
+      if (!selectedPlayer) return;
+      revealed = !revealed;
+      renderSecretCard();
+    };
+
+    document.getElementById("check-guess-btn").onclick = () => {
+      const guess = document.getElementById("spy-guess-input").value.trim().toLowerCase();
+      const resEl = document.getElementById("guess-result");
+      if (!guess) return;
+      if (guess === (round.word || "").toLowerCase()) {
+        resEl.textContent = `Spot on! The Spy guessed "${round.word}" and stole the win!`;
+        resEl.style.color = "var(--pink)";
+      } else {
+        resEl.textContent = `Not quite — secret word was "${round.word}". Civilians win!`;
+        resEl.style.color = "var(--lime)";
+      }
+    };
+
+    function renderSecretCard() {
+      const sub = document.getElementById("card-subtitle");
+      const main = document.getElementById("card-main");
+      const hint = document.getElementById("card-hint");
+      const btn = document.getElementById("toggle-secret-btn");
+
+      if (!selectedPlayer) {
+        sub.textContent = "Select your name pill above first.";
+        main.textContent = "••••••";
+        main.className = "word-big";
+        hint.textContent = "Each player views their own card on their own phone.";
+        btn.textContent = "Reveal Card";
+        return;
+      }
+
+      btn.textContent = revealed ? "Hide Card" : "Reveal Card";
+      if (!revealed) {
+        sub.textContent = `Card ready for ${selectedPlayer}`;
+        main.textContent = "HIDDEN";
+        main.className = "word-big";
+        hint.textContent = "Tap Reveal Card when no one else is looking.";
+        return;
+      }
+
+      const isSpy = selectedPlayer === round.spyName;
+      if (isSpy) {
+        sub.textContent = `${selectedPlayer} — Undercover`;
+        main.textContent = "YOU ARE THE SPY";
+        main.className = "word-big spy-tag";
+        hint.textContent = `Category Hint: ${round.hint}. Blend in and figure out the word!`;
+      } else {
+        sub.textContent = `${selectedPlayer} — Civilian`;
+        main.textContent = round.word;
+        main.className = "word-big civ-tag";
+        hint.textContent = `Category: ${round.hint}. Give clever clues without giving it away!`;
+      }
+    }
+
+    function render() {
+      document.getElementById("category-select").value = round.category || "places";
+      const phaseNames = {
+        secret: "Phase: Secret Roles",
+        discuss: "Phase: Give Clues & Vote",
+        reveal: "Phase: Final Reveal"
+      };
+      document.getElementById("phase-label").textContent = phaseNames[round.phase] || "Phase: Secret Roles";
+      document.getElementById("round-info").textContent =
+        `Round #${round.roundId || 1} • Category: ${(round.category || "places").toUpperCase()} • ${players.length} players`;
+
+      const pillsEl = document.getElementById("player-pills");
+      pillsEl.innerHTML = "";
+      players.forEach(pName => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "p-pill" + (pName === selectedPlayer ? " selected" : "");
+        b.textContent = pName;
+        b.onclick = () => {
+          selectedPlayer = pName;
+          revealed = false;
+          render();
+        };
+        pillsEl.appendChild(b);
+      });
+
+      const revealPanel = document.getElementById("reveal-panel");
+      if (round.phase === "reveal") {
+        revealPanel.style.display = "block";
+        document.getElementById("reveal-summary").textContent =
+          `The Spy was ${round.spyName}, and the Secret Word was "${round.word}" (${round.hint}).`;
+      } else {
+        revealPanel.style.display = "none";
+      }
+
+      renderSecretCard();
+    }
+
+    render();
+
+    if (useFirebase) {
+      onValue(ref(db, `rooms/${roomCode}/players`), snap => {
+        const obj = snap.val();
+        const names = Object.values(obj || {}).map(v => v && v.name).filter(Boolean);
+        if (names.length) {
+          players = names;
+          if (!selectedPlayer || !players.includes(selectedPlayer)) {
+            selectedPlayer = players[0];
+          }
+          render();
+        }
+      });
+
+      onValue(ref(db, `rooms/${roomCode}/games/spy/round`), snap => {
+        const remote = snap.val();
+        if (remote && remote.word) {
+          const changedRound = remote.roundId !== round.roundId;
+          round = { ...round, ...remote };
+          if (changedRound) revealed = false;
+          render();
+        }
+      });
+    }
+  </script>
+</body>
+</html>

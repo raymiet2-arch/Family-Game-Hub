@@ -7,7 +7,7 @@
   <style>
     :root {
       --bg-1: #1e263b; --bg-2: #2f3b5c; --p1: #34d399; --p2: #f472b6;
-      --cyan: #38bdf8; --card: rgba(255, 255, 255, 0.11); --border: rgba(255, 255, 255, 0.22);
+      --cyan: #38bdf8; --amber: #fbbf24; --card: rgba(255, 255, 255, 0.11); --border: rgba(255, 255, 255, 0.22);
       --dot-sz: 10px; --cell-sz: 34px; --line-th: 8px;
     }
     * { box-sizing: border-box; }
@@ -52,15 +52,21 @@
     .dot { width: var(--dot-sz); height: var(--dot-sz); border-radius: 50%; background: #f8fafc; }
     .line-h {
       width: 100%; height: var(--line-th); border-radius: 999px; border: none; cursor: pointer;
-      background: rgba(255,255,255,0.18); padding: 0;
+      background: rgba(255,255,255,0.18); padding: 0; transition: box-shadow 0.15s ease, transform 0.15s ease;
     }
     .line-v {
       width: var(--line-th); height: 100%; border-radius: 999px; border: none; cursor: pointer;
-      background: rgba(255,255,255,0.18); padding: 0;
+      background: rgba(255,255,255,0.18); padding: 0; transition: box-shadow 0.15s ease, transform 0.15s ease;
     }
-    .line-h:disabled, .line-v:disabled { cursor: not-allowed; opacity: 0.8; }
+    .line-h:disabled, .line-v:disabled { cursor: not-allowed; opacity: 0.85; }
     .line-h.p1, .line-v.p1 { background: var(--p1); box-shadow: 0 0 6px rgba(52, 211, 153, 0.55); }
     .line-h.p2, .line-v.p2 { background: var(--p2); box-shadow: 0 0 6px rgba(244, 114, 182, 0.55); }
+    .line-h.last-move, .line-v.last-move {
+      outline: 2.5px solid var(--amber);
+      box-shadow: 0 0 12px var(--amber);
+      transform: scale(1.08);
+      z-index: 2;
+    }
     .box {
       width: 100%; height: 100%; border-radius: 6px;
       display: flex; align-items: center; justify-content: center;
@@ -143,6 +149,7 @@
         vLines: Array.from({ length: N }, () => Array(N + 1).fill(0)),
         boxes: Array.from({ length: N }, () => Array(N).fill(0)),
         turn: 1,
+        lastMove: null,
         updatedAt: Date.now()
       };
     }
@@ -330,6 +337,7 @@
         vLines: v,
         boxes: b,
         turn: claimedBox ? state.turn : (state.turn === 1 ? 2 : 1),
+        lastMove: { type, r, c, player: state.turn },
         updatedAt: Date.now()
       };
       render();
@@ -371,6 +379,11 @@
         set(ref(db, `rooms/${roomCode}/games/dots/state`), state).catch(() => {});
       }
     };
+
+    function isLastLine(type, r, c) {
+      const lm = state.lastMove;
+      return Boolean(lm && lm.type === type && lm.r === r && lm.c === c);
+    }
 
     function render() {
       applyColors();
@@ -434,7 +447,9 @@
             const r = gr / 2, c = (gc - 1) / 2;
             const val = state.hLines[r][c];
             const btn = document.createElement("button");
-            btn.className = "line-h" + (val === 1 ? " p1" : val === 2 ? " p2" : "");
+            btn.className = "line-h" +
+              (val === 1 ? " p1" : val === 2 ? " p2" : "") +
+              (isLastLine("h", r, c) ? " last-move" : "");
             btn.disabled = !allowed || Boolean(val);
             btn.onclick = () => applyLine("h", r, c, false);
             grid.appendChild(btn);
@@ -442,7 +457,9 @@
             const r = (gr - 1) / 2, c = gc / 2;
             const val = state.vLines[r][c];
             const btn = document.createElement("button");
-            btn.className = "line-v" + (val === 1 ? " p1" : val === 2 ? " p2" : "");
+            btn.className = "line-v" +
+              (val === 1 ? " p1" : val === 2 ? " p2" : "") +
+              (isLastLine("v", r, c) ? " last-move" : "");
             btn.disabled = !allowed || Boolean(val);
             btn.onclick = () => applyLine("v", r, c, false);
             grid.appendChild(btn);
