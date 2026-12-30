@@ -27,32 +27,119 @@
       background: linear-gradient(160deg, var(--bg-1), var(--bg-2));
       touch-action: pan-y;
     }
-    .wrap { max-width: 920px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
     .top, .panel {
-      background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 12px 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 16px;
       backdrop-filter: blur(8px);
     }
-    .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+    .top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
     .btn {
-      border: 1px solid var(--border); border-radius: 999px;
-      padding: 8px 14px; font-weight: 800; font-size: 0.85rem;
-      cursor: pointer; color: #f8fafc; background: rgba(255, 255, 255, 0.14); text-decoration: none;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.14);
+      text-decoration: none;
       touch-action: manipulation;
     }
-    .btn.primary { background: linear-gradient(135deg, var(--cyan), var(--lime)); color: #0f172a; border: none; }
-    .btn.claimed { background: rgba(52, 211, 153, 0.24); border-color: var(--lime); }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
-    .meta { font-size: 0.84rem; color: rgba(248, 250, 252, 0.85); }
+    .btn.primary {
+      background: linear-gradient(135deg, var(--cyan), var(--lime));
+      color: #0f172a;
+      border: none;
+    }
+    .btn.claimed {
+      background: rgba(52, 211, 153, 0.24);
+      border-color: var(--lime);
+    }
+    .btn.bot-on {
+      background: rgba(251, 191, 36, 0.24);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .meta {
+      font-size: 0.84rem;
+      color: rgba(248, 250, 252, 0.85);
+    }
+    .seats-roster {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .seat-slot {
+      background: rgba(15, 23, 42, 0.44);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .seat-slot.active-turn {
+      border-color: var(--amber);
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.35);
+    }
+    .seat-slot.inactive-slot {
+      opacity: 0.52;
+    }
+    .seat-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
     .table-stage {
-      display: flex; flex-wrap: wrap; gap: 20px; align-items: center; justify-content: center;
-      padding: 16px; border-radius: 20px; background: rgba(15, 23, 42, 0.36); border: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      border-radius: 20px;
+      background: rgba(15, 23, 42, 0.36);
+      border: 1px solid var(--border);
     }
     .play-card {
-      width: 96px; height: 136px; border-radius: 16px;
+      width: 96px;
+      height: 136px;
+      border-radius: 16px;
       border: 3px solid rgba(255, 255, 255, 0.85);
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      font-weight: 950; font-size: 1.5rem; color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 950;
+      font-size: 1.5rem;
+      color: #ffffff;
       text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
       box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
       user-select: none;
@@ -64,21 +151,28 @@
     .play-card.wild { background: linear-gradient(135deg, #334155, #1e293b); border-color: var(--amber); }
     .play-card.back { background: linear-gradient(155deg, #3b4970, #1e263b); border-color: rgba(255,255,255,0.45); cursor: pointer; }
     .play-card.hand-btn {
-      width: 82px; height: 118px; font-size: 1.25rem; cursor: pointer;
+      width: 82px;
+      height: 118px;
+      font-size: 1.25rem;
+      cursor: pointer;
       transition: transform 0.14s ease, box-shadow 0.14s ease;
     }
     .play-card.hand-btn:hover:not(:disabled) { transform: translateY(-6px); }
     .play-card.hand-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-    .hand-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    .hand-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+    }
     .color-chip {
-      padding: 8px 14px; border-radius: 999px; font-weight: 900; border: 2px solid #fff; cursor: pointer; color: #fff;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-weight: 900;
+      border: 2px solid #fff;
+      cursor: pointer;
+      color: #fff;
     }
-    .players-strip { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-    .seat-chip {
-      padding: 6px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 850;
-      background: rgba(15, 23, 42, 0.45); border: 1px solid rgba(255, 255, 255, 0.22);
-    }
-    .seat-chip.active-turn { border-color: var(--amber); box-shadow: 0 0 10px rgba(251, 191, 36, 0.5); color: var(--amber); }
   </style>
 </head>
 <body>
@@ -94,11 +188,11 @@
 
     <div class="panel">
       <div class="row">
-        <div id="seat-buttons" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+        <strong>Seats &amp; Bot Assignment</strong>
         <span id="dir-badge" class="meta">Direction: Clockwise ↻</span>
       </div>
-      <div id="players-strip" class="players-strip"></div>
-      <div id="status-banner" class="meta" style="margin-top:8px;font-weight:800;color:#fff;"></div>
+      <div id="seats-roster" class="seats-roster"></div>
+      <div id="status-banner" class="meta" style="margin-top:10px;font-weight:800;color:#fff;"></div>
     </div>
 
     <div class="panel table-stage">
@@ -129,14 +223,14 @@
   </div>
 
   <script type="module">
-    import { db, ref, set, onValue, isFirebaseConfigured, getRoomCodeFromURL } from "../firebase-config.js";
-
     const COLORS = ["red", "blue", "green", "yellow"];
     const VALUES = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "SKIP", "REV", "+2"];
     const SEATS = [1, 2, 3, 4];
 
-    const roomCode = (getRoomCodeFromURL() || "").toUpperCase();
-    const useRoomSync = Boolean(roomCode && isFirebaseConfigured);
+    const urlRoom = (new URLSearchParams(window.location.search).get("room") || "").trim().toUpperCase();
+    let roomCode = urlRoom;
+    let fb = null;
+    let useRoomSync = false;
 
     let deviceId = localStorage.getItem("family_hub_device_id");
     if (!deviceId) {
@@ -144,9 +238,36 @@
       localStorage.setItem("family_hub_device_id", deviceId);
     }
 
-    if (roomCode) {
-      document.getElementById("room-badge").textContent = `Room ${roomCode}`;
-      document.getElementById("back-hub").href = `../index.html?room=${roomCode}`;
+    function applyRoomHeader() {
+      if (roomCode) {
+        document.getElementById("room-badge").textContent = `Room ${roomCode}`;
+        document.getElementById("back-hub").href = `../index.html?room=${roomCode}`;
+      } else {
+        document.getElementById("room-badge").textContent = "Local Mode";
+        document.getElementById("back-hub").href = "../index.html";
+      }
+    }
+    applyRoomHeader();
+
+    // Seat 1 is human-ready at start; Seats 2-4 stay empty (Bot Off) until claimed or assigned a bot.
+    let seats = { 1: deviceId, 2: null, 3: null, 4: null };
+    let botSeats = { 1: false, 2: false, 3: false, 4: false };
+
+    function isSeatActive(s) {
+      return Boolean(seats[s]) || Boolean(botSeats[s]);
+    }
+
+    function isBotControlled(s) {
+      return Boolean(botSeats[s]);
+    }
+
+    function activeSeatList() {
+      const list = SEATS.filter(s => isSeatActive(s));
+      return list.length ? list : [1];
+    }
+
+    function firstActiveSeat() {
+      return activeSeatList()[0];
     }
 
     function buildDeck() {
@@ -168,7 +289,7 @@
       return deck;
     }
 
-    function makeFreshGame() {
+    function makeFreshGame(startingSeat = 1) {
       const deck = buildDeck();
       const hands = { 1: [], 2: [], 3: [], 4: [] };
       for (let c = 0; c < 7; c++) {
@@ -186,40 +307,30 @@
         discard: [first],
         activeColor: COLORS.includes(first.color) ? first.color : "red",
         hands,
-        turn: 1,
-        dir: 1, // 1 = clockwise, -1 = counter-clockwise
+        turn: startingSeat,
+        dir: 1,
         pendingWildCard: null,
         winner: 0,
-        lastAction: "Fresh hand dealt! Player 1 goes first.",
+        lastAction: `Fresh hand dealt! Seat ${startingSeat} goes first.`,
         updatedAt: Date.now()
       };
     }
 
-    let seats = { 1: null, 2: null, 3: null, 4: null };
-    let state = makeFreshGame();
+    let state = makeFreshGame(1);
 
     function mySeat() {
       for (const s of SEATS) {
-        if (seats[s] === deviceId) return s;
-      }
-      if (!useRoomSync && !seats[1] && !seats[2] && !seats[3] && !seats[4]) {
-        return state.turn;
+        if (seats[s] === deviceId && !botSeats[s]) return s;
       }
       return 0;
     }
 
-    function isBotSeat(s) {
-      if (!useRoomSync) {
-        if (!seats[1] && !seats[2] && !seats[3] && !seats[4]) return s !== state.turn;
-        return !seats[s];
-      }
-      return !seats[s];
-    }
-
     function nextSeat(fromSeat, step = 1, dir = state.dir) {
-      const idx = SEATS.indexOf(fromSeat);
-      const len = SEATS.length;
-      return SEATS[(((idx + dir * step) % len) + len) % len];
+      const pool = activeSeatList();
+      const idx = pool.indexOf(fromSeat);
+      if (idx === -1) return pool[0];
+      const len = pool.length;
+      return pool[(((idx + dir * step) % len) + len) % len];
     }
 
     function ensureDeckHasCards(g, needed = 1) {
@@ -243,6 +354,7 @@
     }
 
     function drawFromDeck(seatNum, count = 1, advanceTurnAfter = true) {
+      if (!isSeatActive(seatNum)) return;
       const g = {
         ...state,
         deck: [...state.deck],
@@ -266,6 +378,7 @@
     }
 
     function resolveCardPlay(seatNum, cardIdx, chosenWildColor = null) {
+      if (!isSeatActive(seatNum)) return;
       const g = {
         ...state,
         deck: [...state.deck],
@@ -342,11 +455,10 @@
         clearTimeout(botTimer);
         botTimer = null;
       }
-      if (state.winner || state.pendingWildCard) return;
-      if (!isBotSeat(state.turn)) return;
+      if (state.winner || state.pendingWildCard || !isSeatActive(state.turn) || !isBotControlled(state.turn)) return;
 
       botTimer = setTimeout(() => {
-        if (state.winner || state.pendingWildCard || !isBotSeat(state.turn)) return;
+        if (state.winner || state.pendingWildCard || !isSeatActive(state.turn) || !isBotControlled(state.turn)) return;
         const s = state.turn;
         const hand = state.hands[s] || [];
         const playableIdx = hand.findIndex(c => isPlayable(c, state));
@@ -359,22 +471,62 @@
       }, 460);
     }
 
-    function syncState() {
-      render();
-      if (useRoomSync) {
-        set(ref(db, `rooms/${roomCode}/games/uno/state`), state).catch(() => {});
+    function syncRoster() {
+      if (useRoomSync && fb) {
+        fb.set(fb.ref(fb.db, `rooms/${roomCode}/games/uno/seats`), seats).catch(() => {});
+        fb.set(fb.ref(fb.db, `rooms/${roomCode}/games/uno/bots`), botSeats).catch(() => {});
       }
     }
 
-    function claimSeat(s) {
-      if (!useRoomSync) return;
+    function syncState() {
+      render();
+      if (useRoomSync && fb) {
+        fb.set(fb.ref(fb.db, `rooms/${roomCode}/games/uno/state`), state).catch(() => {});
+      }
+    }
+
+    function ensureTurnValidAfterRosterChange() {
+      if (!isSeatActive(state.turn)) {
+        const g = {
+          ...state,
+          turn: firstActiveSeat(),
+          pendingWildCard: null,
+          lastAction: `Turn moved to Seat ${firstActiveSeat()}.`
+        };
+        state = g;
+        syncState();
+      }
+    }
+
+    function toggleClaimSeat(s) {
       const owner = seats[s];
       if (owner && owner !== deviceId) return;
-      const next = { ...seats };
-      SEATS.forEach(k => { if (next[k] === deviceId) next[k] = null; });
-      if (owner !== deviceId) next[s] = deviceId;
-      seats = next;
-      set(ref(db, `rooms/${roomCode}/games/uno/seats`), seats).catch(() => {});
+      const nextSeats = { ...seats };
+      const nextBots = { ...botSeats };
+      if (owner === deviceId) {
+        nextSeats[s] = null;
+      } else {
+        SEATS.forEach(k => { if (nextSeats[k] === deviceId) nextSeats[k] = null; });
+        nextSeats[s] = deviceId;
+        nextBots[s] = false;
+      }
+      seats = nextSeats;
+      botSeats = nextBots;
+      syncRoster();
+      ensureTurnValidAfterRosterChange();
+      render();
+    }
+
+    function toggleBotSeat(s) {
+      const nextBots = { ...botSeats, [s]: !botSeats[s] };
+      const nextSeats = { ...seats };
+      if (nextBots[s] && nextSeats[s] === deviceId) {
+        nextSeats[s] = null;
+      }
+      botSeats = nextBots;
+      seats = nextSeats;
+      syncRoster();
+      ensureTurnValidAfterRosterChange();
       render();
     }
 
@@ -383,45 +535,72 @@
         clearTimeout(botTimer);
         botTimer = null;
       }
-      state = makeFreshGame();
+      state = makeFreshGame(firstActiveSeat());
       syncState();
     };
 
     document.getElementById("draw-pile-btn").onclick = () => {
       const me = mySeat();
-      if (!me || state.winner || state.pendingWildCard || state.turn !== me || isBotSeat(me)) return;
+      if (!me || state.winner || state.pendingWildCard || state.turn !== me || isBotControlled(me) || !isSeatActive(me)) return;
       drawFromDeck(me, 1, true);
     };
 
+    function renderSeatsRoster() {
+      const roster = document.getElementById("seats-roster");
+      roster.innerHTML = "";
+
+      SEATS.forEach(s => {
+        const owner = seats[s];
+        const isMe = owner === deviceId;
+        const takenByOther = Boolean(owner) && !isMe;
+        const botOn = Boolean(botSeats[s]);
+        const active = isSeatActive(s);
+        const count = (state.hands[s] || []).length;
+
+        let statusText = "Empty (No Bot)";
+        if (botOn) statusText = "Bot Assigned";
+        else if (isMe) statusText = "You (Human)";
+        else if (takenByOther) statusText = "Claimed by Player";
+
+        const card = document.createElement("div");
+        card.className = `seat-slot${state.turn === s && !state.winner && active ? " active-turn" : ""}${!active ? " inactive-slot" : ""}`;
+
+        card.innerHTML = `
+          <div class="row">
+            <strong>Seat ${s}</strong>
+            <span style="font-weight:900;color:${active ? "var(--lime)" : "rgba(248,250,252,0.55)"}">${active ? `${count} cards` : "Inactive"}</span>
+          </div>
+          <div class="meta">${statusText}</div>
+          <div class="seat-controls" data-seat="${s}"></div>
+        `;
+
+        const controls = card.querySelector(".seat-controls");
+
+        const claimBtn = document.createElement("button");
+        claimBtn.type = "button";
+        claimBtn.className = "btn" + (isMe ? " claimed" : "");
+        claimBtn.textContent = isMe ? "Release Seat" : (takenByOther ? "Taken" : "Take Seat");
+        claimBtn.disabled = takenByOther;
+        claimBtn.onclick = () => toggleClaimSeat(s);
+
+        const botBtn = document.createElement("button");
+        botBtn.type = "button";
+        botBtn.className = "btn" + (botOn ? " bot-on" : "");
+        botBtn.textContent = botOn ? "Bot: On" : "Bot: Off";
+        botBtn.disabled = takenByOther;
+        botBtn.onclick = () => toggleBotSeat(s);
+
+        controls.appendChild(claimBtn);
+        controls.appendChild(botBtn);
+        roster.appendChild(card);
+      });
+    }
+
     function render() {
-      const seatBtns = document.getElementById("seat-buttons");
-      seatBtns.innerHTML = "";
-      if (useRoomSync) {
-        SEATS.forEach(s => {
-          const owner = seats[s];
-          const isMe = owner === deviceId;
-          const taken = Boolean(owner) && !isMe;
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "btn" + (isMe ? " claimed" : "");
-          btn.textContent = isMe ? `Seat ${s}: You ✓` : (taken ? `Seat ${s}: Taken` : `Claim Seat ${s} (Bot)`);
-          btn.disabled = taken;
-          btn.onclick = () => claimSeat(s);
-          seatBtns.appendChild(btn);
-        });
-      } else {
-        seatBtns.innerHTML = `<span class="meta">Local Pass & Bot Mode — active turn seat has hand controls.</span>`;
-      }
+      renderSeatsRoster();
 
       document.getElementById("dir-badge").textContent =
         state.dir === 1 ? "Direction: Clockwise ↻" : "Direction: Counter-Clockwise ↺";
-
-      document.getElementById("players-strip").innerHTML = SEATS.map(s => {
-        const count = (state.hands[s] || []).length;
-        const tag = isBotSeat(s) ? "Bot" : (seats[s] === deviceId ? "You" : "Player");
-        const activeCls = state.turn === s && !state.winner ? " active-turn" : "";
-        return `<span class="seat-chip${activeCls}">Seat ${s} (${tag}): ${count} cards</span>`;
-      }).join("");
 
       const banner = document.getElementById("status-banner");
       if (state.winner) {
@@ -429,7 +608,7 @@
       } else if (state.pendingWildCard) {
         banner.textContent = `Seat ${state.pendingWildCard.seatNum} — pick an Active Color for the Wild card!`;
       } else {
-        const who = isBotSeat(state.turn) ? `Bot ${state.turn}` : `Seat ${state.turn}`;
+        const who = isBotControlled(state.turn) ? `Bot ${state.turn}` : `Seat ${state.turn}`;
         banner.textContent = `${state.lastAction} • Current Turn: ${who}`;
       }
 
@@ -448,7 +627,8 @@
       const canPickWild = Boolean(
         state.pendingWildCard &&
         me === state.pendingWildCard.seatNum &&
-        !isBotSeat(me)
+        !isBotControlled(me) &&
+        isSeatActive(me)
       );
       if (canPickWild) {
         wildPicker.style.display = "flex";
@@ -463,9 +643,9 @@
         wildPicker.innerHTML = "";
       }
 
-      const viewSeat = me || 1;
+      const viewSeat = me || firstActiveSeat();
       const myHand = state.hands[viewSeat] || [];
-      const canActNow = Boolean(me) && !state.winner && !state.pendingWildCard && state.turn === me && !isBotSeat(me);
+      const canActNow = Boolean(me) && !state.winner && !state.pendingWildCard && state.turn === me && !isBotControlled(me) && isSeatActive(me);
 
       document.getElementById("hand-title").textContent = me
         ? `Your Hand (Seat ${me})`
@@ -489,19 +669,39 @@
 
     render();
 
-    if (useRoomSync) {
-      onValue(ref(db, `rooms/${roomCode}/games/uno/seats`), snap => {
-        seats = { 1: null, 2: null, 3: null, 4: null, ...(snap.val() || {}) };
+    import("../firebase-config.js")
+      .then(mod => {
+        fb = mod;
+        const parsedRoom = typeof mod.getRoomCodeFromURL === "function"
+          ? (mod.getRoomCodeFromURL() || "").toUpperCase()
+          : urlRoom;
+        if (parsedRoom) roomCode = parsedRoom;
+        applyRoomHeader();
+        useRoomSync = Boolean(roomCode && mod.isFirebaseConfigured && mod.db);
+        render();
+
+        if (useRoomSync) {
+          mod.onValue(mod.ref(mod.db, `rooms/${roomCode}/games/uno/seats`), snap => {
+            seats = { 1: null, 2: null, 3: null, 4: null, ...(snap.val() || {}) };
+            render();
+          });
+          mod.onValue(mod.ref(mod.db, `rooms/${roomCode}/games/uno/bots`), snap => {
+            botSeats = { 1: false, 2: false, 3: false, 4: false, ...(snap.val() || {}) };
+            render();
+          });
+          mod.onValue(mod.ref(mod.db, `rooms/${roomCode}/games/uno/state`), snap => {
+            const remote = snap.val();
+            if (remote && remote.hands && Array.isArray(remote.discard)) {
+              state = { ...makeFreshGame(firstActiveSeat()), ...remote };
+              render();
+            }
+          });
+        }
+      })
+      .catch(() => {
+        useRoomSync = false;
         render();
       });
-      onValue(ref(db, `rooms/${roomCode}/games/uno/state`), snap => {
-        const remote = snap.val();
-        if (remote && remote.hands && Array.isArray(remote.discard)) {
-          state = { ...makeFreshGame(), ...remote };
-          render();
-        }
-      });
-    }
   </script>
 </body>
 </html>
