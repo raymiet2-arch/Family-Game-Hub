@@ -217,11 +217,46 @@
       return obj;
     }
 
+    function normalizeSheets(rawSheets) {
+      const out = {};
+      SEATS.forEach(s => {
+        const src = rawSheets && typeof rawSheets === "object" ? (rawSheets[s] || rawSheets[String(s)]) : null;
+        const base = emptyScores();
+        if (src && typeof src === "object") {
+          CATEGORIES.forEach(c => {
+            const v = src[c.key];
+            base[c.key] = typeof v === "number" && Number.isFinite(v) ? v : null;
+          });
+        }
+        out[s] = base;
+      });
+      return out;
+    }
+
+    function normalizeDice(rawDice) {
+      const out = [0, 0, 0, 0, 0];
+      if (Array.isArray(rawDice)) {
+        for (let i = 0; i < 5; i++) {
+          const n = Number(rawDice[i]);
+          out[i] = n >= 1 && n <= 6 ? n : 0;
+        }
+      }
+      return out;
+    }
+
+    function normalizeHeld(rawHeld) {
+      const out = [false, false, false, false, false];
+      if (Array.isArray(rawHeld)) {
+        for (let i = 0; i < 5; i++) {
+          out[i] = Boolean(rawHeld[i]);
+        }
+      }
+      return out;
+    }
+
     function freshState(startingSeat = 1) {
-      const sheets = {};
-      SEATS.forEach(s => { sheets[s] = emptyScores(); });
       return {
-        sheets,
+        sheets: normalizeSheets(null),
         dice: [0, 0, 0, 0, 0],
         held: [false, false, false, false, false],
         rollsLeft: 3,
@@ -235,9 +270,10 @@
     let state = freshState(1);
 
     function calcCategoryScore(key, dice) {
+      const safeDice = normalizeDice(dice);
       const counts = [0, 0, 0, 0, 0, 0, 0];
       let sum = 0;
-      for (const d of dice) {
+      for (const d of safeDice) {
         if (d >= 1 && d <= 6) {
           counts[d]++;
           sum += d;
@@ -257,22 +293,22 @@
         case "fourK":  return maxCount >= 4 ? sum : 0;
         case "fullH":  return (vals.includes(3) && vals.includes(2)) ? 25 : 0;
         case "smStr": {
-          const uniq = new Set(dice.filter(d => d >= 1 && d <= 6));
+          const uniq = new Set(safeDice.filter(d => d >= 1 && d <= 6));
           const straights = [[1,2,3,4],[2,3,4,5],[3,4,5,6]];
           return straights.some(st => st.every(n => uniq.has(n))) ? 30 : 0;
         }
         case "lgStr": {
-          const uniq = new Set(dice.filter(d => d >= 1 && d <= 6));
+          const uniq = new Set(safeDice.filter(d => d >= 1 && d <= 6));
           return ([1,2,3,4,5].every(n => uniq.has(n)) || [2,3,4,5,6].every(n => uniq.has(n))) ? 40 : 0;
         }
-        case "yahtzee": return maxCount === 5 && dice[0] > 0 ? 50 : 0;
+        case "yahtzee": return maxCount === 5 && safeDice[0] > 0 ? 50 : 0;
         case "chance":  return sum;
         default:        return 0;
       }
     }
 
     function getSheetTotals(sheet) {
-      const s = sheet || {};
+      const s = sheet || emptyScores();
       const upper = UPPER_KEYS.reduce((acc, k) => acc + (typeof s[k] === "number" ? s[k] : 0), 0);
       const bonus = upper >= 63 ? 35 : 0;
       const lower = LOWER_KEYS.reduce((acc, k) => acc + (typeof s[k] === "number" ? s[k] : 0), 0);
@@ -287,23 +323,21 @@
     function nextSeatWithOpenCategory(fromSeat) {
       const pool = activeSeatList();
       const idx = pool.indexOf(fromSeat);
+      const startIdx = idx >= 0 ? idx : 0;
       for (let step = 1; step <= pool.length; step++) {
-        const cand = pool[(Math.max(idx, 0) + step) % pool.length];
+        const cand = pool[(startIdx + step) % pool.length];
         if (!isSheetComplete(state.sheets[cand])) return cand;
       }
       return 0;
     }
 
     function cloneState() {
-      const nextSheets = {};
-      SEATS.forEach(s => {
-        nextSheets[s] = { ...emptyScores(), ...(state.sheets && state.sheets[s] ? state.sheets[s] : {}) };
-      });
       return {
         ...state,
-        sheets: nextSheets,
-        dice: Array.isArray(state.dice) ? state.dice.slice(0, 5) : [0,0,0,0,0],
-        held: Array.isArray(state.held) ? state.held.slice(0, 5) : [false,false,false,false,false]
+        sheets: normalizeSheets(state.sheets),
+        dice: normalizeDice(state.dice),
+        held: normalizeHeld(state.held),
+        rollsLeft: typeof state.rollsLeft === "number" ? state.rollsLeft : 3
       };
     }
 
@@ -348,13 +382,15 @@
     function selectCategory(seatNum, key, byBot = false) {
       if (state.gameOver || state.turn !== seatNum || state.rollsLeft === 3) return;
       if (!byBot && isBotControlled(seatNum)) return;
-      if (typeof state.sheets[seatNum][key] === "number") return;
 
       const g = cloneState();
+      if (typeof g.sheets[seatNum][key] === "number") return;
+
       const pts = calcCategoryScore(key, g.dice);
       g.sheets[seatNum][key] = pts;
       const catLabel = (CATEGORIES.find(c => c.key === key) || { label: key }).label;
 
+      state = g;
       const next = nextSeatWithOpenCategory(seatNum);
       if (!next) {
         g.gameOver = true;
@@ -397,48 +433,67 @@
       if (useRoomSync && !amBotDriver()) return;
 
       botTimer = setTimeout(() => {
-        if (state.gameOver || !isSeatActive(state.turn) || !isBotControlled(state.turn)) return;
-        const s = state.turn;
+        try {
+          if (state.gameOver || !isSeatActive(state.turn) || !isBotControlled(state.turn)) return;
+          const s = state.turn;
+          const currentRolls = typeof state.rollsLeft === "number" ? state.rollsLeft : 3;
+          const currentDice = normalizeDice(state.dice);
 
-        if (state.rollsLeft === 3) {
-          rollDice(s, true);
-          return;
-        }
-
-        const sheet = state.sheets[s];
-        const openCats = CATEGORIES.filter(c => typeof sheet[c.key] !== "number");
-        if (!openCats.length) return;
-
-        if (openCats.some(c => c.key === "yahtzee") && calcCategoryScore("yahtzee", state.dice) === 50) {
-          selectCategory(s, "yahtzee", true);
-          return;
-        }
-        if (openCats.some(c => c.key === "lgStr") && calcCategoryScore("lgStr", state.dice) === 40) {
-          selectCategory(s, "lgStr", true);
-          return;
-        }
-
-        if (state.rollsLeft > 0) {
-          const counts = [0, 0, 0, 0, 0, 0, 0];
-          state.dice.forEach(d => counts[d]++);
-          let bestFace = 1;
-          for (let f = 2; f <= 6; f++) {
-            if (counts[f] > counts[bestFace] || (counts[f] === counts[bestFace] && f > bestFace)) bestFace = f;
+          if (currentRolls === 3 || currentDice[0] === 0) {
+            rollDice(s, true);
+            return;
           }
-          const g = cloneState();
-          g.held = g.dice.map(d => d === bestFace);
-          state = g;
-          rollDice(s, true);
-          return;
-        }
 
-        let bestKey = openCats[0].key;
-        let bestPts = -1;
-        openCats.forEach(c => {
-          const pts = calcCategoryScore(c.key, state.dice);
-          if (pts > bestPts) { bestPts = pts; bestKey = c.key; }
-        });
-        selectCategory(s, bestKey, true);
+          const sheet = normalizeSheets(state.sheets)[s];
+          const openCats = CATEGORIES.filter(c => typeof sheet[c.key] !== "number");
+          if (!openCats.length) {
+            const nxt = nextSeatWithOpenCategory(s);
+            if (nxt) {
+              const g = cloneState();
+              g.turn = nxt;
+              g.dice = [0, 0, 0, 0, 0];
+              g.held = [false, false, false, false, false];
+              g.rollsLeft = 3;
+              state = g;
+              syncState();
+            }
+            return;
+          }
+
+          if (openCats.some(c => c.key === "yahtzee") && calcCategoryScore("yahtzee", currentDice) === 50) {
+            selectCategory(s, "yahtzee", true);
+            return;
+          }
+          if (openCats.some(c => c.key === "lgStr") && calcCategoryScore("lgStr", currentDice) === 40) {
+            selectCategory(s, "lgStr", true);
+            return;
+          }
+
+          if (currentRolls > 0) {
+            const counts = [0, 0, 0, 0, 0, 0, 0];
+            currentDice.forEach(d => { if (d >= 1 && d <= 6) counts[d]++; });
+            let bestFace = 1;
+            for (let f = 2; f <= 6; f++) {
+              if (counts[f] > counts[bestFace] || (counts[f] === counts[bestFace] && f > bestFace)) bestFace = f;
+            }
+            const g = cloneState();
+            g.held = currentDice.map(d => d === bestFace);
+            state = g;
+            rollDice(s, true);
+            return;
+          }
+
+          let bestKey = openCats[0].key;
+          let bestPts = -1;
+          openCats.forEach(c => {
+            const pts = calcCategoryScore(c.key, currentDice);
+            if (pts > bestPts) { bestPts = pts; bestKey = c.key; }
+          });
+          selectCategory(s, bestKey, true);
+        } catch (err) {
+          const banner = document.getElementById("status-banner");
+          if (banner) banner.textContent = `Bot turn error: ${err && err.message ? err.message : err}`;
+        }
       }, 520);
     }
 
@@ -457,7 +512,8 @@
     }
 
     function ensureTurnValidAfterRosterChange() {
-      if (!isSeatActive(state.turn) || isSheetComplete(state.sheets[state.turn])) {
+      const sheets = normalizeSheets(state.sheets);
+      if (!isSeatActive(state.turn) || isSheetComplete(sheets[state.turn])) {
         const g = cloneState();
         const nxt = nextSeatWithOpenCategory(firstActiveSeat() - 1) || firstActiveSeat();
         g.turn = nxt;
@@ -478,7 +534,7 @@
       seats = { 1: null, 2: null, 3: null, 4: null };
       botSeats = { 1: false, 2: false, 3: false, 4: false };
       state = {
-        ...state,
+        ...cloneState(),
         turn: 1,
         dice: [0, 0, 0, 0, 0],
         held: [false, false, false, false, false],
@@ -541,6 +597,7 @@
       const roster = document.getElementById("seats-roster");
       if (!roster) return;
       roster.innerHTML = "";
+      const sheets = normalizeSheets(state.sheets);
 
       SEATS.forEach(s => {
         const owner = seats[s];
@@ -548,7 +605,7 @@
         const takenByOther = Boolean(owner) && !isMe;
         const botOn = Boolean(botSeats[s]);
         const active = isSeatActive(s);
-        const tot = getSheetTotals(state.sheets[s]).total;
+        const tot = getSheetTotals(sheets[s]).total;
 
         let statusText = "Empty (No Bot)";
         if (botOn) statusText = "Bot Assigned";
@@ -592,13 +649,15 @@
     function renderDice() {
       const stage = document.getElementById("dice-stage");
       stage.innerHTML = "";
-      const hasRolledOnce = state.rollsLeft < 3 && state.dice[0] > 0;
+      const dice = normalizeDice(state.dice);
+      const heldArr = normalizeHeld(state.held);
+      const hasRolledOnce = state.rollsLeft < 3 && dice[0] > 0;
       const me = mySeat();
       const canHold = !state.gameOver && hasRolledOnce && !isBotControlled(state.turn) && (!useRoomSync || me === state.turn);
 
       for (let i = 0; i < 5; i++) {
-        const val = state.dice[i] || 0;
-        const held = Boolean(state.held[i]);
+        const val = dice[i] || 0;
+        const held = Boolean(heldArr[i]);
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "die-btn" + (held ? " held" : "") + (!hasRolledOnce ? " unrolled" : "");
@@ -617,11 +676,13 @@
 
       const canRoll = !state.gameOver && state.rollsLeft > 0 && !isBotControlled(state.turn) && isSeatActive(state.turn) && (!useRoomSync || me === state.turn);
       document.getElementById("roll-btn").disabled = !canRoll;
-      document.getElementById("release-holds-btn").disabled = !canHold || !state.held.some(Boolean);
+      document.getElementById("release-holds-btn").disabled = !canHold || !heldArr.some(Boolean);
     }
 
     function renderScorecard() {
       const tbl = document.getElementById("scorecard-table");
+      const sheets = normalizeSheets(state.sheets);
+      const dice = normalizeDice(state.dice);
       const me = mySeat();
       const canScoreTurn = !state.gameOver && state.rollsLeft < 3 && !isBotControlled(state.turn) && isSeatActive(state.turn) && (!useRoomSync || me === state.turn);
 
@@ -640,11 +701,11 @@
           html += `<tr><td>${cat.label} <span class="meta">(${cat.hint})</span></td>`;
           SEATS.forEach(s => {
             const active = isSeatActive(s);
-            const val = state.sheets[s] ? state.sheets[s][k] : null;
+            const val = sheets[s] ? sheets[s][k] : null;
             if (typeof val === "number") {
               html += `<td class="${!active ? "inactive-col" : ""}"><span class="locked-val">${val}</span></td>`;
             } else if (canScoreTurn && state.turn === s && active) {
-              const preview = calcCategoryScore(k, state.dice);
+              const preview = calcCategoryScore(k, dice);
               html += `<td><button type="button" class="pick-score-btn${preview === 0 ? " zero-opt" : ""}" data-score-key="${k}">${preview} pts</button></td>`;
             } else {
               html += `<td class="${!active ? "inactive-col" : ""}"><span class="meta">—</span></td>`;
@@ -657,7 +718,7 @@
       appendSection("Upper Section", UPPER_KEYS);
       html += `<tr class="total-row"><td>Upper Bonus (63+ → +35)</td>`;
       SEATS.forEach(s => {
-        const t = getSheetTotals(state.sheets[s]);
+        const t = getSheetTotals(sheets[s]);
         html += `<td class="${!isSeatActive(s) ? "inactive-col" : ""}">${t.upper} (+${t.bonus})</td>`;
       });
       html += `</tr>`;
@@ -665,7 +726,7 @@
       appendSection("Lower Section", LOWER_KEYS);
       html += `<tr class="total-row"><td>Grand Total</td>`;
       SEATS.forEach(s => {
-        const t = getSheetTotals(state.sheets[s]);
+        const t = getSheetTotals(sheets[s]);
         html += `<td class="${!isSeatActive(s) ? "inactive-col" : ""}">${t.total}</td>`;
       });
       html += `</tr></tbody>`;
@@ -722,8 +783,14 @@
           });
           mod.onValue(mod.ref(mod.db, "rooms/" + roomCode + "/games/yahtzee/state"), snap => {
             const remote = snap.val();
-            if (remote && remote.sheets) {
-              state = { ...freshState(firstActiveSeat()), ...remote };
+            if (remote && typeof remote === "object") {
+              state = {
+                ...freshState(firstActiveSeat()),
+                ...remote,
+                sheets: normalizeSheets(remote.sheets),
+                dice: normalizeDice(remote.dice),
+                held: normalizeHeld(remote.held)
+              };
               render();
             }
           });
