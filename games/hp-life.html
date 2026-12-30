@@ -6,14 +6,14 @@
   <title>Wizarding Life — Family Game Night Hub</title>
   <style>
     :root {
-      --bg-1: #161b2e;
-      --bg-2: #28304d;
+      --bg-1: #14192d;
+      --bg-2: #252e4d;
       --cyan: #38bdf8;
       --lime: #34d399;
       --amber: #fbbf24;
       --rose: #fb7185;
       --purple: #c084fc;
-      --card: rgba(255, 255, 255, 0.11);
+      --card: rgba(255, 255, 255, 0.1);
       --border: rgba(255, 255, 255, 0.22);
     }
     * { box-sizing: border-box; }
@@ -25,7 +25,7 @@
       touch-action: pan-y;
     }
     .wrap {
-      max-width: 1040px;
+      max-width: 1120px;
       margin: 0 auto;
       padding: 14px;
       display: flex;
@@ -66,17 +66,22 @@
       touch-action: manipulation;
     }
     .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.22); }
-    .btn.primary { background: linear-gradient(135deg, var(--amber), #f59e0b); color: #0f172a; border: none; }
+    .btn.primary {
+      background: linear-gradient(135deg, var(--amber), #f59e0b);
+      color: #0f172a;
+      border: none;
+    }
     .btn:disabled { opacity: 0.42; cursor: not-allowed; }
     .meta { font-size: 0.82rem; color: rgba(248, 250, 252, 0.84); }
+
     .players-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
       gap: 10px;
       margin-top: 8px;
     }
     .p-card {
-      background: rgba(15, 23, 42, 0.52);
+      background: rgba(15, 23, 42, 0.56);
       border: 1px solid rgba(255, 255, 255, 0.18);
       border-radius: 14px;
       padding: 10px 12px;
@@ -102,126 +107,173 @@
       border: 1px solid rgba(255, 255, 255, 0.15);
     }
 
-    /* Perimeter Board Layout (6x6 outer ring around a 4x4 center hub) */
-    .board-frame {
-      width: 100%;
-      max-width: 780px;
-      margin: 0 auto;
-      aspect-ratio: 1 / 1;
+    .play-layout {
       display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      grid-template-rows: repeat(6, 1fr);
-      gap: 6px;
-      background: rgba(10, 15, 29, 0.65);
-      border: 2px solid rgba(251, 191, 36, 0.35);
-      border-radius: 22px;
-      padding: 8px;
-      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+      grid-template-columns: 260px 1fr;
+      gap: 12px;
+      align-items: start;
     }
-    .b-tile {
+    @media (max-width: 820px) {
+      .play-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Spin Dial */
+    .dial-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      text-align: center;
+    }
+    .spinner-wheel {
       position: relative;
-      border-radius: 10px;
-      background: rgba(30, 41, 59, 0.92);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      padding: 5px;
+      width: 176px;
+      height: 176px;
+      border-radius: 50%;
+      background: conic-gradient(
+        #fb7185 0deg 60deg,
+        #38bdf8 60deg 120deg,
+        #34d399 120deg 180deg,
+        #fbbf24 180deg 240deg,
+        #c084fc 240deg 300deg,
+        #f97316 300deg 360deg
+      );
+      border: 4px solid #f8fafc;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), inset 0 0 14px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .spinner-num {
+      position: absolute;
+      font-weight: 950;
+      font-size: 0.95rem;
+      color: #0f172a;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+      transform-origin: center;
+    }
+    .spinner-needle {
+      position: absolute;
+      width: 6px;
+      height: 76px;
+      background: #0f172a;
+      border: 2px solid #ffffff;
+      border-radius: 999px;
+      bottom: 50%;
+      left: calc(50% - 3px);
+      transform-origin: 50% 100%;
+      transform: rotate(0deg);
+      transition: transform 0.85s cubic-bezier(0.2, 0.9, 0.25, 1.05);
+      z-index: 2;
+    }
+    .spinner-cap {
+      position: relative;
+      z-index: 3;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #0f172a;
+      border: 3px solid var(--amber);
+      color: var(--amber);
+      font-weight: 950;
+      font-size: 1.05rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .event-box {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(251, 191, 36, 0.42);
+      border-radius: 12px;
+      padding: 10px 12px;
+      text-align: left;
+    }
+    .choice-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    /* Winding Game-of-Life Path Grid */
+    .life-path {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+      background: rgba(10, 15, 29, 0.65);
+      border: 2px solid rgba(251, 191, 36, 0.28);
+      border-radius: 20px;
+      padding: 12px;
+    }
+    @media (max-width: 600px) {
+      .life-path {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+        padding: 8px;
+      }
+    }
+    .step-cell {
+      position: relative;
+      min-height: 76px;
+      border-radius: 12px;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 6px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      overflow: hidden;
-      min-width: 0;
-      min-height: 0;
+      gap: 4px;
     }
-    .b-tile.corner {
-      border-color: var(--amber);
-      background: rgba(51, 65, 85, 0.96);
+    .step-cell.start {
+      border-color: var(--cyan);
+      background: rgba(14, 116, 144, 0.35);
     }
-    .b-tile.milestone {
+    .step-cell.milestone {
       border-color: var(--purple);
-      background: rgba(88, 28, 135, 0.42);
+      background: rgba(107, 33, 168, 0.35);
     }
-    .b-tile.finish {
+    .step-cell.finish {
       border-color: var(--lime);
-      background: rgba(6, 95, 70, 0.48);
+      background: rgba(6, 95, 70, 0.45);
     }
-    .b-band {
-      height: 6px;
-      border-radius: 4px;
-      margin-bottom: 3px;
-      flex-shrink: 0;
-    }
-    .b-name {
-      font-size: clamp(0.6rem, 1.35vw, 0.78rem);
+    .step-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      font-size: 0.68rem;
       font-weight: 800;
+      color: rgba(248, 250, 252, 0.78);
+    }
+    .step-icon {
+      font-size: 0.95rem;
+      line-height: 1;
+    }
+    .step-title {
+      font-size: 0.72rem;
+      font-weight: 850;
       line-height: 1.15;
       color: #f8fafc;
     }
-    .b-num {
-      font-size: 0.62rem;
-      opacity: 0.7;
-      font-weight: 700;
-    }
-    .b-tokens {
+    .step-tokens {
       display: flex;
       flex-wrap: wrap;
       gap: 3px;
       margin-top: auto;
     }
-    .b-tok {
-      padding: 1px 5px;
+    .pawn {
+      padding: 1px 6px;
       border-radius: 999px;
-      font-size: clamp(0.58rem, 1.15vw, 0.72rem);
-      font-weight: 900;
-      color: #0f172a;
       background: var(--amber);
-      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
-      white-space: nowrap;
-    }
-
-    .board-center {
-      grid-column: 2 / 6;
-      grid-row: 2 / 6;
-      border-radius: 16px;
-      background: radial-gradient(circle at top, rgba(251, 191, 36, 0.14), rgba(15, 23, 42, 0.88));
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 10px;
-      overflow-y: auto;
-    }
-    .center-title {
-      font-size: clamp(0.95rem, 2.2vw, 1.3rem);
+      color: #0f172a;
+      font-size: 0.72rem;
       font-weight: 950;
-      color: var(--amber);
-      margin: 0;
-    }
-    .event-box {
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid rgba(251, 191, 36, 0.42);
-      border-radius: 12px;
-      padding: 10px 12px;
-    }
-    .choice-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-
-    @media (max-width: 640px) {
-      .board-frame {
-        aspect-ratio: auto;
-        min-height: 540px;
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-        grid-template-rows: 74px repeat(4, minmax(64px, auto)) 74px;
-        gap: 4px;
-        padding: 6px;
-      }
-      .board-center {
-        padding: 10px;
-        gap: 8px;
-      }
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      white-space: nowrap;
     }
   </style>
 </head>
@@ -230,98 +282,162 @@
     <div class="top">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <a id="back-hub" class="btn" href="../index.html">← Hub</a>
-        <strong>⚡ Wizarding Life Board</strong>
+        <strong>⚡ Wizarding Life</strong>
         <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
       </div>
       <div class="top-actions">
         <button id="add-bot-btn" class="btn" type="button">+ Add Bot</button>
-        <button id="new-game-btn" class="btn primary" type="button">New Board</button>
+        <button id="new-game-btn" class="btn primary" type="button">New Path</button>
       </div>
     </div>
 
     <div class="panel">
       <div class="row">
-        <strong>Players &amp; Houses</strong>
-        <span class="meta">Tap a player's House badge to switch House</span>
+        <strong>Wizards &amp; Tokens</strong>
+        <span class="meta">Tap Token icon or House badge on your card to customize</span>
       </div>
       <div id="players-grid" class="players-grid"></div>
     </div>
 
-    <div id="board" class="board-frame" role="region" aria-label="Wizarding Life Game Board"></div>
+    <div class="play-layout">
+      <div class="panel dial-panel">
+        <strong id="turn-heading">Player 1's Turn</strong>
+        <div id="status-text" class="meta" style="color:var(--amber);font-weight:800;">Spin the dial to travel the path!</div>
+
+        <div class="spinner-wheel" aria-hidden="true">
+          <span class="spinner-num" style="transform: translate(26px, -45px);">1</span>
+          <span class="spinner-num" style="transform: translate(52px, 0px);">2</span>
+          <span class="spinner-num" style="transform: translate(26px, 45px);">3</span>
+          <span class="spinner-num" style="transform: translate(-26px, 45px);">4</span>
+          <span class="spinner-num" style="transform: translate(-52px, 0px);">5</span>
+          <span class="spinner-num" style="transform: translate(-26px, -45px);">6</span>
+          <div id="spinner-needle" class="spinner-needle"></div>
+          <div id="spinner-cap" class="spinner-cap">—</div>
+        </div>
+
+        <button id="spin-btn" class="btn primary" type="button" style="width:100%;">🪄 Spin Dial (1–6)</button>
+
+        <div id="event-box" class="event-box" style="display:none;">
+          <div id="event-title" style="font-weight:900;color:var(--amber);font-size:0.9rem;"></div>
+          <div id="event-desc" class="meta" style="margin-top:4px;"></div>
+          <div id="event-choices" class="choice-row"></div>
+        </div>
+      </div>
+
+      <div id="life-path" class="life-path" role="region" aria-label="54-step Wizarding Life path"></div>
+    </div>
   </div>
 
   <script type="module">
     const HOUSES = [
-      { name: "Gryffindor", badge: "🦁", color: "#fb7185" },
-      { name: "Ravenclaw", badge: "🦅", color: "#38bdf8" },
-      { name: "Hufflepuff", badge: "🦡", color: "#fbbf24" },
-      { name: "Slytherin", badge: "🐍", color: "#34d399" }
+      { name: "Gryffindor", badge: "🦁" },
+      { name: "Ravenclaw", badge: "🦅" },
+      { name: "Hufflepuff", badge: "🦡" },
+      { name: "Slytherin", badge: "🐍" }
     ];
 
-    // 20 perimeter tiles around a 6x6 board (top: 0..5, right: 6..9, bottom: 10..15, left: 16..19)
-    const BOARD_SPACES = [
-      { title: "Platform 9¾", kind: "corner", band: "#fbbf24" },
-      { title: "Diagon Alley", kind: "event", band: "#38bdf8" },
-      { title: "Ollivanders", kind: "event", band: "#38bdf8" },
-      { title: "Sorting Hall", kind: "milestone", band: "#c084fc" },
-      { title: "Potions Dungeon", kind: "event", band: "#34d399" },
-      { title: "Quidditch Pitch", kind: "corner", band: "#fbbf24" },
-      { title: "Hogsmeade", kind: "event", band: "#fb7185" },
-      { title: "Honeydukes", kind: "event", band: "#fb7185" },
-      { title: "O.W.L. Exams", kind: "milestone", band: "#c084fc" },
-      { title: "Hogwarts Library", kind: "event", band: "#38bdf8" },
-      { title: "Forbidden Forest", kind: "corner", band: "#fbbf24" },
-      { title: "Hagrid's Hut", kind: "event", band: "#34d399" },
-      { title: "Room of Req.", kind: "event", band: "#c084fc" },
-      { title: "Triwizard Arena", kind: "event", band: "#fb7185" },
-      { title: "N.E.W.T. Finals", kind: "milestone", band: "#c084fc" },
-      { title: "Gringotts Vault", kind: "corner", band: "#fbbf24" },
-      { title: "Ministry Atrium", kind: "event", band: "#38bdf8" },
-      { title: "Auror HQ", kind: "event", band: "#34d399" },
-      { title: "Order of Merlin", kind: "milestone", band: "#c084fc" },
-      { title: "Wizarding Legacy", kind: "finish", band: "#34d399" }
+    const HP_ICONS = ["⚡", "🦉", "🧹", "🧙‍♂️", "🏰", "🐉"];
+
+    const THEMED_STOPS = [
+      { title: "Platform 9¾", icon: "🚂", kind: "start" },
+      { title: "Diagon Alley", icon: "🛍️", kind: "event" },
+      { title: "Ollivanders", icon: "🪄", kind: "event" },
+      { title: "Sorting Hat", icon: "🎩", kind: "milestone" },
+      { title: "Gryffindor Tower", icon: "🦁", kind: "event" },
+      { title: "Charms Class", icon: "✨", kind: "event" },
+      { title: "Potions Dungeon", icon: "🧪", kind: "event" },
+      { title: "Flying Lesson", icon: "🧹", kind: "event" },
+      { title: "Quidditch Pitch", icon: "🥎", kind: "event" },
+      { title: "Hogsmeade", icon: "🍺", kind: "event" },
+      { title: "Honeydukes", icon: "🍫", kind: "event" },
+      { title: "Hogwarts Library", icon: "📚", kind: "event" },
+      { title: "Year 2 Secret", icon: "🐍", kind: "milestone" },
+      { title: "Dueling Club", icon: "⚡", kind: "event" },
+      { title: "Forbidden Forest", icon: "🌲", kind: "event" },
+      { title: "Hagrid's Hut", icon: "🎃", kind: "event" },
+      { title: "Dementor Watch", icon: "👻", kind: "event" },
+      { title: "Shrieking Shack", icon: "🏚️", kind: "event" },
+      { title: "O.W.L. Exams", icon: "📜", kind: "milestone" },
+      { title: "Room of Requirement", icon: "🚪", kind: "event" },
+      { title: "Triwizard Maze", icon: "🌿", kind: "event" },
+      { title: "Goblet of Fire", icon: "🔥", kind: "event" },
+      { title: "Yule Ball", icon: "❄️", kind: "event" },
+      { title: "Dragon Task", icon: "🐉", kind: "event" },
+      { title: "Black Lake Task", icon: "🧜", kind: "event" },
+      { title: "Defense Lab", icon: "🛡️", kind: "event" },
+      { title: "N.E.W.T. Prep", icon: "📖", kind: "milestone" },
+      { title: "Astronomy Tower", icon: "🔭", kind: "event" },
+      { title: "Owl Post", icon: "🦉", kind: "event" },
+      { title: "Gringotts Cart", icon: "🪙", kind: "event" },
+      { title: "Vault 713", icon: "💎", kind: "event" },
+      { title: "Ministry Atrium", icon: "🏛️", kind: "milestone" },
+      { title: "Auror Training", icon: "⚔️", kind: "event" },
+      { title: "Healer Ward", icon: "💚", kind: "event" },
+      { title: "Magizoology", icon: "🦄", kind: "event" },
+      { title: "Phoenix Feather", icon: "🔥", kind: "event" },
+      { title: "Order HQ", icon: "🕊️", kind: "milestone" },
+      { title: "Pensieve Memory", icon: "🌊", kind: "event" },
+      { title: "Elder Wand Trail", icon: "🪵", kind: "event" },
+      { title: "Grand Staircase", icon: "🪜", kind: "event" },
+      { title: "Great Hall Feast", icon: "🕯️", kind: "event" },
+      { title: "House Cup", icon: "🏆", kind: "milestone" },
+      { title: "Wizarding Legacy", icon: "⚡", kind: "finish" }
     ];
 
-    // Maps perimeter index 0..19 to (row 1..6, col 1..6) on the 6x6 board
-    const PERIMETER_COORDS = [
-      [1, 1], [1, 2], [1, 3], [1, 4], [1, 5], [1, 6],
-      [2, 6], [3, 6], [4, 6], [5, 6],
-      [6, 6], [6, 5], [6, 4], [6, 3], [6, 2], [6, 1],
-      [5, 1], [4, 1], [3, 1], [2, 1]
-    ];
+    // Build a 54-square path (at least 50 squares from start to finish)
+    const PATH_SPACES = Array.from({ length: 54 }, (_, idx) => {
+      if (idx === 0) return { title: "Platform 9¾", icon: "🚂", kind: "start" };
+      if (idx === 53) return { title: "Wizarding Legacy", icon: "🏆", kind: "finish" };
+      const base = THEMED_STOPS[idx % THEMED_STOPS.length];
+      return {
+        title: base.title,
+        icon: base.icon,
+        kind: idx % 9 === 0 ? "milestone" : "event"
+      };
+    });
+
+    // Snake/serpentine grid coordinates across 6 columns (9 rows = 54 squares)
+    function gridCoordsForStep(stepIdx) {
+      const cols = 6;
+      const row = Math.floor(stepIdx / cols) + 1;
+      const posInRow = stepIdx % cols;
+      const isEvenRow = (row - 1) % 2 === 0;
+      const col = isEvenRow ? (posInRow + 1) : (cols - posInRow);
+      return [row, col];
+    }
 
     const CARDS = [
       {
-        title: "Wand Chooses Wizard",
-        desc: "Holly & phoenix feather sparks! Collect +40 Galleons and +15 House Points.",
+        title: "Wand Sparks at Ollivanders",
+        desc: "Your wand chooses you! Gain +40 Galleons and +15 House Points.",
         apply: p => { p.galleons += 40; p.points += 15; }
       },
       {
-        title: "Chocolate Frog Card",
-        desc: "A rare wizard card shines in your pack. Gain +25 Galleons and +10 House Points.",
+        title: "Chocolate Frog Surprise",
+        desc: "You pull a rare wizard card! Gain +25 Galleons and +10 House Points.",
         apply: p => { p.galleons += 25; p.points += 10; }
       },
       {
         title: "Peeves Corridor Prank",
-        desc: "Peeves drops water balloons ahead! Pay 15 Galleons or hold steady for +10 House Points.",
+        desc: "Peeves drops water balloons ahead! Pay 15 Galleons or stay calm for +10 House Points.",
         choices: [
           { label: "Pay 15 Galleons", apply: p => { p.galleons = Math.max(0, p.galleons - 15); } },
           { label: "Stay Calm (+10 Pts)", apply: p => { p.points += 10; } }
         ]
       },
       {
-        title: "Seeker Snitch Catch",
-        desc: "You dive past the bludgers and grab the Snitch! Gain +50 Galleons and +25 House Points.",
+        title: "Golden Snitch Dive",
+        desc: "You spot the Snitch in a thrilling dive! Gain +50 Galleons and +25 House Points.",
         apply: p => { p.galleons += 50; p.points += 25; }
       },
       {
-        title: "Spellwork Breakthrough",
-        desc: "Your charm works on the first try. Gain +20 House Points and +20 Galleons.",
+        title: "Charms Breakthrough",
+        desc: "Wingardium Leviosa works effortlessly. Gain +20 House Points and +20 Galleons.",
         apply: p => { p.points += 20; p.galleons += 20; }
       },
       {
-        title: "Cauldron Mishap",
-        desc: "Purple smoke fills the bench. Spend 20 Galleons on new potion supplies.",
+        title: "Cauldron Bubble Trouble",
+        desc: "Your potion fizzes over. Pay 20 Galleons to restock ingredients.",
         apply: p => { p.galleons = Math.max(0, p.galleons - 20); }
       }
     ];
@@ -343,6 +459,8 @@
     let fb = null;
     let useRoomSync = false;
     let botTimer = null;
+    let spinAnimTimer = null;
+    let needleDeg = 0;
 
     function applyRoomHeader() {
       const badge = document.getElementById("room-badge");
@@ -366,6 +484,7 @@
         name: name || (isBot ? `Wizard Bot ${idx + 1}` : (playerName || `Player ${idx + 1}`)),
         house: h.name,
         badge: h.badge,
+        token: HP_ICONS[idx % HP_ICONS.length],
         isBot: Boolean(isBot),
         pos: 0,
         galleons: 100,
@@ -384,7 +503,7 @@
         lastRoll: 0,
         pendingCardIdx: -1,
         gameOver: false,
-        status: "Spin the wand spinner to move around the board!",
+        status: "Spin the dial to move along the 54-step path!",
         updatedAt: Date.now()
       };
     }
@@ -401,7 +520,7 @@
       if (list.every(p => p.finished)) {
         state.gameOver = true;
         const winner = [...list].sort((a, b) => (b.points + b.galleons) - (a.points + a.galleons))[0];
-        state.status = `Board complete! ${winner.name} (${winner.house}) wins with ${winner.points + winner.galleons} total score!`;
+        state.status = `Path complete! ${winner.token} ${winner.name} (${winner.house}) wins with ${winner.points + winner.galleons} total score!`;
         return;
       }
 
@@ -412,7 +531,7 @@
         guard++;
       }
       state.turnIdx = next;
-      state.status = `${list[next].name}'s turn (${list[next].house}).`;
+      state.status = `${list[next].token} ${list[next].name}'s turn (${list[next].house}).`;
     }
 
     function resolveCardEffect(choiceIdx = 0) {
@@ -432,17 +551,14 @@
       syncState();
     }
 
-    function performSpin() {
-      if (state.gameOver || state.pendingCardIdx >= 0) return;
+    function finishSpinMove(roll) {
       const p = currentPlayer();
       if (!p || p.finished) return;
 
-      const roll = Math.floor(Math.random() * 6) + 1;
-      state.lastRoll = roll;
-      const targetIdx = Math.min(BOARD_SPACES.length - 1, p.pos + roll);
+      const targetIdx = Math.min(PATH_SPACES.length - 1, p.pos + roll);
       p.pos = targetIdx;
 
-      const space = BOARD_SPACES[targetIdx];
+      const space = PATH_SPACES[targetIdx];
       if (space.kind === "milestone") {
         p.points += 20;
         p.galleons += 30;
@@ -462,14 +578,42 @@
           card.apply(p);
         }
         state.pendingCardIdx = -1;
-        state.status = `${p.name} rolled ${roll} → ${space.title} (${card.title}).`;
+        state.status = `${p.token} ${p.name} spun ${roll} → #${targetIdx + 1} ${space.title} (${card.title}).`;
         advanceTurn();
         syncState();
       } else {
         state.pendingCardIdx = cardIdx;
-        state.status = `${p.name} rolled ${roll} and landed on ${space.title}!`;
+        state.status = `${p.token} ${p.name} spun ${roll} → #${targetIdx + 1} ${space.title}!`;
         syncState();
       }
+    }
+
+    function performSpin() {
+      if (state.gameOver || state.pendingCardIdx >= 0) return;
+      if (spinAnimTimer) return;
+      const p = currentPlayer();
+      if (!p || p.finished) return;
+
+      const roll = Math.floor(Math.random() * 6) + 1;
+      state.lastRoll = roll;
+
+      // Sector centers for 1..6 are 30, 90, 150, 210, 270, 330 degrees
+      const targetSectorDeg = (roll - 0.5) * 60;
+      const extraSpins = 3 * 360;
+      const currentMod = ((needleDeg % 360) + 360) % 360;
+      const delta = ((targetSectorDeg - currentMod + 360) % 360) + extraSpins;
+      needleDeg += delta;
+
+      const needleEl = document.getElementById("spinner-needle");
+      const capEl = document.getElementById("spinner-cap");
+      if (needleEl) needleEl.style.transform = `rotate(${needleDeg}deg)`;
+      if (capEl) capEl.textContent = "⚡";
+
+      spinAnimTimer = setTimeout(() => {
+        spinAnimTimer = null;
+        if (capEl) capEl.textContent = String(roll);
+        finishSpinMove(roll);
+      }, 860);
     }
 
     function addBotPlayer() {
@@ -492,6 +636,15 @@
       syncState();
     }
 
+    function cycleToken(pIdx) {
+      const p = state.players[pIdx];
+      if (!p) return;
+      const curIdx = HP_ICONS.indexOf(p.token);
+      p.token = HP_ICONS[(curIdx + 1) % HP_ICONS.length];
+      state.updatedAt = Date.now();
+      syncState();
+    }
+
     function syncState() {
       render();
       if (useRoomSync && fb && typeof fb.set === "function" && typeof fb.ref === "function") {
@@ -504,12 +657,12 @@
         clearTimeout(botTimer);
         botTimer = null;
       }
-      if (state.gameOver || state.pendingCardIdx >= 0) return;
+      if (state.gameOver || state.pendingCardIdx >= 0 || spinAnimTimer) return;
       const p = currentPlayer();
       if (!p || !p.isBot || p.finished) return;
 
       botTimer = setTimeout(() => {
-        if (state.gameOver || state.pendingCardIdx >= 0) return;
+        if (state.gameOver || state.pendingCardIdx >= 0 || spinAnimTimer) return;
         const cur = currentPlayer();
         if (!cur || !cur.isBot || cur.finished) return;
         performSpin();
@@ -521,91 +674,54 @@
       state.players = players;
       const cur = currentPlayer();
 
+      document.getElementById("turn-heading").textContent = state.gameOver
+        ? "Journey Complete!"
+        : `${cur ? `${cur.token} ${cur.name}` : "Player"}'s Turn`;
+      document.getElementById("status-text").textContent = state.status || "";
+
+      const capEl = document.getElementById("spinner-cap");
+      if (capEl && !spinAnimTimer) {
+        capEl.textContent = state.lastRoll ? String(state.lastRoll) : "—";
+      }
+
       const grid = document.getElementById("players-grid");
       grid.innerHTML = "";
       players.forEach((p, idx) => {
+        const icon = p.token || HP_ICONS[idx % HP_ICONS.length];
+        p.token = icon;
         const card = document.createElement("div");
         card.className = `p-card${idx === state.turnIdx && !state.gameOver ? " active-turn" : ""}`;
         card.innerHTML = `
           <div class="row">
-            <strong>${p.badge} ${p.name}</strong>
-            <button type="button" class="btn" style="padding:3px 9px;font-size:0.74rem;">${p.house}</button>
+            <strong>${icon} ${p.name}</strong>
+            <div style="display:flex;gap:4px;">
+              <button type="button" class="btn tok-btn" style="padding:3px 8px;font-size:0.74rem;" title="Change Token">${icon}</button>
+              <button type="button" class="btn house-btn" style="padding:3px 9px;font-size:0.74rem;">${p.badge} ${p.house}</button>
+            </div>
           </div>
           <div class="stats-line">
             <span class="pill">🪙 ${p.galleons}G</span>
             <span class="pill">⭐ ${p.points} Pts</span>
-            <span class="pill">Tile ${p.pos + 1}/${BOARD_SPACES.length}</span>
+            <span class="pill">#${p.pos + 1}/${PATH_SPACES.length}</span>
           </div>
         `;
-        card.querySelector("button").onclick = () => cycleHouse(idx);
+        card.querySelector(".tok-btn").onclick = () => cycleToken(idx);
+        card.querySelector(".house-btn").onclick = () => cycleHouse(idx);
         grid.appendChild(card);
       });
 
-      const boardEl = document.getElementById("board");
-      boardEl.innerHTML = "";
-
-      BOARD_SPACES.forEach((sp, idx) => {
-        const [r, c] = PERIMETER_COORDS[idx];
-        const tile = document.createElement("div");
-        tile.className = `b-tile ${sp.kind === "corner" ? "corner" : ""} ${sp.kind === "milestone" ? "milestone" : ""} ${sp.kind === "finish" ? "finish" : ""}`;
-        tile.style.gridRow = String(r);
-        tile.style.gridColumn = String(c);
-
-        const tokensHere = players.filter(pl => pl.pos === idx);
-        tile.innerHTML = `
-          <div>
-            <div class="b-band" style="background:${sp.band};"></div>
-            <div class="b-num">#${idx + 1}</div>
-            <div class="b-name">${sp.title}</div>
-          </div>
-          <div class="b-tokens">
-            ${tokensHere.map(pl => `<span class="b-tok">${pl.badge} ${pl.name.split(" ")[0]}</span>`).join("")}
-          </div>
-        `;
-        boardEl.appendChild(tile);
-      });
-
-      const center = document.createElement("div");
-      center.className = "board-center";
-
-      const turnText = state.gameOver
-        ? "Journey Complete!"
-        : `${cur ? cur.name : "Player"}'s Turn (${cur ? cur.house : ""})`;
-
-      let cardHtml = "";
-      if (state.pendingCardIdx >= 0 && CARDS[state.pendingCardIdx]) {
-        const c = CARDS[state.pendingCardIdx];
-        cardHtml = `
-          <div id="event-box" class="event-box">
-            <div style="font-weight:900;color:var(--amber);">📜 ${c.title}</div>
-            <div class="meta" style="margin-top:4px;">${c.desc}</div>
-            <div id="event-choices" class="choice-row" style="margin-top:8px;"></div>
-          </div>
-        `;
-      }
-
-      center.innerHTML = `
-        <div>
-          <p class="center-title">⚡ WIZARDING LIFE</p>
-          <div style="font-weight:800;font-size:0.92rem;margin-top:2px;">${turnText}</div>
-          <div class="meta" style="margin-top:4px;color:#fde68a;font-weight:700;">${state.status || ""}</div>
-        </div>
-        ${cardHtml}
-        <div class="choice-row">
-          <button id="spin-btn" class="btn primary" type="button">🪄 Spin (1–6)</button>
-          <span class="meta">Last roll: <strong>${state.lastRoll || "—"}</strong></span>
-        </div>
-      `;
-
-      boardEl.appendChild(center);
-
-      const spinBtn = center.querySelector("#spin-btn");
-      spinBtn.disabled = Boolean(state.gameOver || state.pendingCardIdx >= 0 || (cur && cur.isBot));
-      spinBtn.onclick = () => performSpin();
+      const eventBox = document.getElementById("event-box");
+      const eventTitle = document.getElementById("event-title");
+      const eventDesc = document.getElementById("event-desc");
+      const eventChoices = document.getElementById("event-choices");
+      eventChoices.innerHTML = "";
 
       if (state.pendingCardIdx >= 0 && CARDS[state.pendingCardIdx]) {
         const c = CARDS[state.pendingCardIdx];
-        const choicesEl = center.querySelector("#event-choices");
+        eventBox.style.display = "block";
+        eventTitle.textContent = `📜 ${c.title}`;
+        eventDesc.textContent = c.desc;
+
         if (Array.isArray(c.choices) && c.choices.length > 0) {
           c.choices.forEach((ch, cIdx) => {
             const b = document.createElement("button");
@@ -613,7 +729,7 @@
             b.className = "btn primary";
             b.textContent = ch.label;
             b.onclick = () => resolveCardEffect(cIdx);
-            choicesEl.appendChild(b);
+            eventChoices.appendChild(b);
           });
         } else {
           const ok = document.createElement("button");
@@ -621,16 +737,53 @@
           ok.className = "btn primary";
           ok.textContent = "Continue";
           ok.onclick = () => resolveCardEffect(0);
-          choicesEl.appendChild(ok);
+          eventChoices.appendChild(ok);
         }
+      } else {
+        eventBox.style.display = "none";
       }
+
+      const spinBtn = document.getElementById("spin-btn");
+      spinBtn.disabled = Boolean(state.gameOver || state.pendingCardIdx >= 0 || spinAnimTimer || (cur && cur.isBot));
+
+      const pathEl = document.getElementById("life-path");
+      pathEl.innerHTML = "";
+
+      const isMobile = window.matchMedia && window.matchMedia("(max-width: 600px)").matches;
+      PATH_SPACES.forEach((sp, idx) => {
+        const cell = document.createElement("div");
+        cell.className = `step-cell ${sp.kind || ""}`;
+        if (!isMobile) {
+          const [r, c] = gridCoordsForStep(idx);
+          cell.style.gridRow = String(r);
+          cell.style.gridColumn = String(c);
+        }
+
+        const here = players.filter(pl => pl.pos === idx);
+        cell.innerHTML = `
+          <div class="step-top">
+            <span>#${idx + 1}</span>
+            <span class="step-icon">${sp.icon}</span>
+          </div>
+          <div class="step-title">${sp.title}</div>
+          <div class="step-tokens">
+            ${here.map(pl => `<span class="pawn">${pl.token} ${pl.name.split(" ")[0]}</span>`).join("")}
+          </div>
+        `;
+        pathEl.appendChild(cell);
+      });
 
       scheduleBotTurn();
     }
 
+    document.getElementById("spin-btn").onclick = () => performSpin();
     document.getElementById("add-bot-btn").onclick = () => addBotPlayer();
     document.getElementById("new-game-btn").onclick = () => {
       if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+      if (spinAnimTimer) { clearTimeout(spinAnimTimer); spinAnimTimer = null; }
+      needleDeg = 0;
+      const needleEl = document.getElementById("spinner-needle");
+      if (needleEl) needleEl.style.transform = "rotate(0deg)";
       state = freshState();
       syncState();
     };
