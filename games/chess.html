@@ -71,9 +71,27 @@
     }
     .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.22); }
     .btn.primary { background: linear-gradient(135deg, var(--cyan), var(--lime)); color: #0f172a; border: none; }
-    .btn.active-mode { background: rgba(251, 191, 36, 0.24); border-color: var(--amber); color: var(--amber); }
+    .btn.claimed { background: rgba(52, 211, 153, 0.24); border-color: var(--lime); }
+    .btn.bot-on, .btn.active-mode { background: rgba(251, 191, 36, 0.24); border-color: var(--amber); color: var(--amber); }
     .btn:disabled { opacity: 0.42; cursor: not-allowed; }
     .meta { font-size: 0.84rem; color: rgba(248, 250, 252, 0.85); }
+    .seats-roster {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .seat-slot {
+      background: rgba(15, 23, 42, 0.46);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .seat-slot.active-turn { border-color: var(--amber); box-shadow: 0 0 12px rgba(251, 191, 36, 0.35); }
+    .seat-controls { display: flex; flex-wrap: wrap; gap: 6px; }
     .board-area {
       display: flex;
       flex-direction: column;
@@ -161,10 +179,18 @@
         <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
       </div>
       <div class="top-actions">
-        <button id="bot-toggle-btn" class="btn" type="button">🤖 vs Bot: Off</button>
+        <button id="reset-seats-btn" class="btn" type="button">Reset Seats</button>
         <button id="flip-btn" class="btn" type="button">🔄 Flip Board</button>
         <button id="new-game-btn" class="btn primary" type="button">New Game</button>
       </div>
+    </div>
+
+    <div class="panel">
+      <div class="row">
+        <strong>Seats &amp; Bot Assignment</strong>
+        <span class="meta">Claim White or Black, or toggle Bot per side</span>
+      </div>
+      <div id="seats-roster" class="seats-roster"></div>
     </div>
 
     <div class="panel">
@@ -193,6 +219,8 @@
   </div>
 
   <script type="module">
+    const SIDES = ["w", "b"];
+    const SIDE_NAMES = { w: "White", b: "Black" };
     const GLYPHS = {
       wk: "♔", wq: "♕", wr: "♖", wb: "♗", wn: "♘", wp: "♙",
       bk: "♚", bq: "♛", br: "♜", bb: "♝", bn: "♞", bp: "♟"
@@ -201,7 +229,17 @@
 
     const params = new URLSearchParams(window.location.search);
     const urlRoom = (params.get("room") || "").trim().toUpperCase();
-    const playerName = (params.get("name") || "").trim();
+    let playerName = (params.get("name") || "").trim();
+    if (!playerName) {
+      try { playerName = (localStorage.getItem("family_hub_player_name") || "").trim(); } catch (_) {}
+    }
+
+    let deviceId = "dev_local";
+    try {
+      deviceId = localStorage.getItem("family_hub_device_id") || ("dev_" + Math.random().toString(36).slice(2, 9));
+      localStorage.setItem("family_hub_device_id", deviceId);
+    } catch (_) {}
+
     let roomCode = urlRoom;
     let fb = null;
     let useRoomSync = false;
@@ -220,6 +258,44 @@
       }
     }
     applyRoomHeader();
+
+    // Seat ownership: { w: { id, name } | null, b: { id, name } | null }
+    let seats = { w: null, b: null };
+    let botSeats = { w: false, b: false };
+    let botTimer = null;
+
+    function mySide() {
+      for (const s of SIDES) {
+        if (seats[s] && seats[s].id === deviceId && !botSeats[s]) return s;
+      }
+      return null;
+    }
+
+    function isBotControlled(side) {
+      return Boolean(botSeats[side]);
+    }
+
+    function canHumanControlSide(side) {
+      if (isBotControlled(side)) return false;
+      const owner = seats[side];
+      if (!useRoomSync) {
+        // In local mode, if neither seat is claimed, allow pass-and-play; if claimed, only that owner plays that side
+        const anyClaimed = Boolean(seats.w || seats.b);
+        return !anyClaimed || (owner && owner.id === deviceId);
+      }
+      // In room mode, if the side is claimed, only the claimer can move it
+      if (owner) return owner.id === deviceId;
+      return false;
+    }
+
+    function amBotDriver() {
+      if (!useRoomSync) return true;
+      const humans = SIDES
+        .filter(s => seats[s] && !botSeats[s])
+        .map(s => seats[s].id)
+        .sort();
+      return humans.length === 0 || humans[0] === deviceId;
+    }
 
     function initialBoard() {
       const back = ["r", "n", "b", "q", "k", "b", "n", "r"];
@@ -252,8 +328,6 @@
     let legalMovesForSelected = [];
     let pendingPromotion = null;
     let flipBoard = false;
-    let vsBot = false;
-    let botTimer = null;
 
     const inBounds = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
     const colorOf = p => (p ? p[0] : null);
@@ -356,7 +430,6 @@
         nextEp = { r: (mv.fromR + mv.toR) / 2, c: mv.fromC };
       }
 
-      // Only promote a pawn when it reaches the last rank (0 for White, 7 for Black)
       const reachedLastRank = t === "p" && (mv.toR === 0 || mv.toR === 7);
       const promoType = reachedLastRank ? (mv.promo || "q") : null;
       b[mv.toR][mv.toC] = promoType ? col + promoType : piece;
@@ -368,8 +441,8 @@
       if ((mv.fromR === 0 && mv.fromC === 0) || (mv.toR === 0 && mv.toC === 0)) castling.bQ = false;
       if ((mv.fromR === 0 && mv.fromC === 7) || (mv.toR === 0 && mv.toC === 7)) castling.bK = false;
 
-      const capW = st.capturedW.slice();
-      const capB = st.capturedB.slice();
+      const capW = (st.capturedW || []).slice();
+      const capB = (st.capturedB || []).slice();
       if (captured) {
         if (col === "w") capW.push(captured);
         else capB.push(captured);
@@ -380,8 +453,7 @@
         castling,
         enPassant: nextEp,
         capturedW: capW,
-        capturedB: capB,
-        capturedPiece: captured
+        capturedB: capB
       };
     }
 
@@ -497,8 +569,8 @@
       const mover = state.turn;
       const res = applyMoveRaw(state, { ...mv, promo: promoPiece });
       const nextTurn = enemyOf(mover);
-      const nextName = nextTurn === "w" ? "White" : "Black";
-      const moverName = mover === "w" ? "White" : "Black";
+      const nextName = SIDE_NAMES[nextTurn];
+      const moverName = SIDE_NAMES[mover];
       const oppMoves = allLegalMoves({ ...state, board: res.board, castling: res.castling, enPassant: res.enPassant }, nextTurn);
       const oppInCheck = isInCheck(res.board, nextTurn);
 
@@ -533,7 +605,7 @@
 
     function onSquareClick(r, c) {
       if (state.gameOver || pendingPromotion) return;
-      if (vsBot && state.turn === "b") return;
+      if (!canHumanControlSide(state.turn)) return;
 
       const clickedPiece = state.board[r][c];
       const matchingMove = legalMovesForSelected.find(m => m.toR === r && m.toC === c);
@@ -569,10 +641,14 @@
         clearTimeout(botTimer);
         botTimer = null;
       }
-      if (!vsBot || state.gameOver || state.turn !== "b") return;
+      const curSide = state.turn;
+      if (state.gameOver || !isBotControlled(curSide)) return;
+      if (useRoomSync && !amBotDriver()) return;
+
       botTimer = setTimeout(() => {
-        if (!vsBot || state.gameOver || state.turn !== "b") return;
-        const moves = allLegalMoves(state, "b");
+        if (state.gameOver || !isBotControlled(state.turn)) return;
+        if (useRoomSync && !amBotDriver()) return;
+        const moves = allLegalMoves(state, state.turn);
         if (!moves.length) return;
         let best = moves[Math.floor(Math.random() * moves.length)];
         let bestScore = -999;
@@ -589,11 +665,114 @@
       }, 420);
     }
 
+    function syncRoster() {
+      if (useRoomSync && fb && typeof fb.set === "function" && typeof fb.ref === "function") {
+        fb.set(fb.ref(fb.db, `rooms/${roomCode}/games/chess/seats`), seats).catch(() => {});
+        fb.set(fb.ref(fb.db, `rooms/${roomCode}/games/chess/bots`), botSeats).catch(() => {});
+      }
+    }
+
     function syncState() {
       render();
       if (useRoomSync && fb && typeof fb.set === "function" && typeof fb.ref === "function") {
         fb.set(fb.ref(fb.db, `rooms/${roomCode}/games/chess/state`), state).catch(() => {});
       }
+    }
+
+    function resetAllSeats() {
+      if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+      seats = { w: null, b: null };
+      botSeats = { w: false, b: false };
+      selected = null;
+      legalMovesForSelected = [];
+      pendingPromotion = null;
+      syncRoster();
+      render();
+    }
+
+    function toggleClaimSeat(side) {
+      const owner = seats[side];
+      if (owner && owner.id !== deviceId) return;
+      const nextSeats = { ...seats };
+      const nextBots = { ...botSeats };
+
+      if (owner && owner.id === deviceId) {
+        nextSeats[side] = null;
+      } else {
+        SIDES.forEach(s => {
+          if (nextSeats[s] && nextSeats[s].id === deviceId) nextSeats[s] = null;
+        });
+        nextSeats[side] = { id: deviceId, name: playerName || `Player (${SIDE_NAMES[side]})` };
+        nextBots[side] = false;
+      }
+      seats = nextSeats;
+      botSeats = nextBots;
+      selected = null;
+      legalMovesForSelected = [];
+      syncRoster();
+      render();
+    }
+
+    function toggleBotSeat(side) {
+      const nextBots = { ...botSeats, [side]: !botSeats[side] };
+      const nextSeats = { ...seats };
+      if (nextBots[side] && nextSeats[side] && nextSeats[side].id === deviceId) {
+        nextSeats[side] = null;
+      }
+      botSeats = nextBots;
+      seats = nextSeats;
+      selected = null;
+      legalMovesForSelected = [];
+      syncRoster();
+      render();
+    }
+
+    function renderSeatsRoster() {
+      const roster = document.getElementById("seats-roster");
+      if (!roster) return;
+      roster.innerHTML = "";
+
+      SIDES.forEach(side => {
+        const owner = seats[side];
+        const isMe = Boolean(owner && owner.id === deviceId);
+        const takenByOther = Boolean(owner && owner.id !== deviceId);
+        const botOn = Boolean(botSeats[side]);
+
+        let statusText = "Open Seat";
+        if (botOn) statusText = "Bot Assigned";
+        else if (isMe) statusText = `You (${owner.name || playerName || "Human"})`;
+        else if (takenByOther) statusText = `Claimed by ${owner.name || "Player"}`;
+
+        const card = document.createElement("div");
+        card.className = `seat-slot${state.turn === side && !state.gameOver ? " active-turn" : ""}`;
+        card.innerHTML = `
+          <div class="row">
+            <strong>${side === "w" ? "♔ White" : "♚ Black"}</strong>
+            <span class="meta" style="font-weight:800;color:${botOn ? "var(--amber)" : isMe ? "var(--lime)" : "rgba(248,250,252,0.7)"};">${statusText}</span>
+          </div>
+          <div class="seat-controls" data-side="${side}"></div>
+        `;
+
+        const controls = card.querySelector(".seat-controls");
+
+        const claimBtn = document.createElement("button");
+        claimBtn.type = "button";
+        claimBtn.className = "btn" + (isMe ? " claimed" : "");
+        claimBtn.textContent = isMe ? "Release Seat" : (takenByOther ? "Taken" : "Take Seat");
+        claimBtn.disabled = takenByOther;
+        claimBtn.onclick = () => toggleClaimSeat(side);
+
+        const botBtn = document.createElement("button");
+        botBtn.type = "button";
+        botBtn.className = "btn" + (botOn ? " bot-on" : "");
+        botBtn.textContent = botOn ? "Bot: On" : "Bot: Off";
+        botBtn.disabled = takenByOther;
+        botBtn.onclick = () => toggleBotSeat(side);
+
+        controls.appendChild(claimBtn);
+        controls.appendChild(botBtn);
+        roster.appendChild(card);
+      });
     }
 
     function render() {
@@ -604,10 +783,16 @@
       const capBEl = document.getElementById("cap-black");
       const promoBar = document.getElementById("promo-bar");
 
-      turnLabel.textContent = state.gameOver
-        ? "Game Over"
-        : `${state.turn === "w" ? "White" : "Black"}${vsBot && state.turn === "b" ? " (Bot)" : ""}'s Turn`;
-      statusLabel.textContent = state.status || "";
+      renderSeatsRoster();
+
+      const sideName = SIDE_NAMES[state.turn];
+      const botTag = isBotControlled(state.turn) ? " (Bot)" : "";
+      turnLabel.textContent = state.gameOver ? "Game Over" : `${sideName}'s Turn${botTag}`;
+
+      const lockHint = !state.gameOver && !canHumanControlSide(state.turn) && !isBotControlled(state.turn)
+        ? ` — Waiting for ${sideName} seat`
+        : "";
+      statusLabel.textContent = (state.status || "") + lockHint;
 
       capWEl.textContent = (state.capturedW || []).map(p => GLYPHS[p] || p).join(" ") || "—";
       capBEl.textContent = (state.capturedB || []).map(p => GLYPHS[p] || p).join(" ") || "—";
@@ -657,12 +842,7 @@
       };
     });
 
-    document.getElementById("bot-toggle-btn").onclick = e => {
-      vsBot = !vsBot;
-      e.currentTarget.textContent = vsBot ? "🤖 vs Bot: On" : "🤖 vs Bot: Off";
-      e.currentTarget.classList.toggle("active-mode", vsBot);
-      render();
-    };
+    document.getElementById("reset-seats-btn").onclick = () => resetAllSeats();
 
     document.getElementById("flip-btn").onclick = () => {
       flipBoard = !flipBoard;
@@ -690,7 +870,16 @@
         if (parsed) roomCode = parsed;
         applyRoomHeader();
         useRoomSync = Boolean(roomCode && mod.isFirebaseConfigured && mod.db);
+        render();
         if (useRoomSync) {
+          mod.onValue(mod.ref(mod.db, `rooms/${roomCode}/games/chess/seats`), snap => {
+            seats = { w: null, b: null, ...(snap.val() || {}) };
+            render();
+          });
+          mod.onValue(mod.ref(mod.db, `rooms/${roomCode}/games/chess/bots`), snap => {
+            botSeats = { w: false, b: false, ...(snap.val() || {}) };
+            render();
+          });
           mod.onValue(mod.ref(mod.db, `rooms/${roomCode}/games/chess/state`), snap => {
             const remote = snap.val();
             if (remote && Array.isArray(remote.board) && remote.board.length === 8) {
