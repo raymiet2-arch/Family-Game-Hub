@@ -427,7 +427,7 @@
       <div class="top-actions">
         <button id="music-toggle-btn" class="btn music-on" type="button">🎵 Loop: ON</button>
         <input id="music-file-input" type="file" accept="audio/*" style="display:none;" />
-        <button id="music-upload-btn" class="btn" type="button">📂 Load Song</button>
+        <button id="music-upload-btn" class="btn" type="button">📂 Override Song</button>
         <button id="reset-seats-btn" class="btn" type="button">Reset Seats</button>
         <button id="new-game-btn" class="btn primary" type="button">New Journey</button>
       </div>
@@ -489,14 +489,16 @@
     </div>
   </div>
 
-  <!-- Continuous looping background audio track (also supports custom ./wizarding-theme.mp3 or Load Song) -->
+  <!-- Plays your uploaded file in ./games/Harry Potter - Top 10 Musical Themes.mp3 on loop -->
   <audio id="bgm-audio" loop preload="auto"></audio>
 
   <script>
     (function () {
       const SEAT_COUNT = 4;
       const DEFAULT_BOT_NAMES = ["Harry Bot", "Hermione Bot", "Ron Bot", "Luna Bot"];
-      const DEFAULT_BGM_SRC = "./wizarding-theme.mp3";
+      const TRACK_FILE_NAME = "Harry Potter - Top 10 Musical Themes.mp3";
+      const DEFAULT_BGM_SRC = `./${encodeURIComponent(TRACK_FILE_NAME)}`;
+
       const HOUSES = [
         { name: "Gryffindor", badge: "🦁", cls: "house-gryffindor", ring: "#dc2626" },
         { name: "Ravenclaw", badge: "🦅", cls: "house-ravenclaw", ring: "#2563eb" },
@@ -511,7 +513,6 @@
       const HP_ICONS = ["⚡", "🦉", "🧹", "🧙‍♂️", "🏰", "🐉"];
       const HOUSE_ELVES = ["Dobby", "Winky", "Kreacher", "Hokey"];
 
-      // 12 Wizarding Career Options (3 are randomly dealt per Career stop)
       const CAREER_POOL = [
         { id: "auror", label: "🛡️ Auror", salary: 55, pts: 15 },
         { id: "potions", label: "🧪 Potions Master", salary: 50, pts: 15 },
@@ -527,82 +528,31 @@
         { id: "broom_designer", label: "⚡ Broomstick Designer", salary: 58, pts: 14 }
       ];
 
-      // 12 Distinct Career Stop Prompts (randomly selected when landing on Career stop)
       const CAREER_SCENARIOS = [
-        {
-          id: "ministry_draft",
-          title: "🛑 STOP! Ministry Career Placement",
-          desc: "The Department of Magical Employment lays out three open roles for you. Pick 1 of the 3 options:"
-        },
-        {
-          id: "diagon_offer",
-          title: "🛑 STOP! Diagon Alley Job Offer",
-          desc: "Three wizarding guilds send owl post offering an apprenticeship today. Choose 1 of 3:"
-        },
-        {
-          id: "owl_results",
-          title: "🛑 STOP! O.W.L. & N.E.W.T. Calling",
-          desc: "Your exam marks unlocked three very different paths in wizarding society. Pick 1 of 3:"
-        },
-        {
-          id: "hogsmeade_recruiter",
-          title: "🛑 STOP! Hogsmeade Guild Recruiter",
-          desc: "A recruiter spots your spellwork by the village square and pitches three openings. Choose 1 of 3:"
-        },
-        {
-          id: "gringotts_contract",
-          title: "🛑 STOP! Gringotts & Guild Charter",
-          desc: "Goblins and guild masters offer three distinct contracts with steady Payday Galleons. Pick 1 of 3:"
-        },
-        {
-          id: "order_merlin_track",
-          title: "🛑 STOP! Path of Renown",
-          desc: "Three prestigious callings await—weigh Payday Galleons against House Points and pick 1 of 3:"
-        },
-        {
-          id: "forbidden_fieldwork",
-          title: "🛑 STOP! Field & Lab Assignment",
-          desc: "Choose between high-stakes field expeditions, brewing labs, or wizarding administration (1 of 3):"
-        },
-        {
-          id: "spring_apprenticeship",
-          title: "🛑 STOP! Wizarding Apprenticeship",
-          desc: "Three mentors offer to take you under their wing for the rest of your journey. Pick 1 of 3:"
-        },
-        {
-          id: "london_floo_call",
-          title: "🛑 STOP! Floo Call From London",
-          desc: "Urgent magical dispatches arrive offering three career tracks right now. Choose 1 of 3:"
-        },
-        {
-          id: "potions_quidditch_guild",
-          title: "🛑 STOP! Guild Selection Day",
-          desc: "Three guild banners are raised—pick the one that fits your style best (1 of 3):"
-        },
-        {
-          id: "muggle_liaison_board",
-          title: "🛑 STOP! Wizarding Council Review",
-          desc: "The council approves you for three active roles. Select 1 of 3 to set your Payday:"
-        },
-        {
-          id: "midnight_owl_post",
-          title: "🛑 STOP! Midnight Owl Post",
-          desc: "Three sealed parchment offers land on your desk with different Galleon and Point perks. Pick 1 of 3:"
-        }
+        { id: "ministry_draft", title: "🛑 STOP! Ministry Career Placement", desc: "The Department of Magical Employment lays out three open roles for you. Pick 1 of the 3 options:" },
+        { id: "diagon_offer", title: "🛑 STOP! Diagon Alley Job Offer", desc: "Three wizarding guilds send owl post offering an apprenticeship today. Choose 1 of 3:" },
+        { id: "owl_results", title: "🛑 STOP! O.W.L. & N.E.W.T. Calling", desc: "Your exam marks unlocked three very different paths in wizarding society. Pick 1 of 3:" },
+        { id: "hogsmeade_recruiter", title: "🛑 STOP! Hogsmeade Guild Recruiter", desc: "A recruiter spots your spellwork by the village square and pitches three openings. Choose 1 of 3:" },
+        { id: "gringotts_contract", title: "🛑 STOP! Gringotts & Guild Charter", desc: "Goblins and guild masters offer three distinct contracts with steady Payday Galleons. Pick 1 of 3:" },
+        { id: "order_merlin_track", title: "🛑 STOP! Path of Renown", desc: "Three prestigious callings await—weigh Payday Galleons against House Points and pick 1 of 3:" },
+        { id: "forbidden_fieldwork", title: "🛑 STOP! Field & Lab Assignment", desc: "Choose between high-stakes field expeditions, brewing labs, or wizarding administration (1 of 3):" },
+        { id: "spring_apprenticeship", title: "🛑 STOP! Wizarding Apprenticeship", desc: "Three mentors offer to take you under their wing for the rest of your journey. Pick 1 of 3:" },
+        { id: "london_floo_call", title: "🛑 STOP! Floo Call From London", desc: "Urgent magical dispatches arrive offering three career tracks right now. Choose 1 of 3:" },
+        { id: "potions_quidditch_guild", title: "🛑 STOP! Guild Selection Day", desc: "Three guild banners are raised—pick the one that fits your style best (1 of 3):" },
+        { id: "muggle_liaison_board", title: "🛑 STOP! Wizarding Council Review", desc: "The council approves you for three active roles. Select 1 of 3 to set your Payday:" },
+        { id: "midnight_owl_post", title: "🛑 STOP! Midnight Owl Post", desc: "Three sealed parchment offers land on your desk with different Galleon and Point perks. Pick 1 of 3:" }
       ];
 
       function buildRandomCareerOffer(recentScenarioIds = []) {
         const availableScenarios = CAREER_SCENARIOS.filter(s => !recentScenarioIds.includes(s.id));
         const scenPool = availableScenarios.length > 0 ? availableScenarios : CAREER_SCENARIOS;
         const scenario = scenPool[Math.floor(Math.random() * scenPool.length)];
-
         const shuffledCareers = [...CAREER_POOL].sort(() => Math.random() - 0.5);
-        const options = shuffledCareers.slice(0, 3);
         return {
           scenarioId: scenario.id,
           title: scenario.title,
           desc: scenario.desc,
-          options
+          options: shuffledCareers.slice(0, 3)
         };
       }
 
@@ -614,42 +564,11 @@
       ];
 
       const HP_LANDMARKS = [
-        `<svg width="58" height="58" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="40" cy="40" r="36" fill="#fef08a" stroke="#78350f" stroke-width="3"/>
-          <circle cx="28" cy="36" r="10" fill="none" stroke="#1e293b" stroke-width="3"/>
-          <circle cx="52" cy="36" r="10" fill="none" stroke="#1e293b" stroke-width="3"/>
-          <line x1="38" y1="36" x2="42" y2="36" stroke="#1e293b" stroke-width="3"/>
-          <path d="M40 14 L34 29 L43 29 L37 43 L48 26 L39 26 Z" fill="#dc2626" stroke="#78350f" stroke-width="1.5"/>
-          <path d="M29 53 Q40 62 51 53" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
-        </svg>`,
-        `<svg width="58" height="58" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
-          <ellipse cx="40" cy="44" rx="22" ry="26" fill="#f8fafc" stroke="#1e293b" stroke-width="3"/>
-          <polygon points="22,22 28,34 35,28" fill="#e2e8f0" stroke="#1e293b" stroke-width="2.5"/>
-          <polygon points="58,22 52,34 45,28" fill="#e2e8f0" stroke="#1e293b" stroke-width="2.5"/>
-          <circle cx="32" cy="36" r="7" fill="#fbbf24" stroke="#1e293b" stroke-width="2.5"/>
-          <circle cx="48" cy="36" r="7" fill="#fbbf24" stroke="#1e293b" stroke-width="2.5"/>
-          <circle cx="32" cy="36" r="3" fill="#0f172a"/>
-          <circle cx="48" cy="36" r="3" fill="#0f172a"/>
-          <polygon points="40,40 36,47 44,47" fill="#f97316" stroke="#1e293b" stroke-width="2"/>
-        </svg>`,
-        `<svg width="58" height="58" viewBox="0 0 84 84" xmlns="http://www.w3.org/2000/svg">
-          <path d="M16 54 L66 20 L69 24 L19 58 Z" fill="#92400e" stroke="#451a03" stroke-width="2.5"/>
-          <path d="M18 53 Q8 46 6 56 Q10 62 4 68 Q14 68 20 60 Z" fill="#eab308" stroke="#713f12" stroke-width="2.5"/>
-          <circle cx="62" cy="18" r="4" fill="#fef08a"/>
-          <path d="M52 12 L54 17 L59 19 L54 21 L52 26 L50 21 L45 19 L50 17 Z" fill="#fde047"/>
-        </svg>`,
-        `<svg width="58" height="58" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
-          <path d="M18 54 L62 54 L52 24 L28 24 Z" fill="#7c2d12" stroke="#292524" stroke-width="3" stroke-linejoin="round"/>
-          <rect x="12" y="52" width="56" height="8" rx="4" fill="#9a3412" stroke="#292524" stroke-width="3"/>
-          <path d="M27 38 Q34 45 40 38 Q46 31 53 38" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>
-        </svg>`,
-        `<svg width="58" height="58" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
-          <path d="M24 34 L24 58 Q24 66 40 66 Q56 66 56 58 L56 34 Z" fill="#334155" stroke="#0f172a" stroke-width="3"/>
-          <ellipse cx="40" cy="34" rx="16" ry="5" fill="#94a3b8" stroke="#0f172a" stroke-width="2.5"/>
-          <circle cx="35" cy="24" r="5" fill="#34d399" opacity="0.9"/>
-          <circle cx="45" cy="18" r="6" fill="#c084fc" opacity="0.9"/>
-          <circle cx="40" cy="11" r="3.5" fill="#fbbf24"/>
-        </svg>`
+        `<svg width="58" height="58" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><circle cx="40" cy="40" r="36" fill="#fef08a" stroke="#78350f" stroke-width="3"/><circle cx="28" cy="36" r="10" fill="none" stroke="#1e293b" stroke-width="3"/><circle cx="52" cy="36" r="10" fill="none" stroke="#1e293b" stroke-width="3"/><line x1="38" y1="36" x2="42" y2="36" stroke="#1e293b" stroke-width="3"/><path d="M40 14 L34 29 L43 29 L37 43 L48 26 L39 26 Z" fill="#dc2626" stroke="#78350f" stroke-width="1.5"/><path d="M29 53 Q40 62 51 53" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/></svg>`,
+        `<svg width="58" height="58" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><ellipse cx="40" cy="44" rx="22" ry="26" fill="#f8fafc" stroke="#1e293b" stroke-width="3"/><polygon points="22,22 28,34 35,28" fill="#e2e8f0" stroke="#1e293b" stroke-width="2.5"/><polygon points="58,22 52,34 45,28" fill="#e2e8f0" stroke="#1e293b" stroke-width="2.5"/><circle cx="32" cy="36" r="7" fill="#fbbf24" stroke="#1e293b" stroke-width="2.5"/><circle cx="48" cy="36" r="7" fill="#fbbf24" stroke="#1e293b" stroke-width="2.5"/><circle cx="32" cy="36" r="3" fill="#0f172a"/><circle cx="48" cy="36" r="3" fill="#0f172a"/><polygon points="40,40 36,47 44,47" fill="#f97316" stroke="#1e293b" stroke-width="2"/></svg>`,
+        `<svg width="58" height="58" viewBox="0 0 84 84" xmlns="http://www.w3.org/2000/svg"><path d="M16 54 L66 20 L69 24 L19 58 Z" fill="#92400e" stroke="#451a03" stroke-width="2.5"/><path d="M18 53 Q8 46 6 56 Q10 62 4 68 Q14 68 20 60 Z" fill="#eab308" stroke="#713f12" stroke-width="2.5"/><circle cx="62" cy="18" r="4" fill="#fef08a"/><path d="M52 12 L54 17 L59 19 L54 21 L52 26 L50 21 L45 19 L50 17 Z" fill="#fde047"/></svg>`,
+        `<svg width="58" height="58" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><path d="M18 54 L62 54 L52 24 L28 24 Z" fill="#7c2d12" stroke="#292524" stroke-width="3" stroke-linejoin="round"/><rect x="12" y="52" width="56" height="8" rx="4" fill="#9a3412" stroke="#292524" stroke-width="3"/><path d="M27 38 Q34 45 40 38 Q46 31 53 38" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+        `<svg width="58" height="58" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><path d="M24 34 L24 58 Q24 66 40 66 Q56 66 56 58 L56 34 Z" fill="#334155" stroke="#0f172a" stroke-width="3"/><ellipse cx="40" cy="34" rx="16" ry="5" fill="#94a3b8" stroke="#0f172a" stroke-width="2.5"/><circle cx="35" cy="24" r="5" fill="#34d399" opacity="0.9"/><circle cx="45" cy="18" r="6" fill="#c084fc" opacity="0.9"/><circle cx="40" cy="11" r="3.5" fill="#fbbf24"/></svg>`
       ];
 
       const DECOR_SPOTS = [
@@ -670,14 +589,7 @@
 
       const TOTAL_SPACES = 124;
       const MAX_SPACE_IDX = TOTAL_SPACES - 1;
-
-      const FORCED_STOPS = {
-        10: "career",
-        30: "worldcup",
-        60: "army",
-        90: "teacher"
-      };
-
+      const FORCED_STOPS = { 10: "career", 30: "worldcup", 60: "army", 90: "teacher" };
       const PAYDAY_SPACES = new Set([18, 25, 38, 46, 54, 68, 76, 84, 98, 108, 116]);
 
       function interpolatePolyline(pts, t) {
@@ -685,9 +597,7 @@
         const segLengths = [];
         let totalLen = 0;
         for (let i = 0; i < pts.length - 1; i++) {
-          const dx = pts[i + 1][0] - pts[i][0];
-          const dy = pts[i + 1][1] - pts[i][1];
-          const len = Math.hypot(dx, dy);
+          const len = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
           segLengths.push(len);
           totalLen += len;
         }
@@ -709,293 +619,23 @@
         const pt = interpolatePolyline(WAYPOINTS, idx / MAX_SPACE_IDX);
         if (idx === 0) return { ...pt, icon: "🚂", kind: "start", stopType: "" };
         if (idx === MAX_SPACE_IDX) return { ...pt, icon: "🏆", kind: "finish", stopType: "" };
-        if (FORCED_STOPS[idx]) {
-          return { ...pt, icon: "🛑", kind: "stop", stopType: FORCED_STOPS[idx] };
-        }
-        if (PAYDAY_SPACES.has(idx)) {
-          return { ...pt, icon: "🪙", kind: "payday", stopType: "" };
-        }
+        if (FORCED_STOPS[idx]) return { ...pt, icon: "🛑", kind: "stop", stopType: FORCED_STOPS[idx] };
+        if (PAYDAY_SPACES.has(idx)) return { ...pt, icon: "🪙", kind: "payday", stopType: "" };
         if (idx % 14 === 0) return { ...pt, icon: "🧦", kind: "elf", stopType: "" };
         return { ...pt, icon: "•", kind: "encounter", stopType: "" };
       });
 
       const ENCOUNTER_CARDS = [
-        {
-          title: "🪄 Crimson Howler at Breakfast!",
-          desc: "A screaming red envelope calls you out in front of the whole Great Hall for 'borrowing' a flying car. Pay 15 Galleons for hush money or take a dramatic bow (+15 Pts).",
-          choices: [
-            { label: "Hush Money (-15G)", apply: p => { p.galleons = Math.max(0, p.galleons - 15); } },
-            { label: "Dramatic Bow (+15 Pts)", apply: p => { p.points += 15; } }
-          ]
-        },
-        {
-          title: "🪄 Bertie Bott's Earwax Surprise!",
-          desc: "Ron swore it was toasted marshmallow. It was definitely earwax. Courage under fire earns +25 Galleons and +15 House Points!",
-          apply: p => { p.galleons += 25; p.points += 15; }
-        },
-        {
-          title: "🪄 Lockhart's Pop Quiz Ambush!",
-          desc: "Gilderoy asks your favorite color—which happens to be his own robes. You survive with +20 Galleons and +15 House Points!",
-          apply: p => { p.galleons += 20; p.points += 15; }
-        },
-        {
-          title: "🪄 Weasleys' Puking Pastilles!",
-          desc: "You faked a sudden illness to skip Potions and sold the spare half at Diagon Alley! Gain +35 Galleons and +10 House Points.",
-          apply: p => { p.galleons += 35; p.points += 10; }
-        },
-        {
-          title: "🪄 Filch Caught You Out of Bed!",
-          desc: "Mrs. Norris spots your glow stick in the hallway and Filch wants 20 Galleons for 'polishing chains'—or you blame Peeves (+10 Pts).",
-          choices: [
-            { label: "Pay Filch (-20G)", apply: p => { p.galleons = Math.max(0, p.galleons - 20); } },
-            { label: "Blame Peeves (+10 Pts)", apply: p => { p.points += 10; } }
-          ]
-        },
-        {
-          title: "🪄 Trelawney's Dramatic Doom Prediction!",
-          desc: "Professor Trelawney gasps that you have 'the Grim'—turns out it's just a stray dog with a smudge on its nose. +25 House Points and +15 Galleons!",
-          apply: p => { p.points += 25; p.galleons += 15; }
-        },
-        {
-          title: "🪄 Snitch Hit You in the Nose!",
-          desc: "You looked away for half a second and the Golden Snitch bounced right off your forehead. Quidditch chaos earns +30 Galleons and +15 House Points!",
-          apply: p => { p.galleons += 30; p.points += 15; }
-        },
-        {
-          title: "🪄 Grateful House Elf Delivery!",
-          desc: "A loyal house elf sneaks you a mountain of treacle tart and volunteers to help around your quarters! (+20 Pts, +15G).",
-          adoptElf: true,
-          apply: p => { p.points += 20; p.galleons += 15; }
-        },
-        {
-          title: "🪄 Malfoy's 'My Father Will Hear About This'!",
-          desc: "Draco threatens to write home because you got a higher mark in Potions. Keep your cool (+20 Pts) or toss him 15 Galleons to buy a shiny new broom polish.",
-          choices: [
-            { label: "Keep Cool (+20 Pts)", apply: p => { p.points += 20; } },
-            { label: "Toss 15G (-15G)", apply: p => { p.galleons = Math.max(0, p.galleons - 15); } }
-          ]
-        },
-        {
-          title: "🪄 Staircase Decided to Move Mid-Step!",
-          desc: "The Grand Staircase shifted to the third floor while you were halfway up. You land safely with +20 Galleons and +10 House Points.",
-          apply: p => { p.galleons += 20; p.points += 10; }
-        },
-        {
-          title: "🪄 Chocolate Frog Card Collection!",
-          desc: "You pulled a rare Dumbledore card before the frog jumped out the castle window! Gain +20 Galleons and +15 House Points.",
-          apply: p => { p.galleons += 20; p.points += 15; }
-        },
-        {
-          title: "🪄 Mandrake Ear-Muffs Slip!",
-          desc: "A toddler Mandrake let out a shriek during Herbology. You patched your earmuffs in time for +25 House Points and +10 Galleons!",
-          apply: p => { p.points += 25; p.galleons += 10; }
-        },
-        {
-          title: "🪄 Honeydukes Sugar Quill Rush!",
-          desc: "You stocked up on Exploding Bonbons and Fizzing Whizzbees in Hogsmeade. Spend 15 Galleons on treats or save your Galleons (+10 Pts).",
-          choices: [
-            { label: "Buy Candy (-15G)", apply: p => { p.galleons = Math.max(0, p.galleons - 15); p.points += 10; } },
-            { label: "Save Galleons (+10 Pts)", apply: p => { p.points += 10; } }
-          ]
-        },
-        {
-          title: "🪄 Flobberworm Care Extra Credit!",
-          desc: "Nobody else wanted to feed the Flobberworms lettuce, so you volunteered. +20 Galleons and +15 House Points!",
-          apply: p => { p.galleons += 20; p.points += 15; }
-        },
-        {
-          title: "🪄 Vanishing Cabinet Clatter!",
-          desc: "Something inside an old cabinet rattled loudly as you walked past. +15 House Points and +20 Galleons for staying calm.",
-          apply: p => { p.points += 15; p.galleons += 20; }
-        },
-        {
-          title: "🪄 Three Broomsticks Butterbeer Round!",
-          desc: "Warm butterbeer foam for the table! Buy a round for 15 Galleons (+15 Pts) or take a quiet corner (+10G).",
-          choices: [
-            { label: "Buy Butterbeer (-15G, +15 Pts)", apply: p => { p.galleons = Math.max(0, p.galleons - 15); p.points += 15; } },
-            { label: "Quiet Corner (+10G)", apply: p => { p.galleons += 10; } }
-          ]
-        },
-        {
-          title: "🪄 Cornish Pixies Loose in Defense!",
-          desc: "Blue mischief-makers hung your bag from the chandelier! Wrangling them back into the cage earns +25 House Points and +15 Galleons.",
-          apply: p => { p.points += 25; p.galleons += 15; }
-        },
-        {
-          title: "🪄 Room of Requirement Appears!",
-          desc: "The door materialized right when you needed a quiet study spot. Gain +25 House Points and +15 Galleons!",
-          apply: p => { p.points += 25; p.galleons += 15; }
-        },
-        {
-          title: "🪄 Bludger Dodged at Full Speed!",
-          desc: "A rogue Bludger zoomed straight toward your broom tail—you pulled a clean barrel roll for +20 Galleons and +20 House Points!",
-          apply: p => { p.galleons += 20; p.points += 20; }
-        },
-        {
-          title: "🪄 Knight Bus Late-Night Fare!",
-          desc: "Stan Shunpike slammed the brakes with a loud bang! Pay 15 Galleons for the ride or hop off early (+15 Pts).",
-          choices: [
-            { label: "Pay Fare (-15G)", apply: p => { p.galleons = Math.max(0, p.galleons - 15); p.points += 10; } },
-            { label: "Hop Off Early (+15 Pts)", apply: p => { p.points += 15; } }
-          ]
-        },
-        {
-          title: "🪄 Polyjuice Cauldron Bubble!",
-          desc: "Your potion turned the exact shade of periwinkle required! +30 Galleons and +15 House Points.",
-          apply: p => { p.galleons += 30; p.points += 15; }
-        },
-        {
-          title: "🪄 Time-Turner Double Lecture!",
-          desc: "You attended two classes in one afternoon without losing track of your notes. +25 House Points and +15 Galleons!",
-          apply: p => { p.points += 25; p.galleons += 15; }
-        },
-        {
-          title: "🪄 Ollivanders Wand Core Spark!",
-          desc: "A shower of red and gold sparks burst from a phoenix-feather wand during a fitting! +20 House Points and +20 Galleons.",
-          apply: p => { p.points += 20; p.galleons += 20; }
-        },
-        {
-          title: "🪄 Boggart Turned Into a Giant Spider!",
-          desc: "You shouted 'Riddikulus!' and turned it into roller skates! +25 House Points and +15 Galleons.",
-          apply: p => { p.points += 25; p.galleons += 15; }
-        },
-        {
-          title: "🪄 Gringotts Cart Fast Track!",
-          desc: "You zoomed down the deep cavern rails past waterfall vaults! Collect +40 Galleons and +10 House Points.",
-          apply: p => { p.galleons += 40; p.points += 10; }
-        },
-        {
-          title: "🪄 Elf Kitchen Treacle Tart Feast!",
-          desc: "An appreciative house elf leads you into the warm kitchens and offers to help with chores! (+20 Pts, +15G).",
-          adoptElf: true,
-          apply: p => { p.points += 20; p.galleons += 15; }
-        },
-        {
-          title: "🪄 Pensieve Memory Glimpse!",
-          desc: "You peered into a silver basin of swirling memories and picked up clever spellcraft tips. +25 House Points and +10 Galleons.",
-          apply: p => { p.points += 25; p.galleons += 10; }
-        },
-        {
-          title: "🪄 Patronus Silver Stag Flash!",
-          desc: "A bright silver Patronus lit up the dark corridor! +30 House Points and +15 Galleons.",
-          apply: p => { p.points += 30; p.galleons += 15; }
-        },
-        {
-          title: "🪄 Zonko's Joke Shop Bargain!",
-          desc: "Picked up Stink Pellets and Sneakoscopes on clearance! Spend 15G for +20 Pts or pocket +15G.",
-          choices: [
-            { label: "Buy Pranks (-15G, +20 Pts)", apply: p => { p.galleons = Math.max(0, p.galleons - 15); p.points += 20; } },
-            { label: "Pocket Galleons (+15G)", apply: p => { p.galleons += 15; } }
-          ]
-        },
-        {
-          title: "🪄 Hogwarts Express Trolley Treat!",
-          desc: "Pumpkin pasties and cauldron cakes arrived right on time! +15 Galleons and +15 House Points.",
-          apply: p => { p.galleons += 15; p.points += 15; }
-        },
-        {
-          title: "🪄 Hagrid's Hut Rock Cake!",
-          desc: "Dense enough to crack a tooth, but friendly as can be! +20 House Points and +15 Galleons.",
-          apply: p => { p.points += 20; p.galleons += 15; }
-        },
-        {
-          title: "🪄 Fawkes Phoenix Song!",
-          desc: "Healing music echoed through the headmaster's office. +30 House Points and +10 Galleons.",
-          apply: p => { p.points += 30; p.galleons += 10; }
-        },
-        {
-          title: "🪄 Quidditch Keeper Penalty Save!",
-          desc: "You dove across the goalposts and blocked a last-second shot! +25 House Points and +20 Galleons.",
-          apply: p => { p.points += 25; p.galleons += 20; }
-        },
-        {
-          title: "🪄 Ravenclaw Riddle Door!",
-          desc: "The bronze eagle knocker asked a clever riddle—you nailed the answer! +25 House Points and +15 Galleons.",
-          apply: p => { p.points += 25; p.galleons += 15; }
-        },
-        {
-          title: "🪄 Hufflepuff Common Room Snack!",
-          desc: "Right beside the kitchens with warm scones waiting! +20 Galleons and +15 House Points.",
-          apply: p => { p.galleons += 20; p.points += 15; }
-        },
-        {
-          title: "🪄 Slytherin Dungeon Torchlight!",
-          desc: "Green flames flickered along the stone walls as you practiced shield charms. +20 House Points and +20 Galleons.",
-          apply: p => { p.points += 20; p.galleons += 20; }
-        },
-        {
-          title: "🪄 Invisibility Cloak Shortcut!",
-          desc: "Slipped past a crowded hallway undetected! +20 House Points and +20 Galleons.",
-          apply: p => { p.points += 20; p.galleons += 20; }
-        },
-        {
-          title: "🪄 Felix Felicis Lucky Sip!",
-          desc: "Liquid luck flowed through your veins! Gain +35 Galleons and +20 House Points.",
-          apply: p => { p.galleons += 35; p.points += 20; }
-        },
-        {
-          title: "🪄 Shrieking Shack Echo!",
-          desc: "Creepy footsteps rattled the floorboards outside Hogsmeade. Pay 15G to hire an escort or brave it alone (+20 Pts).",
-          choices: [
-            { label: "Hire Escort (-15G)", apply: p => { p.galleons = Math.max(0, p.galleons - 15); p.points += 10; } },
-            { label: "Brave Alone (+20 Pts)", apply: p => { p.points += 20; } }
-          ]
-        },
-        {
-          title: "🪄 Floo Powder Green Flare!",
-          desc: "Step into the hearth, shout your destination, and whirl cleanly through the flames! +25 Galleons and +10 House Points.",
-          apply: p => { p.galleons += 25; p.points += 10; }
-        },
-        {
-          title: "🪄 Niffler Shiny Coin Grab!",
-          desc: "A furry Niffler stuffed shiny coins into your pouch before scampering off! +35 Galleons and +10 House Points.",
-          apply: p => { p.galleons += 35; p.points += 10; }
-        },
-        {
-          title: "🪄 Bowtruckle Twig Trade!",
-          desc: "Shared a handful of woodlice with a tiny guardian of the wand trees. +20 House Points and +15 Galleons.",
-          apply: p => { p.points += 20; p.galleons += 15; }
-        },
-        {
-          title: "🪄 Dementor Chill Ward!",
-          desc: "You kept your focus steady and pushed back the cold mist! +30 House Points and +15 Galleons.",
-          apply: p => { p.points += 30; p.galleons += 15; }
-        },
-        {
-          title: "🪄 Mirror of Erised Reflection!",
-          desc: "You stepped away before getting lost in the reflection. +25 House Points and +15 Galleons.",
-          apply: p => { p.points += 25; p.galleons += 15; }
-        },
-        {
-          title: "🪄 Triwizard Maze Hedge Twist!",
-          desc: "High hedges shifted around you as you chose the right path! +25 House Points and +20 House Points.",
-          apply: p => { p.galleons += 25; p.points += 20; }
-        },
-        {
-          title: "🪄 Ministry Floo Lobby Rush!",
-          desc: "Paper airplanes zipped overhead while you filed your parchment on time! +30 Galleons and +10 House Points.",
-          apply: p => { p.galleons += 30; p.points += 10; }
-        },
-        {
-          title: "🪄 Hogwarts Lake Giant Squid Wave!",
-          desc: "A massive tentacle broke the surface and gave a friendly wave! +20 House Points and +15 Galleons.",
-          apply: p => { p.points += 20; p.galleons += 15; }
-        },
-        {
-          title: "🪄 Gillyweed Lake Dive!",
-          desc: "Breathed underwater with ease and recovered a sunken chest! +35 Galleons and +15 House Points.",
-          apply: p => { p.galleons += 35; p.points += 15; }
-        },
-        {
-          title: "🪄 Daily Prophet Front Page!",
-          desc: "Your clever spellwork made the morning paper! +25 House Points and +25 Galleons.",
-          apply: p => { p.points += 25; p.galleons += 25; }
-        },
-        {
-          title: "🪄 Gryffindor Sword Glimmer!",
-          desc: "Polished steel shone brightly in the moonlight! +30 House Points and +20 Galleons.",
-          apply: p => { p.points += 30; p.galleons += 20; }
-        }
+        { title: "🪄 Crimson Howler at Breakfast!", desc: "A screaming red envelope calls you out in front of the whole Great Hall for 'borrowing' a flying car. Pay 15 Galleons for hush money or take a dramatic bow (+15 Pts).", choices: [{ label: "Hush Money (-15G)", apply: p => { p.galleons = Math.max(0, p.galleons - 15); } }, { label: "Dramatic Bow (+15 Pts)", apply: p => { p.points += 15; } }] },
+        { title: "🪄 Bertie Bott's Earwax Surprise!", desc: "Ron swore it was toasted marshmallow. It was definitely earwax. Courage under fire earns +25 Galleons and +15 House Points!", apply: p => { p.galleons += 25; p.points += 15; } },
+        { title: "🪄 Lockhart's Pop Quiz Ambush!", desc: "Gilderoy asks your favorite color—which happens to be his own robes. You survive with +20 Galleons and +15 House Points!", apply: p => { p.galleons += 20; p.points += 15; } },
+        { title: "🪄 Weasleys' Puking Pastilles!", desc: "You faked a sudden illness to skip Potions and sold the spare half at Diagon Alley! Gain +35 Galleons and +10 House Points.", apply: p => { p.galleons += 35; p.points += 10; } },
+        { title: "🪄 Filch Caught You Out of Bed!", desc: "Mrs. Norris spots your glow stick in the hallway and Filch wants 20 Galleons for 'polishing chains'—or you blame Peeves (+10 Pts).", choices: [{ label: "Pay Filch (-20G)", apply: p => { p.galleons = Math.max(0, p.galleons - 20); } }, { label: "Blame Peeves (+10 Pts)", apply: p => { p.points += 10; } }] },
+        { title: "🪄 Trelawney's Dramatic Doom Prediction!", desc: "Professor Trelawney gasps that you have 'the Grim'—turns out it's just a stray dog with a smudge on its nose. +25 House Points and +15 Galleons!", apply: p => { p.points += 25; p.galleons += 15; } },
+        { title: "🪄 Snitch Hit You in the Nose!", desc: "You looked away for half a second and the Golden Snitch bounced right off your forehead. Quidditch chaos earns +30 Galleons and +15 House Points!", apply: p => { p.galleons += 30; p.points += 15; } },
+        { title: "🪄 Grateful House Elf Delivery!", desc: "A loyal house elf sneaks you a mountain of treacle tart and volunteers to help around your quarters! (+20 Pts, +15G).", adoptElf: true, apply: p => { p.points += 20; p.galleons += 15; } },
+        { title: "🪄 Malfoy's 'My Father Will Hear About This'!", desc: "Draco threatens to write home because you got a higher mark in Potions. Keep your cool (+20 Pts) or toss him 15 Galleons to buy a shiny new broom polish.", choices: [{ label: "Keep Cool (+20 Pts)", apply: p => { p.points += 20; } }, { label: "Toss 15G (-15G)", apply: p => { p.galleons = Math.max(0, p.galleons - 15); } }] },
+        { title: "🪄 Staircase Decided to Move Mid-Step!", desc: "The Grand Staircase shifted to the third floor while you were halfway up. You land safely with +20 Galleons and +10 House Points.", apply: p => { p.galleons += 20; p.points += 10; } }
       ];
 
       const recentEncounterIndices = [];
@@ -1003,18 +643,9 @@
 
       function pickEncounterCardIndex() {
         const total = ENCOUNTER_CARDS.length;
-        if (total <= 1) return 0;
-        const cooldownCount = Math.min(15, total - 1);
-        const blocked = new Set(recentEncounterIndices.slice(-cooldownCount));
-        const candidates = [];
-        for (let i = 0; i < total; i++) {
-          if (!blocked.has(i)) candidates.push(i);
-        }
-        const pool = candidates.length > 0 ? candidates : Array.from({ length: total }, (_, i) => i);
-        const chosen = pool[Math.floor(Math.random() * pool.length)];
-        recentEncounterIndices.push(chosen);
-        if (recentEncounterIndices.length > 30) recentEncounterIndices.shift();
-        return chosen;
+        const idx = Math.floor(Math.random() * total);
+        recentEncounterIndices.push(idx);
+        return idx;
       }
 
       function getParamCI(searchParams, key) {
@@ -1047,53 +678,9 @@
       let lastLocalPushAt = 0;
       let initialRemoteApplied = false;
       let musicMuted = false;
-      let hasLoadedSong = false;
       let uploadedSongUrl = "";
-      let synthLoopTimer = null;
-      let synthCtx = null;
 
       const bgmAudio = document.getElementById("bgm-audio");
-
-      // Built-in looping wizarding arpeggio fallback when no external MP3/file is attached
-      function playSynthBar() {
-        if (musicMuted || hasLoadedSong) return;
-        try {
-          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-          if (!AudioContextClass) return;
-          if (!synthCtx) synthCtx = new AudioContextClass();
-          if (synthCtx.state === "suspended") synthCtx.resume().catch(() => {});
-
-          const notes = [293.66, 369.99, 440.0, 587.33, 523.25, 440.0, 392.0, 329.63];
-          const now = synthCtx.currentTime;
-          notes.forEach((freq, i) => {
-            const osc = synthCtx.createOscillator();
-            const gain = synthCtx.createGain();
-            osc.type = "triangle";
-            osc.frequency.setValueAtTime(freq, now + i * 0.24);
-            gain.gain.setValueAtTime(0.0001, now + i * 0.24);
-            gain.gain.linearRampToValueAtTime(0.025, now + i * 0.24 + 0.04);
-            gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.24 + 0.22);
-            osc.connect(gain);
-            gain.connect(synthCtx.destination);
-            osc.start(now + i * 0.24);
-            osc.stop(now + i * 0.24 + 0.23);
-          });
-        } catch (_) {}
-      }
-
-      function startSynthLoop() {
-        stopSynthLoop();
-        if (musicMuted || hasLoadedSong) return;
-        playSynthBar();
-        synthLoopTimer = setInterval(playSynthBar, 1920);
-      }
-
-      function stopSynthLoop() {
-        if (synthLoopTimer) {
-          clearInterval(synthLoopTimer);
-          synthLoopTimer = null;
-        }
-      }
 
       function updateMusicButton() {
         const btn = document.getElementById("music-toggle-btn");
@@ -1104,36 +691,26 @@
           return;
         }
         btn.classList.add("music-on");
-        if (hasLoadedSong && bgmAudio && !bgmAudio.paused) {
-          btn.textContent = "🎵 Loop: ON (Song)";
-        } else if (synthLoopTimer) {
-          btn.textContent = "🎵 Loop: ON (Theme)";
-        } else {
-          btn.textContent = "🎵 Loop: ON (Tap)";
-        }
+        const label = uploadedSongUrl ? "Custom MP3" : "HP Themes MP3";
+        btn.textContent = bgmAudio && !bgmAudio.paused ? `🎵 Loop: ON (${label})` : `🎵 Loop: ON (${label})`;
       }
 
       function ensureMusicPlaying() {
         if (!bgmAudio) return;
         bgmAudio.loop = true;
+        if (!bgmAudio.src) {
+          bgmAudio.src = uploadedSongUrl || DEFAULT_BGM_SRC;
+        }
         if (musicMuted) {
-          stopSynthLoop();
+          bgmAudio.pause();
           updateMusicButton();
           return;
         }
-        if (hasLoadedSong && bgmAudio.src) {
-          stopSynthLoop();
-          const p = bgmAudio.play();
-          if (p && typeof p.then === "function") {
-            p.then(() => updateMusicButton()).catch(() => {
-              startSynthLoop();
-              updateMusicButton();
-            });
-          } else {
-            updateMusicButton();
-          }
+        bgmAudio.muted = false;
+        const p = bgmAudio.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => updateMusicButton()).catch(() => updateMusicButton());
         } else {
-          startSynthLoop();
           updateMusicButton();
         }
       }
@@ -1146,47 +723,25 @@
         }
         if (musicMuted) {
           if (bgmAudio) bgmAudio.pause();
-          stopSynthLoop();
+          updateMusicButton();
         } else {
           ensureMusicPlaying();
         }
-        updateMusicButton();
       }
 
       if (bgmAudio) {
+        bgmAudio.src = DEFAULT_BGM_SRC;
         bgmAudio.loop = true;
-        bgmAudio.addEventListener("canplay", () => {
-          hasLoadedSong = true;
-          stopSynthLoop();
-          ensureMusicPlaying();
-        });
-        bgmAudio.addEventListener("play", () => {
-          stopSynthLoop();
-          updateMusicButton();
-        });
+        bgmAudio.load();
+        bgmAudio.addEventListener("play", updateMusicButton);
         bgmAudio.addEventListener("pause", updateMusicButton);
-        bgmAudio.addEventListener("error", () => {
-          if (!uploadedSongUrl) {
-            hasLoadedSong = false;
-          }
-          updateMusicButton();
-        });
         bgmAudio.addEventListener("ended", () => {
           if (!musicMuted) {
             bgmAudio.currentTime = 0;
             ensureMusicPlaying();
           }
         });
-        fetch(DEFAULT_BGM_SRC, { method: "HEAD" }).then(res => {
-          if (res && res.ok) {
-            bgmAudio.src = DEFAULT_BGM_SRC;
-            bgmAudio.load();
-            hasLoadedSong = true;
-            ensureMusicPlaying();
-          } else {
-            updateMusicButton();
-          }
-        }).catch(() => {
+        bgmAudio.addEventListener("error", () => {
           updateMusicButton();
         });
       }
@@ -1209,8 +764,6 @@
           bgmAudio.src = uploadedSongUrl;
           bgmAudio.loop = true;
           musicMuted = false;
-          hasLoadedSong = true;
-          stopSynthLoop();
           bgmAudio.muted = false;
           bgmAudio.load();
           ensureMusicPlaying();
@@ -1223,13 +776,11 @@
       }
 
       function storageKey() {
-        return `hp_life_state_v4_${roomCode || "local"}`;
+        return `hp_life_state_v5_${roomCode || "local"}`;
       }
 
       function saveLocalSnapshot(st) {
-        try {
-          localStorage.setItem(storageKey(), JSON.stringify(st));
-        } catch (_) {}
+        try { localStorage.setItem(storageKey(), JSON.stringify(st)); } catch (_) {}
       }
 
       function loadLocalSnapshot() {
@@ -1237,17 +788,13 @@
           const raw = localStorage.getItem(storageKey());
           if (!raw) return null;
           const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.players) && parsed.players.length > 0) {
-            return parsed;
-          }
+          if (parsed && Array.isArray(parsed.players) && parsed.players.length > 0) return parsed;
         } catch (_) {}
         return null;
       }
 
       function clearLocalSnapshot() {
-        try {
-          localStorage.removeItem(storageKey());
-        } catch (_) {}
+        try { localStorage.removeItem(storageKey()); } catch (_) {}
       }
 
       function isBusy() {
@@ -1337,9 +884,7 @@
         if (!Array.isArray(list) || !list.length) return 0;
         let bestIdx = 0;
         for (let i = 1; i < list.length; i++) {
-          if (computeScore(list[i]) > computeScore(list[bestIdx])) {
-            bestIdx = i;
-          }
+          if (computeScore(list[i]) > computeScore(list[bestIdx])) bestIdx = i;
         }
         return bestIdx;
       }
@@ -1384,9 +929,7 @@
           lastRoll: Number(raw.lastRoll) || 0,
           pendingEncounterIdx: typeof raw.pendingEncounterIdx === "number" ? raw.pendingEncounterIdx : -1,
           pendingStopType: typeof raw.pendingStopType === "string" ? raw.pendingStopType : "",
-          pendingCareerOffer: raw.pendingCareerOffer && Array.isArray(raw.pendingCareerOffer.options)
-            ? raw.pendingCareerOffer
-            : null,
+          pendingCareerOffer: raw.pendingCareerOffer && Array.isArray(raw.pendingCareerOffer.options) ? raw.pendingCareerOffer : null,
           retiredCount: Number(raw.retiredCount) || 0,
           gameOver,
           winnerIdx,
@@ -1482,9 +1025,7 @@
       function adoptNextElf(player) {
         if (!Array.isArray(player.elves)) player.elves = [];
         const nextElf = HOUSE_ELVES[player.elves.length % HOUSE_ELVES.length];
-        const label = player.elves.length >= HOUSE_ELVES.length
-          ? `${nextElf} #${player.elves.length + 1}`
-          : nextElf;
+        const label = player.elves.length >= HOUSE_ELVES.length ? `${nextElf} #${player.elves.length + 1}` : nextElf;
         player.elves.push(label);
         player.points += 20;
         player.galleons += 15;
@@ -1557,7 +1098,6 @@
           finishGameWithWinner("Journey complete! ");
           return;
         }
-
         let next = (state.turnIdx + 1) % SEAT_COUNT;
         let guard = 0;
         while (list[next].finished && guard < SEAT_COUNT) {
@@ -1646,9 +1186,7 @@
         const p = currentPlayer();
         if (!card || !p) return;
 
-        if (card.adoptElf) {
-          adoptNextElf(p);
-        }
+        if (card.adoptElf) adoptNextElf(p);
         if (Array.isArray(card.choices) && card.choices.length > 0) {
           const chosen = card.choices[choiceIdx] || card.choices[0];
           chosen.apply(p);
@@ -1713,16 +1251,12 @@
         const sp = BOARD_SPACES[targetIdx];
         let bonusNote = "";
 
-        if (PAYDAY_SPACES.has(targetIdx)) {
-          bonusNote += applyPayday(p);
-        }
+        if (PAYDAY_SPACES.has(targetIdx)) bonusNote += applyPayday(p);
         if (sp.kind === "elf") {
           const elfName = adoptNextElf(p);
           bonusNote += ` Adopted House Elf ${elfName}!`;
         }
-        if (sp.kind === "finish") {
-          bonusNote += applyRetirementPension(p);
-        }
+        if (sp.kind === "finish") bonusNote += applyRetirementPension(p);
 
         const stopKey = FORCED_STOPS[targetIdx] || sp.stopType;
         const isForcedStop = Boolean(stopKey) && !p.finished;
@@ -1783,10 +1317,7 @@
 
       function finishSpinMove(roll, seqAtStart) {
         if (seqAtStart !== moveSeq) return;
-        if (hopTimer) {
-          clearTimeout(hopTimer);
-          hopTimer = null;
-        }
+        if (hopTimer) { clearTimeout(hopTimer); hopTimer = null; }
         state.players = normalizeFourSeats(state.players);
         const pIdx = state.turnIdx;
         const p = state.players[pIdx];
@@ -1886,10 +1417,7 @@
       }
 
       function scheduleBotTurn() {
-        if (botTimer) {
-          clearTimeout(botTimer);
-          botTimer = null;
-        }
+        if (botTimer) { clearTimeout(botTimer); botTimer = null; }
         if (state.gameOver || state.pendingEncounterIdx >= 0 || state.pendingStopType || isBusy()) return;
         const p = currentPlayer();
         if (!p || !p.isBot || p.finished) return;
@@ -1935,11 +1463,7 @@
             const leftPct = (sp.x / 1200) * 100;
             const topPct = (sp.y / 900) * 100;
             const symbol = sp.icon === "•" ? "" : sp.icon;
-            const label = sp.kind === "stop"
-              ? `STOP! Space ${idx}`
-              : sp.kind === "payday"
-                ? `Payday Space ${idx}`
-                : `Space ${idx}`;
+            const label = sp.kind === "stop" ? `STOP! Space ${idx}` : sp.kind === "payday" ? `Payday Space ${idx}` : `Space ${idx}`;
             return `<div class="map-node ${sp.kind}" style="left:${leftPct}%;top:${topPct}%;" title="${label}">${symbol}</div>`;
           }).join("");
         }
@@ -1948,12 +1472,7 @@
       function renderTokensLayer(players) {
         const tokensLayer = document.getElementById("map-tokens");
         if (!tokensLayer) return;
-        const offsets = [
-          [-10, -10],
-          [10, -10],
-          [-10, 10],
-          [10, 10]
-        ];
+        const offsets = [[-10, -10], [10, -10], [-10, 10], [10, 10]];
         tokensLayer.innerHTML = players.map((pl, idx) => {
           const clampedPos = Math.max(0, Math.min(MAX_SPACE_IDX, Math.round(Number(pl.pos) || 0)));
           const sp = BOARD_SPACES[clampedPos] || BOARD_SPACES[0];
@@ -2044,7 +1563,6 @@
 
       function render() {
         renderBoardOnce();
-
         state.players = normalizeFourSeats(state.players);
         const players = state.players;
         const cur = currentPlayer();
@@ -2074,9 +1592,7 @@
         if (statusEl) statusEl.textContent = state.status || "";
 
         const capEl = document.getElementById("spinner-cap");
-        if (capEl && !spinAnimTimer) {
-          capEl.textContent = state.lastRoll ? String(state.lastRoll) : "—";
-        }
+        if (capEl && !spinAnimTimer) capEl.textContent = state.lastRoll ? String(state.lastRoll) : "—";
 
         const grid = document.getElementById("players-grid");
         if (grid) {
