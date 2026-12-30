@@ -21,7 +21,7 @@
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       color: #fff;
       background: radial-gradient(circle at top, #1f1452, var(--bg-1) 70%);
-      touch-action: manipulation;
+      touch-action: none;
     }
     .wrap { max-width: 900px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
     .top, .panel {
@@ -33,6 +33,7 @@
       border: 1px solid var(--border); border-radius: 999px;
       padding: 8px 14px; font-weight: 850; font-size: 0.85rem;
       cursor: pointer; color: #fff; background: rgba(255,255,255,0.12); text-decoration: none;
+      touch-action: manipulation;
     }
     .btn.primary { background: linear-gradient(135deg, var(--cyan), var(--lime)); color: #071324; border: none; }
     .btn.claimed { background: rgba(0, 245, 155, 0.22); border-color: var(--lime); }
@@ -40,7 +41,7 @@
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
     .swatch {
       width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.35);
-      cursor: pointer; padding: 0; transition: transform 0.12s ease;
+      cursor: pointer; padding: 0; transition: transform 0.12s ease; touch-action: manipulation;
     }
     .swatch.selected { border: 3px solid #fff; transform: scale(1.15); box-shadow: 0 0 10px rgba(255,255,255,0.5); }
     .canvas-frame {
@@ -53,11 +54,11 @@
     .drive-btn {
       padding: 18px 8px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.25);
       background: rgba(255,255,255,0.12); color: #fff; font-weight: 950; font-size: 1rem;
-      cursor: pointer; user-select: none; -webkit-user-select: none;
+      cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none;
     }
     .drive-btn.gas { background: linear-gradient(135deg, #00c853, var(--lime)); color: #052010; border: none; }
     .drive-btn.item { background: linear-gradient(135deg, var(--amber), var(--pink)); color: #190714; border: none; }
-    .drive-btn:active, .drive-btn.pressed { transform: scale(0.95); filter: brightness(1.15); }
+    .drive-btn.pressed { transform: scale(0.95); filter: brightness(1.18); box-shadow: 0 0 0 2px #fff inset; }
     .standings { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
     .rank-pill {
       padding: 6px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 850;
@@ -75,7 +76,7 @@
         <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button id="restart-race-btn" class="btn primary">Restart 3-Lap Race</button>
+        <button id="restart-race-btn" class="btn primary" type="button">Restart 3-Lap Race</button>
       </div>
     </div>
 
@@ -86,7 +87,7 @@
         <div id="color-swatches" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"></div>
       </div>
       <div id="seat-msg" class="meta" style="margin-top:8px;">
-        Unclaimed seats automatically run as Stick Bots! Claim any open seat on your phone to take over. (WASD / Arrows + Space for Item)
+        Hold Gas + Left/Right together! Stay on the track (grass slows you down) and grab ? orbs. Unclaimed seats run as Stick Bots.
       </div>
       <div id="standings" class="standings"></div>
     </div>
@@ -98,17 +99,17 @@
       </div>
     </div>
 
-    <!-- PHONE CONTROLLER PAD -->
+    <!-- MULTI-TOUCH CONTROLLER PAD -->
     <div class="panel">
       <div class="row" style="margin-bottom:8px;">
         <strong id="pad-status">Stick Controller</strong>
         <span id="item-readout" class="meta">Item: None (Hit ? orbs on track!)</span>
       </div>
       <div class="controls-grid">
-        <button id="btn-left" class="drive-btn">◀ Left</button>
-        <button id="btn-right" class="drive-btn">Right ▶</button>
-        <button id="btn-gas" class="drive-btn gas">▲ Gas</button>
-        <button id="btn-item" class="drive-btn item">💥 Item</button>
+        <button id="btn-left" class="drive-btn" type="button">◀ Left</button>
+        <button id="btn-right" class="drive-btn" type="button">Right ▶</button>
+        <button id="btn-gas" class="drive-btn gas" type="button">▲ Gas</button>
+        <button id="btn-item" class="drive-btn item" type="button">💥 Item</button>
       </div>
     </div>
   </div>
@@ -127,7 +128,10 @@
     const LAPS_TO_WIN = 3;
     const LOGICAL_W = 880;
     const LOGICAL_H = 550;
-    const CX = 440, CY = 275, RX = 285, RY = 160;
+    const CX = 440, CY = 275;
+    // Oval track centerline radii and half-width
+    const RX = 285, RY = 162;
+    const HALF_TRACK_W = 54;
 
     const roomCode = (getRoomCodeFromURL() || "").toUpperCase();
     const useFirebase = Boolean(roomCode && isFirebaseConfigured);
@@ -164,20 +168,21 @@
     }
 
     function makeKart(id, idx) {
-      const startY = CY - 40 + idx * 26;
       const laneOffset = (idx - 1.5) * 14;
+      const startAng = -0.16 + idx * 0.05;
+      const sx = CX + Math.cos(startAng) * (RX + laneOffset);
+      const sy = CY + Math.sin(startAng) * (RY + laneOffset);
       return {
         id,
         laneOffset,
-        botPhase: idx * 0.4,
-        x: CX + RX + laneOffset,
-        y: startY,
+        x: sx,
+        y: sy,
         vx: 0,
         vy: 0,
         angle: -Math.PI / 2,
         lean: 0,
         lap: 1,
-        prevAngle: Math.atan2(startY - CY, (CX + RX + laneOffset) - CX),
+        prevAngle: Math.atan2(sy - CY, sx - CX),
         totalProgress: 0,
         item: null,
         boostTimer: 0,
@@ -269,7 +274,7 @@
       const seatMsg = document.getElementById("seat-msg");
       if (mine) {
         padStatus.textContent = `Controlling Stick ${mine}`;
-        seatMsg.textContent = `Stick ${mine} locked in! Unclaimed seats are racing as Stick Bots.`;
+        seatMsg.textContent = `Stick ${mine} locked in! Hold Gas + Left/Right together; grass slows you down.`;
       } else {
         padStatus.textContent = "All 4 Slots Active (Bots Driving Unclaimed)";
         seatMsg.textContent = "Unclaimed seats run as Stick Bots automatically — tap Claim Stick to take over any open racer.";
@@ -306,53 +311,90 @@
       }
     }
 
+    function syncInputState(seatId, key, val) {
+      inputs[seatId] = { ...(inputs[seatId] || {}), [key]: val };
+      if (useFirebase) {
+        set(ref(db, `rooms/${roomCode}/games/racer/inputs/${seatId}`), inputs[seatId]).catch(() => {});
+      }
+    }
+
     function setLocalControl(key, val) {
       const s = mySeat();
       if (!s) return;
-      if (key === "item" && val) {
-        const mineKart = karts.find(x => x.id === s);
-        if (mineKart) useItemForKart(mineKart);
+      if (key === "item") {
+        if (val) {
+          const mineKart = karts.find(x => x.id === s);
+          if (mineKart) useItemForKart(mineKart);
+        }
         return;
       }
-      inputs[s] = { ...(inputs[s] || {}), [key]: val };
-      if (useFirebase) {
-        set(ref(db, `rooms/${roomCode}/games/racer/inputs/${s}`), inputs[s]).catch(() => {});
-      }
+      syncInputState(s, key, val);
     }
 
-    function bindHoldButton(id, key) {
+    // Independent multi-pointer tracking per button so holding Gas + Left/Right never cancels out
+    function bindMultiTouchButton(id, key) {
       const el = document.getElementById(id);
-      const down = e => { e.preventDefault(); el.classList.add("pressed"); setLocalControl(key, true); };
-      const up = e => { e.preventDefault(); el.classList.remove("pressed"); setLocalControl(key, false); };
-      el.addEventListener("pointerdown", down);
-      el.addEventListener("pointerup", up);
-      el.addEventListener("pointerleave", up);
-      el.addEventListener("pointercancel", up);
+      const activePointers = new Set();
+
+      function refreshButton() {
+        const isDown = activePointers.size > 0;
+        el.classList.toggle("pressed", isDown);
+        setLocalControl(key, isDown);
+      }
+
+      el.addEventListener("pointerdown", e => {
+        e.preventDefault();
+        try { el.setPointerCapture(e.pointerId); } catch (_) {}
+        activePointers.add(e.pointerId);
+        refreshButton();
+      });
+
+      const releasePointer = e => {
+        if (!activePointers.has(e.pointerId)) return;
+        activePointers.delete(e.pointerId);
+        refreshButton();
+      };
+
+      el.addEventListener("pointerup", releasePointer);
+      el.addEventListener("pointercancel", releasePointer);
+      el.addEventListener("lostpointercapture", releasePointer);
     }
 
-    bindHoldButton("btn-left", "left");
-    bindHoldButton("btn-right", "right");
-    bindHoldButton("btn-gas", "gas");
-    bindHoldButton("btn-item", "item");
+    bindMultiTouchButton("btn-left", "left");
+    bindMultiTouchButton("btn-right", "right");
+    bindMultiTouchButton("btn-gas", "gas");
+    bindMultiTouchButton("btn-item", "item");
+
+    const pressedKeys = new Set();
+    function applyKeyboardControls() {
+      const s = mySeat();
+      if (!s) return;
+      syncInputState(s, "left", pressedKeys.has("ArrowLeft") || pressedKeys.has("KeyA"));
+      syncInputState(s, "right", pressedKeys.has("ArrowRight") || pressedKeys.has("KeyD"));
+      syncInputState(s, "gas", pressedKeys.has("ArrowUp") || pressedKeys.has("KeyW"));
+    }
 
     window.addEventListener("keydown", e => {
-      if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") setLocalControl("left", true);
-      if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") setLocalControl("right", true);
-      if (e.key === "ArrowUp" || e.key.toLowerCase() === "w") setLocalControl("gas", true);
-      if (e.key === " ") setLocalControl("item", true);
-    });
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(e.code)) {
+        e.preventDefault();
+      }
+      if (e.code === "Space") {
+        if (!e.repeat) setLocalControl("item", true);
+        return;
+      }
+      pressedKeys.add(e.code);
+      applyKeyboardControls();
+    }, { passive: false });
+
     window.addEventListener("keyup", e => {
-      if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") setLocalControl("left", false);
-      if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") setLocalControl("right", false);
-      if (e.key === "ArrowUp" || e.key.toLowerCase() === "w") setLocalControl("gas", false);
-      if (e.key === " ") setLocalControl("item", false);
+      pressedKeys.delete(e.code);
+      applyKeyboardControls();
     });
 
     function computeBotControl(k, now) {
-      // Aim slightly ahead along the oval circuit
       const currentAng = Math.atan2(k.y - CY, k.x - CX);
-      const lookAheadAng = currentAng + 0.36;
-      const laneR = (k.laneOffset || 0) * 0.65;
+      const lookAheadAng = currentAng + 0.34;
+      const laneR = (k.laneOffset || 0) * 0.6;
       const targetX = CX + Math.cos(lookAheadAng) * (RX + laneR);
       const targetY = CY + Math.sin(lookAheadAng) * (RY + laneR);
 
@@ -368,7 +410,7 @@
       return {
         left: diff < -0.09,
         right: diff > 0.09,
-        gas: Math.abs(diff) < 1.15
+        gas: Math.abs(diff) < 1.2
       };
     }
 
@@ -399,6 +441,14 @@
     window.addEventListener("resize", resizeHD);
     resizeHD();
 
+    function isOnTrack(x, y) {
+      const nx = (x - CX) / RX;
+      const ny = (y - CY) / RY;
+      const normR = Math.hypot(nx, ny);
+      const approxPxDistFromCenterline = Math.abs(normR - 1) * ((RX + RY) * 0.5);
+      return approxPxDistFromCenterline <= HALF_TRACK_W;
+    }
+
     function updatePhysics(dt, now) {
       orbs.forEach(o => {
         if (!o.active && now >= o.respawnAt) o.active = true;
@@ -425,32 +475,40 @@
           k.angle += 10.5 * dt;
           k.lean = 0.5;
         } else {
-          const turnRate = bot ? 3.8 : 3.35;
+          const turnRate = bot ? 3.8 : 3.45;
           k.lean = 0;
-          if (ctrl.left) { k.angle -= turnRate * dt; k.lean = -0.42; }
-          if (ctrl.right) { k.angle += turnRate * dt; k.lean = 0.42; }
+          if (ctrl.left) { k.angle -= turnRate * dt; k.lean -= 0.42; }
+          if (ctrl.right) { k.angle += turnRate * dt; k.lean += 0.42; }
         }
 
+        const onAsphalt = isOnTrack(k.x, k.y);
         let thrust = 0;
-        if (ctrl.gas) thrust += bot ? 255 : 275;
-        if (k.boostTimer > 0) thrust += 245;
+        if (ctrl.gas) thrust += onAsphalt ? 290 : 155;
+        if (k.boostTimer > 0) thrust += 250;
 
         k.vx += Math.cos(k.angle) * thrust * dt;
         k.vy += Math.sin(k.angle) * thrust * dt;
-        k.vx *= Math.pow(0.18, dt);
-        k.vy *= Math.pow(0.18, dt);
+
+        const dragFactor = onAsphalt ? 0.18 : 0.05;
+        k.vx *= Math.pow(dragFactor, dt);
+        k.vy *= Math.pow(dragFactor, dt);
 
         k.x += k.vx * dt;
         k.y += k.vy * dt;
 
+        // Outer arena barrier wall bounce
+        const wallPad = 32;
+        if (k.x < wallPad) { k.x = wallPad; k.vx = Math.abs(k.vx) * 0.4; }
+        if (k.x > LOGICAL_W - wallPad) { k.x = LOGICAL_W - wallPad; k.vx = -Math.abs(k.vx) * 0.4; }
+        if (k.y < wallPad) { k.y = wallPad; k.vy = Math.abs(k.vy) * 0.4; }
+        if (k.y > LOGICAL_H - wallPad) { k.y = LOGICAL_H - wallPad; k.vy = -Math.abs(k.vy) * 0.4; }
+
         const speed = Math.hypot(k.vx, k.vy);
-        if (speed > 130 && (Math.abs(k.lean) > 0.2 || k.spinTimer > 0)) {
+        if (speed > 125 && (Math.abs(k.lean) > 0.2 || k.spinTimer > 0 || !onAsphalt)) {
           skids.push({ x: k.x, y: k.y, color: kartColors[k.id] || DEFAULT_COLORS[k.id], alpha: 0.35 });
         }
 
-        k.x = Math.max(46, Math.min(LOGICAL_W - 46, k.x));
-        k.y = Math.max(46, Math.min(LOGICAL_H - 46, k.y));
-
+        // Orb pickup
         orbs.forEach(o => {
           if (!o.active) return;
           if (Math.hypot(k.x - o.x, k.y - o.y) < 28 && !k.item) {
@@ -462,6 +520,7 @@
           }
         });
 
+        // Slick hit
         slicks.forEach(sl => {
           if (sl.ownerId === k.id) return;
           if (Math.hypot(k.x - sl.x, k.y - sl.y) < 24) {
@@ -475,6 +534,7 @@
           }
         });
 
+        // Lap progress around oval centerline
         const ang = Math.atan2(k.y - CY, k.x - CX);
         let deltaAng = ang - k.prevAngle;
         if (deltaAng > Math.PI) deltaAng -= Math.PI * 2;
@@ -589,35 +649,30 @@
     function drawScene(now) {
       ctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
 
-      const bgGrad = ctx.createRadialGradient(CX, CY, 60, CX, CY, 500);
-      bgGrad.addColorStop(0, "#13293d");
-      bgGrad.addColorStop(1, "#08101e");
+      // Off-road grass infield
+      const bgGrad = ctx.createRadialGradient(CX, CY, 50, CX, CY, 500);
+      bgGrad.addColorStop(0, "#12312a");
+      bgGrad.addColorStop(1, "#091818");
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
 
-      ctx.save();
-      ctx.fillStyle = "rgba(255,255,255,0.06)";
-      ctx.font = "900 28px system-ui";
-      ctx.textAlign = "center";
-      ctx.fillText("STICK KART RACER", CX, CY - 6);
-      ctx.font = "700 14px system-ui";
-      ctx.fillText("GRAB '?' ORBS • UNCLAIMED SEATS = STICK BOTS", CX, CY + 18);
-      ctx.restore();
-
+      // Outer & inner track curbs
       ctx.save();
       ctx.lineCap = "round";
+      ctx.strokeStyle = "rgba(255, 190, 11, 0.45)";
+      ctx.lineWidth = HALF_TRACK_W * 2 + 12;
+      ctx.beginPath();
+      ctx.ellipse(CX, CY, RX, RY, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Asphalt surface
       ctx.strokeStyle = "#1f293d";
-      ctx.lineWidth = 108;
+      ctx.lineWidth = HALF_TRACK_W * 2;
       ctx.beginPath();
       ctx.ellipse(CX, CY, RX, RY, 0, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.strokeStyle = "rgba(255,255,255,0.12)";
-      ctx.lineWidth = 98;
-      ctx.beginPath();
-      ctx.ellipse(CX, CY, RX, RY, 0, 0, Math.PI * 2);
-      ctx.stroke();
-
+      // Dashed racing line
       ctx.strokeStyle = "rgba(0, 229, 255, 0.45)";
       ctx.setLineDash([16, 16]);
       ctx.lineWidth = 3;
@@ -626,6 +681,15 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
+      // Infield banner
+      ctx.fillStyle = "rgba(255,255,255,0.12)";
+      ctx.font = "900 24px system-ui";
+      ctx.textAlign = "center";
+      ctx.fillText("STICK KART RACER", CX, CY - 6);
+      ctx.font = "700 13px system-ui";
+      ctx.fillText("STAY ON ASPHALT FOR FULL SPEED", CX, CY + 16);
+
+      // Checkered start/finish line
       const sqSize = 10;
       for (let i = -5; i < 5; i++) {
         ctx.fillStyle = (i + 5) % 2 === 0 ? "#ffffff" : "#090e24";
@@ -633,6 +697,7 @@
         ctx.fillRect(CX + RX, CY + i * sqSize, 10, sqSize);
       }
 
+      // Skid marks
       skids.forEach(s => {
         ctx.fillStyle = s.color;
         ctx.globalAlpha = Math.max(0, s.alpha);
@@ -642,6 +707,7 @@
       });
       ctx.globalAlpha = 1;
 
+      // Banana slicks
       slicks.forEach(sl => {
         ctx.save();
         ctx.translate(sl.x, sl.y);
@@ -657,6 +723,7 @@
         ctx.restore();
       });
 
+      // Power-up orbs
       orbs.forEach(o => {
         if (!o.active) return;
         const bob = Math.sin(now / 170 + o.id) * 3;
@@ -683,6 +750,7 @@
         ctx.restore();
       });
 
+      // Shock bombs
       projectiles.forEach(p => {
         ctx.save();
         ctx.translate(p.x, p.y);
@@ -696,6 +764,7 @@
         ctx.restore();
       });
 
+      // Karts + HD stick figures
       karts.forEach(k => {
         const col = kartColors[k.id] || DEFAULT_COLORS[k.id];
         ctx.save();
@@ -722,6 +791,7 @@
         ctx.fillText(`${tag} • L${k.lap}`, k.x, k.y - 22);
       });
 
+      // Popups
       popups.forEach(p => {
         ctx.save();
         ctx.globalAlpha = Math.min(1, p.life);
@@ -740,9 +810,10 @@
       const mine = mySeat();
       const myKart = karts.find(x => x.id === mine);
       const itemInfo = myKart && myKart.item ? ITEMS.find(it => it.id === myKart.item) : null;
+      const surfaceNote = myKart && !isOnTrack(myKart.x, myKart.y) ? " • OFF-ROAD SLOWDOWN!" : "";
       document.getElementById("item-readout").textContent = itemInfo
-        ? `Held Item: ${itemInfo.label} (Press 💥 Item!)`
-        : `Item: None • Laps: ${LAPS_TO_WIN}`;
+        ? `Held Item: ${itemInfo.label} (Press 💥 Item!)${surfaceNote}`
+        : `Item: None • Laps: ${LAPS_TO_WIN}${surfaceNote}`;
 
       const sorted = [...karts].sort((a, b) => b.totalProgress - a.totalProgress);
       document.getElementById("standings").innerHTML = sorted.map((k, idx) => {
