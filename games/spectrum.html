@@ -782,7 +782,6 @@
       const h = canvas.height;
       const horizonY = Math.round(h * 0.43);
 
-      // Sky & distant hills
       const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
       skyGrad.addColorStop(0, "#0f172a");
       skyGrad.addColorStop(0.65, "#1d4ed8");
@@ -790,12 +789,10 @@
       ctx.fillStyle = skyGrad;
       ctx.fillRect(0, 0, w, horizonY);
 
-      // Ground plane
       const isOffRoad = minTrackDist(cam.x, cam.y) > TRACK_HALF_WIDTH;
       ctx.fillStyle = isOffRoad ? "#15803d" : "#166534";
       ctx.fillRect(0, horizonY, w, h - horizonY);
 
-      // Scanline perspective road strips
       const fov = Math.PI * 0.46;
       const camHeight = 36;
       for (let sy = horizonY + 1; sy < h; sy += 2) {
@@ -832,7 +829,6 @@
         }
       }
 
-      // Collect 3D sprites (item boxes, hazards, shells, rival karts) and sort far-to-near
       const sprites = [];
 
       race.boxes.forEach(b => {
@@ -908,13 +904,11 @@
         }
       });
 
-      // First-person kart hood / steering wheel at bottom of screen
       const steerTilt = keys.left ? -0.18 : (keys.right ? 0.18 : 0);
       ctx.save();
       ctx.translate(w * 0.5, h - 14);
       ctx.rotate(steerTilt);
 
-      // Front nose
       ctx.fillStyle = KART_COLORS[cam.seat] || "#38bdf8";
       ctx.strokeStyle = "#0f172a";
       ctx.lineWidth = 3;
@@ -927,7 +921,6 @@
       ctx.fill();
       ctx.stroke();
 
-      // Steering wheel
       ctx.strokeStyle = "#1e293b";
       ctx.lineWidth = 10;
       ctx.beginPath();
@@ -963,7 +956,6 @@
       ctx.save();
       ctx.translate(padX, padY);
 
-      // Radar panel background
       ctx.fillStyle = "rgba(15, 23, 42, 0.84)";
       ctx.strokeStyle = "rgba(255, 255, 255, 0.34)";
       ctx.lineWidth = 2;
@@ -972,7 +964,6 @@
       ctx.fill();
       ctx.stroke();
 
-      // Mini circuit
       ctx.lineJoin = "round";
       ctx.lineCap = "round";
       ctx.beginPath();
@@ -982,14 +973,12 @@
       ctx.lineWidth = 11;
       ctx.stroke();
 
-      // Mini item boxes
       race.boxes.forEach(b => {
         if (b.cooldown > 0) return;
         ctx.fillStyle = "#38bdf8";
         ctx.fillRect(b.x * sx - 2.5, b.y * sy - 2.5, 5, 5);
       });
 
-      // Racers on minimap
       SEATS.forEach(s => {
         if (!isSeatActive(s)) return;
         const k = race.karts[s];
@@ -1013,7 +1002,6 @@
         ctx.fillText("P" + s + placeTag, px + 7, py + 3);
       });
 
-      // Live standings list inside top-left of radar card
       ctx.fillStyle = "#fbbf24";
       ctx.font = "900 10px system-ui, sans-serif";
       ctx.textAlign = "left";
