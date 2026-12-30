@@ -461,7 +461,7 @@
     <div class="panel">
       <div class="row">
         <strong>4 Wizard Seats — Toggle Seats ON/OFF, Claim, or Use Bots</strong>
-        <span class="meta">Stops at 10, 30, 60, 90 • Paydays every ~10 tiles • Yellow = 50 Random HP Events</span>
+        <span class="meta">Stops at 10, 30, 60, 90 • Paydays = Galleons + Money Joke • Yellow = 50 HP Events</span>
       </div>
       <div id="players-grid" class="players-grid"></div>
     </div>
@@ -535,6 +535,45 @@
 
       const HP_ICONS = ["⚡", "🦉", "🧹", "🧙‍♂️", "🏰", "🐉"];
       const HOUSE_ELVES = ["Dobby", "Winky", "Kreacher", "Hokey"];
+
+      const PAYDAY_MONEY_JOKES = [
+        "Gringotts teller raised a single eyebrow and asked if you'd like to deposit those Galleons or use them to buy a nicer pair of socks.",
+        "Fred & George tried to tax your paycheck with a 'Weasley Wheezes Fun Surcharge'—you outran them to the vault!",
+        "A Niffler spotted your fresh stack of Galleons and looked like it was about to propose marriage to your coin pouch.",
+        "Goblin math check: 1 Galleon = 29 Sickles, 1 Sickle = 29 Knuts, and 1 Payday = enough for a whole cart of Pumpkin Pasties!",
+        "Lucius Malfoy saw your shiny Galleons and muttered, 'My father will hear about how much better your payday is than mine.'",
+        "Your paycheck arrived via owl post—the owl ate half a Knut on the flight over, so you tipped it in Bertie Bott's beans.",
+        "Even Voldemort stopped monologuing for five seconds to ask what your Galleon-to-Hour rate was.",
+        "Gilderoy Lockhart tried to put his face on your paycheck and charge you 10 Galleons for the privilege.",
+        "Gringotts security asked if you wanted the 'Dragon Guarded' vault or the 'Goblin Who Glared At You' vault.",
+        "Your coin purse just got heavier than Hagrid's fruitcake—try not to drop a Galleon on Filch's toe!",
+        "A rogue Knuts-to-Galleons exchange rate nearly made sense—until a staircase moved and ruined the math.",
+        "Ron stared at your payout and whispered, 'Blimey... that's like three whole Chocolate Frogs with extra cards.'",
+        "The Ministry of Magic audited your Payday and concluded you're officially rich enough to buy a second broomstick.",
+        "Dobby cheered so hard for your Payday he nearly dropped a stack of freshly folded tea towels.",
+        "Griphook didn't even smile when handing over your Galleons—mostly because his contract doesn't cover smiling.",
+        "You paid off a tiny debt in Knuts and the goblin looked at you like you handed him Monopoly money.",
+        "Honeydukes called dibs on your Galleons before your boots even touched the cobblestone!",
+        "Your paycheck came with a warning label: 'Do not store next to Puking Pastilles or extendable ears.'",
+        "Even the Sorting Hat whispered, 'Honestly, with that Payday, you're sorted straight into Comfort.'",
+        "A budget tip from Gringotts: never buy a dragon egg on payday unless you have a very big backyard."
+      ];
+
+      const recentPaydayJokeIndices = [];
+
+      function pickPaydayJoke() {
+        const total = PAYDAY_MONEY_JOKES.length;
+        const avoid = new Set(recentPaydayJokeIndices.slice(-10));
+        const pool = [];
+        for (let i = 0; i < total; i++) {
+          if (!avoid.has(i)) pool.push(i);
+        }
+        const candidates = pool.length > 0 ? pool : Array.from({ length: total }, (_, i) => i);
+        const idx = candidates[Math.floor(Math.random() * candidates.length)];
+        recentPaydayJokeIndices.push(idx);
+        if (recentPaydayJokeIndices.length > 20) recentPaydayJokeIndices.shift();
+        return PAYDAY_MONEY_JOKES[idx];
+      }
 
       const CAREER_POOL = [
         { id: "auror", label: "🛡️ Auror", salary: 55, pts: 15 },
@@ -655,7 +694,7 @@
         { title: "🪄 4. Weasleys' Puking Pastilles!", desc: "You faked a sudden illness to skip Potions and sold the spare half at Diagon Alley! Gain +35G and +10 Pts.", apply: p => { p.galleons += 35; p.points += 10; } },
         { title: "🪄 5. Filch Caught You Out of Bed!", desc: "Mrs. Norris spots your glow stick and Filch wants 20G for 'polishing chains'—or blame Peeves (+10 Pts).", choices: [{ label: "Pay Filch (-20G)", apply: p => { p.galleons = Math.max(0, p.galleons - 20); } }, { label: "Blame Peeves (+10 Pts)", apply: p => { p.points += 10; } }] },
         { title: "🪄 6. Trelawney's Dramatic Doom Prediction!", desc: "Professor Trelawney gasps that you have 'the Grim'—turns out it's just a stray dog. +25 Pts and +15G!", apply: p => { p.points += 25; p.galleons += 15; } },
-        { title: "🪄 7. Snitch Hit You in the Nose!", desc: "You looked away for half a second and the Golden Snitch bounced off your forehead. +30G and +15 Pts!", apply: p => { p.galleons += 30; p.points += 15; } },
+        { title: "🪄 7. Snitch Hit You in the Nose!", desc: "You looked away for half a second and the Golden Snitch bounced right off your forehead. +30G and +15 Pts!", apply: p => { p.galleons += 30; p.points += 15; } },
         { title: "🪄 8. Grateful House Elf Delivery!", desc: "A loyal house elf sneaks you treacle tart and offers to help around your quarters! (+20 Pts, +15G).", adoptElf: true, apply: p => { p.points += 20; p.galleons += 15; } },
         { title: "🪄 9. Malfoy's 'My Father Will Hear About This'!", desc: "Draco threatens to write home over Potions marks. Keep cool (+20 Pts) or toss him 15G for broom polish.", choices: [{ label: "Keep Cool (+20 Pts)", apply: p => { p.points += 20; } }, { label: "Toss 15G (-15G)", apply: p => { p.galleons = Math.max(0, p.galleons - 15); } }] },
         { title: "🪄 10. Grand Staircase Shifted Mid-Step!", desc: "The stairs swung away while you were halfway up. You land safely with +20G and +10 Pts.", apply: p => { p.galleons += 20; p.points += 10; } },
@@ -1142,6 +1181,7 @@
         clearLocalSnapshot();
         recentEncounterIndices.length = 0;
         recentCareerScenarioIds.length = 0;
+        recentPaydayJokeIndices.length = 0;
         needleDeg = 0;
         const needleEl = document.getElementById("spinner-needle");
         if (needleEl) needleEl.style.transform = "rotate(0deg)";
@@ -1179,7 +1219,8 @@
         const bonus = player.isTeacher ? 20 : 0;
         const payout = (Number(player.salary) || 40) + bonus;
         player.galleons += payout;
-        return ` 🪙 Payday! Collected +${payout}G${bonus ? " (includes +20G Hogwarts Professor pay)" : ""}.`;
+        const joke = pickPaydayJoke();
+        return ` 🪙 Payday! Collected +${payout}G${bonus ? " (includes +20G Hogwarts Professor pay)" : ""} — "${joke}"`;
       }
 
       function applyRetirementPension(player) {
