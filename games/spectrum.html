@@ -86,7 +86,7 @@
         <div id="color-swatches" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"></div>
       </div>
       <div id="seat-msg" class="meta" style="margin-top:8px;">
-        Claim a stick-racer seat on your phone, pick your color, snag `?` orbs, and race! (WASD / Arrows + Space for Item)
+        Unclaimed seats automatically run as Stick Bots! Claim any open seat on your phone to take over. (WASD / Arrows + Space for Item)
       </div>
       <div id="standings" class="standings"></div>
     </div>
@@ -165,16 +165,19 @@
 
     function makeKart(id, idx) {
       const startY = CY - 40 + idx * 26;
+      const laneOffset = (idx - 1.5) * 14;
       return {
         id,
-        x: CX + RX,
+        laneOffset,
+        botPhase: idx * 0.4,
+        x: CX + RX + laneOffset,
         y: startY,
         vx: 0,
         vy: 0,
         angle: -Math.PI / 2,
         lean: 0,
         lap: 1,
-        prevAngle: Math.atan2(startY - CY, (CX + RX) - CX),
+        prevAngle: Math.atan2(startY - CY, (CX + RX + laneOffset) - CX),
         totalProgress: 0,
         item: null,
         boostTimer: 0,
@@ -202,6 +205,10 @@
         if (seats[s] === deviceId) return s;
       }
       return 0;
+    }
+
+    function isBotSeat(seatId) {
+      return !seats[seatId];
     }
 
     function claimSeat(s) {
@@ -241,7 +248,7 @@
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "btn" + (isMe ? " claimed" : "");
-        btn.textContent = isMe ? `Stick ${s}: You ✓` : (taken ? `Stick ${s}: Taken` : `Claim Stick ${s}`);
+        btn.textContent = isMe ? `Stick ${s}: You ✓` : (taken ? `Stick ${s}: Taken` : `Claim Stick ${s} (Bot)`);
         btn.disabled = taken;
         btn.onclick = () => claimSeat(s);
         seatBox.appendChild(btn);
@@ -262,10 +269,10 @@
       const seatMsg = document.getElementById("seat-msg");
       if (mine) {
         padStatus.textContent = `Controlling Stick ${mine}`;
-        seatMsg.textContent = `Stick ${mine} locked in — steer, hit Gas, grab ? orbs, and launch 💥 items!`;
+        seatMsg.textContent = `Stick ${mine} locked in! Unclaimed seats are racing as Stick Bots.`;
       } else {
-        padStatus.textContent = "Spectating (Claim a Stick seat above)";
-        seatMsg.textContent = "Claim Stick 1–4 above so your phone drives that stick racer.";
+        padStatus.textContent = "All 4 Slots Active (Bots Driving Unclaimed)";
+        seatMsg.textContent = "Unclaimed seats run as Stick Bots automatically — tap Claim Stick to take over any open racer.";
       }
     }
 
@@ -341,6 +348,30 @@
       if (e.key === " ") setLocalControl("item", false);
     });
 
+    function computeBotControl(k, now) {
+      // Aim slightly ahead along the oval circuit
+      const currentAng = Math.atan2(k.y - CY, k.x - CX);
+      const lookAheadAng = currentAng + 0.36;
+      const laneR = (k.laneOffset || 0) * 0.65;
+      const targetX = CX + Math.cos(lookAheadAng) * (RX + laneR);
+      const targetY = CY + Math.sin(lookAheadAng) * (RY + laneR);
+
+      const desiredAngle = Math.atan2(targetY - k.y, targetX - k.x);
+      let diff = desiredAngle - k.angle;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+
+      if (k.item && Math.sin(now / 450 + k.id * 2) > 0.65) {
+        useItemForKart(k);
+      }
+
+      return {
+        left: diff < -0.09,
+        right: diff > 0.09,
+        gas: Math.abs(diff) < 1.15
+      };
+    }
+
     function resetRace() {
       karts = [makeKart(1, 0), makeKart(2, 1), makeKart(3, 2), makeKart(4, 3)];
       orbs = createOrbSpots();
@@ -383,7 +414,9 @@
 
       karts.forEach(k => {
         if (k.finished) return;
-        const ctrl = inputs[k.id] || {};
+        const bot = isBotSeat(k.id);
+        const ctrl = bot ? computeBotControl(k, now) : (inputs[k.id] || {});
+
         k.boostTimer = Math.max(0, (k.boostTimer || 0) - dt);
         k.shieldTimer = Math.max(0, (k.shieldTimer || 0) - dt);
         k.spinTimer = Math.max(0, (k.spinTimer || 0) - dt);
@@ -392,14 +425,14 @@
           k.angle += 10.5 * dt;
           k.lean = 0.5;
         } else {
-          const turnRate = 3.35;
+          const turnRate = bot ? 3.8 : 3.35;
           k.lean = 0;
           if (ctrl.left) { k.angle -= turnRate * dt; k.lean = -0.42; }
           if (ctrl.right) { k.angle += turnRate * dt; k.lean = 0.42; }
         }
 
         let thrust = 0;
-        if (ctrl.gas) thrust += 275;
+        if (ctrl.gas) thrust += bot ? 255 : 275;
         if (k.boostTimer > 0) thrust += 245;
 
         k.vx += Math.cos(k.angle) * thrust * dt;
@@ -457,7 +490,8 @@
         k.lap = newLap;
         if (completedLaps >= LAPS_TO_WIN && !k.finished) {
           k.finished = true;
-          addPopup(k.x, k.y - 28, `STICK ${k.id} WINS!`, "#ff2e93");
+          const label = bot ? `BOT S${k.id}` : `STICK ${k.id}`;
+          addPopup(k.x, k.y - 28, `${label} WINS!`, "#ff2e93");
         }
       });
 
@@ -567,7 +601,7 @@
       ctx.textAlign = "center";
       ctx.fillText("STICK KART RACER", CX, CY - 6);
       ctx.font = "700 14px system-ui";
-      ctx.fillText("GRAB '?' ORBS • DON'T TRUST ANYONE", CX, CY + 18);
+      ctx.fillText("GRAB '?' ORBS • UNCLAIMED SEATS = STICK BOTS", CX, CY + 18);
       ctx.restore();
 
       ctx.save();
@@ -676,15 +710,16 @@
         );
         ctx.restore();
 
+        const tag = isBotSeat(k.id) ? `BOT${k.id}` : `S${k.id}`;
         ctx.fillStyle = "rgba(0,0,0,0.65)";
         ctx.beginPath();
-        ctx.roundRect(k.x - 32, k.y - 34, 64, 16, 8);
+        ctx.roundRect(k.x - 34, k.y - 34, 68, 16, 8);
         ctx.fill();
 
         ctx.fillStyle = "#fff";
         ctx.font = "800 11px system-ui";
         ctx.textAlign = "center";
-        ctx.fillText(`S${k.id} • L${k.lap}`, k.x, k.y - 22);
+        ctx.fillText(`${tag} • L${k.lap}`, k.x, k.y - 22);
       });
 
       popups.forEach(p => {
@@ -712,8 +747,9 @@
       const sorted = [...karts].sort((a, b) => b.totalProgress - a.totalProgress);
       document.getElementById("standings").innerHTML = sorted.map((k, idx) => {
         const col = kartColors[k.id] || DEFAULT_COLORS[k.id];
+        const who = isBotSeat(k.id) ? `Bot ${k.id}` : `Stick ${k.id}`;
         const tag = k.finished ? "🏆 FINISHED!" : `Lap ${k.lap}/${LAPS_TO_WIN}`;
-        return `<div class="rank-pill" style="border-color:${col};">#${idx + 1} Stick ${k.id} • ${tag}</div>`;
+        return `<div class="rank-pill" style="border-color:${col};">#${idx + 1} ${who} • ${tag}</div>`;
       }).join("");
     }
 
