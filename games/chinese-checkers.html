@@ -169,7 +169,7 @@
         <strong id="turn-label">Turn</strong>
         <span class="meta">Tap a marble to move 1 hex or chain-jump across marbles into the opposite star tip!</span>
       </div>
-      <svg id="star-svg" class="star-svg" viewBox="-15.5 -14.5 31 29" role="img" aria-label="Chinese Checkers 6-point star board"></svg>
+      <svg id="star-svg" class="star-svg" viewBox="-15 -14.5 30 29" role="img" aria-label="Chinese Checkers 6-point star board"></svg>
     </div>
   </div>
 
@@ -178,6 +178,7 @@
       const SEAT_COUNT = 4;
       const BOT_NAMES = ["Jade Bot", "Ruby Bot", "Cobalt Bot", "Solar Bot"];
 
+      // Opposite points on the 6-point star are (0 <-> 3), (1 <-> 4), (2 <-> 5)
       const MARBLE_SETS = [
         { name: "Ruby Red",      fill: "#ef4444", hi: "#fca5a5", stroke: "#7f1d1d", homeDir: 0, goalDir: 3 },
         { name: "Sapphire Blue", fill: "#3b82f6", hi: "#93c5fd", stroke: "#1e3a8a", homeDir: 3, goalDir: 0 },
@@ -187,6 +188,7 @@
         { name: "Coral Rose",    fill: "#f43f5e", hi: "#fecdd3", stroke: "#881337", homeDir: 5, goalDir: 2 }
       ];
 
+      // 6 axial neighbor directions in (q, r)
       const DIRS = [
         [1, 0], [1, -1], [0, -1],
         [-1, 0], [-1, 1], [0, 1]
@@ -197,7 +199,7 @@
       const allCoords = [];
       const coordSet = new Set();
 
-      function registerCoord(q, r) {
+      function addHole(q, r) {
         const k = keyOf(q, r);
         if (!coordSet.has(k)) {
           coordSet.add(k);
@@ -206,44 +208,50 @@
         return k;
       }
 
-      // Center hex of radius 4 (61 holes)
+      // 1) Center hex board of radius 4 (61 holes: q, r, s in [-4..4])
       for (let q = -4; q <= 4; q++) {
         for (let r = -4; r <= 4; r++) {
-          if (Math.abs(-q - r) <= 4) {
-            registerCoord(q, r);
+          const s = -q - r;
+          if (Math.abs(s) <= 4) {
+            addHole(q, r);
           }
         }
       }
 
-      // Six 10-hole triangles (rows of 4, 3, 2, 1):
-      // Each row `row` (0..3) has `4 - row` holes along `side` and shifts outward by `out`.
-      // Using `out` along the true star-point axis keeps all 6 tips symmetrical and centered.
-      function makeTip(outQ, outR, sideQ, sideR, startQ, startR) {
+      // 2) Six 10-hole triangles (rows of 4, 3, 2, 1):
+      // Row `d` (0..3) has `4 - d` holes; `origin` is the first hole of row 0,
+      // `stepOut` moves one row outward into the tip, and `stepAcross` steps along each row.
+      function buildArm(oq, or, outQ, outR, acrossQ, acrossR) {
         const keys = [];
-        for (let row = 0; row < 4; row++) {
-          const count = 4 - row;
-          const rq = startQ + outQ * row;
-          const rr = startR + outR * row;
+        for (let d = 0; d < 4; d++) {
+          const count = 4 - d;
+          const baseQ = oq + outQ * d;
+          const baseR = or + outR * d;
           for (let i = 0; i < count; i++) {
-            keys.push(registerCoord(rq + sideQ * i, rr + sideR * i));
+            keys.push(addHole(baseQ + acrossQ * i, baseR + acrossR * i));
           }
         }
         return keys;
       }
 
+      // In pointy-top axial (q, r), screen x = sqrt(3)*(q + r/2), screen y = 1.5*r:
+      // - Right tip (+x): q goes 5..8, row 0 has 4 holes at q=5, r in [-3, -2, -1, 0]
+      // - Left tip (-x): q goes -5..-8, row 0 has 4 holes at q=-5, r in [0, 1, 2, 3]
+      // - Top tip (-y): r goes -5..-8, row 0 has 4 holes at r=-5, q in [1, 2, 3, 4] (and shifts q by -1 each row up so tip is at q=-2, r=-8)
+      // - Bottom tip (+y): r goes 5..8, row 0 has 4 holes at r=5, q in [-4, -3, -2, -1] (and shifts q by +1 each row down so tip is at q=-1, r=8)
       const TRIANGLES = [
-        // 0: Right tip (q = 5..8, r = -3..0)
-        makeTip(1, 0, 0, 1, 5, -3),
-        // 1: Top-right tip (r = -5..-8, q = 1..4)
-        makeTip(0, -1, 1, 0, 1, -5),
-        // 2: Top-left tip (s = 5..8 -> r = -q - s, q = -4..-1)
-        makeTip(0, -1, 1, -1, -4, -1),
-        // 3: Left tip (q = -5..-8, r = 0..3)
-        makeTip(-1, 0, 0, 1, -5, 0),
-        // 4: Bottom-left tip (r = 5..8, q = -4..-1)
-        makeTip(0, 1, 1, 0, -4, 5),
-        // 5: Bottom-right tip (s = -5..-8 -> r = -q - s, q = 1..4)
-        makeTip(0, 1, 1, -1, 1, 1)
+        // 0: Right tip (10 holes)
+        buildArm(5, -3,  1,  0,  0,  1),
+        // 1: Top tip (10 holes)
+        buildArm(1, -5, -1, -1,  1,  0),
+        // 2: Top-left / upper-side tip (10 holes)
+        buildArm(-4, -1, 0, -1,  1, -1),
+        // 3: Left tip (10 holes)
+        buildArm(-5, 0, -1,  0,  0,  1),
+        // 4: Bottom tip (10 holes)
+        buildArm(-4, 5,  1,  1,  1,  0),
+        // 5: Bottom-right / lower-side tip (10 holes)
+        buildArm(1, 1,   0,  1,  1, -1)
       ];
 
       function toXY(q, r) {
