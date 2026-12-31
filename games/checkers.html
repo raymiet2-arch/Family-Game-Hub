@@ -193,6 +193,7 @@
         <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
       </div>
       <div class="top-actions">
+        <button id="end-turn-btn" class="btn" type="button" disabled>End Turn</button>
         <button id="reset-seats-btn" class="btn" type="button">Reset Seats</button>
         <button id="flip-btn" class="btn" type="button">🔄 Flip Board</button>
         <button id="new-game-btn" class="btn primary" type="button">New Game</button>
@@ -282,7 +283,6 @@
         .filter(s => seats[s] && seats[s].id && !botSeats[s])
         .map(s => seats[s].id)
         .sort();
-      // If there are no human seat owners, or this device is the first human seat owner, or this device is a spectator/bot-only client, drive the bot
       return humans.length === 0 || humans[0] === deviceId || !humans.includes(deviceId);
     }
 
@@ -317,7 +317,7 @@
         turn: "r",
         mustJumpFrom: null,
         gameOver: false,
-        status: "Red's move — select a piece.",
+        status: "Red's move — select a piece (jumps are optional).",
         updatedAt: Date.now()
       };
     }
@@ -347,8 +347,7 @@
       if (side === "r" || king) stepDirs.push([-1, -1], [-1, 1]);
       if (side === "b" || king) stepDirs.push([1, -1], [1, 1]);
 
-      const jumps = [];
-      const steps = [];
+      const moves = [];
 
       for (const [dr, dc] of stepDirs) {
         const jr = r + dr * 2;
@@ -358,23 +357,20 @@
         if (inBounds(jr, jc) && inBounds(mr, mc)) {
           const mid = board[mr][mc];
           if (mid && ownerOf(mid) === opp && !board[jr][jc]) {
-            jumps.push({ fromR: r, fromC: c, toR: jr, toC: jc, jumpR: mr, jumpC: mc, isJump: true });
+            moves.push({ fromR: r, fromC: c, toR: jr, toC: jc, jumpR: mr, jumpC: mc, isJump: true });
           }
         }
         const sr = r + dr;
         const sc = c + dc;
         if (!jumpsOnly && inBounds(sr, sc) && !board[sr][sc]) {
-          steps.push({ fromR: r, fromC: c, toR: sr, toC: sc, isJump: false });
+          moves.push({ fromR: r, fromC: c, toR: sr, toC: sc, isJump: false });
         }
       }
 
-      return jumps.length ? jumps : (jumpsOnly ? [] : steps);
+      return moves;
     }
 
     function allMovesForSide(st, side) {
-      const allJumps = [];
-      const allSteps = [];
-
       if (st.mustJumpFrom && st.turn === side) {
         const { r, c } = st.mustJumpFrom;
         if (inBounds(r, c) && ownerOf(st.board[r][c]) === side) {
@@ -382,19 +378,15 @@
         }
       }
 
+      const all = [];
       for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
           if (ownerOf(st.board[r][c]) === side) {
-            const mvs = movesForPiece(st.board, r, c, false);
-            for (const m of mvs) {
-              if (m.isJump) allJumps.push(m);
-              else allSteps.push(m);
-            }
+            all.push(...movesForPiece(st.board, r, c, false));
           }
         }
       }
-
-      return allJumps.length ? allJumps : allSteps;
+      return all;
     }
 
     function countPieces(board, side) {
@@ -407,11 +399,34 @@
       return n;
     }
 
+    function finishSideTurn(b, currentSide) {
+      const opp = enemyOf(currentSide);
+      const oppCount = countPieces(b, opp);
+      const oppMoves = allMovesForSide({ board: b, turn: opp, mustJumpFrom: null }, opp);
+      if (oppCount === 0 || oppMoves.length === 0) {
+        return {
+          board: b,
+          turn: currentSide,
+          mustJumpFrom: null,
+          gameOver: true,
+          status: `${SIDE_NAMES[currentSide]} wins!`,
+          updatedAt: Date.now()
+        };
+      }
+      return {
+        board: b,
+        turn: opp,
+        mustJumpFrom: null,
+        gameOver: false,
+        status: `${SIDE_NAMES[opp]}'s move — select a piece (jumps are optional).`,
+        updatedAt: Date.now()
+      };
+    }
+
     function applyMove(st, mv) {
       const b = cloneBoard(st.board);
       let piece = b[mv.fromR][mv.fromC];
       const side = ownerOf(piece);
-      const opp = enemyOf(side);
 
       b[mv.fromR][mv.fromC] = "";
       if (mv.isJump && inBounds(mv.jumpR, mv.jumpC)) {
@@ -425,41 +440,31 @@
       }
       b[mv.toR][mv.toC] = piece;
 
-      // Check for continuation jump if this was a jump and didn't just promote to king
-      let nextMustJump = null;
       if (mv.isJump && (!reachedKingRow || wasKing)) {
         const moreJumps = movesForPiece(b, mv.toR, mv.toC, true);
         if (moreJumps.length > 0) {
-          nextMustJump = { r: mv.toR, c: mv.toC };
+          return {
+            board: b,
+            turn: side,
+            mustJumpFrom: { r: mv.toR, c: mv.toC },
+            gameOver: false,
+            status: `${SIDE_NAMES[side]} can jump again or click "End Turn".`,
+            updatedAt: Date.now()
+          };
         }
       }
 
-      let nextTurn = side;
-      let gameOver = false;
-      let statusText = "";
+      return finishSideTurn(b, side);
+    }
 
-      if (nextMustJump) {
-        statusText = `${SIDE_NAMES[side]} must continue jumping!`;
-      } else {
-        nextTurn = opp;
-        const oppCount = countPieces(b, opp);
-        const oppMoves = allMovesForSide({ board: b, turn: nextTurn, mustJumpFrom: null }, nextTurn);
-        if (oppCount === 0 || oppMoves.length === 0) {
-          gameOver = true;
-          statusText = `${SIDE_NAMES[side]} wins!`;
-        } else {
-          statusText = `${SIDE_NAMES[nextTurn]}'s move — select a piece.`;
-        }
-      }
-
-      return {
-        board: b,
-        turn: nextTurn,
-        mustJumpFrom: nextMustJump,
-        gameOver,
-        status: statusText,
-        updatedAt: Date.now()
-      };
+    function endOptionalContinuationTurn() {
+      if (state.gameOver || !state.mustJumpFrom) return;
+      if (!canHumanControlSide(state.turn)) return;
+      const next = finishSideTurn(cloneBoard(state.board), state.turn);
+      state = { ...state, ...next };
+      selected = null;
+      legalMovesForSelected = [];
+      syncState();
     }
 
     function onSquareClick(r, c) {
@@ -548,7 +553,16 @@
         if (useRoomSync && !amBotDriver()) return;
 
         const mv = pickBotMove(state, state.turn);
-        if (!mv) return;
+        if (!mv) {
+          if (state.mustJumpFrom) {
+            const next = finishSideTurn(cloneBoard(state.board), state.turn);
+            state = { ...state, ...next };
+            selected = null;
+            legalMovesForSelected = [];
+            syncState();
+          }
+          return;
+        }
 
         const next = applyMove(state, mv);
         state = { ...state, ...next };
@@ -673,12 +687,17 @@
       const statusLabel = document.getElementById("status-label");
       const countRedEl = document.getElementById("count-red");
       const countBlackEl = document.getElementById("count-black");
+      const endTurnBtn = document.getElementById("end-turn-btn");
 
       renderSeatsRoster();
 
       const sideName = SIDE_NAMES[state.turn];
       const botTag = isBotControlled(state.turn) ? " (Bot)" : "";
       turnLabel.textContent = state.gameOver ? "Game Over" : `${sideName}'s Turn${botTag}`;
+
+      if (endTurnBtn) {
+        endTurnBtn.disabled = Boolean(state.gameOver || !state.mustJumpFrom || !canHumanControlSide(state.turn));
+      }
 
       const lockHint = !state.gameOver && !canHumanControlSide(state.turn) && !isBotControlled(state.turn)
         ? ` — Claimed by another player`
@@ -732,6 +751,7 @@
       scheduleBotTurn();
     }
 
+    document.getElementById("end-turn-btn").onclick = () => endOptionalContinuationTurn();
     document.getElementById("reset-seats-btn").onclick = () => resetAllSeats();
 
     document.getElementById("flip-btn").onclick = () => {
