@@ -8,7 +8,7 @@
     :root {
       --bg-1: #091326;
       --bg-2: #162642;
-      --card: rgba(15, 23, 42, 0.86);
+      --card: rgba(15, 23, 42, 0.88);
       --border: rgba(251, 191, 36, 0.28);
       --amber: #fbbf24;
       --cyan: #38bdf8;
@@ -130,7 +130,6 @@
     }
     .hole-circle {
       cursor: pointer;
-      transition: transform 0.12s ease, opacity 0.12s ease;
     }
   </style>
 </head>
@@ -159,7 +158,7 @@
 
     <div class="panel">
       <div class="row">
-        <strong>4–6 Marble Seats — Choose or Unclaim Any Seat, Toggle Seat ON/OFF, or Bots</strong>
+        <strong>Marble Seats — Choose or Unclaim Any Seat, Toggle Seat ON/OFF, or Bots</strong>
         <span id="status-text" class="meta" style="color:var(--amber);font-weight:800;"></span>
       </div>
       <div id="seats-grid" class="seats-grid"></div>
@@ -168,9 +167,9 @@
     <div class="panel board-stage">
       <div class="row" style="width:100%;max-width:680px;">
         <strong id="turn-label">Turn</strong>
-        <span class="meta">Tap a marble to move 1 hex or chain-jump across marbles into the opposite star tip!</span>
+        <span class="meta">10 marbles per player • Tap a marble to step 1 hex or chain-jump to the opposite point</span>
       </div>
-      <svg id="star-svg" class="star-svg" viewBox="-12 -12 24 24" role="img" aria-label="Chinese Checkers 6-point star board"></svg>
+      <svg id="star-svg" class="star-svg" viewBox="-16 -16 32 32" role="img" aria-label="Chinese Checkers 6-point star board"></svg>
     </div>
   </div>
 
@@ -179,11 +178,11 @@
       const SEAT_COUNT = 4;
       const BOT_NAMES = ["Jade Bot", "Ruby Bot", "Cobalt Bot", "Solar Bot"];
 
-      // 6 distinct marble color sets with opposite home/goal star triangles
+      // Opposite pairs in the 6 star arms: 0 <-> 3, 1 <-> 4, 2 <-> 5
       const MARBLE_SETS = [
         { name: "Ruby Red",      fill: "#ef4444", stroke: "#7f1d1d", homeTri: 0, goalTri: 3 },
-        { name: "Sapphire Blue", fill: "#3b82f6", stroke: "#1e3a8a", homeTri: 3, goalTri: 0 },
-        { name: "Emerald Green", fill: "#10b981", stroke: "#064e3b", homeTri: 1, goalTri: 4 },
+        { name: "Emerald Green", fill: "#10b981", stroke: "#064e3b", homeTri: 3, goalTri: 0 },
+        { name: "Sapphire Blue", fill: "#3b82f6", stroke: "#1e3a8a", homeTri: 1, goalTri: 4 },
         { name: "Amber Gold",    fill: "#f59e0b", stroke: "#78350f", homeTri: 4, goalTri: 1 },
         { name: "Amethyst Purp", fill: "#a855f7", stroke: "#4c1d95", homeTri: 2, goalTri: 5 },
         { name: "Coral Rose",    fill: "#f43f5e", stroke: "#881337", homeTri: 5, goalTri: 2 }
@@ -196,54 +195,57 @@
 
       function keyOf(q, r) { return `${q},${r}`; }
 
-      // True 6-pointed star (121 holes):
-      // Center hex has max(|q|, |r|, |s|) <= 4 (61 holes).
-      // Each of the 6 star points has 10 holes extending outward along a side of the center hex:
-      // Tri 0 (East / Right):       q >= 5,  r <= 0,  s <= 0  (q + r <= 4 -> q - (-r) <= 4 => q + r <= 4, s = -q-r => r >= -4, q + r <= 4)
-      // Let's verify exact hex-star inequalities:
-      // In cube coords (q, r, s) with q + r + s = 0:
-      // Center hex: |q| <= 4, |r| <= 4, |s| <= 4.
-      // Arm +q (East):       q >= 5,  r <= 0,  s <= 0  (so r in [-4..0], s in [-4..0], q = -r-s in [5..8])
-      // Arm -q (West):       q <= -5, r >= 0,  s >= 0  (so r in [0..4],  s in [0..4],  q = -r-s in [-8..-5])
-      // Arm -r (North-East): r <= -5, q >= 0,  s >= 0  (so q in [0..4],  s in [0..4],  r = -q-s in [-8..-5])
-      // Arm +r (South-West): r >= 5,  q <= 0,  s <= 0  (so q in [-4..0], s in [-4..0], r = -q-s in [5..8])
-      // Arm +s (North-West): s >= 5,  q <= 0,  r <= 0  (so q in [-4..0], r in [-4..0], s = -q-r in [5..8])
-      // Arm -s (South-East): s <= -5, q >= 0,  r >= 0  (so q in [0..4],  r in [0..4],  s = -q-r in [-8..-5])
-      const allCoords = [];
-      const coordSet = new Set();
-      for (let q = -8; q <= 8; q++) {
-        for (let r = -8; r <= 8; r++) {
-          const s = -q - r;
-          if (Math.abs(s) > 8) continue;
-          const inCenter = Math.abs(q) <= 4 && Math.abs(r) <= 4 && Math.abs(s) <= 4;
-          const inEast   = q >= 5  && r <= 0  && s <= 0;
-          const inWest   = q <= -5 && r >= 0  && s >= 0;
-          const inNE     = r <= -5 && q >= 0  && s >= 0;
-          const inSW     = r >= 5  && q <= 0  && s <= 0;
-          const inNW     = s >= 5  && q <= 0  && r <= 0;
-          const inSE     = s <= -5 && q >= 0  && r >= 0;
-          if (inCenter || inEast || inWest || inNE || inSW || inNW || inSE) {
-            const k = keyOf(q, r);
-            if (!coordSet.has(k)) {
-              coordSet.add(k);
-              allCoords.push({ q, r, s, key: k });
-            }
-          }
+      // Build exact 121-hole Chinese Checkers star:
+      // 1) Central hex of radius 4 => 61 holes (|q|<=4, |r|<=4, |q+r|<=4)
+      // 2) Six 10-hole star points (4 + 3 + 2 + 1 rows each)
+      const triangles = [[], [], [], [], [], []];
+      for (let d = 1; d <= 4; d++) {
+        const len = 5 - d; // 4, 3, 2, 1
+        for (let i = 0; i < len; i++) {
+          // Point 0 (Top-Right / +q): q = 4 + d, r = -4 + i
+          triangles[0].push(keyOf(4 + d, -4 + i));
+          // Point 3 (Bottom-Left / -q): q = -4 - d, r = 4 - i
+          triangles[3].push(keyOf(-4 - d, 4 - i));
+          // Point 1 (Top / -r): r = -4 - d, q = 1 + i
+          triangles[1].push(keyOf(1 + i, -4 - d));
+          // Point 4 (Bottom / +r): r = 4 + d, q = -1 - i
+          triangles[4].push(keyOf(-1 - i, 4 + d));
+          // Point 2 (Top-Left / +s): s = 4 + d => q + r = -4 - d; q = -4 + i, r = -d - i
+          triangles[2].push(keyOf(-4 + i, -d - i));
+          // Point 5 (Bottom-Right / -s): s = -4 - d => q + r = 4 + d; q = 4 - i, r = d + i
+          triangles[5].push(keyOf(4 - i, d + i));
         }
       }
 
-      const TRIANGLES = [
-        allCoords.filter(c => c.q >= 5  && c.r <= 0  && c.s <= 0).map(c => c.key), // 0: East
-        allCoords.filter(c => c.r <= -5 && c.q >= 0  && c.s >= 0).map(c => c.key), // 1: North-East
-        allCoords.filter(c => c.s >= 5  && c.q <= 0  && c.r <= 0).map(c => c.key), // 2: North-West
-        allCoords.filter(c => c.q <= -5 && c.r >= 0  && c.s >= 0).map(c => c.key), // 3: West
-        allCoords.filter(c => c.r >= 5  && c.q <= 0  && c.s <= 0).map(c => c.key), // 4: South-West
-        allCoords.filter(c => c.s <= -5 && c.q >= 0  && c.r >= 0).map(c => c.key)  // 5: South-East
-      ];
+      const allCoords = [];
+      const coordSet = new Set();
 
+      function addCoord(q, r) {
+        const s = -q - r;
+        const k = keyOf(q, r);
+        if (!coordSet.has(k)) {
+          coordSet.add(k);
+          allCoords.push({ q, r, s, key: k });
+        }
+      }
+
+      for (let q = -4; q <= 4; q++) {
+        for (let r = -4; r <= 4; r++) {
+          if (Math.abs(q + r) <= 4) addCoord(q, r);
+        }
+      }
+      triangles.forEach(list => {
+        list.forEach(k => {
+          const [q, r] = k.split(",").map(Number);
+          addCoord(q, r);
+        });
+      });
+
+      // Pointy-top hex layout with 1.25 spacing so marbles have crisp breathing room
+      const STEP = 1.28;
       function toXY(q, r) {
-        const x = Math.sqrt(3) * (q + r / 2);
-        const y = 1.5 * r;
+        const x = STEP * Math.sqrt(3) * (q + r / 2);
+        const y = STEP * 1.5 * r;
         return { x, y };
       }
 
@@ -266,7 +268,6 @@
       if (hub && roomCode) hub.href = `../index.html?room=${encodeURIComponent(roomCode)}${playerName ? `&name=${encodeURIComponent(playerName)}` : ""}`;
 
       function makeSeat(idx, claimedBy = "", isBot = false, name = "", enabled = true) {
-        const mSet = MARBLE_SETS[idx % MARBLE_SETS.length];
         return {
           id: `seat_${idx + 1}`,
           enabled,
@@ -282,7 +283,7 @@
         seats.forEach((seat, idx) => {
           if (!seat.enabled) return;
           const mSet = MARBLE_SETS[seat.colorIdx % MARBLE_SETS.length];
-          const homeKeys = TRIANGLES[mSet.homeTri % TRIANGLES.length] || [];
+          const homeKeys = triangles[mSet.homeTri % triangles.length] || [];
           homeKeys.forEach(k => {
             marbles[k] = idx;
           });
@@ -361,7 +362,7 @@
         const seat = state.players[pIdx];
         if (!seat || !seat.enabled) return false;
         const mSet = MARBLE_SETS[seat.colorIdx % MARBLE_SETS.length];
-        const goalKeys = TRIANGLES[mSet.goalTri % TRIANGLES.length] || [];
+        const goalKeys = triangles[mSet.goalTri % triangles.length] || [];
         return goalKeys.length > 0 && goalKeys.every(gk => marbles[gk] === pIdx);
       }
 
@@ -424,7 +425,7 @@
       function scoreMoveForBot(fromKey, toKey, pIdx) {
         const seat = state.players[pIdx];
         const mSet = MARBLE_SETS[seat.colorIdx % MARBLE_SETS.length];
-        const goalKeys = TRIANGLES[mSet.goalTri % TRIANGLES.length] || [];
+        const goalKeys = triangles[mSet.goalTri % triangles.length] || [];
         const target = goalKeys.length ? parseKey(goalKeys[0]) : { q: 0, r: 0 };
         const a = parseKey(fromKey);
         const b = parseKey(toKey);
@@ -599,22 +600,22 @@
           const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
           circle.setAttribute("cx", pt.x.toFixed(3));
           circle.setAttribute("cy", pt.y.toFixed(3));
-          circle.setAttribute("r", ownerIdx !== undefined ? "0.66" : isTarget ? "0.52" : "0.34");
+          circle.setAttribute("r", ownerIdx !== undefined ? "0.74" : isTarget ? "0.58" : "0.38");
           circle.setAttribute("class", "hole-circle");
 
           if (ownerIdx !== undefined && state.players[ownerIdx]) {
             const mSet = MARBLE_SETS[state.players[ownerIdx].colorIdx % MARBLE_SETS.length];
             circle.setAttribute("fill", mSet.fill);
             circle.setAttribute("stroke", isSelected ? "#ffffff" : mSet.stroke);
-            circle.setAttribute("stroke-width", isSelected ? "0.18" : "0.1");
+            circle.setAttribute("stroke-width", isSelected ? "0.2" : "0.12");
           } else if (isTarget) {
             circle.setAttribute("fill", "rgba(52, 211, 153, 0.35)");
             circle.setAttribute("stroke", "#34d399");
-            circle.setAttribute("stroke-width", "0.12");
+            circle.setAttribute("stroke-width", "0.14");
           } else {
             circle.setAttribute("fill", "rgba(15, 23, 42, 0.65)");
             circle.setAttribute("stroke", "rgba(148, 163, 184, 0.35)");
-            circle.setAttribute("stroke-width", "0.06");
+            circle.setAttribute("stroke-width", "0.08");
           }
 
           circle.onclick = () => {
