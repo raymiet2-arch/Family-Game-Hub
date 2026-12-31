@@ -62,6 +62,19 @@
     .btn:disabled { opacity: 0.42; cursor: not-allowed; }
     .meta { font-size: 0.82rem; color: rgba(248, 250, 252, 0.86); }
 
+    .win-banner {
+      display: none;
+      background: rgba(16, 185, 129, 0.18);
+      border: 2px solid var(--lime);
+      border-radius: 16px;
+      padding: 12px 16px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .win-banner.show { display: flex; }
+
     .seats-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
@@ -77,8 +90,9 @@
       flex-direction: column;
       gap: 6px;
     }
-    .seat-card.seat-off { opacity: 0.5; border-style: dashed; }
+    .seat-card.seat-off, .seat-card.seat-out { opacity: 0.52; border-style: dashed; }
     .seat-card.active-turn { border-color: var(--amber); box-shadow: 0 0 12px rgba(251, 191, 36, 0.35); }
+    .seat-card.winner { border-color: var(--lime); box-shadow: 0 0 16px rgba(52, 211, 153, 0.45); }
     .pill {
       padding: 2px 8px;
       border-radius: 999px;
@@ -215,6 +229,14 @@
       </div>
     </div>
 
+    <div id="win-banner" class="win-banner">
+      <div>
+        <div id="win-title" style="font-weight:900;font-size:1.05rem;color:var(--lime);"></div>
+        <div id="win-sub" class="meta"></div>
+      </div>
+      <button id="play-again-btn" class="btn primary" type="button">Play Again</button>
+    </div>
+
     <div class="panel">
       <div class="row">
         <strong>4 Player Seats — Claim, Toggle Seat ON/OFF, or Bots</strong>
@@ -243,6 +265,7 @@
       const SEAT_COUNT = 4;
       const BOT_NAMES = ["Tile Bot", "Lex Bot", "Word Bot", "Star Bot"];
       const SIZE = 15;
+      const MAX_CONSECUTIVE_PASSES = 2;
 
       const RAW_WORDS =
         "AA AB AD AE AG AH AI AL AM AN AR AS AT AW AX AY BA BE BI BO BY DA DE DO ED EF EH EL EM EN ER ES ET EW EX FA FE GI GO HA HE HI HM HO ID IF IN IS IT JO KA KI LA LI LO MA ME MI MM MO MU MY NA NE NO NU OD OE OF OH OI OM ON OP OR OS OW OX OY PA PE PI QI RE SH SI SO TA TI TO UH UM UN UP US UT WE WO XI XU YA YE YO ZA " +
@@ -328,25 +351,35 @@
           isBot,
           name: name || fallback,
           score: 0,
-          rack: []
+          rack: [],
+          consecutivePasses: 0,
+          passedOut: false
         };
       }
 
       function freshState(keepSeats = false) {
         const bag = buildBag();
         const seats = keepSeats && state && Array.isArray(state.players)
-          ? state.players.map(p => ({ ...p, score: 0, rack: drawTiles(bag, 7) }))
+          ? state.players.map(p => ({
+              ...p,
+              score: 0,
+              rack: drawTiles(bag, 7),
+              consecutivePasses: 0,
+              passedOut: false
+            }))
           : Array.from({ length: SEAT_COUNT }, (_, i) => {
               const s = makeSeat(i, i === 0 ? deviceId : "", false, "", true);
               s.rack = drawTiles(bag, 7);
               return s;
             });
-        const firstIdx = Math.max(0, seats.findIndex(s => s.enabled));
+        const firstIdx = Math.max(0, seats.findIndex(s => s.enabled && !s.passedOut));
         return {
           players: seats,
           board: {},
           bag,
           turnIdx: firstIdx,
+          gameOver: false,
+          winnerIdx: -1,
           status: `${seats[firstIdx].name} starts! Place a word touching the center star (★).`,
           updatedAt: Date.now()
         };
@@ -359,8 +392,15 @@
       } catch (_) {}
       if (!state || !Array.isArray(state.players)) state = freshState(false);
 
+      state.players.forEach(p => {
+        if (typeof p.consecutivePasses !== "number") p.consecutivePasses = 0;
+        if (typeof p.passedOut !== "boolean") p.passedOut = false;
+      });
+      if (typeof state.gameOver !== "boolean") state.gameOver = false;
+      if (typeof state.winnerIdx !== "number") state.winnerIdx = -1;
+
       let selectedRackIdx = -1;
-      let drafts = []; // [{ r, c, letter, rackIdx }]
+      let drafts = [];
       let botTimer = null;
 
       function saveAndRender() {
@@ -370,19 +410,58 @@
         if (window.__scrabSync) window.__scrabSync.push(state);
       }
 
+      function highestScoringSeatIndex() {
+        let bestIdx = -1;
+        let bestScore = -Infinity;
+        state.players.forEach((p, idx) => {
+          if (!p.enabled) return;
+          const sc = Number(p.score) || 0;
+          if (sc > bestScore) {
+            bestScore = sc;
+            bestIdx = idx;
+          }
+        });
+        return bestIdx;
+      }
+
+      // Stop game as soon as 1 (or 0) active players/bots remain; highest score wins
+      function checkGameEnd() {
+        const remaining = [];
+        state.players.forEach((p, idx) => {
+          if (p.enabled && !p.passedOut) remaining.push(idx);
+        });
+
+        if (remaining.length <= 1) {
+          const wIdx = highestScoringSeatIndex();
+          state.gameOver = true;
+          state.winnerIdx = wIdx;
+          selectedRackIdx = -1;
+          drafts = [];
+          if (wIdx >= 0) {
+            const w = state.players[wIdx];
+            state.status = `🏆 Game over! ${w.name} wins with ${w.score || 0} pts!`;
+          } else {
+            state.status = "Game over!";
+          }
+          return true;
+        }
+        return false;
+      }
+
       function advanceTurn() {
         selectedRackIdx = -1;
         drafts = [];
+        if (checkGameEnd()) return;
+
         let next = (state.turnIdx + 1) % SEAT_COUNT;
         let guard = 0;
-        while (!state.players[next].enabled && guard < SEAT_COUNT) {
+        while ((!state.players[next].enabled || state.players[next].passedOut) && guard < SEAT_COUNT) {
           next = (next + 1) % SEAT_COUNT;
           guard++;
         }
         state.turnIdx = next;
       }
 
-      // Evaluate a list of newly drafted tiles [{ r, c, letter }] against existing board
       function evaluateDraftMove(boardObj, draftList) {
         if (!Array.isArray(draftList) || draftList.length === 0) {
           return { ok: false, reason: "Place tiles on the board first." };
@@ -417,7 +496,6 @@
           else if (cols.size === 1) horizontal = false;
           else return { ok: false, reason: "Tiles must be placed in a single row or column." };
         } else {
-          // Single tile: check if horizontal or vertical neighbor exists; default horizontal
           const { r, c } = draftList[0];
           const hasH = Boolean(getLetter(r, c - 1) || getLetter(r, c + 1));
           const hasV = Boolean(getLetter(r - 1, c) || getLetter(r + 1, c));
@@ -430,7 +508,6 @@
             return { ok: false, reason: "First word must cover the center star (★)." };
           }
         } else {
-          // Must touch at least one existing locked tile orthogonally
           let touchesExisting = false;
           for (const d of draftList) {
             for (const [dr, dc] of [[0,1],[1,0],[0,-1],[-1,0]]) {
@@ -446,7 +523,6 @@
           }
         }
 
-        // Collect contiguous run along main axis starting from any drafted tile
         const anchor = draftList[0];
         let startR = anchor.r;
         let startC = anchor.c;
@@ -465,7 +541,6 @@
           else curR++;
         }
 
-        // Ensure all drafted tiles belong to this single unbroken contiguous word
         for (const d of draftList) {
           if (!mainCells.some(m => m.r === d.r && m.c === d.c)) {
             return { ok: false, reason: "Tiles in a word cannot have empty gaps between them." };
@@ -504,7 +579,6 @@
           totalScore += scoreRun(mainCells);
         }
 
-        // Check cross-words perpendicular to main axis for each drafted tile
         for (const d of draftList) {
           let cr = d.r;
           let cc = d.c;
@@ -551,6 +625,7 @@
       }
 
       function playWord() {
+        if (state.gameOver) return;
         const evalRes = evaluateDraftMove(state.board, drafts);
         if (!evalRes.ok) {
           state.status = evalRes.reason;
@@ -566,17 +641,23 @@
         cur.rack = cur.rack.filter((_, i) => !usedIndices.has(i));
         cur.rack.push(...drawTiles(state.bag, 7 - cur.rack.length));
         cur.score = (Number(cur.score) || 0) + evalRes.score;
+        cur.consecutivePasses = 0;
 
         const summary = evalRes.words.join(" + ");
         advanceTurn();
-        state.status = `${cur.name} played ${summary} for +${evalRes.score} pts! ${state.players[state.turnIdx].name}'s turn.`;
+        if (!state.gameOver) {
+          state.status = `${cur.name} played ${summary} for +${evalRes.score} pts! ${state.players[state.turnIdx].name}'s turn.`;
+        }
         saveAndRender();
       }
 
       function swapOrPass() {
+        if (state.gameOver) return;
         const cur = state.players[state.turnIdx];
         drafts = [];
         selectedRackIdx = -1;
+
+        const actionLabel = state.bag.length > 0 ? "swapped tiles" : "passed";
         if (state.bag.length > 0) {
           state.bag.push(...cur.rack);
           cur.rack = [];
@@ -585,34 +666,36 @@
             [state.bag[i], state.bag[j]] = [state.bag[j], state.bag[i]];
           }
           cur.rack = drawTiles(state.bag, 7);
-          advanceTurn();
-          state.status = `${cur.name} swapped tiles. ${state.players[state.turnIdx].name}'s turn.`;
-        } else {
-          advanceTurn();
-          state.status = `${cur.name} passed. ${state.players[state.turnIdx].name}'s turn.`;
+        }
+
+        cur.consecutivePasses = (Number(cur.consecutivePasses) || 0) + 1;
+        let outNotice = "";
+        if (cur.consecutivePasses >= MAX_CONSECUTIVE_PASSES) {
+          cur.passedOut = true;
+          outNotice = ` ${cur.name} is out!`;
+        }
+
+        advanceTurn();
+        if (!state.gameOver) {
+          state.status = `${cur.name} ${actionLabel}.${outNotice} ${state.players[state.turnIdx].name}'s turn.`.trim();
         }
         saveAndRender();
       }
 
-      // Find candidate real words from rack that can be placed on board
       function findBotPlay(boardObj, rack) {
         if (!Array.isArray(rack) || rack.length === 0) return null;
 
         const boardHasTiles = Object.keys(boardObj).length > 0;
         const candidateWords = Array.from(WORD_SET).filter(w => w.length >= 2 && w.length <= Math.min(7, rack.length + 2));
 
-        // Shuffle candidate order slightly so bots vary words
         for (let i = candidateWords.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
           [candidateWords[i], candidateWords[j]] = [candidateWords[j], candidateWords[i]];
         }
 
-        // Helper to match a word against rack (with '?' wildcard) using optional existing board letter
         const matchWordWithRack = (word, requiredBoardChar) => {
-          const counts = {};
-          for (const t of rack) counts[t] = (counts[t] || 0) + 1;
           let usedRequired = requiredBoardChar ? false : true;
-          const placements = []; // { idxInWord, letter, rackIdx }
+          const placements = [];
           const usedRackIndices = new Set();
 
           for (let i = 0; i < word.length; i++) {
@@ -646,7 +729,6 @@
           for (const word of candidateWords.slice(0, 450)) {
             const matched = matchWordWithRack(word, null);
             if (!matched) continue;
-            // Place horizontally crossing (7, 7)
             const startC = Math.max(0, Math.min(SIZE - word.length, 7 - Math.floor(word.length / 2)));
             const draftList = matched.map(m => ({ r: 7, c: startC + m.idxInWord, letter: m.letter, rackIdx: m.rackIdx }));
             const ev = evaluateDraftMove(boardObj, draftList);
@@ -658,7 +740,6 @@
           return bestMove;
         }
 
-        // Hook onto existing board letters
         const boardEntries = Object.entries(boardObj);
         for (const [key, bLetter] of boardEntries) {
           const [br, bc] = key.split(",").map(Number);
@@ -669,7 +750,6 @@
             for (let pos = 0; pos < word.length; pos++) {
               if (word[pos] !== bLetter) continue;
 
-              // Try horizontal placement where word[pos] sits at (br, bc)
               const hStartC = bc - pos;
               if (hStartC >= 0 && hStartC + word.length <= SIZE) {
                 const draftList = [];
@@ -694,7 +774,6 @@
                 }
               }
 
-              // Try vertical placement where word[pos] sits at (br, bc)
               const vStartR = br - pos;
               if (vStartR >= 0 && vStartR + word.length <= SIZE) {
                 const draftList = [];
@@ -728,11 +807,14 @@
 
       function scheduleBot() {
         if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+        if (state.gameOver || checkGameEnd()) return;
         const cur = state.players[state.turnIdx];
-        if (!cur || !cur.enabled || !cur.isBot) return;
+        if (!cur || !cur.enabled || cur.passedOut || !cur.isBot) return;
+
         botTimer = setTimeout(() => {
+          if (state.gameOver || checkGameEnd()) return;
           const p = state.players[state.turnIdx];
-          if (!p || !p.enabled || !p.isBot) return;
+          if (!p || !p.enabled || p.passedOut || !p.isBot) return;
 
           const play = findBotPlay(state.board, p.rack);
           if (!play) {
@@ -747,10 +829,13 @@
           p.rack = p.rack.filter((_, idx) => !usedIndices.has(idx));
           p.rack.push(...drawTiles(state.bag, 7 - p.rack.length));
           p.score = (Number(p.score) || 0) + play.evalRes.score;
+          p.consecutivePasses = 0;
 
           const wordSummary = play.evalRes.words.join(" + ");
           advanceTurn();
-          state.status = `${p.name} played ${wordSummary} for +${play.evalRes.score} pts!`;
+          if (!state.gameOver) {
+            state.status = `${p.name} played ${wordSummary} for +${play.evalRes.score} pts!`;
+          }
           saveAndRender();
         }, 700);
       }
@@ -759,6 +844,16 @@
         document.getElementById("status-text").textContent = state.status || "";
         document.getElementById("bag-count").textContent = `Bag: ${state.bag.length}`;
 
+        const winBanner = document.getElementById("win-banner");
+        if (state.gameOver && state.winnerIdx >= 0 && state.players[state.winnerIdx]) {
+          winBanner.classList.add("show");
+          const w = state.players[state.winnerIdx];
+          document.getElementById("win-title").textContent = `🏆 Winner: ${w.name} (${w.score || 0} pts)`;
+          document.getElementById("win-sub").textContent = state.status || "Game complete!";
+        } else {
+          winBanner.classList.remove("show");
+        }
+
         const seatsGrid = document.getElementById("seats-grid");
         seatsGrid.innerHTML = "";
         const activeCount = state.players.filter(p => p.enabled).length;
@@ -766,14 +861,16 @@
           const isMine = p.enabled && !p.isBot && p.claimedBy && p.claimedBy === deviceId;
           const seatLabel = !p.enabled
             ? "Seat OFF"
-            : p.isBot
-              ? `Bot: ${p.name}`
-              : p.claimedBy
-                ? `Taken by ${p.name}`
-                : "Open Seat";
+            : p.passedOut
+              ? "Out"
+              : p.isBot
+                ? `Bot: ${p.name}`
+                : p.claimedBy
+                  ? `Taken by ${p.name}`
+                  : "Open Seat";
 
           const card = document.createElement("div");
-          card.className = `seat-card${!p.enabled ? " seat-off" : ""}${p.enabled && idx === state.turnIdx ? " active-turn" : ""}`;
+          card.className = `seat-card${!p.enabled ? " seat-off" : ""}${p.passedOut ? " seat-out" : ""}${p.enabled && !p.passedOut && idx === state.turnIdx && !state.gameOver ? " active-turn" : ""}${state.gameOver && idx === state.winnerIdx ? " winner" : ""}`;
           card.innerHTML = `
             <div class="row">
               <strong>${p.name}</strong>
@@ -792,6 +889,7 @@
             p.enabled = !p.enabled;
             if (!p.enabled) p.isBot = false;
             if (state.turnIdx === idx) advanceTurn();
+            else checkGameEnd();
             saveAndRender();
           };
           card.querySelector(".claim-btn").onclick = () => {
@@ -841,11 +939,10 @@
             }
 
             sq.onclick = () => {
-              if (locked) return;
+              if (state.gameOver || locked) return;
               const cur = state.players[state.turnIdx];
-              if (!cur || cur.isBot) return;
+              if (!cur || cur.isBot || cur.passedOut) return;
 
-              // Clicking an already-drafted square recalls that tile
               if (draft) {
                 drafts = drafts.filter(d => !(d.r === r && d.c === c));
                 selectedRackIdx = -1;
@@ -870,7 +967,9 @@
         }
 
         const cur = state.players[state.turnIdx] || state.players[0];
-        document.getElementById("rack-label").textContent = `${cur.name}'s Tile Rack — tap a tile, then tap a board square`;
+        document.getElementById("rack-label").textContent = state.gameOver
+          ? "Game Over — click New Game or Play Again to start a fresh round"
+          : `${cur.name}'s Tile Rack — tap a tile, then tap a board square`;
         const usedRack = new Set(drafts.map(d => d.rackIdx));
         const rackEl = document.getElementById("rack-tiles");
         rackEl.innerHTML = "";
@@ -881,12 +980,17 @@
           tile.className = `tile${selectedRackIdx === idx ? " selected" : ""}`;
           tile.innerHTML = `${ch}<span class="val">${LETTER_PTS[ch] || 0}</span>`;
           tile.onclick = () => {
-            if (cur.isBot) return;
+            if (state.gameOver || cur.isBot || cur.passedOut) return;
             selectedRackIdx = selectedRackIdx === idx ? -1 : idx;
             render();
           };
           rackEl.appendChild(tile);
         });
+
+        const humanCanAct = !state.gameOver && cur && cur.enabled && !cur.passedOut && !cur.isBot;
+        document.getElementById("play-word-btn").disabled = !humanCanAct;
+        document.getElementById("recall-btn").disabled = !humanCanAct;
+        document.getElementById("swap-btn").disabled = !humanCanAct;
 
         scheduleBot();
       }
@@ -896,6 +1000,7 @@
       document.getElementById("swap-btn").onclick = swapOrPass;
       document.getElementById("reset-seats-btn").onclick = () => { drafts = []; state = freshState(false); saveAndRender(); };
       document.getElementById("new-game-btn").onclick = () => { drafts = []; state = freshState(true); saveAndRender(); };
+      document.getElementById("play-again-btn").onclick = () => { drafts = []; state = freshState(true); saveAndRender(); };
 
       window.__scrabApplyRemote = (remote) => {
         if (!remote || !Array.isArray(remote.players)) return;
