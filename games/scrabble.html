@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Scrabble — Family Game Night Hub</title>
+  <style>
+    :root {
+      --bg-1: #161b29;
+      --bg-2: #24304a;
+      --card: rgba(15, 23, 42, 0.88);
+      --border: rgba(251, 191, 36, 0.28);
+      --amber: #fbbf24;
+      --cyan: #38bdf8;
+      --lime: #34d399;
+      --rose: #fb7185;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100dvh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #f8fafc;
+      background: linear-gradient(160deg, var(--bg-1), var(--bg-2));
+    }
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .top, .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 14px;
+    }
+    .top, .row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.12);
+      text-decoration: none;
+    }
+    .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.22); }
+    .btn.primary { background: linear-gradient(135deg, var(--amber), #f59e0b); color: #0f172a; border: none; }
+    .btn.alt { background: linear-gradient(135deg, var(--cyan), var(--lime)); color: #0f172a; border: none; }
+    .btn.bot-on { background: rgba(56, 189, 248, 0.25); border-color: var(--cyan); color: #bae6fd; }
+    .btn.seat-off-btn { background: rgba(244, 63, 94, 0.22); border-color: var(--rose); color: #fecdd3; }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .meta { font-size: 0.82rem; color: rgba(248, 250, 252, 0.86); }
+
+    .seats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .seat-card {
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .seat-card.seat-off { opacity: 0.5; border-style: dashed; }
+    .seat-card.active-turn { border-color: var(--amber); box-shadow: 0 0 12px rgba(251, 191, 36, 0.35); }
+    .pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .board-wrap {
+      overflow-x: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .scrab-board {
+      display: grid;
+      grid-template-columns: repeat(15, 34px);
+      grid-template-rows: repeat(15, 34px);
+      gap: 2px;
+      background: #0f172a;
+      padding: 4px;
+      border-radius: 10px;
+      border: 2px solid rgba(251, 191, 36, 0.4);
+    }
+    @media (max-width: 600px) {
+      .scrab-board {
+        grid-template-columns: repeat(15, 22px);
+        grid-template-rows: repeat(15, 22px);
+      }
+    }
+    .sq {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      font-size: 0.62rem;
+      font-weight: 900;
+      background: #1e3a3a;
+      color: rgba(255, 255, 255, 0.75);
+      cursor: pointer;
+      user-select: none;
+    }
+    .sq.tw { background: #be123c; color: #fff; }
+    .sq.dw { background: #e11d48; color: #fff; }
+    .sq.tl { background: #0369a1; color: #fff; }
+    .sq.dl { background: #0284c7; color: #fff; }
+    .sq.center { background: #f59e0b; color: #0f172a; font-size: 0.9rem; }
+    .sq.filled {
+      background: #fef3c7;
+      color: #0f172a;
+      border: 1px solid #b45309;
+      font-size: 0.95rem;
+      font-weight: 950;
+    }
+    .sq.draft {
+      background: #fde047;
+      color: #0f172a;
+      border: 2px solid #0284c7;
+      font-size: 0.95rem;
+      font-weight: 950;
+    }
+    .sq .pt-sub {
+      position: absolute;
+      right: 2px;
+      bottom: 1px;
+      font-size: 0.48rem;
+      font-weight: 800;
+      color: #451a03;
+    }
+    @media (max-width: 600px) {
+      .sq.filled, .sq.draft { font-size: 0.72rem; }
+      .sq .pt-sub { display: none; }
+    }
+
+    .rack-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+    .rack-tiles {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .tile {
+      width: 48px;
+      height: 52px;
+      border-radius: 10px;
+      background: linear-gradient(145deg, #fef3c7, #fcd34d);
+      color: #0f172a;
+      border: 2px solid #92400e;
+      font-size: 1.45rem;
+      font-weight: 950;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+    }
+    .tile.selected {
+      transform: translateY(-6px);
+      border-color: var(--cyan);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.75);
+    }
+    .tile .val {
+      position: absolute;
+      right: 4px;
+      bottom: 2px;
+      font-size: 0.68rem;
+      font-weight: 900;
+      color: #78350f;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <a id="back-hub" class="btn" href="../index.html">← Hub</a>
+        <strong>🔠 Scrabble</strong>
+        <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <span id="bag-count" class="btn" style="cursor:default;">Bag: 100</span>
+        <button id="reset-seats-btn" class="btn" type="button">Reset Seats</button>
+        <button id="new-game-btn" class="btn primary" type="button">New Game</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="row">
+        <strong>4 Player Seats — Claim, Toggle Seat ON/OFF, or Bots</strong>
+        <span id="status-text" class="meta" style="color:var(--amber);font-weight:800;"></span>
+      </div>
+      <div id="seats-grid" class="seats-grid"></div>
+    </div>
+
+    <div class="panel board-wrap">
+      <div id="scrab-board" class="scrab-board"></div>
+
+      <div class="rack-area">
+        <div class="meta" id="rack-label">Your Tile Rack — tap a tile, then tap a board square</div>
+        <div id="rack-tiles" class="rack-tiles"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+          <button id="play-word-btn" class="btn primary" type="button">Play Word</button>
+          <button id="recall-btn" class="btn" type="button">Recall Tiles</button>
+          <button id="swap-btn" class="btn alt" type="button">Swap / Pass</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const SEAT_COUNT = 4;
+      const BOT_NAMES = ["Tile Bot", "Lex Bot", "Word Bot", "Star Bot"];
+      const SIZE = 15;
+
+      const TILE_DIST = [
+        ["A",9,1],["B",2,3],["C",2,3],["D",4,2],["E",12,1],["F",2,4],["G",3,2],
+        ["H",2,4],["I",9,1],["J",1,8],["K",1,5],["L",4,1],["M",2,3],["N",6,1],
+        ["O",8,1],["P",2,3],["Q",1,10],["R",6,1],["S",4,1],["T",6,1],["U",4,1],
+        ["V",2,4],["W",2,4],["X",1,8],["Y",2,4],["Z",1,10],["?",2,0]
+      ];
+      const LETTER_PTS = {};
+      TILE_DIST.forEach(([ch, _, pt]) => { LETTER_PTS[ch] = pt; });
+
+      const TW = new Set(["0,0","0,7","0,14","7,0","7,14","14,0","14,7","14,14"]);
+      const DW = new Set(["1,1","2,2","3,3","4,4","1,13","2,12","3,11","4,10","13,1","12,2","11,3","10,4","13,13","12,12","11,11","10,10"]);
+      const TL = new Set(["1,5","1,9","5,1","5,5","5,9","5,13","9,1","9,5","9,9","9,13","13,5","13,9"]);
+      const DL = new Set(["0,3","0,11","2,6","2,8","3,0","3,7","3,14","6,2","6,6","6,8","6,12","7,3","7,11","8,2","8,6","8,8","8,12","11,0","11,7","11,14","12,6","12,8","14,3","14,11"]);
+
+      function bonusAt(r, c) {
+        if (r === 7 && c === 7) return "DW";
+        const k = `${r},${c}`;
+        if (TW.has(k)) return "TW";
+        if (DW.has(k)) return "DW";
+        if (TL.has(k)) return "TL";
+        if (DL.has(k)) return "DL";
+        return "";
+      }
+
+      function buildBag() {
+        const bag = [];
+        TILE_DIST.forEach(([ch, count]) => {
+          for (let i = 0; i < count; i++) bag.push(ch);
+        });
+        for (let i = bag.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [bag[i], bag[j]] = [bag[j], bag[i]];
+        }
+        return bag;
+      }
+
+      function drawTiles(bag, n) {
+        const out = [];
+        for (let i = 0; i < n && bag.length > 0; i++) out.push(bag.pop());
+        return out;
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const roomCode = (params.get("room") || "").trim().toUpperCase();
+      let playerName = (params.get("name") || "").trim();
+      if (!playerName) {
+        try { playerName = (localStorage.getItem("family_hub_player_name") || "").trim(); } catch (_) {}
+      }
+
+      let deviceId = "dev_local";
+      try {
+        deviceId = localStorage.getItem("family_hub_device_id") || ("dev_" + Math.random().toString(36).slice(2, 9));
+        localStorage.setItem("family_hub_device_id", deviceId);
+      } catch (_) {}
+
+      const badge = document.getElementById("room-badge");
+      if (badge) badge.textContent = roomCode ? (playerName ? `Room ${roomCode} • ${playerName}` : `Room ${roomCode}`) : (playerName ? `Local • ${playerName}` : "Local Mode");
+      const hub = document.getElementById("back-hub");
+      if (hub && roomCode) hub.href = `../index.html?room=${encodeURIComponent(roomCode)}${playerName ? `&name=${encodeURIComponent(playerName)}` : ""}`;
+
+      function makeSeat(idx, claimedBy = "", isBot = false, name = "", enabled = true) {
+        const fallback = isBot ? BOT_NAMES[idx % BOT_NAMES.length] : (claimedBy && playerName ? playerName : `Seat ${idx + 1}`);
+        return {
+          id: `seat_${idx + 1}`,
+          enabled,
+          claimedBy: isBot ? "" : claimedBy,
+          isBot,
+          name: name || fallback,
+          score: 0,
+          rack: []
+        };
+      }
+
+      function freshState(keepSeats = false) {
+        const bag = buildBag();
+        const seats = keepSeats && state && Array.isArray(state.players)
+          ? state.players.map(p => ({ ...p, score: 0, rack: drawTiles(bag, 7) }))
+          : Array.from({ length: SEAT_COUNT }, (_, i) => {
+              const s = makeSeat(i, i === 0 ? deviceId : "", false, "", true);
+              s.rack = drawTiles(bag, 7);
+              return s;
+            });
+        const firstIdx = Math.max(0, seats.findIndex(s => s.enabled));
+        return {
+          players: seats,
+          board: {}, // "r,c": "A"
+          bag,
+          turnIdx: firstIdx,
+          status: `${seats[firstIdx].name} starts! Place a tile on the center star (★).`,
+          updatedAt: Date.now()
+        };
+      }
+
+      let state = null;
+      try {
+        const saved = localStorage.getItem(`scrab_state_${roomCode || "local"}`);
+        if (saved) state = JSON.parse(saved);
+      } catch (_) {}
+      if (!state || !Array.isArray(state.players)) state = freshState(false);
+
+      let selectedRackIdx = -1;
+      let drafts = []; // [{ r, c, letter, rackIdx }]
+      let botTimer = null;
+
+      function saveAndRender() {
+        state.updatedAt = Date.now();
+        try { localStorage.setItem(`scrab_state_${roomCode || "local"}`, JSON.stringify(state)); } catch (_) {}
+        render();
+        if (window.__scrabSync) window.__scrabSync.push(state);
+      }
+
+      function advanceTurn() {
+        selectedRackIdx = -1;
+        drafts = [];
+        let next = (state.turnIdx + 1) % SEAT_COUNT;
+        let guard = 0;
+        while (!state.players[next].enabled && guard < SEAT_COUNT) {
+          next = (next + 1) % SEAT_COUNT;
+          guard++;
+        }
+        state.turnIdx = next;
+      }
+
+      function scoreDrafts(draftList) {
+        let wordMult = 1;
+        let total = 0;
+        draftList.forEach(d => {
+          const base = LETTER_PTS[d.letter] || 0;
+          const b = bonusAt(d.r, d.c);
+          if (b === "DL") total += base * 2;
+          else if (b === "TL") total += base * 3;
+          else total += base;
+          if (b === "DW") wordMult *= 2;
+          if (b === "TW") wordMult *= 3;
+        });
+        let score = total * wordMult;
+        if (draftList.length === 7) score += 50;
+        return score;
+      }
+
+      function playWord() {
+        if (!drafts.length) {
+          state.status = "Tap a tile from your rack and place it on the board first.";
+          saveAndRender();
+          return;
+        }
+        const cur = state.players[state.turnIdx];
+        const pts = scoreDrafts(drafts);
+        drafts.forEach(d => {
+          state.board[`${d.r},${d.c}`] = d.letter;
+        });
+        const usedIndices = new Set(drafts.map(d => d.rackIdx));
+        cur.rack = cur.rack.filter((_, i) => !usedIndices.has(i));
+        cur.rack.push(...drawTiles(state.bag, 7 - cur.rack.length));
+        cur.score = (Number(cur.score) || 0) + pts;
+        const wordStr = drafts.map(d => d.letter).join("");
+        advanceTurn();
+        state.status = `${cur.name} played ${wordStr} for +${pts} pts! ${state.players[state.turnIdx].name}'s turn.`;
+        saveAndRender();
+      }
+
+      function swapOrPass() {
+        const cur = state.players[state.turnIdx];
+        drafts = [];
+        selectedRackIdx = -1;
+        if (state.bag.length > 0) {
+          state.bag.push(...cur.rack);
+          cur.rack = [];
+          for (let i = state.bag.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [state.bag[i], state.bag[j]] = [state.bag[j], state.bag[i]];
+          }
+          cur.rack = drawTiles(state.bag, 7);
+          advanceTurn();
+          state.status = `${cur.name} swapped tiles. ${state.players[state.turnIdx].name}'s turn.`;
+        } else {
+          advanceTurn();
+          state.status = `${cur.name} passed. ${state.players[state.turnIdx].name}'s turn.`;
+        }
+        saveAndRender();
+      }
+
+      function scheduleBot() {
+        if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+        const cur = state.players[state.turnIdx];
+        if (!cur || !cur.enabled || !cur.isBot) return;
+        botTimer = setTimeout(() => {
+          const p = state.players[state.turnIdx];
+          if (!p || !p.enabled || !p.isBot || !p.rack.length) {
+            swapOrPass();
+            return;
+          }
+          const emptySpot = (() => {
+            if (!state.board["7,7"]) return [7, 7];
+            for (const key of Object.keys(state.board)) {
+              const [r, c] = key.split(",").map(Number);
+              for (const [dr, dc] of [[0,1],[1,0],[0,-1],[-1,0]]) {
+                const nr = r + dr, nc = c + dc;
+                if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE && !state.board[`${nr},${nc}`]) {
+                  return [nr, nc];
+                }
+              }
+            }
+            return [7, 7];
+          })();
+          const [r, c] = emptySpot;
+          const letter = p.rack.shift();
+          state.board[`${r},${c}`] = letter;
+          const pts = scoreDrafts([{ r, c, letter }]);
+          p.score = (Number(p.score) || 0) + pts;
+          p.rack.push(...drawTiles(state.bag, 7 - p.rack.length));
+          advanceTurn();
+          state.status = `${p.name} played "${letter}" for +${pts} pts!`;
+          saveAndRender();
+        }, 700);
+      }
+
+      function render() {
+        document.getElementById("status-text").textContent = state.status || "";
+        document.getElementById("bag-count").textContent = `Bag: ${state.bag.length}`;
+
+        const seatsGrid = document.getElementById("seats-grid");
+        seatsGrid.innerHTML = "";
+        const activeCount = state.players.filter(p => p.enabled).length;
+        state.players.forEach((p, idx) => {
+          const isMine = p.enabled && !p.isBot && p.claimedBy && p.claimedBy === deviceId;
+          const seatLabel = !p.enabled
+            ? "Seat OFF"
+            : p.isBot
+              ? `Bot: ${p.name}`
+              : p.claimedBy
+                ? `Taken by ${p.name}`
+                : "Open Seat";
+
+          const card = document.createElement("div");
+          card.className = `seat-card${!p.enabled ? " seat-off" : ""}${p.enabled && idx === state.turnIdx ? " active-turn" : ""}`;
+          card.innerHTML = `
+            <div class="row">
+              <strong>${p.name}</strong>
+              <span class="pill">Pts: ${p.score || 0}</span>
+            </div>
+            <div class="row">
+              <span class="pill">${seatLabel}</span>
+            </div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button class="btn seat-btn${!p.enabled ? " seat-off-btn" : ""}" style="padding:3px 8px;font-size:0.72rem;" ${p.enabled && activeCount <= 1 ? "disabled" : ""}>${p.enabled ? "Seat: ON" : "Seat: OFF"}</button>
+              <button class="btn claim-btn" style="padding:3px 8px;font-size:0.72rem;" ${!p.enabled || isMine ? "disabled" : ""}>Claim</button>
+              <button class="btn bot-btn${p.isBot ? " bot-on" : ""}" style="padding:3px 8px;font-size:0.72rem;" ${!p.enabled ? "disabled" : ""}>${p.isBot ? "Bot: ON" : "Bot: OFF"}</button>
+            </div>
+          `;
+          card.querySelector(".seat-btn").onclick = () => {
+            p.enabled = !p.enabled;
+            if (!p.enabled) p.isBot = false;
+            if (state.turnIdx === idx) advanceTurn();
+            saveAndRender();
+          };
+          card.querySelector(".claim-btn").onclick = () => {
+            let nm = playerName || prompt("Enter your name:", `Player ${idx + 1}`) || `Player ${idx + 1}`;
+            playerName = nm.trim();
+            try { localStorage.setItem("family_hub_player_name", playerName); } catch (_) {}
+            p.isBot = false;
+            p.claimedBy = deviceId;
+            p.name = playerName;
+            state.status = `Seat ${idx + 1} is now taken by ${p.name}!`;
+            saveAndRender();
+          };
+          card.querySelector(".bot-btn").onclick = () => {
+            p.isBot = !p.isBot;
+            p.claimedBy = "";
+            p.name = p.isBot ? BOT_NAMES[idx % BOT_NAMES.length] : `Seat ${idx + 1}`;
+            saveAndRender();
+          };
+          seatsGrid.appendChild(card);
+        });
+
+        const draftMap = new Map(drafts.map(d => [`${d.r},${d.c}`, d]));
+        const boardEl = document.getElementById("scrab-board");
+        boardEl.innerHTML = "";
+        for (let r = 0; r < SIZE; r++) {
+          for (let c = 0; c < SIZE; c++) {
+            const key = `${r},${c}`;
+            const locked = state.board[key];
+            const draft = draftMap.get(key);
+            const b = bonusAt(r, c);
+            const sq = document.createElement("div");
+            let cls = "sq";
+            if (locked) cls += " filled";
+            else if (draft) cls += " draft";
+            else if (r === 7 && c === 7) cls += " center";
+            else if (b) cls += " " + b.toLowerCase();
+            sq.className = cls;
+
+            if (locked) {
+              sq.innerHTML = `${locked}<span class="pt-sub">${LETTER_PTS[locked] || 0}</span>`;
+            } else if (draft) {
+              sq.innerHTML = `${draft.letter}<span class="pt-sub">${LETTER_PTS[draft.letter] || 0}</span>`;
+            } else if (r === 7 && c === 7) {
+              sq.textContent = "★";
+            } else {
+              sq.textContent = b;
+            }
+
+            sq.onclick = () => {
+              if (locked || draft) return;
+              const cur = state.players[state.turnIdx];
+              if (!cur || cur.isBot || selectedRackIdx < 0) return;
+              const letter = cur.rack[selectedRackIdx];
+              if (!letter) return;
+              drafts.push({ r, c, letter, rackIdx: selectedRackIdx });
+              selectedRackIdx = -1;
+              render();
+            };
+            boardEl.appendChild(sq);
+          }
+        }
+
+        const cur = state.players[state.turnIdx] || state.players[0];
+        document.getElementById("rack-label").textContent = `${cur.name}'s Tile Rack — tap a tile, then tap a board square`;
+        const usedRack = new Set(drafts.map(d => d.rackIdx));
+        const rackEl = document.getElementById("rack-tiles");
+        rackEl.innerHTML = "";
+        (cur.rack || []).forEach((ch, idx) => {
+          if (usedRack.has(idx)) return;
+          const tile = document.createElement("button");
+          tile.type = "button";
+          tile.className = `tile${selectedRackIdx === idx ? " selected" : ""}`;
+          tile.innerHTML = `${ch}<span class="val">${LETTER_PTS[ch] || 0}</span>`;
+          tile.onclick = () => {
+            if (cur.isBot) return;
+            selectedRackIdx = selectedRackIdx === idx ? -1 : idx;
+            render();
+          };
+          rackEl.appendChild(tile);
+        });
+
+        scheduleBot();
+      }
+
+      document.getElementById("play-word-btn").onclick = playWord;
+      document.getElementById("recall-btn").onclick = () => { drafts = []; selectedRackIdx = -1; render(); };
+      document.getElementById("swap-btn").onclick = swapOrPass;
+      document.getElementById("reset-seats-btn").onclick = () => { drafts = []; state = freshState(false); saveAndRender(); };
+      document.getElementById("new-game-btn").onclick = () => { drafts = []; state = freshState(true); saveAndRender(); };
+
+      window.__scrabApplyRemote = (remote) => {
+        if (!remote || !Array.isArray(remote.players)) return;
+        if ((Number(remote.updatedAt) || 0) <= (Number(state.updatedAt) || 0)) return;
+        state = remote;
+        drafts = [];
+        selectedRackIdx = -1;
+        render();
+      };
+
+      render();
+    })();
+  </script>
+
+  <script type="module">
+    try {
+      const mod = await import("../firebase-config.js");
+      const code = new URLSearchParams(window.location.search).get("room") || "";
+      if (code && mod.isFirebaseConfigured && mod.db) {
+        window.__scrabSync = {
+          push(st) { mod.set(mod.ref(mod.db, `rooms/${code.toUpperCase()}/games/scrabble/state`), st).catch(() => {}); }
+        };
+        mod.onValue(mod.ref(mod.db, `rooms/${code.toUpperCase()}/games/scrabble/state`), snap => {
+          if (window.__scrabApplyRemote) window.__scrabApplyRemote(snap.val());
+        });
+      }
+    } catch (_) {}
+  </script>
+</body>
+</html>
