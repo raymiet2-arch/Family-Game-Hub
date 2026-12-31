@@ -169,7 +169,7 @@
         <strong id="turn-label">Turn</strong>
         <span class="meta">Tap a marble to move 1 hex or chain-jump across marbles into the opposite star tip!</span>
       </div>
-      <svg id="star-svg" class="star-svg" viewBox="-11 -11 22 22" role="img" aria-label="Chinese Checkers 6-point star board"></svg>
+      <svg id="star-svg" class="star-svg" viewBox="-12.5 -12.5 25 25" role="img" aria-label="Chinese Checkers 6-point star board"></svg>
     </div>
   </div>
 
@@ -178,17 +178,15 @@
       const SEAT_COUNT = 4;
       const BOT_NAMES = ["Jade Bot", "Ruby Bot", "Cobalt Bot", "Solar Bot"];
 
-      // 6 distinct marble color sets around the 6 star points (0..5)
       const MARBLE_SETS = [
-        { name: "Ruby Red",     fill: "#ef4444", hi: "#fca5a5", stroke: "#7f1d1d", homeDir: 0, goalDir: 3 },
+        { name: "Ruby Red",      fill: "#ef4444", hi: "#fca5a5", stroke: "#7f1d1d", homeDir: 0, goalDir: 3 },
         { name: "Sapphire Blue", fill: "#3b82f6", hi: "#93c5fd", stroke: "#1e3a8a", homeDir: 3, goalDir: 0 },
-        { name: "Emerald Green",fill: "#10b981", hi: "#6ee7b7", stroke: "#064e3b", homeDir: 1, goalDir: 4 },
-        { name: "Amber Gold",   fill: "#f59e0b", hi: "#fde68a", stroke: "#78350f", homeDir: 4, goalDir: 1 },
-        { name: "Amethyst Purp",fill: "#a855f7", hi: "#e9d5ff", stroke: "#4c1d95", homeDir: 2, goalDir: 5 },
-        { name: "Coral Rose",   fill: "#f43f5e", hi: "#fecdd3", stroke: "#881337", homeDir: 5, goalDir: 2 }
+        { name: "Emerald Green", fill: "#10b981", hi: "#6ee7b7", stroke: "#064e3b", homeDir: 1, goalDir: 4 },
+        { name: "Amber Gold",    fill: "#f59e0b", hi: "#fde68a", stroke: "#78350f", homeDir: 4, goalDir: 1 },
+        { name: "Amethyst Purp", fill: "#a855f7", hi: "#e9d5ff", stroke: "#4c1d95", homeDir: 2, goalDir: 5 },
+        { name: "Coral Rose",    fill: "#f43f5e", hi: "#fecdd3", stroke: "#881337", homeDir: 5, goalDir: 2 }
       ];
 
-      // Axial hex coordinates (q, r) for standard Chinese Checkers 121-hole star
       const DIRS = [
         [1, 0], [1, -1], [0, -1],
         [-1, 0], [-1, 1], [0, 1]
@@ -198,36 +196,55 @@
 
       const allCoords = [];
       const coordSet = new Set();
-      for (let q = -8; q <= 8; q++) {
-        for (let r = -8; r <= 8; r++) {
-          const s = -q - r;
-          const m = Math.max(Math.abs(q), Math.abs(r), Math.abs(s));
-          const c1 = Math.abs(q) <= 4 && Math.abs(r) <= 4 && Math.abs(s) <= 4;
-          const c2 = Math.abs(r) <= 4 && Math.abs(s) <= 4 && q >= 4 && q <= 8;
-          const c3 = Math.abs(q) <= 4 && Math.abs(s) <= 4 && r >= 4 && r <= 8;
-          const c4 = Math.abs(q) <= 4 && Math.abs(r) <= 4 && s >= 4 && s <= 8;
-          const c5 = Math.abs(r) <= 4 && Math.abs(s) <= 4 && q <= -4 && q >= -8;
-          const c6 = Math.abs(q) <= 4 && Math.abs(s) <= 4 && r <= -4 && r >= -8;
-          const c7 = Math.abs(q) <= 4 && Math.abs(r) <= 4 && s <= -4 && s >= -8;
-          if (m <= 8 && (c1 || c2 || c3 || c4 || c5 || c6 || c7)) {
-            const k = keyOf(q, r);
-            if (!coordSet.has(k)) {
-              coordSet.add(k);
-              allCoords.push({ q, r, s, key: k });
-            }
+
+      function addCoord(q, r) {
+        const k = keyOf(q, r);
+        if (!coordSet.has(k)) {
+          coordSet.add(k);
+          allCoords.push({ q, r, s: -q - r, key: k });
+        }
+        return k;
+      }
+
+      // 1) Center hex of radius 4 (61 holes)
+      for (let q = -4; q <= 4; q++) {
+        for (let r = -4; r <= 4; r++) {
+          if (Math.abs(q + r) <= 4) {
+            addCoord(q, r);
           }
         }
       }
 
-      // 6 triangle tips of 10 holes each
-      const TRIANGLES = [
-        allCoords.filter(c => c.q >= 5).map(c => c.key),                 // dir 0: right tip
-        allCoords.filter(c => c.r <= -5).map(c => c.key),                // dir 1: top-right tip
-        allCoords.filter(c => c.s >= 5).map(c => c.key),                 // dir 2: top-left tip
-        allCoords.filter(c => c.q <= -5).map(c => c.key),                // dir 3: left tip
-        allCoords.filter(c => c.r >= 5).map(c => c.key),                 // dir 4: bottom-left tip
-        allCoords.filter(c => c.s <= -5).map(c => c.key)                 // dir 5: bottom-right tip
+      // 2) Six 10-hole triangles (rows of 4, 3, 2, 1) pointing along each of the 6 hex directions:
+      // Each triangle starts at a 4-hole side of the center hex and steps outward by `dir`
+      // while narrowing from 4 -> 3 -> 2 -> 1 along the perpendicular tangent `tan`.
+      const TRI_SPECS = [
+        // dir 0 (q+1, r+0) -> base along q=4, r=-3..0, tangent (0, 1)
+        { baseQ: 4, baseR: -3, dQ: 1, dR: 0, tQ: 0, tR: 1 },
+        // dir 1 (q+1, r-1) -> base along r=-4, q=1..4, tangent (1, 0)
+        { baseQ: 1, baseR: -4, dQ: 1, dR: -1, tQ: 1, tR: 0 },
+        // dir 2 (q+0, r-1) -> base along q+r=-4 with q=-4..-1, r=0..-3, tangent (1, -1)
+        { baseQ: -4, baseR: 0, dQ: 0, dR: -1, tQ: 1, tR: -1 },
+        // dir 3 (q-1, r+0) -> base along q=-4, r=0..3, tangent (0, 1)
+        { baseQ: -4, baseR: 0, dQ: -1, dR: 0, tQ: 0, tR: 1 },
+        // dir 4 (q-1, r+1) -> base along r=4, q=-4..-1, tangent (1, 0)
+        { baseQ: -4, baseR: 4, dQ: -1, dR: 1, tQ: 1, tR: 0 },
+        // dir 5 (q+0, r+1) -> base along q+r=4 with q=1..4, r=3..0, tangent (1, -1)
+        { baseQ: 1, baseR: 3, dQ: 0, dR: 1, tQ: 1, tR: -1 }
       ];
+
+      const TRIANGLES = TRI_SPECS.map(spec => {
+        const keys = [];
+        for (let step = 1; step <= 4; step++) {
+          const countInRow = 5 - step; // 4, 3, 2, 1
+          for (let j = 0; j < countInRow; j++) {
+            const q = spec.baseQ + spec.dQ * step + spec.tQ * j;
+            const r = spec.baseR + spec.dR * step + spec.tR * j;
+            keys.push(addCoord(q, r));
+          }
+        }
+        return keys;
+      });
 
       function toXY(q, r) {
         const x = Math.sqrt(3) * (q + r / 2);
@@ -339,7 +356,7 @@
         return list;
       }
 
-      function validMovesFor(k, marbles, chainOnly = false) {
+      function validMovesFrom(k, marbles, chainOnly = false) {
         const jumps = jumpMovesFrom(k, marbles);
         if (chainOnly) return jumps;
         return [...stepMovesFrom(k, marbles), ...jumps];
