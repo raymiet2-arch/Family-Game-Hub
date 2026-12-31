@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Scattergories — Family Game Night Hub</title>
+  <style>
+    :root {
+      --bg-1: #13112c;
+      --bg-2: #241c4a;
+      --card: rgba(15, 23, 42, 0.86);
+      --border: rgba(192, 132, 252, 0.32);
+      --amber: #fbbf24;
+      --cyan: #38bdf8;
+      --lime: #34d399;
+      --rose: #fb7185;
+      --purple: #c084fc;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100dvh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #f8fafc;
+      background: linear-gradient(160deg, var(--bg-1), var(--bg-2));
+    }
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .top, .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 16px;
+    }
+    .top, .row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.12);
+      text-decoration: none;
+    }
+    .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.22); }
+    .btn.primary { background: linear-gradient(135deg, var(--amber), #f59e0b); color: #0f172a; border: none; }
+    .btn.alt { background: linear-gradient(135deg, var(--cyan), var(--lime)); color: #0f172a; border: none; }
+    .btn.bot-on { background: rgba(56, 189, 248, 0.25); border-color: var(--cyan); color: #bae6fd; }
+    .btn.seat-off-btn { background: rgba(244, 63, 94, 0.22); border-color: var(--rose); color: #fecdd3; }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .meta { font-size: 0.82rem; color: rgba(248, 250, 252, 0.86); }
+
+    .seats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .seat-card {
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .seat-card.seat-off { opacity: 0.5; border-style: dashed; }
+    .seat-card.active-view { border-color: var(--amber); box-shadow: 0 0 12px rgba(251, 191, 36, 0.35); }
+    .pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .hud-grid {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+    @media (max-width: 840px) {
+      .hud-grid { grid-template-columns: 1fr; }
+    }
+
+    .letter-die {
+      width: 112px;
+      height: 112px;
+      margin: 10px auto;
+      border-radius: 22px;
+      background: linear-gradient(145deg, #c084fc, #7e22ce);
+      border: 4px solid #fde047;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3.4rem;
+      font-weight: 950;
+      color: #ffffff;
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45);
+    }
+    .timer-display {
+      font-size: 1.8rem;
+      font-weight: 950;
+      color: var(--lime);
+      margin: 6px 0;
+    }
+    .timer-display.low { color: var(--rose); }
+
+    .cat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .cat-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      align-items: center;
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+    @media (max-width: 600px) {
+      .cat-row { grid-template-columns: 1fr; }
+    }
+    .cat-input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+    .review-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.84rem;
+    }
+    .review-table th, .review-table td {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 7px 8px;
+      text-align: left;
+    }
+    .review-table th { background: rgba(192, 132, 252, 0.18); }
+    .ans-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      color: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0;
+    }
+    .ans-btn.dup { text-decoration: line-through; color: #94a3b8; }
+    .ans-btn.valid { color: var(--lime); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <a id="back-hub" class="btn" href="../index.html">← Hub</a>
+        <strong>🎲 Scattergories</strong>
+        <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="reset-seats-btn" class="btn" type="button">Reset Seats</button>
+        <button id="new-round-btn" class="btn primary" type="button">New Round</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="row">
+        <strong>4 Player Seats — Claim, Toggle Seat ON/OFF, or Bots</strong>
+        <span id="status-text" class="meta" style="color:var(--amber);font-weight:800;"></span>
+      </div>
+      <div id="seats-grid" class="seats-grid"></div>
+    </div>
+
+    <div class="hud-grid">
+      <div class="panel" style="text-align:center;">
+        <strong>Round <span id="round-num">1</span> Letter</strong>
+        <div id="letter-die" class="letter-die">?</div>
+        <div id="timer-display" class="timer-display">90s</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button id="start-round-btn" class="btn primary" type="button">🎲 Roll Letter & Start</button>
+          <button id="end-round-btn" class="btn alt" type="button">Stop & Score Round</button>
+          <button id="score-apply-btn" class="btn primary" type="button" style="display:none;">Award Points & Next</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="row">
+          <strong id="panel-heading">Categories</strong>
+          <span class="meta" id="active-player-label"></span>
+        </div>
+        <div id="play-area"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const SEAT_COUNT = 4;
+      const BOT_NAMES = ["Lexi Bot", "Quiz Bot", "Word Bot", "Echo Bot"];
+      const LETTERS = "ABCDEFGHIJKLMNOPRSTW".split("");
+      const ROUND_SECONDS = 90;
+
+      const CATEGORIES = [
+        "A boy's name", "A girl's name", "An animal", "A food", "A city or town",
+        "Something in a kitchen", "A movie title", "A song or band", "A sport or game",
+        "A cartoon character", "Something cold", "A vegetable", "A fruit",
+        "Something you wear", "A job or occupation", "A school subject",
+        "Something at a beach", "A vacation spot", "A sweet or dessert",
+        "Something that flies", "A tool", "A type of drink", "A hobby",
+        "Something in a car", "A fictional creature", "A book title",
+        "Something found in a park", "A holiday item", "A board game or card game",
+        "Something shiny", "A household chore", "A reptile or amphibian"
+      ];
+
+      const BOT_WORD_BANK = {
+        A: ["Apple", "Austin", "Alligator", "Apron", "Avatar", "Almond", "Astronaut", "Archery"],
+        B: ["Banana", "Boston", "Bear", "Blender", "Batman", "Broccoli", "Baker", "Baseball"],
+        C: ["Cookie", "Chicago", "Cheetah", "Cup", "Cinderella", "Carrot", "Chef", "Chess"],
+        D: ["Donut", "Dallas", "Dolphin", "Dish", "Dumbo", "Date", "Doctor", "Darts"],
+        E: ["Egg", "El Paso", "Eagle", "Eraser", "Elf", "Eggplant", "Engineer", "Euchre"],
+        F: ["Fries", "Fargo", "Fox", "Fork", "Frozen", "Fig", "Firefighter", "Football"],
+        G: ["Grapes", "Grinnell", "Giraffe", "Glass", "Garfield", "Garlic", "Gardener", "Golf"],
+        H: ["Honey", "Houston", "Horse", "Hammer", "Hulk", "Hazelnut", "Healer", "Hockey"],
+        I: ["Ice cream", "Iowa City", "Iguana", "Iron", "Inception", "Iceberg", "Illustrator", "Ice skate"],
+        J: ["Jam", "Juneau", "Jaguar", "Jar", "Jumanji", "Jalapeno", "Judge", "Jenga"],
+        K: ["Kiwi", "Kansas City", "Kangaroo", "Kettle", "Kirby", "Kale", "King", "Karate"],
+        L: ["Lemon", "Lincoln", "Lion", "Ladle", "Lilo", "Lettuce", "Lawyer", "Lacrosse"],
+        M: ["Mango", "Miami", "Monkey", "Mug", "Mulan", "Mushroom", "Mechanic", "Monopoly"],
+        N: ["Nachos", "Newton", "Narwhal", "Napkin", "Nemo", "Nutmeg", "Nurse", "Netball"],
+        O: ["Orange", "Omaha", "Otter", "Oven", "Olaf", "Onion", "Optometrist", "Orienteering"],
+        P: ["Pizza", "Phoenix", "Penguin", "Pan", "Pikachu", "Pepper", "Pilot", "Pickleball"],
+        R: ["Ramen", "Reno", "Raccoon", "Rolling pin", "Robin", "Radish", "Ranger", "Rugby"],
+        S: ["Strawberry", "Seattle", "Shark", "Spoon", "Shrek", "Spinach", "Sailor", "Soccer"],
+        T: ["Tacos", "Tampa", "Tiger", "Toaster", "Tarzan", "Tomato", "Teacher", "Tennis"],
+        W: ["Waffles", "Wichita", "Wolf", "Whisk", "Wall-E", "Walnut", "Writer", "Wrestling"]
+      };
+
+      const params = new URLSearchParams(window.location.search);
+      const roomCode = (params.get("room") || "").trim().toUpperCase();
+      let playerName = (params.get("name") || "").trim();
+      if (!playerName) {
+        try { playerName = (localStorage.getItem("family_hub_player_name") || "").trim(); } catch (_) {}
+      }
+
+      let deviceId = "dev_local";
+      try {
+        deviceId = localStorage.getItem("family_hub_device_id") || ("dev_" + Math.random().toString(36).slice(2, 9));
+        localStorage.setItem("family_hub_device_id", deviceId);
+      } catch (_) {}
+
+      const badge = document.getElementById("room-badge");
+      if (badge) badge.textContent = roomCode ? (playerName ? `Room ${roomCode} • ${playerName}` : `Room ${roomCode}`) : (playerName ? `Local • ${playerName}` : "Local Mode");
+      const hub = document.getElementById("back-hub");
+      if (hub && roomCode) hub.href = `../index.html?room=${encodeURIComponent(roomCode)}${playerName ? `&name=${encodeURIComponent(playerName)}` : ""}`;
+
+      function pickCategories(count = 8) {
+        return [...CATEGORIES].sort(() => Math.random() - 0.5).slice(0, count);
+      }
+
+      function makeSeat(idx, claimedBy = "", isBot = false, name = "", enabled = true) {
+        const fallback = isBot ? BOT_NAMES[idx % BOT_NAMES.length] : (claimedBy && playerName ? playerName : `Seat ${idx + 1}`);
+        return {
+          id: `seat_${idx + 1}`,
+          enabled,
+          claimedBy: isBot ? "" : claimedBy,
+          isBot,
+          name: name || fallback,
+          score: 0,
+          answers: Array(8).fill("")
+        };
+      }
+
+      function freshState(keepSeats = false) {
+        const seats = keepSeats && state && Array.isArray(state.players)
+          ? state.players.map(p => ({ ...p, answers: Array(8).fill("") }))
+          : Array.from({ length: SEAT_COUNT }, (_, i) => makeSeat(i, i === 0 ? deviceId : "", false, "", true));
+        return {
+          players: seats,
+          round: keepSeats && state ? (state.round || 1) + 1 : 1,
+          phase: "lobby", // lobby | playing | review
+          letter: "?",
+          categories: pickCategories(8),
+          endsAt: 0,
+          overrides: {}, // "catIdx_seatIdx": true/false
+          status: "Claim seats, then click Roll Letter & Start!",
+          updatedAt: Date.now()
+        };
+      }
+
+      let state = null;
+      try {
+        const saved = localStorage.getItem(`scatt_state_${roomCode || "local"}`);
+        if (saved) state = JSON.parse(saved);
+      } catch (_) {}
+      if (!state || !Array.isArray(state.players)) state = freshState(false);
+
+      let viewedSeatIdx = 0;
+      let timerInterval = null;
+
+      function saveAndRender() {
+        state.updatedAt = Date.now();
+        try { localStorage.setItem(`scatt_state_${roomCode || "local"}`, JSON.stringify(state)); } catch (_) {}
+        render();
+        if (window.__scattSync) window.__scattSync.push(state);
+      }
+
+      function fillBotAnswers() {
+        const bank = BOT_WORD_BANK[state.letter] || ["Apple", "Ball", "Cat", "Dog", "Echo", "Fish", "Goat", "Hat"];
+        state.players.forEach((p, sIdx) => {
+          if (!p.enabled || !p.isBot) return;
+          p.answers = state.categories.map((_, cIdx) => bank[(cIdx + sIdx) % bank.length]);
+        });
+      }
+
+      function startRound() {
+        state.letter = LETTERS[Math.floor(Math.random() * LETTERS.length)];
+        state.categories = pickCategories(8);
+        state.overrides = {};
+        state.players.forEach(p => { p.answers = Array(8).fill(""); });
+        state.phase = "playing";
+        state.endsAt = Date.now() + ROUND_SECONDS * 1000;
+        state.status = `Round ${state.round}: Words starting with "${state.letter}"!`;
+        startTimerTick();
+        saveAndRender();
+      }
+
+      function stopAndReview() {
+        if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+        fillBotAnswers();
+        state.phase = "review";
+        state.endsAt = 0;
+        state.status = "Review answers! Duplicates are automatically crossed out. Click any answer to toggle validity.";
+        saveAndRender();
+      }
+
+      function computeCellValid(cIdx, sIdx) {
+        const seat = state.players[sIdx];
+        if (!seat || !seat.enabled) return { valid: false, dup: false, text: "" };
+        const raw = (seat.answers && seat.answers[cIdx] ? seat.answers[cIdx] : "").trim();
+        if (!raw) return { valid: false, dup: false, text: "" };
+        const norm = raw.toLowerCase();
+        const overrideKey = `${cIdx}_${sIdx}`;
+        if (typeof state.overrides[overrideKey] === "boolean") {
+          return { valid: state.overrides[overrideKey], dup: false, text: raw };
+        }
+        let matches = 0;
+        state.players.forEach(other => {
+          if (!other.enabled) return;
+          const oRaw = (other.answers && other.answers[cIdx] ? other.answers[cIdx] : "").trim().toLowerCase();
+          if (oRaw && oRaw === norm) matches++;
+        });
+        const startsRight = state.letter === "?" || norm.startsWith(state.letter.toLowerCase());
+        const isDup = matches > 1;
+        return { valid: startsRight && !isDup, dup: isDup, text: raw };
+      }
+
+      function awardPointsAndNext() {
+        state.players.forEach((p, sIdx) => {
+          if (!p.enabled) return;
+          let pts = 0;
+          state.categories.forEach((_, cIdx) => {
+            if (computeCellValid(cIdx, sIdx).valid) pts += 1;
+          });
+          p.score = (Number(p.score) || 0) + pts;
+        });
+        const nextRound = freshState(true);
+        nextRound.status = `Points awarded! Ready for Round ${nextRound.round}.`;
+        state = nextRound;
+        saveAndRender();
+      }
+
+      function startTimerTick() {
+        if (timerInterval) clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+          if (state.phase !== "playing" || !state.endsAt) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            return;
+          }
+          const left = Math.max(0, Math.ceil((state.endsAt - Date.now()) / 1000));
+          const el = document.getElementById("timer-display");
+          if (el) {
+            el.textContent = `${left}s`;
+            el.classList.toggle("low", left <= 15);
+          }
+          if (left <= 0) {
+            stopAndReview();
+          }
+        }, 250);
+      }
+
+      function render() {
+        document.getElementById("round-num").textContent = String(state.round || 1);
+        document.getElementById("letter-die").textContent = state.letter || "?";
+        document.getElementById("status-text").textContent = state.status || "";
+
+        const timerEl = document.getElementById("timer-display");
+        if (state.phase === "playing" && state.endsAt) {
+          const left = Math.max(0, Math.ceil((state.endsAt - Date.now()) / 1000));
+          timerEl.textContent = `${left}s`;
+          timerEl.classList.toggle("low", left <= 15);
+        } else {
+          timerEl.textContent = state.phase === "review" ? "DONE" : `${ROUND_SECONDS}s`;
+          timerEl.classList.remove("low");
+        }
+
+        document.getElementById("start-round-btn").style.display = state.phase === "lobby" ? "block" : "none";
+        document.getElementById("end-round-btn").style.display = state.phase === "playing" ? "block" : "none";
+        document.getElementById("score-apply-btn").style.display = state.phase === "review" ? "block" : "none";
+
+        const seatsGrid = document.getElementById("seats-grid");
+        seatsGrid.innerHTML = "";
+        const activeCount = state.players.filter(p => p.enabled).length;
+        state.players.forEach((p, idx) => {
+          const isMine = p.enabled && !p.isBot && p.claimedBy && p.claimedBy === deviceId;
+          const seatLabel = !p.enabled
+            ? "Seat OFF"
+            : p.isBot
+              ? `Bot: ${p.name}`
+              : p.claimedBy
+                ? `Taken by ${p.name}`
+                : "Open Seat";
+
+          const card = document.createElement("div");
+          card.className = `seat-card${!p.enabled ? " seat-off" : ""}${idx === viewedSeatIdx ? " active-view" : ""}`;
+          card.innerHTML = `
+            <div class="row">
+              <strong>${p.name}</strong>
+              <span class="pill">Score: ${p.score || 0}</span>
+            </div>
+            <div class="row">
+              <span class="pill">${seatLabel}</span>
+            </div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button class="btn seat-btn${!p.enabled ? " seat-off-btn" : ""}" style="padding:3px 8px;font-size:0.72rem;" ${p.enabled && activeCount <= 1 ? "disabled" : ""}>${p.enabled ? "Seat: ON" : "Seat: OFF"}</button>
+              <button class="btn claim-btn" style="padding:3px 8px;font-size:0.72rem;" ${!p.enabled || isMine ? "disabled" : ""}>Claim</button>
+              <button class="btn bot-btn${p.isBot ? " bot-on" : ""}" style="padding:3px 8px;font-size:0.72rem;" ${!p.enabled ? "disabled" : ""}>${p.isBot ? "Bot: ON" : "Bot: OFF"}</button>
+              <button class="btn view-btn" style="padding:3px 8px;font-size:0.72rem;" ${!p.enabled ? "disabled" : ""}>${viewedSeatIdx === idx ? "Sheet Open" : "Edit Sheet"}</button>
+            </div>
+          `;
+          card.querySelector(".seat-btn").onclick = () => {
+            p.enabled = !p.enabled;
+            if (!p.enabled) p.isBot = false;
+            saveAndRender();
+          };
+          card.querySelector(".claim-btn").onclick = () => {
+            let nm = playerName || prompt("Enter your name:", `Player ${idx + 1}`) || `Player ${idx + 1}`;
+            playerName = nm.trim();
+            try { localStorage.setItem("family_hub_player_name", playerName); } catch (_) {}
+            p.isBot = false;
+            p.claimedBy = deviceId;
+            p.name = playerName;
+            viewedSeatIdx = idx;
+            state.status = `Seat ${idx + 1} is now taken by ${p.name}!`;
+            saveAndRender();
+          };
+          card.querySelector(".bot-btn").onclick = () => {
+            p.isBot = !p.isBot;
+            p.claimedBy = "";
+            p.name = p.isBot ? BOT_NAMES[idx % BOT_NAMES.length] : `Seat ${idx + 1}`;
+            saveAndRender();
+          };
+          card.querySelector(".view-btn").onclick = () => {
+            viewedSeatIdx = idx;
+            render();
+          };
+          seatsGrid.appendChild(card);
+        });
+
+        const area = document.getElementById("play-area");
+        const heading = document.getElementById("panel-heading");
+        const activeLabel = document.getElementById("active-player-label");
+        const activeSeat = state.players[viewedSeatIdx] || state.players[0];
+
+        if (state.phase === "review") {
+          heading.textContent = `Review Answers — Letter "${state.letter}"`;
+          activeLabel.textContent = "Click any word to toggle +1 / 0";
+          const enabledSeats = state.players.map((p, i) => ({ p, i })).filter(x => x.p.enabled);
+          let html = `<table class="review-table"><thead><tr><th>Category</th>`;
+          enabledSeats.forEach(({ p }) => { html += `<th>${p.name}</th>`; });
+          html += `</tr></thead><tbody>`;
+          state.categories.forEach((cat, cIdx) => {
+            html += `<tr><td><strong>${cIdx + 1}. ${cat}</strong></td>`;
+            enabledSeats.forEach(({ i: sIdx }) => {
+              const res = computeCellValid(cIdx, sIdx);
+              const cls = res.valid ? "valid" : "dup";
+              const label = res.text ? `${res.text}${res.valid ? " (+1)" : ""}` : "—";
+              html += `<td><button type="button" class="ans-btn ${cls}" data-c="${cIdx}" data-s="${sIdx}">${label}</button></td>`;
+            });
+            html += `</tr>`;
+          });
+          html += `</tbody></table>`;
+          area.innerHTML = html;
+          area.querySelectorAll(".ans-btn").forEach(btn => {
+            btn.onclick = () => {
+              const cIdx = Number(btn.dataset.c);
+              const sIdx = Number(btn.dataset.s);
+              const cur = computeCellValid(cIdx, sIdx);
+              state.overrides[`${cIdx}_${sIdx}`] = !cur.valid;
+              saveAndRender();
+            };
+          });
+        } else {
+          heading.textContent = state.phase === "lobby" ? "Upcoming Categories" : `Answer Sheet (${activeSeat.name})`;
+          activeLabel.textContent = state.phase === "lobby" ? "Roll the letter die to start!" : `Must start with "${state.letter}"`;
+          const list = document.createElement("div");
+          list.className = "cat-list";
+          state.categories.forEach((cat, cIdx) => {
+            const row = document.createElement("div");
+            row.className = "cat-row";
+            row.innerHTML = `<strong>${cIdx + 1}. ${cat}</strong>`;
+            const inp = document.createElement("input");
+            inp.type = "text";
+            inp.className = "cat-input";
+            inp.placeholder = state.phase === "playing" ? `Starts with ${state.letter}...` : "Waiting to start...";
+            inp.disabled = state.phase !== "playing" || activeSeat.isBot;
+            inp.value = (activeSeat.answers && activeSeat.answers[cIdx]) || "";
+            inp.oninput = () => {
+              if (!Array.isArray(activeSeat.answers)) activeSeat.answers = Array(8).fill("");
+              activeSeat.answers[cIdx] = inp.value;
+              try { localStorage.setItem(`scatt_state_${roomCode || "local"}`, JSON.stringify(state)); } catch (_) {}
+            };
+            inp.onchange = () => saveAndRender();
+            row.appendChild(inp);
+            list.appendChild(row);
+          });
+          area.innerHTML = "";
+          area.appendChild(list);
+        }
+      }
+
+      document.getElementById("start-round-btn").onclick = startRound;
+      document.getElementById("end-round-btn").onclick = stopAndReview;
+      document.getElementById("score-apply-btn").onclick = awardPointsAndNext;
+      document.getElementById("reset-seats-btn").onclick = () => { if (timerInterval) clearInterval(timerInterval); state = freshState(false); saveAndRender(); };
+      document.getElementById("new-round-btn").onclick = () => { if (timerInterval) clearInterval(timerInterval); state = freshState(true); saveAndRender(); };
+
+      window.__scattApplyRemote = (remote) => {
+        if (!remote || !Array.isArray(remote.players)) return;
+        if ((Number(remote.updatedAt) || 0) <= (Number(state.updatedAt) || 0)) return;
+        state = remote;
+        if (state.phase === "playing" && state.endsAt) startTimerTick();
+        render();
+      };
+
+      if (state.phase === "playing" && state.endsAt) startTimerTick();
+      render();
+    })();
+  </script>
+
+  <script type="module">
+    try {
+      const mod = await import("../firebase-config.js");
+      const code = new URLSearchParams(window.location.search).get("room") || "";
+      if (code && mod.isFirebaseConfigured && mod.db) {
+        window.__scattSync = {
+          push(st) { mod.set(mod.ref(mod.db, `rooms/${code.toUpperCase()}/games/scattergories/state`), st).catch(() => {}); }
+        };
+        mod.onValue(mod.ref(mod.db, `rooms/${code.toUpperCase()}/games/scattergories/state`), snap => {
+          if (window.__scattApplyRemote) window.__scattApplyRemote(snap.val());
+        });
+      }
+    } catch (_) {}
+  </script>
+</body>
+</html>
