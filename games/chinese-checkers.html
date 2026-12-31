@@ -169,7 +169,7 @@
         <strong id="turn-label">Turn</strong>
         <span class="meta">Tap a marble to move 1 hex or chain-jump across marbles into the opposite star tip!</span>
       </div>
-      <svg id="star-svg" class="star-svg" viewBox="-12.5 -12.5 25 25" role="img" aria-label="Chinese Checkers 6-point star board"></svg>
+      <svg id="star-svg" class="star-svg" viewBox="-14 -13.5 28 27" role="img" aria-label="Chinese Checkers 6-point star board"></svg>
     </div>
   </div>
 
@@ -215,36 +215,44 @@
         }
       }
 
-      // 2) Six 10-hole triangles (rows of 4, 3, 2, 1) pointing along each of the 6 hex directions:
-      // Each triangle starts at a 4-hole side of the center hex and steps outward by `dir`
-      // while narrowing from 4 -> 3 -> 2 -> 1 along the perpendicular tangent `tan`.
-      const TRI_SPECS = [
-        // dir 0 (q+1, r+0) -> base along q=4, r=-3..0, tangent (0, 1)
-        { baseQ: 4, baseR: -3, dQ: 1, dR: 0, tQ: 0, tR: 1 },
-        // dir 1 (q+1, r-1) -> base along r=-4, q=1..4, tangent (1, 0)
-        { baseQ: 1, baseR: -4, dQ: 1, dR: -1, tQ: 1, tR: 0 },
-        // dir 2 (q+0, r-1) -> base along q+r=-4 with q=-4..-1, r=0..-3, tangent (1, -1)
-        { baseQ: -4, baseR: 0, dQ: 0, dR: -1, tQ: 1, tR: -1 },
-        // dir 3 (q-1, r+0) -> base along q=-4, r=0..3, tangent (0, 1)
-        { baseQ: -4, baseR: 0, dQ: -1, dR: 0, tQ: 0, tR: 1 },
-        // dir 4 (q-1, r+1) -> base along r=4, q=-4..-1, tangent (1, 0)
-        { baseQ: -4, baseR: 4, dQ: -1, dR: 1, tQ: 1, tR: 0 },
-        // dir 5 (q+0, r+1) -> base along q+r=4 with q=1..4, r=3..0, tangent (1, -1)
-        { baseQ: 1, baseR: 3, dQ: 0, dR: 1, tQ: 1, tR: -1 }
-      ];
+      // 2) Six 10-hole triangles (rows of 4, 3, 2, 1) aligned directly with axial (q, r, s)
+      const TRIANGLES = [[], [], [], [], [], []];
 
-      const TRIANGLES = TRI_SPECS.map(spec => {
-        const keys = [];
-        for (let step = 1; step <= 4; step++) {
-          const countInRow = 5 - step; // 4, 3, 2, 1
-          for (let j = 0; j < countInRow; j++) {
-            const q = spec.baseQ + spec.dQ * step + spec.tQ * j;
-            const r = spec.baseR + spec.dR * step + spec.tR * j;
-            keys.push(addCoord(q, r));
+      for (let d = 1; d <= 4; d++) {
+        const rem = 4 - d; // 3, 2, 1, 0 -> gives 4, 3, 2, 1 items per row
+        for (let a = -3; a <= -3 + rem; a++) {
+          for (let b = -3; b <= -3 + rem; b++) {
+            // dir 0 (right): q = 4 + d, r = a, s = -q - r
+            const q0 = 4 + d, r0 = a;
+            if (Math.abs(-q0 - r0) <= 8) TRIANGLES[0].push(addCoord(q0, r0));
+
+            // dir 1 (top-right): r = -4 - d, q = 1 + (a + 3)
+            const r1 = -4 - d, q1 = 1 + (a + 3);
+            if (Math.abs(-q1 - r1) <= 8) TRIANGLES[1].push(addCoord(q1, r1));
+
+            // dir 2 (top-left): s = 4 + d, q = -4 + (a + 3), r = -q - s
+            const s2 = 4 + d, q2 = -4 + (a + 3), r2 = -q2 - s2;
+            TRIANGLES[2].push(addCoord(q2, r2));
+
+            // dir 3 (left): q = -4 - d, r = a
+            const q3 = -4 - d, r3 = a;
+            if (Math.abs(-q3 - r3) <= 8) TRIANGLES[3].push(addCoord(q3, r3));
+
+            // dir 4 (bottom-left): r = 4 + d, q = -4 + (a + 3)
+            const r4 = 4 + d, q4 = -4 + (a + 3);
+            if (Math.abs(-q4 - r4) <= 8) TRIANGLES[4].push(addCoord(q4, r4));
+
+            // dir 5 (bottom-right): s = -4 - d, q = 1 + (a + 3), r = -q - s
+            const s5 = -4 - d, q5 = 1 + (a + 3), r5 = -q5 - s5;
+            TRIANGLES[5].push(addCoord(q5, r5));
           }
         }
-        return keys;
-      });
+      }
+
+      // Deduplicate each triangle to exact 10 unique coordinates if needed
+      for (let t = 0; t < 6; t++) {
+        TRIANGLES[t] = Array.from(new Set(TRIANGLES[t])).slice(0, 10);
+      }
 
       function toXY(q, r) {
         const x = Math.sqrt(3) * (q + r / 2);
