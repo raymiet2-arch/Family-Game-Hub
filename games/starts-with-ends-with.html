@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Starts With / Ends With — Family Game Night Hub</title>
+  <style>
+    :root {
+      --bg-1: #0d2426;
+      --bg-2: #163b3f;
+      --card: rgba(15, 23, 42, 0.86);
+      --border: rgba(52, 211, 153, 0.3);
+      --amber: #fbbf24;
+      --cyan: #38bdf8;
+      --lime: #34d399;
+      --rose: #fb7185;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100dvh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #f8fafc;
+      background: linear-gradient(160deg, var(--bg-1), var(--bg-2));
+    }
+    .wrap {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .top, .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 16px;
+    }
+    .top, .row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.12);
+      text-decoration: none;
+    }
+    .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.22); }
+    .btn.primary { background: linear-gradient(135deg, var(--amber), #f59e0b); color: #0f172a; border: none; }
+    .btn.bot-on { background: rgba(56, 189, 248, 0.25); border-color: var(--cyan); color: #bae6fd; }
+    .btn.seat-off-btn { background: rgba(244, 63, 94, 0.22); border-color: var(--rose); color: #fecdd3; }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .meta { font-size: 0.82rem; color: rgba(248, 250, 252, 0.86); }
+
+    .seats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .seat-card {
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .seat-card.seat-off { opacity: 0.5; border-style: dashed; }
+    .seat-card.active-turn { border-color: var(--amber); box-shadow: 0 0 14px rgba(251, 191, 36, 0.35); }
+    .pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .chain-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 14px;
+      border-radius: 16px;
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .letter-badge {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--cyan), var(--lime));
+      color: #0f172a;
+      font-size: 1.8rem;
+      font-weight: 950;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .word-form {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .word-input {
+      flex: 1;
+      min-width: 200px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 1rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+    .history-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .chain-chip {
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(52, 211, 153, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+    .chain-chip .start-l { color: var(--cyan); }
+    .chain-chip .end-l { color: var(--amber); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <a id="back-hub" class="btn" href="../index.html">← Hub</a>
+        <strong>🔤 Starts With / Ends With</strong>
+        <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="reset-seats-btn" class="btn" type="button">Reset Seats</button>
+        <button id="new-game-btn" class="btn primary" type="button">New Chain</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="row">
+        <strong>4 Player Seats — Claim, Toggle Seat ON/OFF, or Bots</strong>
+        <span id="status-text" class="meta" style="color:var(--amber);font-weight:800;"></span>
+      </div>
+      <div id="seats-grid" class="seats-grid"></div>
+    </div>
+
+    <div class="panel">
+      <div class="chain-banner">
+        <div>
+          <div class="meta">Must Start With</div>
+          <div id="req-letter" class="letter-badge">A</div>
+        </div>
+        <div style="flex:1;min-width:200px;">
+          <div class="meta">Current Turn</div>
+          <div id="turn-name" style="font-size:1.2rem;font-weight:950;color:var(--amber);">Seat 1</div>
+          <div class="meta" id="streak-info">Chain Length: 0 • Target: 25 pts</div>
+        </div>
+      </div>
+
+      <form id="word-form" class="word-form">
+        <input id="word-input" class="word-input" type="text" maxlength="24" placeholder="Type a word..." autocomplete="off" />
+        <button id="submit-word-btn" class="btn primary" type="submit">Submit Word</button>
+      </form>
+
+      <div class="meta" style="margin-top:12px;">Word Chain History (Cyan = Starts With, Gold = Ends With):</div>
+      <div id="history-chips" class="history-chips"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const SEAT_COUNT = 4;
+      const BOT_NAMES = ["Alpha Bot", "Omega Bot", "Tempo Bot", "Lexis Bot"];
+      const WIN_SCORE = 25;
+
+      const WORD_BANK = [
+        "APPLE", "EAGLE", "ELEPHANT", "TIGER", "RIVER", "ROCKET", "TRAIN", "NIGHT",
+        "TOWER", "RAINBOW", "WIZARD", "DRAGON", "NEBULA", "ANCHOR", "ROBOT", "THUNDER",
+        "OCTOPUS", "SUNSET", "TORNADO", "OCEAN", "NEST", "TREE", "ENERGY", "YOGURT",
+        "TROPHY", "YACHT", "TIMBER", "RADAR", "ROCK", "KOALA", "ARROW", "WHALE",
+        "ECLIPSE", "EMBER", "REALM", "MAGNET", "TORCH", "HARBOR", "RANGER", "RHYTHM"
+      ];
+
+      const params = new URLSearchParams(window.location.search);
+      const roomCode = (params.get("room") || "").trim().toUpperCase();
+      let playerName = (params.get("name") || "").trim();
+      if (!playerName) {
+        try { playerName = (localStorage.getItem("family_hub_player_name") || "").trim(); } catch (_) {}
+      }
+
+      let deviceId = "dev_local";
+      try {
+        deviceId = localStorage.getItem("family_hub_device_id") || ("dev_" + Math.random().toString(36).slice(2, 9));
+        localStorage.setItem("family_hub_device_id", deviceId);
+      } catch (_) {}
+
+      const badge = document.getElementById("room-badge");
+      if (badge) badge.textContent = roomCode ? (playerName ? `Room ${roomCode} • ${playerName}` : `Room ${roomCode}`) : (playerName ? `Local • ${playerName}` : "Local Mode");
+      const hub = document.getElementById("back-hub");
+      if (hub && roomCode) hub.href = `../index.html?room=${encodeURIComponent(roomCode)}${playerName ? `&name=${encodeURIComponent(playerName)}` : ""}`;
+
+      function makeSeat(idx, claimedBy = "", isBot = false, name = "", enabled = true) {
+        const fallback = isBot ? BOT_NAMES[idx % BOT_NAMES.length] : (claimedBy && playerName ? playerName : `Seat ${idx + 1}`);
+        return {
+          id: `seat_${idx + 1}`,
+          enabled,
+          claimedBy: isBot ? "" : claimedBy,
+          isBot,
+          name: name || fallback,
+          score: 0,
+          streak: 0
+        };
+      }
+
+      function freshState(keepSeats = false) {
+        const seats = keepSeats && state && Array.isArray(state.players)
+          ? state.players.map(p => ({ ...p, score: 0, streak: 0 }))
+          : Array.from({ length: SEAT_COUNT }, (_, i) => makeSeat(i, i === 0 ? deviceId : "", false, "", true));
+        const startLetter = "ABCDEFGHIJKLMNOPRSTW"[Math.floor(Math.random() * 20)];
+        const firstIdx = Math.max(0, seats.findIndex(s => s.enabled));
+        return {
+          players: seats,
+          turnIdx: firstIdx,
+          requiredLetter: startLetter,
+          usedWords: [],
+          history: [],
+          gameOver: false,
+          winnerIdx: -1,
+          status: `Start with a word beginning with "${startLetter}"!`,
+          updatedAt: Date.now()
+        };
+      }
+
+      let state = null;
+      try {
+        const saved = localStorage.getItem(`swew_state_${roomCode || "local"}`);
+        if (saved) state = JSON.parse(saved);
+      } catch (_) {}
+      if (!state || !Array.isArray(state.players)) state = freshState(false);
+
+      let botTimer = null;
+
+      function saveAndRender() {
+        state.updatedAt = Date.now();
+        try { localStorage.setItem(`swew_state_${roomCode || "local"}`, JSON.stringify(state)); } catch (_) {}
+        render();
+        if (window.__swewSync) window.__swewSync.push(state);
+      }
+
+      function advanceTurn() {
+        let next = (state.turnIdx + 1) % SEAT_COUNT;
+        let guard = 0;
+        while (!state.players[next].enabled && guard < SEAT_COUNT) {
+          next = (next + 1) % SEAT_COUNT;
+          guard++;
+        }
+        state.turnIdx = next;
+      }
+
+      function submitWord(rawWord) {
+        if (state.gameOver) return;
+        const pIdx = state.turnIdx;
+        const seat = state.players[pIdx];
+        if (!seat || !seat.enabled) return;
+
+        const clean = (rawWord || "").toUpperCase().replace(/[^A-Z]/g, "").trim();
+        if (clean.length < 2) {
+          state.status = "Enter a word with at least 2 letters.";
+          saveAndRender();
+          return;
+        }
+        if (clean[0] !== state.requiredLetter) {
+          state.status = `"${clean}" must start with "${state.requiredLetter}"!`;
+          saveAndRender();
+          return;
+        }
+        if (state.usedWords.includes(clean)) {
+          state.status = `"${clean}" was already used in this chain!`;
+          saveAndRender();
+          return;
+        }
+
+        const endLetter = clean[clean.length - 1];
+        seat.streak = (Number(seat.streak) || 0) + 1;
+        const gained = 2 + Math.min(3, seat.streak - 1);
+        seat.score = (Number(seat.score) || 0) + gained;
+        state.usedWords.push(clean);
+        state.history.push({ word: clean, by: seat.name, start: clean[0], end: endLetter, pts: gained });
+        state.requiredLetter = endLetter;
+
+        if (seat.score >= WIN_SCORE) {
+          state.gameOver = true;
+          state.winnerIdx = pIdx;
+          state.status = `🏆 ${seat.name} reached ${seat.score} pts with "${clean}" and wins!`;
+        } else {
+          advanceTurn();
+          const nextSeat = state.players[state.turnIdx];
+          state.status = `${seat.name} played "${clean}" (+${gained} pts) → ${nextSeat.name}'s turn starting with "${endLetter}".`;
+        }
+        saveAndRender();
+      }
+
+      function pickBotWord(letter, usedSet) {
+        const matches = WORD_BANK.filter(w => w.startsWith(letter) && !usedSet.has(w));
+        if (matches.length) return matches[Math.floor(Math.random() * matches.length)];
+        const fallbackSuffixes = ["ING", "ARD", "TON", "ERY", "ORN"];
+        const suf = fallbackSuffixes[Math.floor(Math.random() * fallbackSuffixes.length)];
+        return `${letter}R${suf}`;
+      }
+
+      function scheduleBot() {
+        if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+        if (state.gameOver) return;
+        const seat = state.players[state.turnIdx];
+        if (!seat || !seat.enabled || !seat.isBot) return;
+        botTimer = setTimeout(() => {
+          const cur = state.players[state.turnIdx];
+          if (!cur || !cur.enabled || !cur.isBot || state.gameOver) return;
+          submitWord(pickBotWord(state.requiredLetter, new Set(state.usedWords)));
+        }, 700);
+      }
+
+      function render() {
+        document.getElementById("status-text").textContent = state.status || "";
+        document.getElementById("req-letter").textContent = state.requiredLetter || "A";
+        const cur = state.players[state.turnIdx] || state.players[0];
+        document.getElementById("turn-name").textContent = state.gameOver
+          ? `Winner: ${state.players[state.winnerIdx] ? state.players[state.winnerIdx].name : "Champion"}`
+          : `${cur.name} (${cur.isBot ? "Bot" : "Player"})`;
+        document.getElementById("streak-info").textContent = `Chain Length: ${state.history.length} • First to ${WIN_SCORE} pts`;
+
+        const seatsGrid = document.getElementById("seats-grid");
+        seatsGrid.innerHTML = "";
+        const activeCount = state.players.filter(p => p.enabled).length;
+        state.players.forEach((p, idx) => {
+          const isMine = p.enabled && !p.isBot && p.claimedBy && p.claimedBy === deviceId;
+          const seatLabel = !p.enabled
+            ? "Seat OFF"
+            : p.isBot
+              ? `Bot: ${p.name}`
+              : p.claimedBy
+                ? `Taken by ${p.name}`
+                : "Open Seat";
+
+          const card = document.createElement("div");
+          card.className = `seat-card${!p.enabled ? " seat-off" : ""}${p.enabled && idx === state.turnIdx && !state.gameOver ? " active-turn" : ""}`;
+          card.innerHTML = `
+            <div class="row">
+              <strong>${p.name}</strong>
+              <span class="pill">Pts: ${p.score || 0}</span>
+            </div>
+            <div class="row">
+              <span class="pill">${seatLabel}</span>
+              <span class="pill">Streak: ${p.streak || 0}</span>
+            </div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button class="btn seat-btn${!p.enabled ? " seat-off-btn" : ""}" style="padding:3px 8px;font-size:0.72rem;" ${p.enabled && activeCount <= 1 ? "disabled" : ""}>${p.enabled ? "Seat: ON" : "Seat: OFF"}</button>
+              <button class="btn claim-btn" style="padding:3px 8px;font-size:0.72rem;" ${!p.enabled || isMine ? "disabled" : ""}>Claim</button>
+              <button class="btn bot-btn${p.isBot ? " bot-on" : ""}" style="padding:3px 8px;font-size:0.72rem;" ${!p.enabled ? "disabled" : ""}>${p.isBot ? "Bot: ON" : "Bot: OFF"}</button>
+            </div>
+          `;
+          card.querySelector(".seat-btn").onclick = () => {
+            p.enabled = !p.enabled;
+            if (!p.enabled) p.isBot = false;
+            if (state.turnIdx === idx) advanceTurn();
+            saveAndRender();
+          };
+          card.querySelector(".claim-btn").onclick = () => {
+            let nm = playerName || prompt("Enter your name:", `Player ${idx + 1}`) || `Player ${idx + 1}`;
+            playerName = nm.trim();
+            try { localStorage.setItem("family_hub_player_name", playerName); } catch (_) {}
+            p.isBot = false;
+            p.claimedBy = deviceId;
+            p.name = playerName;
+            state.status = `Seat ${idx + 1} is now taken by ${p.name}!`;
+            saveAndRender();
+          };
+          card.querySelector(".bot-btn").onclick = () => {
+            p.isBot = !p.isBot;
+            p.claimedBy = "";
+            p.name = p.isBot ? BOT_NAMES[idx % BOT_NAMES.length] : `Seat ${idx + 1}`;
+            saveAndRender();
+          };
+          seatsGrid.appendChild(card);
+        });
+
+        const inp = document.getElementById("word-input");
+        const sub = document.getElementById("submit-word-btn");
+        const canHumanAct = !state.gameOver && cur && cur.enabled && !cur.isBot && (!cur.claimedBy || cur.claimedBy === deviceId);
+        inp.disabled = !canHumanAct;
+        sub.disabled = !canHumanAct;
+
+        const chips = document.getElementById("history-chips");
+        chips.innerHTML = [...state.history].reverse().map(h => {
+          const mid = h.word.slice(1, -1);
+          const last = h.word.length > 1 ? `<span class="end-l">${h.word.slice(-1)}</span>` : "";
+          return `<div class="chain-chip"><span class="start-l">${h.word[0]}</span>${mid}${last} <span class="meta">(${h.by}, +${h.pts})</span></div>`;
+        }).join("");
+
+        scheduleBot();
+      }
+
+      document.getElementById("word-form").onsubmit = (e) => {
+        e.preventDefault();
+        const inp = document.getElementById("word-input");
+        const val = inp.value;
+        inp.value = "";
+        submitWord(val);
+      };
+      document.getElementById("reset-seats-btn").onclick = () => { state = freshState(false); saveAndRender(); };
+      document.getElementById("new-game-btn").onclick = () => { state = freshState(true); saveAndRender(); };
+
+      window.__swewApplyRemote = (remote) => {
+        if (!remote || !Array.isArray(remote.players)) return;
+        if ((Number(remote.updatedAt) || 0) <= (Number(state.updatedAt) || 0)) return;
+        state = remote;
+        render();
+      };
+
+      render();
+    })();
+  </script>
+
+  <script type="module">
+    try {
+      const mod = await import("../firebase-config.js");
+      const code = new URLSearchParams(window.location.search).get("room") || "";
+      if (code && mod.isFirebaseConfigured && mod.db) {
+        window.__swewSync = {
+          push(st) { mod.set(mod.ref(mod.db, `rooms/${code.toUpperCase()}/games/starts_with_ends_with/state`), st).catch(() => {}); }
+        };
+        mod.onValue(mod.ref(mod.db, `rooms/${code.toUpperCase()}/games/starts_with_ends_with/state`), snap => {
+          if (window.__swewApplyRemote) window.__swewApplyRemote(snap.val());
+        });
+      }
+    } catch (_) {}
+  </script>
+</body>
+</html>
