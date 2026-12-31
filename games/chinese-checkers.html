@@ -119,7 +119,7 @@
     }
     .star-svg {
       width: 100%;
-      max-width: 720px;
+      max-width: 680px;
       height: auto;
       aspect-ratio: 1 / 1;
       border-radius: 22px;
@@ -165,11 +165,11 @@
     </div>
 
     <div class="panel board-stage">
-      <div class="row" style="width:100%;max-width:720px;">
+      <div class="row" style="width:100%;max-width:680px;">
         <strong id="turn-label">Turn</strong>
         <span class="meta">10 marbles per player • Tap a marble to step 1 hex or chain-jump to the opposite point</span>
       </div>
-      <svg id="star-svg" class="star-svg" viewBox="-14 -12 28 24" role="img" aria-label="Chinese Checkers 6-point star board"></svg>
+      <svg id="star-svg" class="star-svg" viewBox="-8.2 -8.2 16.4 16.4" role="img" aria-label="Chinese Checkers 6-point star board"></svg>
     </div>
   </div>
 
@@ -178,10 +178,10 @@
       const SEAT_COUNT = 4;
       const BOT_NAMES = ["Jade Bot", "Ruby Bot", "Cobalt Bot", "Solar Bot"];
 
-      // 6 star triangles (10 holes each):
-      // 0: Top (opposite 3: Bottom)
-      // 1: Top-Right (opposite 4: Bottom-Left)
-      // 2: Bottom-Right (opposite 5: Top-Left)
+      // Opposite pairs:
+      // 0 (Top) <-> 3 (Bottom)
+      // 1 (Top-Right) <-> 4 (Bottom-Left)
+      // 2 (Bottom-Right) <-> 5 (Top-Left)
       const MARBLE_SETS = [
         { name: "Ruby Red",      fill: "#ef4444", stroke: "#7f1d1d", homeTri: 0, goalTri: 3 },
         { name: "Emerald Green", fill: "#10b981", stroke: "#064e3b", homeTri: 3, goalTri: 0 },
@@ -191,19 +191,8 @@
         { name: "Coral Rose",    fill: "#f43f5e", stroke: "#881337", homeTri: 5, goalTri: 2 }
       ];
 
-      // Construct exact 121-hole star on a staggered hex grid:
-      // Row index r in 0..16, step dx = 1.0 between adjacent holes in the same row,
-      // dy = Math.sqrt(3) * 0.5 between rows, with x = col * 1.0 (where col is half-integer or integer).
-      // Using odd/even staggered columns:
-      // For row r (0..16), valid column indices c are integers such that (c + r) is even!
-      // Let's verify: in a triangular/hex lattice where each row shifts horizontally by 0.5:
-      // Let x = c * 0.5, y = (r - 8) * (Math.sqrt(3) * 0.5), where c has the same parity as r.
-      // Horizontal neighbors: c - 2 and c + 2 (distance = 1.0 in x).
-      // Upper-left & upper-right neighbors (r - 1): c - 1 and c + 1 (distance = hypot(0.5, sqrt(3)/2) = 1.0!).
-      // Lower-left & lower-right neighbors (r + 1): c - 1 and c + 1 (distance = 1.0!).
-      // Every single one of the 6 neighbors has exact center-to-center distance = 1.0!
       const DY = Math.sqrt(3) * 0.5;
-      const nodes = new Map(); // key "r,c" -> { r, c, x, y, key, tri }
+      const nodes = new Map();
       const triangles = [[], [], [], [], [], []];
 
       function addNode(r, c, tri = -1) {
@@ -218,22 +207,20 @@
             key,
             tri
           });
-        } else if (tri >= 0 && nodes.get(key).tri < 0) {
-          nodes.get(key).tri = tri;
         }
         if (tri >= 0 && !triangles[tri].includes(key)) {
           triangles[tri].push(key);
         }
       }
 
-      // 1) Top point (tri 0): rows 0..3 -> widths 1, 2, 3, 4 (10 holes)
+      // 1) Top point (tri 0): rows 0..3 -> 1, 2, 3, 4 holes (10 total)
       for (let r = 0; r <= 3; r++) {
         const count = r + 1;
         const startC = -(count - 1);
         for (let i = 0; i < count; i++) addNode(r, startC + i * 2, 0);
       }
 
-      // 2) Bottom point (tri 3): rows 13..16 -> widths 4, 3, 2, 1 (10 holes)
+      // 2) Bottom point (tri 3): rows 13..16 -> 4, 3, 2, 1 holes (10 total)
       for (let r = 13; r <= 16; r++) {
         const count = 17 - r;
         const startC = -(count - 1);
@@ -241,8 +228,11 @@
       }
 
       // 3) Center 9-row band: rows 4..12 -> widths 9, 10, 11, 12, 13, 12, 11, 10, 9
-      // Plus Top-Left (tri 5), Top-Right (tri 1), Bottom-Left (tri 4), Bottom-Right (tri 2)
-      // Each of those 4 side triangles has rows of length 4, 3, 2, 1 along the outer edges of rows 4..7 and 9..12!
+      // Outer 10-hole triangles are strictly:
+      // - Top-Right (tri 1): rows 4..7, rightmost (8 - r) holes (4, 3, 2, 1)
+      // - Top-Left (tri 5): rows 4..7, leftmost (8 - r) holes (4, 3, 2, 1)
+      // - Bottom-Right (tri 2): rows 9..12, rightmost (r - 8) holes (1, 2, 3, 4)
+      // - Bottom-Left (tri 4): rows 9..12, leftmost (r - 8) holes (1, 2, 3, 4)
       const centerWidths = [9, 10, 11, 12, 13, 12, 11, 10, 9];
       for (let idx = 0; idx < centerWidths.length; idx++) {
         const r = 4 + idx;
@@ -251,21 +241,21 @@
         for (let i = 0; i < w; i++) {
           const c = startC + i * 2;
           let tri = -1;
-          // Top-Right triangle (tri 1): rows 4..7, rightmost 4,3,2,1 holes
-          if (r >= 4 && r <= 7 && i >= w - (8 - r)) tri = 1;
-          // Top-Left triangle (tri 5): rows 4..7, leftmost 4,3,2,1 holes
-          if (r >= 4 && r <= 7 && i < (8 - r)) tri = 5;
-          // Bottom-Right triangle (tri 2): rows 9..12, rightmost 1,2,3,4 holes
-          if (r >= 9 && r <= 12 && i >= w - (r - 8)) tri = 2;
-          // Bottom-Left triangle (tri 4): rows 9..12, leftmost 1,2,3,4 holes
-          if (r >= 9 && r <= 12 && i < (r - 8)) tri = 4;
+          if (r >= 4 && r <= 7) {
+            const sideLen = 8 - r; // 4, 3, 2, 1
+            if (i >= w - sideLen) tri = 1;
+            else if (i < sideLen) tri = 5;
+          } else if (r >= 9 && r <= 12) {
+            const sideLen = r - 8; // 1, 2, 3, 4
+            if (i >= w - sideLen) tri = 2;
+            else if (i < sideLen) tri = 4;
+          }
           addNode(r, c, tri);
         }
       }
 
       const allNodes = Array.from(nodes.values());
 
-      // Exact 6 hex neighbor offsets in (dr, dc) on this staggered lattice:
       const HEX_DELTAS = [
         [0, -2],  // Left
         [0, 2],   // Right
@@ -616,7 +606,6 @@
         const svg = document.getElementById("star-svg");
         svg.innerHTML = "";
 
-        // Faint lattice lines between adjacent holes
         allNodes.forEach(nd => {
           for (const [dr, dc] of [[0, 2], [1, -1], [1, 1]]) {
             const nk = `${nd.r + dr},${nd.c + dc}`;
@@ -627,8 +616,8 @@
               line.setAttribute("y1", nd.y.toFixed(3));
               line.setAttribute("x2", nb.x.toFixed(3));
               line.setAttribute("y2", nb.y.toFixed(3));
-              line.setAttribute("stroke", "rgba(148, 163, 184, 0.14)");
-              line.setAttribute("stroke-width", "0.05");
+              line.setAttribute("stroke", "rgba(148, 163, 184, 0.16)");
+              line.setAttribute("stroke-width", "0.045");
               svg.appendChild(line);
             }
           }
@@ -642,22 +631,22 @@
           const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
           circle.setAttribute("cx", nd.x.toFixed(3));
           circle.setAttribute("cy", nd.y.toFixed(3));
-          circle.setAttribute("r", ownerIdx !== undefined ? "0.42" : isTarget ? "0.34" : "0.24");
+          circle.setAttribute("r", ownerIdx !== undefined ? "0.41" : isTarget ? "0.33" : "0.22");
           circle.setAttribute("class", "hole-circle");
 
           if (ownerIdx !== undefined && state.players[ownerIdx]) {
             const mSet = MARBLE_SETS[state.players[ownerIdx].colorIdx % MARBLE_SETS.length];
             circle.setAttribute("fill", mSet.fill);
             circle.setAttribute("stroke", isSelected ? "#ffffff" : mSet.stroke);
-            circle.setAttribute("stroke-width", isSelected ? "0.12" : "0.07");
+            circle.setAttribute("stroke-width", isSelected ? "0.12" : "0.065");
           } else if (isTarget) {
             circle.setAttribute("fill", "rgba(52, 211, 153, 0.35)");
             circle.setAttribute("stroke", "#34d399");
-            circle.setAttribute("stroke-width", "0.09");
+            circle.setAttribute("stroke-width", "0.085");
           } else {
-            circle.setAttribute("fill", "rgba(15, 23, 42, 0.75)");
-            circle.setAttribute("stroke", "rgba(148, 163, 184, 0.38)");
-            circle.setAttribute("stroke-width", "0.05");
+            circle.setAttribute("fill", "rgba(15, 23, 42, 0.78)");
+            circle.setAttribute("stroke", "rgba(148, 163, 184, 0.42)");
+            circle.setAttribute("stroke-width", "0.045");
           }
 
           circle.onclick = () => {
