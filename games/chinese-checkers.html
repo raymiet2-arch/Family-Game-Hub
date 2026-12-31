@@ -56,6 +56,7 @@
     }
     .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.22); }
     .btn.primary { background: linear-gradient(135deg, var(--amber), #f59e0b); color: #0f172a; border: none; }
+    .btn.claimed { background: rgba(52, 211, 153, 0.22); border-color: var(--lime); color: #a7f3d0; }
     .btn.bot-on { background: rgba(56, 189, 248, 0.25); border-color: var(--cyan); color: #bae6fd; }
     .btn.seat-off-btn { background: rgba(244, 63, 94, 0.22); border-color: var(--rose); color: #fecdd3; }
     .btn:disabled { opacity: 0.42; cursor: not-allowed; }
@@ -158,7 +159,7 @@
 
     <div class="panel">
       <div class="row">
-        <strong>4–6 Marble Seats — Claim, Toggle Seat ON/OFF, or Bots</strong>
+        <strong>4–6 Marble Seats — Choose or Unclaim Any Seat, Toggle Seat ON/OFF, or Bots</strong>
         <span id="status-text" class="meta" style="color:var(--amber);font-weight:800;"></span>
       </div>
       <div id="seats-grid" class="seats-grid"></div>
@@ -169,7 +170,7 @@
         <strong id="turn-label">Turn</strong>
         <span class="meta">Tap a marble to move 1 hex or chain-jump across marbles into the opposite star tip!</span>
       </div>
-      <svg id="star-svg" class="star-svg" viewBox="-11 -11 22 22" role="img" aria-label="Chinese Checkers 6-point star board"></svg>
+      <svg id="star-svg" class="star-svg" viewBox="-12 -12 24 24" role="img" aria-label="Chinese Checkers 6-point star board"></svg>
     </div>
   </div>
 
@@ -178,17 +179,16 @@
       const SEAT_COUNT = 4;
       const BOT_NAMES = ["Jade Bot", "Ruby Bot", "Cobalt Bot", "Solar Bot"];
 
-      // 6 distinct marble color sets around the 6 star points (0..5)
+      // 6 distinct marble color sets with opposite home/goal star triangles
       const MARBLE_SETS = [
-        { name: "Ruby Red",     fill: "#ef4444", hi: "#fca5a5", stroke: "#7f1d1d", homeDir: 0, goalDir: 3 },
-        { name: "Sapphire Blue", fill: "#3b82f6", hi: "#93c5fd", stroke: "#1e3a8a", homeDir: 3, goalDir: 0 },
-        { name: "Emerald Green",fill: "#10b981", hi: "#6ee7b7", stroke: "#064e3b", homeDir: 1, goalDir: 4 },
-        { name: "Amber Gold",   fill: "#f59e0b", hi: "#fde68a", stroke: "#78350f", homeDir: 4, goalDir: 1 },
-        { name: "Amethyst Purp",fill: "#a855f7", hi: "#e9d5ff", stroke: "#4c1d95", homeDir: 2, goalDir: 5 },
-        { name: "Coral Rose",   fill: "#f43f5e", hi: "#fecdd3", stroke: "#881337", homeDir: 5, goalDir: 2 }
+        { name: "Ruby Red",      fill: "#ef4444", stroke: "#7f1d1d", homeTri: 0, goalTri: 3 },
+        { name: "Sapphire Blue", fill: "#3b82f6", stroke: "#1e3a8a", homeTri: 3, goalTri: 0 },
+        { name: "Emerald Green", fill: "#10b981", stroke: "#064e3b", homeTri: 1, goalTri: 4 },
+        { name: "Amber Gold",    fill: "#f59e0b", stroke: "#78350f", homeTri: 4, goalTri: 1 },
+        { name: "Amethyst Purp", fill: "#a855f7", stroke: "#4c1d95", homeTri: 2, goalTri: 5 },
+        { name: "Coral Rose",    fill: "#f43f5e", stroke: "#881337", homeTri: 5, goalTri: 2 }
       ];
 
-      // Axial hex coordinates (q, r) for standard Chinese Checkers 121-hole star
       const DIRS = [
         [1, 0], [1, -1], [0, -1],
         [-1, 0], [-1, 1], [0, 1]
@@ -196,20 +196,33 @@
 
       function keyOf(q, r) { return `${q},${r}`; }
 
+      // True 6-pointed star (121 holes):
+      // Center hex has max(|q|, |r|, |s|) <= 4 (61 holes).
+      // Each of the 6 star points has 10 holes extending outward along a side of the center hex:
+      // Tri 0 (East / Right):       q >= 5,  r <= 0,  s <= 0  (q + r <= 4 -> q - (-r) <= 4 => q + r <= 4, s = -q-r => r >= -4, q + r <= 4)
+      // Let's verify exact hex-star inequalities:
+      // In cube coords (q, r, s) with q + r + s = 0:
+      // Center hex: |q| <= 4, |r| <= 4, |s| <= 4.
+      // Arm +q (East):       q >= 5,  r <= 0,  s <= 0  (so r in [-4..0], s in [-4..0], q = -r-s in [5..8])
+      // Arm -q (West):       q <= -5, r >= 0,  s >= 0  (so r in [0..4],  s in [0..4],  q = -r-s in [-8..-5])
+      // Arm -r (North-East): r <= -5, q >= 0,  s >= 0  (so q in [0..4],  s in [0..4],  r = -q-s in [-8..-5])
+      // Arm +r (South-West): r >= 5,  q <= 0,  s <= 0  (so q in [-4..0], s in [-4..0], r = -q-s in [5..8])
+      // Arm +s (North-West): s >= 5,  q <= 0,  r <= 0  (so q in [-4..0], r in [-4..0], s = -q-r in [5..8])
+      // Arm -s (South-East): s <= -5, q >= 0,  r >= 0  (so q in [0..4],  r in [0..4],  s = -q-r in [-8..-5])
       const allCoords = [];
       const coordSet = new Set();
       for (let q = -8; q <= 8; q++) {
         for (let r = -8; r <= 8; r++) {
           const s = -q - r;
-          const m = Math.max(Math.abs(q), Math.abs(r), Math.abs(s));
-          const c1 = Math.abs(q) <= 4 && Math.abs(r) <= 4 && Math.abs(s) <= 4;
-          const c2 = Math.abs(r) <= 4 && Math.abs(s) <= 4 && q >= 4 && q <= 8;
-          const c3 = Math.abs(q) <= 4 && Math.abs(s) <= 4 && r >= 4 && r <= 8;
-          const c4 = Math.abs(q) <= 4 && Math.abs(r) <= 4 && s >= 4 && s <= 8;
-          const c5 = Math.abs(r) <= 4 && Math.abs(s) <= 4 && q <= -4 && q >= -8;
-          const c6 = Math.abs(q) <= 4 && Math.abs(s) <= 4 && r <= -4 && r >= -8;
-          const c7 = Math.abs(q) <= 4 && Math.abs(r) <= 4 && s <= -4 && s >= -8;
-          if (m <= 8 && (c1 || c2 || c3 || c4 || c5 || c6 || c7)) {
+          if (Math.abs(s) > 8) continue;
+          const inCenter = Math.abs(q) <= 4 && Math.abs(r) <= 4 && Math.abs(s) <= 4;
+          const inEast   = q >= 5  && r <= 0  && s <= 0;
+          const inWest   = q <= -5 && r >= 0  && s >= 0;
+          const inNE     = r <= -5 && q >= 0  && s >= 0;
+          const inSW     = r >= 5  && q <= 0  && s <= 0;
+          const inNW     = s >= 5  && q <= 0  && r <= 0;
+          const inSE     = s <= -5 && q >= 0  && r >= 0;
+          if (inCenter || inEast || inWest || inNE || inSW || inNW || inSE) {
             const k = keyOf(q, r);
             if (!coordSet.has(k)) {
               coordSet.add(k);
@@ -219,14 +232,13 @@
         }
       }
 
-      // 6 triangle tips of 10 holes each
       const TRIANGLES = [
-        allCoords.filter(c => c.q >= 5).map(c => c.key),                 // dir 0: right tip
-        allCoords.filter(c => c.r <= -5).map(c => c.key),                // dir 1: top-right tip
-        allCoords.filter(c => c.s >= 5).map(c => c.key),                 // dir 2: top-left tip
-        allCoords.filter(c => c.q <= -5).map(c => c.key),                // dir 3: left tip
-        allCoords.filter(c => c.r >= 5).map(c => c.key),                 // dir 4: bottom-left tip
-        allCoords.filter(c => c.s <= -5).map(c => c.key)                 // dir 5: bottom-right tip
+        allCoords.filter(c => c.q >= 5  && c.r <= 0  && c.s <= 0).map(c => c.key), // 0: East
+        allCoords.filter(c => c.r <= -5 && c.q >= 0  && c.s >= 0).map(c => c.key), // 1: North-East
+        allCoords.filter(c => c.s >= 5  && c.q <= 0  && c.r <= 0).map(c => c.key), // 2: North-West
+        allCoords.filter(c => c.q <= -5 && c.r >= 0  && c.s >= 0).map(c => c.key), // 3: West
+        allCoords.filter(c => c.r >= 5  && c.q <= 0  && c.s <= 0).map(c => c.key), // 4: South-West
+        allCoords.filter(c => c.s <= -5 && c.q >= 0  && c.r >= 0).map(c => c.key)  // 5: South-East
       ];
 
       function toXY(q, r) {
@@ -255,17 +267,13 @@
 
       function makeSeat(idx, claimedBy = "", isBot = false, name = "", enabled = true) {
         const mSet = MARBLE_SETS[idx % MARBLE_SETS.length];
-        const fallback = isBot ? BOT_NAMES[idx % BOT_NAMES.length] : (claimedBy && playerName ? playerName : `Seat ${idx + 1}`);
         return {
           id: `seat_${idx + 1}`,
           enabled,
           claimedBy: isBot ? "" : claimedBy,
           isBot,
-          name: name || fallback,
-          colorIdx: idx % MARBLE_SETS.length,
-          colorName: mSet.name,
-          homeDir: mSet.homeDir,
-          goalDir: mSet.goalDir
+          name: name || (isBot ? BOT_NAMES[idx % BOT_NAMES.length] : `Seat ${idx + 1}`),
+          colorIdx: idx % MARBLE_SETS.length
         };
       }
 
@@ -274,7 +282,7 @@
         seats.forEach((seat, idx) => {
           if (!seat.enabled) return;
           const mSet = MARBLE_SETS[seat.colorIdx % MARBLE_SETS.length];
-          const homeKeys = TRIANGLES[mSet.homeDir % TRIANGLES.length] || [];
+          const homeKeys = TRIANGLES[mSet.homeTri % TRIANGLES.length] || [];
           homeKeys.forEach(k => {
             marbles[k] = idx;
           });
@@ -284,8 +292,11 @@
 
       function freshState(keepSeats = false) {
         const seats = keepSeats && state && Array.isArray(state.players)
-          ? state.players.map((p, i) => ({ ...p, colorIdx: i % MARBLE_SETS.length, colorName: MARBLE_SETS[i % MARBLE_SETS.length].name, homeDir: MARBLE_SETS[i % MARBLE_SETS.length].homeDir, goalDir: MARBLE_SETS[i % MARBLE_SETS.length].goalDir }))
-          : Array.from({ length: SEAT_COUNT }, (_, i) => makeSeat(i, i === 0 ? deviceId : "", false, "", true));
+          ? state.players.map((p, i) => ({
+              ...p,
+              colorIdx: typeof p.colorIdx === "number" ? p.colorIdx : (i % MARBLE_SETS.length)
+            }))
+          : Array.from({ length: SEAT_COUNT }, (_, i) => makeSeat(i, "", false, "", true));
         const firstIdx = Math.max(0, seats.findIndex(s => s.enabled));
         return {
           players: seats,
@@ -294,14 +305,15 @@
           chainFromKey: "",
           gameOver: false,
           winnerIdx: -1,
-          status: `${seats[firstIdx].name} (${MARBLE_SETS[seats[firstIdx].colorIdx].name}) starts!`,
+          status: "Claim a seat or toggle Bots to begin! Opposite star points are the goal.",
           updatedAt: Date.now()
         };
       }
 
+      const storageKey = `cc_state_${roomCode || "local"}`;
       let state = null;
       try {
-        const saved = localStorage.getItem(`cc_state_${roomCode || "local"}`);
+        const saved = localStorage.getItem(storageKey);
         if (saved) state = JSON.parse(saved);
       } catch (_) {}
       if (!state || !Array.isArray(state.players)) state = freshState(false);
@@ -339,7 +351,7 @@
         return list;
       }
 
-      function validMovesFor(k, marbles, chainOnly = false) {
+      function validMovesFrom(k, marbles, chainOnly = false) {
         const jumps = jumpMovesFrom(k, marbles);
         if (chainOnly) return jumps;
         return [...stepMovesFrom(k, marbles), ...jumps];
@@ -349,7 +361,7 @@
         const seat = state.players[pIdx];
         if (!seat || !seat.enabled) return false;
         const mSet = MARBLE_SETS[seat.colorIdx % MARBLE_SETS.length];
-        const goalKeys = TRIANGLES[mSet.goalDir % TRIANGLES.length] || [];
+        const goalKeys = TRIANGLES[mSet.goalTri % TRIANGLES.length] || [];
         return goalKeys.length > 0 && goalKeys.every(gk => marbles[gk] === pIdx);
       }
 
@@ -383,8 +395,8 @@
           state.winnerIdx = pIdx;
           state.chainFromKey = "";
           selectedKey = "";
-          state.status = `🏆 ${w.name} (${MARBLE_SETS[w.colorIdx].name}) filled the goal star and wins!`;
-          saveAndRender();
+          state.status = `🏆 ${w.name} (${MARBLE_SETS[w.colorIdx].name}) filled the opposite star tip and wins!`;
+          saveAndRender(true);
           return;
         }
 
@@ -394,25 +406,25 @@
             state.chainFromKey = toKey;
             selectedKey = toKey;
             state.status = `${state.players[pIdx].name} jumped! Keep jumping or click "End Chain Jump".`;
-            saveAndRender();
+            saveAndRender(true);
             return;
           }
         }
 
         advanceTurn();
-        saveAndRender();
+        saveAndRender(true);
       }
 
       function endChainJump() {
         if (!state.chainFromKey || state.gameOver) return;
         advanceTurn();
-        saveAndRender();
+        saveAndRender(true);
       }
 
       function scoreMoveForBot(fromKey, toKey, pIdx) {
         const seat = state.players[pIdx];
         const mSet = MARBLE_SETS[seat.colorIdx % MARBLE_SETS.length];
-        const goalKeys = TRIANGLES[mSet.goalDir % TRIANGLES.length] || [];
+        const goalKeys = TRIANGLES[mSet.goalTri % TRIANGLES.length] || [];
         const target = goalKeys.length ? parseKey(goalKeys[0]) : { q: 0, r: 0 };
         const a = parseKey(fromKey);
         const b = parseKey(toKey);
@@ -431,7 +443,7 @@
           const jumps = jumpMovesFrom(state.chainFromKey, state.marbles);
           if (!jumps.length) {
             advanceTurn();
-            saveAndRender();
+            saveAndRender(true);
             return;
           }
           jumps.sort((x, y) => scoreMoveForBot(state.chainFromKey, y.to, pIdx) - scoreMoveForBot(state.chainFromKey, x.to, pIdx));
@@ -440,7 +452,7 @@
             executeMove(state.chainFromKey, best.to, true);
           } else {
             advanceTurn();
-            saveAndRender();
+            saveAndRender(true);
           }
           return;
         }
@@ -461,7 +473,7 @@
           executeMove(bestMove.from, bestMove.to, bestMove.isJump);
         } else {
           advanceTurn();
-          saveAndRender();
+          saveAndRender(true);
         }
       }
 
@@ -473,11 +485,11 @@
         botTimer = setTimeout(runBotStep, 550);
       }
 
-      function saveAndRender() {
+      function saveAndRender(pushRemote = true) {
         state.updatedAt = Date.now();
-        try { localStorage.setItem(`cc_state_${roomCode || "local"}`, JSON.stringify(state)); } catch (_) {}
+        try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch (_) {}
         render();
-        if (window.__ccSync) window.__ccSync.push(state);
+        if (pushRemote && window.__ccSync) window.__ccSync.push(state);
       }
 
       function render() {
@@ -496,7 +508,7 @@
           winBanner.classList.add("show");
           const w = state.players[state.winnerIdx];
           document.getElementById("win-title").textContent = `🏆 Winner: ${w.name} (${MARBLE_SETS[w.colorIdx].name})`;
-          document.getElementById("win-sub").textContent = "All 10 marbles reached the opposite triangle!";
+          document.getElementById("win-sub").textContent = "All 10 marbles reached the opposite star triangle!";
         } else {
           winBanner.classList.remove("show");
         }
@@ -507,6 +519,7 @@
         state.players.forEach((p, idx) => {
           const mSet = MARBLE_SETS[p.colorIdx % MARBLE_SETS.length];
           const isMine = p.enabled && !p.isBot && p.claimedBy && p.claimedBy === deviceId;
+          const takenByOther = p.enabled && !p.isBot && p.claimedBy && p.claimedBy !== deviceId;
           const seatLabel = !p.enabled
             ? "Seat OFF"
             : p.isBot
@@ -524,19 +537,26 @@
             </div>
             <div style="display:flex;gap:5px;flex-wrap:wrap;">
               <button class="btn seat-btn${!p.enabled ? " seat-off-btn" : ""}" style="padding:3px 8px;font-size:0.72rem;" ${p.enabled && activeCount <= 2 ? "disabled" : ""}>${p.enabled ? "Seat: ON" : "Seat: OFF"}</button>
-              <button class="btn claim-btn" style="padding:3px 8px;font-size:0.72rem;" ${!p.enabled || isMine ? "disabled" : ""}>Claim</button>
-              <button class="btn bot-btn${p.isBot ? " bot-on" : ""}" style="padding:3px 8px;font-size:0.72rem;" ${!p.enabled ? "disabled" : ""}>${p.isBot ? "Bot: ON" : "Bot: OFF"}</button>
+              <button class="btn claim-btn${isMine ? " claimed" : ""}" style="padding:3px 8px;font-size:0.72rem;" ${!p.enabled || takenByOther ? "disabled" : ""}>${isMine ? "Unclaim" : "Claim"}</button>
+              <button class="btn bot-btn${p.isBot ? " bot-on" : ""}" style="padding:3px 8px;font-size:0.72rem;" ${!p.enabled || takenByOther ? "disabled" : ""}>${p.isBot ? "Bot: ON" : "Bot: OFF"}</button>
               <button class="btn color-btn" style="padding:3px 8px;font-size:0.72rem;" ${!p.enabled ? "disabled" : ""}>${mSet.name}</button>
             </div>
           `;
           card.querySelector(".seat-btn").onclick = () => {
             p.enabled = !p.enabled;
-            if (!p.enabled) p.isBot = false;
+            if (!p.enabled) { p.isBot = false; p.claimedBy = ""; }
             state.marbles = buildInitialMarbles(state.players);
             state.turnIdx = Math.max(0, state.players.findIndex(s => s.enabled));
-            saveAndRender();
+            saveAndRender(true);
           };
           card.querySelector(".claim-btn").onclick = () => {
+            if (isMine) {
+              p.claimedBy = "";
+              p.name = `Seat ${idx + 1}`;
+              state.status = `Seat ${idx + 1} is now open.`;
+              saveAndRender(true);
+              return;
+            }
             let nm = playerName || prompt("Enter your name:", `Player ${idx + 1}`) || `Player ${idx + 1}`;
             playerName = nm.trim();
             try { localStorage.setItem("family_hub_player_name", playerName); } catch (_) {}
@@ -544,22 +564,18 @@
             p.claimedBy = deviceId;
             p.name = playerName;
             state.status = `Seat ${idx + 1} is now taken by ${p.name}!`;
-            saveAndRender();
+            saveAndRender(true);
           };
           card.querySelector(".bot-btn").onclick = () => {
             p.isBot = !p.isBot;
             p.claimedBy = "";
             p.name = p.isBot ? BOT_NAMES[idx % BOT_NAMES.length] : `Seat ${idx + 1}`;
-            saveAndRender();
+            saveAndRender(true);
           };
           card.querySelector(".color-btn").onclick = () => {
             p.colorIdx = (p.colorIdx + 1) % MARBLE_SETS.length;
-            const nextSet = MARBLE_SETS[p.colorIdx];
-            p.colorName = nextSet.name;
-            p.homeDir = nextSet.homeDir;
-            p.goalDir = nextSet.goalDir;
             state.marbles = buildInitialMarbles(state.players);
-            saveAndRender();
+            saveAndRender(true);
           };
           seatsGrid.appendChild(card);
         });
@@ -625,14 +641,29 @@
       }
 
       document.getElementById("end-jump-btn").onclick = endChainJump;
-      document.getElementById("reset-seats-btn").onclick = () => { state = freshState(false); saveAndRender(); };
-      document.getElementById("new-game-btn").onclick = () => { state = freshState(true); saveAndRender(); };
-      document.getElementById("play-again-btn").onclick = () => { state = freshState(true); saveAndRender(); };
+      document.getElementById("reset-seats-btn").onclick = () => { state = freshState(false); saveAndRender(true); };
+      document.getElementById("new-game-btn").onclick = () => { state = freshState(true); saveAndRender(true); };
+      document.getElementById("play-again-btn").onclick = () => { state = freshState(true); saveAndRender(true); };
+
+      window.addEventListener("storage", (ev) => {
+        if (ev.key === storageKey && ev.newValue) {
+          try {
+            const parsed = JSON.parse(ev.newValue);
+            if (parsed && Array.isArray(parsed.players) && (Number(parsed.updatedAt) || 0) >= (Number(state.updatedAt) || 0)) {
+              state = parsed;
+              render();
+            }
+          } catch (_) {}
+        }
+      });
 
       window.__ccApplyRemote = (remote) => {
         if (!remote || !Array.isArray(remote.players)) return;
-        if ((Number(remote.updatedAt) || 0) <= (Number(state.updatedAt) || 0)) return;
-        state = remote;
+        const remoteTs = Number(remote.updatedAt) || 0;
+        const localTs = Number(state.updatedAt) || 0;
+        if (remoteTs < localTs && Math.abs(remoteTs - localTs) < 60000) return;
+        state = { ...freshState(false), ...remote };
+        try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch (_) {}
         render();
       };
 
@@ -643,13 +674,15 @@
   <script type="module">
     try {
       const mod = await import("../firebase-config.js");
-      const code = new URLSearchParams(window.location.search).get("room") || "";
-      if (code && mod.isFirebaseConfigured && mod.db) {
+      const code = (new URLSearchParams(window.location.search).get("room") || "").trim().toUpperCase();
+      if (code && mod && mod.db && typeof mod.ref === "function" && typeof mod.set === "function" && typeof mod.onValue === "function") {
+        const gameRef = mod.ref(mod.db, `rooms/${code}/games/chinese_checkers/state`);
         window.__ccSync = {
-          push(st) { mod.set(mod.ref(mod.db, `rooms/${code.toUpperCase()}/games/chinese_checkers/state`), st).catch(() => {}); }
+          push(st) { mod.set(gameRef, st).catch(() => {}); }
         };
-        mod.onValue(mod.ref(mod.db, `rooms/${code.toUpperCase()}/games/chinese_checkers/state`), snap => {
-          if (window.__ccApplyRemote) window.__ccApplyRemote(snap.val());
+        mod.onValue(gameRef, snap => {
+          const val = snap.val();
+          if (val && window.__ccApplyRemote) window.__ccApplyRemote(val);
         });
       }
     } catch (_) {}
