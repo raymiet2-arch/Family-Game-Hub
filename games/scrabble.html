@@ -244,6 +244,21 @@
       const BOT_NAMES = ["Tile Bot", "Lex Bot", "Word Bot", "Star Bot"];
       const SIZE = 15;
 
+      const RAW_WORDS =
+        "AA AB AD AE AG AH AI AL AM AN AR AS AT AW AX AY BA BE BI BO BY DA DE DO ED EF EH EL EM EN ER ES ET EW EX FA FE GI GO HA HE HI HM HO ID IF IN IS IT JO KA KI LA LI LO MA ME MI MM MO MU MY NA NE NO NU OD OE OF OH OI OM ON OP OR OS OW OX OY PA PE PI QI RE SH SI SO TA TI TO UH UM UN UP US UT WE WO XI XU YA YE YO ZA " +
+        "ACE ACT ADD AGE AGO AID AIM AIR ALE ALL AND ANT ANY APE ARC ARE ARK ARM ART ASH ASK ATE AWE AXE BAD BAG BAN BAR BAT BAY BED BEE BEG BET BID BIG BIN BIT BOG BOW BOX BOY BUD BUG BUN BUS BUT BUY CAB CAN CAP CAR CAT COB COD COG COT COW CRY CUB CUP CUT DAB DAM DAY DEN DEW DID DIG DIM DIP DOG DOT DRY DUB DUG EAR EAT EEL EGG ELF ELM END ERA EVE EYE FAN FAR FAT FED FEE FEW FIG FIN FIT FIX FLY FOE FOG FOR FOX FRY FUN FUR GAP GAS GEL GEM GET GIG GIN GOD GOT GUM GUN GUY GYM HAD HAM HAS HAT HAY HEM HEN HER HID HIM HIP HIS HIT HOG HOP HOT HOW HUB HUG HUM HUT ICE ICY ILL IMP INK INN ION IRE IVY JAM JAR JAW JET JIG JOB JOG JOY JUG KEY KID KIN KIT LAB LAP LAW LAY LED LEG LET LID LIE LIP LIT LOG LOT LOW MAD MAN MAP MAT MAX MAY MEN MET MIX MOB MOP MUD MUG NAP NET NEW NOD NOR NOT NOW NUT OAK OAR OAT ODD OFF OIL OLD ONE OPT ORB ORE OUR OUT OWL OWN PAD PAN PAT PAW PAY PEA PEN PET PIE PIG PIN PIT POD POP POT PRO PRY PUB PUN PUP PUT RAG RAM RAN RAP RAT RAW RAY RED RIB RID RIG RIM RIP ROB ROD ROT ROW RUB RUG RUN RYE SAD SAP SAT SAW SAY SEA SEE SET SEW SHE SHY SIN SIP SIT SIX SKI SKY SLY SOB SON SOW SOY SPA SPY SUB SUM SUN TAB TAG TAN TAP TAR TAX TEA TEN THE TIE TIN TIP TOE TON TOP TOW TOY TRY TUB TUG TWO USE VAN VAT VET VOW WAG WAR WAS WAX WAY WEB WED WET WHO WHY WIG WIN WIT WOE WON WOO YAK YAM YAP YAW YES YET YOU ZAP ZEN ZIP ZOO " +
+        "ABLE ACID ACME ACRE ACTS AGED AIDE AIMS AIRS ALLY ALSO ALTO AMID ANTS ARCH AREA ARMY ARTS ATOM AUNT AUTO AVID AWAY AXLE BABY BACK BAIL BAIT BAKE BALD BALL BAND BANK BARE BARK BARN BASE BATH BEAD BEAK BEAM BEAN BEAR BEAT BEDS BEEN BEER BELL BELT BEND BEST BIKE BILL BIND BIRD BITE BLOW BLUE BOAT BODY BOLD BOLT BOMB BOND BONE BOOK BOOM BOOT BORE BORN BOSS BOTH BOWL BULK BULL BURN BUSY CAGE CAKE CALL CALM CAME CAMP CAPE CARD CARE CASE CASH CAST CAVE CELL CHAT CHEF CHIP CITY CLAP CLAY CLIP CLUB COAL COAT CODE COIN COLD COME COOK COOL COPY CORE CORN COST COZY CREW CROP CROW CURE CUTE DAMP DARE DARK DASH DATA DATE DAWN DEAD DEAL DEAR DEBT DECK DEEP DEER DEMO DESK DIAL DICE DIET DIME DINE DIRT DISH DISK DIVE DOCK DOES DOLL DONE DOOR DOSE DOWN DRAW DREW DROP DRUM DUAL DUCK DULL DUMP DUSK DUST DUTY EACH EARL EARN EASE EAST EASY EDGE EDIT ELSE EMIT EPIC EVEN EVER EVIL EXAM EXIT FACE FACT FADE FAIL FAIR FALL FAME FARE FARM FAST FATE FEAR FEED FEEL FEET FELL FELT FILE FILL FILM FIND FINE FIRE FIRM FISH FIST FIVE FLAG FLAT FLEW FLIP FLOW FOAM FOLD FOLK FOOD FOOL FOOT FORD FORM FORT FOUL FOUR FREE FROM FUEL FULL FUND GAIN GAME GATE GEAR GIFT GIRL GIVE GLAD GLOW GOAL GOAT GOLD GOLF GONE GOOD GRAB GRAY GREW GRID GRIP GROW GULF HAIR HALF HALL HAND HANG HARD HARM HATE HAVE HEAD HEAR HEAT HELD HELL HELP HERD HERE HERO HIGH HIKE HILL HINT HIRE HOLD HOLE HOLY HOME HOPE HORN HOST HOUR HUGE HUNT HURT ICON IDEA IDLE INCH INTO IRON ITEM JAIL JAZZ JOIN JOKE JUMP JURY JUST KEEN KEEP KICK KILL KIND KING KNEE KNEW KNOW LACK LADY LAID LAKE LAMB LAMP LAND LANE LAST LATE LAWN LEAD LEAF LEAN LEFT LEND LESS LIFE LIFT LIKE LINE LINK LION LIST LIVE LOAD LOAN LOCK LONG LOOK LORD LOSE LOSS LOST LOUD LOVE LUCK LUNG MADE MAIL MAIN MAKE MALE MALL MANY MARK MASK MASS MATE MATH MEAL MEAN MEAT MEET MELT MENU MERE MESH MILE MILK MILL MIND MINE MINT MISS MODE MOLD MOOD MOON MORE MOST MOVE MUCH MUST MYTH NAIL NAME NEAR NEAT NECK NEED NEST NEWS NEXT NICE NINE NODE NONE NOON NORM NOSE NOTE OBEY ODDS OKAY ONCE ONLY OPEN ORAL OVER PACE PACK PAGE PAID PAIN PAIR PALM PARK PART PASS PAST PATH PEAK PEER PICK PILE PINE PINK PIPE PLAN PLAY PLOT PLUG PLUS POEM POET POLE POLL POND POOL POOR PORT POST POUR PRAY PULL PUMP PURE PUSH QUIT RACE RAIL RAIN RANK RARE RATE READ REAL REAR RELY RENT REST RICE RICH RIDE RING RISE RISK ROAD ROCK ROLE ROLL ROOF ROOM ROOT ROPE ROSE RUIN RULE RUSH SAFE SAIL SALE SALT SAME SAND SAVE SEAT SEED SEEK SEEM SELF SELL SEND SENT SHIP SHOP SHOT SHOW SHUT SICK SIDE SIGN SILK SING SINK SITE SIZE SKIN SLIP SLOW SNOW SOFT SOIL SOLD SOLE SOME SONG SOON SORT SOUL SPOT STAR STAY STEP STOP SUCH SUIT SURE SWIM TAIL TAKE TALE TALK TALL TANK TAPE TASK TEAM TEAR TELL TEND TERM TEST TEXT THAT THEM THEN THEY THIN THIS THUS TIDE TIED TILE TILL TIME TINY TIRE TOLD TOLL TONE TOOL TOUR TOWN TREE TRIM TRIP TRUE TUBE TUNE TURN TWIN TYPE UNIT UPON USED USER VARY VAST VERY VIEW VOTE WAGE WAIT WAKE WALK WALL WANT WARM WARN WASH WAVE WEAK WEAR WEEK WELL WENT WERE WEST WHAT WHEN WHOM WIDE WIFE WILD WILL WIND WINE WING WIRE WISE WISH WITH WOOD WORD WORE WORK WORM WORN WRAP YARD YEAR YOUR ZERO ZONE " +
+        "ABOUT ABOVE ABUSE ACTOR ACUTE ADMIT ADOPT ADULT AFTER AGAIN AGENT AGREE AHEAD ALARM ALBUM ALERT ALIEN ALIGN ALIKE ALIVE ALLOW ALONE ALONG ALTER ANGEL ANGER ANGLE ANGRY APART APPLE APPLY ARENA ARGUE ARISE ARMOR AROMA ARROW ASIDE ASSET AUDIO AUDIT AVOID AWAKE AWARD AWARE BADLY BAKER BASIC BASIS BEACH BEGAN BEGIN BEING BELOW BENCH BILLY BIRTH BLACK BLADE BLAME BLANK BLAST BLEED BLEND BLESS BLIND BLOCK BLOOD BOARD BOOST BOOTH BOUND BRAIN BRAND BRAVE BREAD BREAK BREED BRICK BRIDE BRIEF BRING BROAD BROKE BROWN BUILD BUILT BUYER CABLE CARRY CATCH CAUSE CHAIN CHAIR CHARM CHART CHASE CHEAP CHECK CHEST CHIEF CHILD CHINA CHOSE CIVIL CLAIM CLASS CLEAN CLEAR CLICK CLOCK CLOSE COACH COAST COULD COUNT COURT COVER CRAFT CRASH CREAM CRIME CROSS CROWD CROWN CURVE CYCLE DAILY DANCE DATED DEALT DEATH DEBUT DELAY DEPTH DOUBT DOZEN DRAFT DRAIN DRAMA DRAWN DREAM DRESS DRINK DRIVE DROVE DYING EARLY EARTH EIGHT ELITE EMPTY ENEMY ENJOY ENTER ENTRY EQUAL ERROR EVENT EVERY EXACT EXIST EXTRA FAITH FALSE FAULT FIBER FIELD FIFTH FIFTY FIGHT FINAL FIRST FIXED FLASH FLEET FLOOR FLUID FOCUS FORCE FORTH FORTY FORUM FOUND FRAME FRESH FRONT FRUIT FULLY FUNNY GIANT GIVEN GLASS GLOBE GRACE GRADE GRAND GRANT GRASS GREAT GREEN GROSS GROUP GROWN GUARD GUESS GUEST GUIDE HAPPY HEART HEAVY HENCE HORSE HOTEL HOUSE HUMAN IDEAL IMAGE INDEX INNER INPUT ISSUE JOINT JUDGE KNOWN LABEL LARGE LASER LATER LAUGH LAYER LEARN LEASE LEAST LEAVE LEGAL LEVEL LIGHT LIMIT LOCAL LOGIC LOOSE LOWER LUCKY LUNCH LYING MAGIC MAJOR MAKER MARCH MATCH MAYBE MAYOR MEANT MEDIA METAL MIGHT MINOR MINUS MIXED MODEL MONEY MONTH MORAL MOTOR MOUNT MOUSE MOUTH MOVIE MUSIC NEEDS NEVER NEWLY NIGHT NOISE NORTH NOTED NOVEL NURSE OCCUR OCEAN OFFER OFTEN ORDER OTHER OUGHT PAINT PANEL PAPER PARTY PEACE PHASE PHONE PHOTO PIECE PILOT PITCH PLACE PLAIN PLANE PLANT PLATE POINT POUND POWER PRESS PRICE PRIDE PRIME PRINT PRIOR PRIZE PROOF PROUD PROVE QUEEN QUICK QUIET QUITE RADIO RAISE RANGE RAPID RATIO REACH READY REFER RIGHT RIVAL RIVER ROUGH ROUND ROUTE ROYAL RURAL SCALE SCENE SCOPE SCORE SENSE SERVE SEVEN SHALL SHAPE SHARE SHARP SHEET SHELF SHELL SHIFT SHINE SHIRT SHOCK SHOOT SHORT SHOWN SIGHT SINCE SIXTH SIXTY SIZED SKILL SLEEP SLIDE SMALL SMART SMILE SMOKE SOLID SOLVE SORRY SOUND SOUTH SPACE SPARE SPEAK SPEED SPEND SPENT SPLIT SPOKE SPORT STAFF STAGE STAKE STAND START STATE STEAM STEEL STICK STILL STOCK STONE STOOD STORE STORM STORY STRIP STUCK STUDY STUFF STYLE SUGAR SUITE SUPER SWEET TABLE TAKEN TASTE TEACH TEETH THANK THEME THERE THESE THICK THING THINK THIRD THOSE THREE THROW TIGHT TIMES TIRED TITLE TODAY TOPIC TOTAL TOUCH TOUGH TOWER TRACK TRADE TRAIN TREAT TREND TRIAL TRIBE TRICK TRIED TROOP TRUCK TRULY TRUST TRUTH TWICE UNDER UNION UNITY UNTIL UPPER UPSET URBAN USAGE USUAL VALID VALUE VIDEO VIRUS VISIT VITAL VOICE WASTE WATCH WATER WHEEL WHERE WHICH WHILE WHITE WHOLE WHOSE WOMAN WOMEN WORLD WORRY WORSE WORST WORTH WOULD WOUND WRITE WRONG WROTE YIELD YOUNG YOUTH " +
+        "ABROAD ACCEPT ACCESS ACROSS ACTING ACTION ACTIVE ACTUAL ADVICE ADVISE AFFECT AFFORD AFRAID AGENCY AGENDA ALMOST ALWAYS AMOUNT ANIMAL ANNUAL ANSWER ANYONE APPEAL APPEAR AROUND ARRIVE ARTIST ASPECT ASSESS ASSIST ASSUME ATTACK ATTEND AUTHOR AVENUE BACKED BARELY BATTLE BEAUTY BECAME BECOME BEFORE BEHALF BEHIND BELIEF BELONG BETTER BEYOND BISHOP BORDER BOTTLE BOTTOM BRANCH BREATH BRIDGE BRIGHT BROKEN BUDGET BURDEN BUREAU BUTTON CAMERA CANCER CANNOT CARBON CAREER CASTLE CASUAL CAUGHT CENTER CENTRE CHANCE CHANGE CHARGE CHOICE CHOOSE CHOSEN CHURCH CIRCLE CLIENT CLOSED CLOSER COFFEE COLUMN COMBAT COMING COMMON COMPLY COPPER CORNER COSTLY COUNTY COUPLE COURSE COVERS CREATE CREDIT CRISIS CUSTOM DAMAGE DANGER DEALER DEBATE DECADE DECIDE DEFEAT DEFEND DEFINE DEGREE DEMAND DEPEND DEPUTY DESERT DESIGN DESIRE DETAIL DETECT DEVICE DIFFER DINNER DIRECT DOCTOR DOLLAR DOMAIN DOUBLE DRIVEN DRIVER DURING EASILY EATING EDITOR EFFECT EFFORT EIGHTH EITHER ELEVEN EMERGE EMPIRE EMPLOY ENABLE ENDING ENERGY ENGAGE ENGINE ENOUGH ENTIRE ENTITY EQUITY ESCAPE ESTATE ETHNIC EXCEED EXCEPT EXCESS EXPAND EXPECT EXPERT EXPORT EXTEND EXTENT FABRIC FACING FACTOR FAILED FAIRLY FALLEN FAMILY FAMOUS FATHER FELLOW FEMALE FIGURE FILING FINGER FINISH FISCAL FLIGHT FOLLOW FORCED FOREST FORGET FORMAL FORMAT FORMER FOSTER FOUGHT FOURTH FRIEND FUTURE GARDEN GATHER GENDER GERMAN GLOBAL GOLDEN GROUND GROWTH GUILTY HANDED HANDLE HAPPEN HARDLY HEADED HEALTH HEIGHT HIDDEN HOLDER HONEST IMPACT IMPORT INCOME INDEED INJURY INSIDE INTEND INTENT INVEST ISLAND ITSELF JERSEY JOSEPH JUNIOR KILLED LABOUR LATEST LATTER LAUNCH LAWYER LEADER LEAGUE LEAVES LEGACY LENGTH LESSON LETTER LIGHTS LIKELY LINKED LISBON LITTLE LIVING LOSING MAKING MANAGE MANNER MANUAL MARGIN MARINE MARKED MARKET MASTER MATRIX MATTER MEDIUM MEMBER MEMORY MENTAL MERELY METHOD MIDDLE MILLER MINING MINUTE MIRROR MOBILE MODERN MODEST MODULE MOMENT MORRIS MOSTLY MOTHER MOTION MOVING MURDER MUSEUM MUTUAL MYSELF NARROW NATION NATIVE NATURE NEARBY NEARLY NIGHTS NOBODY NORMAL NOTICE NOTION NUMBER OBJECT OBTAIN OFFICE OFFSET ONLINE OPTION ORANGE ORIGIN OUTPUT OXFORD PACKED PALACE PARENT PARTLY PATENT PEOPLE PERIOD PERMIT PERSON PHRASE PICKED PLANET PLAYER PLEASE PLENTY POCKET POLICE POLICY PREFER PRETTY PRINCE PRISON PROFIT PROPER PROVEN PUBLIC PURSUE RAISED RANDOM RARELY RATHER RATING READER REALLY REASON RECALL RECENT RECORD REDUCE REFORM REGARD REGIME REGION RELATE RELIEF REMAIN REMOTE REMOVE REPAIR REPEAT REPORT RESCUE RESORT RESULT RETAIL RETAIN RETURN REVEAL REVIEW REWARD RIDING RISING ROBUST RULING SAFETY SALARY SAMPLE SAVING SAYING SCHEME SCHOOL SCREEN SEARCH SEASON SECOND SECRET SECTOR SECURE SEEING SELECT SELLER SENIOR SERIES SERVER SETTLE SEVERE SEXUAL SHOULD SIGNAL SIGNED SILENT SILVER SIMPLE SIMPLY SINGLE SISTER SLIGHT SMOOTH SOCIAL SOLELY SOUGHT SOURCE SOVIET SPEECH SPIRIT SPOKEN SPREAD SPRING SQUARE STABLE STATUS STEADY STOLEN STRAIN STREAM STREET STRESS STRICT STRIKE STRING STRONG STRUCK STUDIO SUBMIT SUDDEN SUFFER SUMMER SUMMIT SUPPLY SURELY SURVEY SWITCH SYMBOL SYSTEM TAKING TALENT TARGET TAUGHT TENANT TENDER TENNIS THANKS THEORY THIRTY THOUGH THREAT THROWN TICKET TIMBER TISSUE TOWARD TRAVEL TREATY TRYING TWELVE TWENTY UNABLE UNIQUE UNITED UNLESS UNLIKE UPDATE USEFUL VALLEY VARIED VENDOR VERSUS VICTIM VISION VISUAL VOLUME WALKER WEALTH WEEKLY WEIGHT WHOLLY WINDOW WINNER WINTER WITHIN WONDER WORKER WRIGHT WRITER YELLOW " +
+        "ABILITY ABSENCE ACADEMY ACCOUNT ACCUSED ACHIEVE ACQUIRE ADDRESS ADVANCE ADVERSE ADVISED ADVISER AGAINST AIRLINE AIRPORT ALCOHOL ALLEGED ALREADY ANALYST ANCIENT ANOTHER ANXIETY ANXIOUS ANYBODY APPLIED ARRANGE ARRIVAL ARTICLE ASSAULT ASSUMED ASSURED ATTEMPT ATTRACT AUCTION AVERAGE BACKING BALANCE BANKING BARRIER BATTERY BEARING BEATING BECAUSE BEDROOM BELIEVE BENEATH BENEFIT BESIDES BETWEEN BILLION BROTHER BROUGHT BURNING CABINET CALIBER CALLING CAPABLE CAPITAL CAPTAIN CAPTURE CAREFUL CARRIER CAUTION CEILING CENTRAL CENTURY CERTAIN CHAMBER CHANNEL CHAPTER CHARITY CHARLIE CHARTER CHECKED CHICKEN CHRONIC CIRCUIT CLASSES CLASSIC CLIMATE CLOSING CLOSURE CLOTHES COLLECT COLLEGE COMBINE COMFORT COMMAND COMMENT COMPACT COMPANY COMPARE COMPETE COMPLEX CONCEPT CONCERN CONCERT CONDUCT CONFIRM CONNECT CONSENT CONSIST CONTACT CONTAIN CONTENT CONTEST CONTEXT CONTROL CONVERT CORRECT COUNCIL COUNSEL COUNTER COUNTRY CRUCIAL CRYSTAL CULTURE CURRENT CUTTING DEALING DECIDED DECLINE DEFAULT DEFENCE DEFICIT DELIVER DENSITY DEPOSIT DESKTOP DESPITE DESTROY DEVELOP DEVOTED DIAMOND DIGITAL DISCUSS DISEASE DISPLAY DISPUTE DISTANT DIVERSE DIVIDED DRAWING DRIVING DYNAMIC EASTERN ECONOMY EDITION ELDERLY ELEMENT ENGAGED ENHANCE ESSENCE EVENING EVIDENT EXACTLY EXAMINE EXAMPLE EXCITED EXCLUDE EXHIBIT EXPENSE EXPLAIN EXPLORE EXPRESS EXTREME FACTORY FACULTY FAILING FAILURE FASHION FEATURE FEDERAL FEELING FICTION FIFTEEN FILLING FINANCE FINDING FISHING FITNESS FOREIGN FOREVER FORMULA FORTUNE FORWARD FOUNDER FREEDOM FURTHER GALLERY GATEWAY GENERAL GENETIC GENUINE GIGABYTE GREATER HANGING HEADING HEALTHY HEARING HEAVILY HELPFUL HELPING HERSELF HIGHWAY HIMSELF HISTORY HOLDING HOLIDAY HOUSING HOWEVER HUNDRED HUSBAND ILLEGAL ILLNESS IMAGINE IMAGING IMPROVE INCLUDE INITIAL INQUIRY INSIGHT INSTANT INSTEAD INTENSE INTERIM INVOLVE JOINTLY JOURNAL JOURNEY JUSTICE JUSTIFY KEEPING KILLING KINGDOM KITCHEN KNOWING LANDING LARGELY LASTING LEADING LEARNED LEISURE LIBERAL LIBERTY LIBRARY LICENSE LIMITED LISTING LOGICAL LOYALTY MACHINE MARRIED MASSIVE MAXIMUM MEANING MEASURE MEDICAL MEETING MENTION MESSAGE MILLION MINERAL MINIMAL MINIMUM MISSING MISSION MISTAKE MIXTURE MONITOR MONTHLY MORNING MUSICAL MYSTERY NATURAL NEITHER NERVOUS NETWORK NEUTRAL NOTABLE NOTHING NOWHERE NUCLEAR NURSING OBVIOUS OFFENSE OFFICER ONGOING OPENING OPERATE OPINION OPTICAL ORGANIC OUTCOME OUTDOOR OUTLOOK OUTSIDE OVERALL PACIFIC PACKAGE PAINTED PARKING PARTIAL PARTNER PASSAGE PASSING PASSION PASSIVE PATIENT PATTERN PAYABLE PAYMENT PENALTY PENDING PENSION PERCENT PERFECT PERFORM PERHAPS PHOENIX PICKING PICTURE PIONEER PLASTIC POINTED POPULAR PORTION POVERTY PRECISE PREDICT PREMIER PREMIUM PREPARE PRESENT PREVENT PRIMARY PRINTER PRIVACY PRIVATE PROBLEM PROCEED PROCESS PRODUCE PRODUCT PROFILE PROGRAM PROJECT PROMISE PROMOTE PROTECT PROTEIN PROTEST PROVIDE PUBLISH PURPOSE PUSHING QUALIFY QUALITY QUARTER RADICAL RAILWAY READILY READING REALITY REALIZE RECEIPT RECEIVE RECOVER REFLECT REFUGEE REGULAR RELATED RELEASE REMAINS REMOVAL REMOVED REPLACE REQUEST REQUIRE RESERVE RESOLVE RESPECT RESPOND RESTORE RETIRED REVENUE REVERSE ROLLING ROUTINE RUNNING SATISFY SCIENCE SECTION SEGMENT SERIOUS SERVICE SERVING SESSION SETTING SEVENTH SEVERAL SHORTLY SHOWING SILENCE SIMILAR SITTING SIXTEEN SKILLED SMOKING SOCIETY SOMEHOW SOMEONE SPEAKER SPECIAL SPECIES SPONSOR STATION STORAGE STRANGE STRETCH STUDENT STUDIED SUBJECT SUCCEED SUCCESS SUGGEST SUMMARY SUPPORT SUPPOSE SUPREME SURFACE SURGERY SURPLUS SURVIVE SUSPECT SUSTAIN TEACHER TELECOM TELLING TENSION THEATRE THERAPY THEREBY THOUGHT THROUGH TONIGHT TOTALLY TOUCHED TOWARDS TRAFFIC TROUBLE TURNING TYPICAL UNIFORM UNKNOWN UNUSUAL UPGRADE UTILITY VARIETY VARIOUS VEHICLE VERSION VETERAN VICTORY VILLAGE VINTAGE VIRTUAL VISIBLE WAITING WALKING WANTING WARNING WARRANT WEARING WEATHER WEBCAST WELCOME WESTERN WHEREAS WHETHER WILLING WINNING WITHOUT WITNESS WORKING WRITING WRITTEN " +
+        "ABSOLUTE ABSTRACT ACADEMIC ACCEPTED ACCIDENT ACCURACY ACCURATE ACHIEVED ACQUIRED ACTIVITY ACTUALLY ADDITION ADEQUATE ADJACENT ADJUSTED ADVANCED ADVISORY ADVOCATE AFFECTED AIRCRAFT ALLIANCE ALTHOUGH ALUMINUM ANALYSIS ANNOUNCE ANYTHING ANYWHERE APPARENT APPENDIX APPROACH APPROVAL ARGUMENT ARTISTIC ASSEMBLY ASSUMING ATHLETIC ATTACHED ATTITUDE ATTORNEY AUDIENCE AUTONOMY AVIATION BACHELOR BACTERIA BASEBALL BATHROOM BECOMING BENJAMIN BIRTHDAY BOUNDARY BREAKING BREEDING BUILDING BULLETIN BUSINESS CALENDAR CAMPAIGN CAPACITY CAPTURED CARDINAL CASUALTY CATEGORY CATHOLIC CAUTIOUS CELLULAR CEREMONY CHAIRMAN CHAMPION CHEMICAL CHILDREN CIRCULAR CIVILIAN CLEARING CLINICAL CLOTHING COLLAPSE COLONIAL COLORFUL COMMENCE COMMERCE COMPLAIN COMPLETE COMPOSED COMPOUND COMPRISE COMPUTER CONCLUDE CONCRETE CONFLICT CONFUSED CONGRESS CONSIDER CONSTANT CONSUMER CONTINUE CONTRACT CONTRARY CONTRAST CONVINCE CORRIDOR COVERAGE CREATION CREATIVE CRIMINAL CRITICAL CROSSING CULTURAL CURRENCY CUSTOMER DATABASE DAUGHTER DAYLIGHT DEADLINE DECIDING DECISION DECREASE DEFERRED DEFINITE DELICATE DELIVERY DESCRIBE DESIGNER DETAILED DIABETES DIALOGUE DIAMETER DIRECTLY DIRECTOR DISABLED DISASTER DISCLOSE DISCOUNT DISCOVER DISORDER DISPOSAL DISTANCE DISTINCT DISTRICT DIVIDEND DIVISION DOCTRINE DOCUMENT DOMESTIC DOMINANT DOUBTFUL DRAMATIC DRESSING DROPPING DURATION DYNAMICS EARNINGS ECONOMIC EDUCATED ELECTION ELECTRIC ELIGIBLE EMERGING EMISSION EMOTIONAL EMPLOYED EMPLOYEE EMPLOYER ENABLING ENCLOSED ENCODING ENORMOUS ENTIRELY ENTRANCE ENVELOPE EQUALITY EQUATION EQUIPPED ESTIMATE EVALUATE EVERYDAY EVERYONE EVIDENCE EXCHANGE EXCITING EXERCISE EXPLICIT EXPOSURE EXTENDED EXTERNAL FACILITY FAMILIAR FEATURED FEEDBACK FESTIVAL FINISHED FIREWALL FLAGSHIP FLEXIBLE FLOATING FOOTBALL FORECAST FORMERLY FRACTION FRAGMENT FREQUENT FRIENDLY FRONTIER FUNCTION GENERATE GENEROUS GENOMICS GOODWILL GOVERNOR GRADUATE GRAPHICS GRATEFUL GREATEST GUIDANCE HANDLING HARDWARE HERITAGE HIGHLAND HISTORIC HOMELESS HOMEPAGE HOSPITAL HUMANITY IDENTIFY IDENTITY IDEOLOGY IMPERIAL INCIDENT INCLUDED INCREASE INDICATE INDIRECT INDUSTRY INFORMAL INFORMED INHERENT INITIATE INNOCENT INSPIRED INSTANCE INTEGRAL INTENDED INTERACT INTEREST INTERIOR INTERNAL INTIMATE INVASION INVOLVED ISOLATED JUDGMENT JUDICIAL JUNCTION KEYBOARD LANDLORD LANGUAGE LAUGHTER LEARNING LEVERAGE LIFETIME LIGHTING LIKEWISE LITERARY LOCATION MAGAZINE MAGNETIC MAINTAIN MAJORITY MARGINAL MARRIAGE MATERIAL MATURITY MAXIMIZE MEANTIME MEASURED MEDICINE MEDIEVAL MEMORIAL MERCHANT MIDNIGHT MILITARY MINIMIZE MINISTER MINISTRY MINORITY MOBILITY MODELING MODERATE MOLECULE MOMENTUM MONOPOLY MOREOVER MORTGAGE MOVEMENT MULTIPLE NATIONAL NEGATIVE NEIGHBOR NORTHERN NOTEBOOK NUMEROUS OBSERVER OBSTACLE OCCASION OCCUPIED OFFERING OFFICIAL OFFSHORE OPERATOR OPPONENT OPPOSITE OPTIMIZE OPTIONAL ORDINARY ORGANIZE ORIGINAL OVERCOME OVERHEAD OVERSEAS OVERVIEW PAINTING PARALLEL PARENTAL PARTICLE PASSWORD PATIENCE PEACEFUL PERIODIC PERSONAL PERSUADE PETITION PHYSICAL PIPELINE PLATFORM PLEASANT PLEASURE POLITICS PORTRAIT POSITION POSITIVE POSSIBLE POWERFUL PRACTICE PRECIOUS PREGNANT PRESENCE PRESERVE PRESSING PRESSURE PREVIOUS PRINCESS PRINTING PRIORITY PROBABLE PROBABLY PRODUCER PROFOUND PROGRESS PROPERTY PROPOSAL PROPOSED PROSPECT PROTOCOL PROVIDED PROVIDER PROVINCE PUBLICLY PURCHASE PURSUANT QUANTITY QUESTION RATIONAL REACTION RECEIVED RECEIVER RECOVERY REGIONAL REGISTER REGULATE RELATION RELATIVE RELEVANT RELIABLE RELIGION REMEMBER RENOWNED REPEATED REPLACED REPORTED REPORTER REPUBLIC RESEARCH RESERVED RESIDENT RESIGNED RESOURCE RESPONSE RESTRICT REVISION RIGOROUS ROMANTIC SAMPLING SCENARIO SCHEDULE SCRUTINY SEASONAL SECONDLY SECURITY SELECTED SENTENCE SEQUENCE SERGEANT SHIPPING SHORTAGE SHOULDER SIMPLIFY SITUATED SLIGHTLY SOFTWARE SOLUTION SOMEBODY SOMEWHAT SOUTHERN SPEAKING SPECIFIC SPECTRUM SPORTING STANDARD STANDING STERLING STRAIGHT STRANGER STRATEGY STRENGTH STRIKING STRONGLY SUBURBAN SUITABLE SUPERIOR SUPPLIED SUPPLIER SURVIVAL SURVIVOR SYMBOLIC SYMPATHY SYNDROME TACTICAL TAXATION TEACHING TENDENCY TERMINAL TERRIBLE THINKING THOROUGH THOUSAND TOGETHER TOMORROW TOUCHING TRACKING TRAINING TRANSFER TRAPPED TREASURY TRIANGLE TROPICAL TURNOVER ULTIMATE UMBRELLA UNIVERSE UNLIKELY VALUABLE VARIABLE VERTICAL VIOLENCE VOLATILE WARRANTY WEAKNESS WEIGHTED WHATEVER WHENEVER WHEREVER WILDLIFE WIRELESS WITHDRAW WOODLAND WORKLOAD WORKSHOP YOURSELF";
+
+      const WORD_SET = new Set(
+        RAW_WORDS.split(/\s+/)
+          .map(w => w.trim().toUpperCase())
+          .filter(w => /^[A-Z]{2,8}$/.test(w))
+      );
+
       const TILE_DIST = [
         ["A",9,1],["B",2,3],["C",2,3],["D",4,2],["E",12,1],["F",2,4],["G",3,2],
         ["H",2,4],["I",9,1],["J",1,8],["K",1,5],["L",4,1],["M",2,3],["N",6,1],
@@ -329,10 +344,10 @@
         const firstIdx = Math.max(0, seats.findIndex(s => s.enabled));
         return {
           players: seats,
-          board: {}, // "r,c": "A"
+          board: {},
           bag,
           turnIdx: firstIdx,
-          status: `${seats[firstIdx].name} starts! Place a tile on the center star (★).`,
+          status: `${seats[firstIdx].name} starts! Place a word touching the center star (★).`,
           updatedAt: Date.now()
         };
       }
@@ -367,41 +382,194 @@
         state.turnIdx = next;
       }
 
-      function scoreDrafts(draftList) {
-        let wordMult = 1;
-        let total = 0;
-        draftList.forEach(d => {
-          const base = LETTER_PTS[d.letter] || 0;
-          const b = bonusAt(d.r, d.c);
-          if (b === "DL") total += base * 2;
-          else if (b === "TL") total += base * 3;
-          else total += base;
-          if (b === "DW") wordMult *= 2;
-          if (b === "TW") wordMult *= 3;
-        });
-        let score = total * wordMult;
-        if (draftList.length === 7) score += 50;
-        return score;
+      // Evaluate a list of newly drafted tiles [{ r, c, letter }] against existing board
+      function evaluateDraftMove(boardObj, draftList) {
+        if (!Array.isArray(draftList) || draftList.length === 0) {
+          return { ok: false, reason: "Place tiles on the board first." };
+        }
+
+        const draftMap = new Map();
+        for (const d of draftList) {
+          if (d.r < 0 || d.r >= SIZE || d.c < 0 || d.c >= SIZE) {
+            return { ok: false, reason: "Tile out of bounds." };
+          }
+          const k = `${d.r},${d.c}`;
+          if (boardObj[k]) {
+            return { ok: false, reason: "Cannot place over an existing tile." };
+          }
+          if (draftMap.has(k)) {
+            return { ok: false, reason: "Two tiles in the same square." };
+          }
+          draftMap.set(k, d.letter);
+        }
+
+        const getLetter = (r, c) => {
+          const k = `${r},${c}`;
+          return draftMap.get(k) || boardObj[k] || "";
+        };
+
+        const rows = new Set(draftList.map(d => d.r));
+        const cols = new Set(draftList.map(d => d.c));
+
+        let horizontal = true;
+        if (draftList.length > 1) {
+          if (rows.size === 1) horizontal = true;
+          else if (cols.size === 1) horizontal = false;
+          else return { ok: false, reason: "Tiles must be placed in a single row or column." };
+        } else {
+          // Single tile: check if horizontal or vertical neighbor exists; default horizontal
+          const { r, c } = draftList[0];
+          const hasH = Boolean(getLetter(r, c - 1) || getLetter(r, c + 1));
+          const hasV = Boolean(getLetter(r - 1, c) || getLetter(r + 1, c));
+          horizontal = hasH || !hasV;
+        }
+
+        const boardHasTiles = Object.keys(boardObj).length > 0;
+        if (!boardHasTiles) {
+          if (!draftMap.has("7,7")) {
+            return { ok: false, reason: "First word must cover the center star (★)." };
+          }
+        } else {
+          // Must touch at least one existing locked tile orthogonally
+          let touchesExisting = false;
+          for (const d of draftList) {
+            for (const [dr, dc] of [[0,1],[1,0],[0,-1],[-1,0]]) {
+              if (boardObj[`${d.r + dr},${d.c + dc}`]) {
+                touchesExisting = true;
+                break;
+              }
+            }
+            if (touchesExisting) break;
+          }
+          if (!touchesExisting) {
+            return { ok: false, reason: "New tiles must connect to an existing tile on the board." };
+          }
+        }
+
+        // Collect contiguous run along main axis starting from any drafted tile
+        const anchor = draftList[0];
+        let startR = anchor.r;
+        let startC = anchor.c;
+        if (horizontal) {
+          while (startC > 0 && getLetter(startR, startC - 1)) startC--;
+        } else {
+          while (startR > 0 && getLetter(startR - 1, startC)) startR--;
+        }
+
+        const mainCells = [];
+        let curR = startR;
+        let curC = startC;
+        while (curR < SIZE && curC < SIZE && getLetter(curR, curC)) {
+          mainCells.push({ r: curR, c: curC, letter: getLetter(curR, curC) });
+          if (horizontal) curC++;
+          else curR++;
+        }
+
+        // Ensure all drafted tiles belong to this single unbroken contiguous word
+        for (const d of draftList) {
+          if (!mainCells.some(m => m.r === d.r && m.c === d.c)) {
+            return { ok: false, reason: "Tiles in a word cannot have empty gaps between them." };
+          }
+        }
+
+        const formedWords = [];
+        let totalScore = 0;
+
+        const scoreRun = (cells) => {
+          let sum = 0;
+          let mult = 1;
+          for (const cell of cells) {
+            const k = `${cell.r},${cell.c}`;
+            const base = LETTER_PTS[cell.letter] || 0;
+            if (draftMap.has(k)) {
+              const b = bonusAt(cell.r, cell.c);
+              if (b === "DL") sum += base * 2;
+              else if (b === "TL") sum += base * 3;
+              else sum += base;
+              if (b === "DW") mult *= 2;
+              if (b === "TW") mult *= 3;
+            } else {
+              sum += base;
+            }
+          }
+          return sum * mult;
+        };
+
+        if (mainCells.length >= 2) {
+          const word = mainCells.map(m => m.letter).join("");
+          if (!WORD_SET.has(word)) {
+            return { ok: false, reason: `"${word}" is not in the word list.` };
+          }
+          formedWords.push(word);
+          totalScore += scoreRun(mainCells);
+        }
+
+        // Check cross-words perpendicular to main axis for each drafted tile
+        for (const d of draftList) {
+          let cr = d.r;
+          let cc = d.c;
+          if (horizontal) {
+            while (cr > 0 && getLetter(cr - 1, cc)) cr--;
+            const cross = [];
+            while (cr < SIZE && getLetter(cr, cc)) {
+              cross.push({ r: cr, c: cc, letter: getLetter(cr, cc) });
+              cr++;
+            }
+            if (cross.length >= 2) {
+              const cw = cross.map(x => x.letter).join("");
+              if (!WORD_SET.has(cw)) {
+                return { ok: false, reason: `Cross-word "${cw}" is not in the word list.` };
+              }
+              formedWords.push(cw);
+              totalScore += scoreRun(cross);
+            }
+          } else {
+            while (cc > 0 && getLetter(cr, cc - 1)) cc--;
+            const cross = [];
+            while (cc < SIZE && getLetter(cr, cc)) {
+              cross.push({ r: cr, c: cc, letter: getLetter(cr, cc) });
+              cc++;
+            }
+            if (cross.length >= 2) {
+              const cw = cross.map(x => x.letter).join("");
+              if (!WORD_SET.has(cw)) {
+                return { ok: false, reason: `Cross-word "${cw}" is not in the word list.` };
+              }
+              formedWords.push(cw);
+              totalScore += scoreRun(cross);
+            }
+          }
+        }
+
+        if (formedWords.length === 0) {
+          return { ok: false, reason: "Words must be at least 2 letters long." };
+        }
+
+        if (draftList.length === 7) totalScore += 50;
+
+        return { ok: true, words: formedWords, score: totalScore };
       }
 
       function playWord() {
-        if (!drafts.length) {
-          state.status = "Tap a tile from your rack and place it on the board first.";
-          saveAndRender();
+        const evalRes = evaluateDraftMove(state.board, drafts);
+        if (!evalRes.ok) {
+          state.status = evalRes.reason;
+          render();
           return;
         }
+
         const cur = state.players[state.turnIdx];
-        const pts = scoreDrafts(drafts);
         drafts.forEach(d => {
           state.board[`${d.r},${d.c}`] = d.letter;
         });
         const usedIndices = new Set(drafts.map(d => d.rackIdx));
         cur.rack = cur.rack.filter((_, i) => !usedIndices.has(i));
         cur.rack.push(...drawTiles(state.bag, 7 - cur.rack.length));
-        cur.score = (Number(cur.score) || 0) + pts;
-        const wordStr = drafts.map(d => d.letter).join("");
+        cur.score = (Number(cur.score) || 0) + evalRes.score;
+
+        const summary = evalRes.words.join(" + ");
         advanceTurn();
-        state.status = `${cur.name} played ${wordStr} for +${pts} pts! ${state.players[state.turnIdx].name}'s turn.`;
+        state.status = `${cur.name} played ${summary} for +${evalRes.score} pts! ${state.players[state.turnIdx].name}'s turn.`;
         saveAndRender();
       }
 
@@ -426,37 +594,163 @@
         saveAndRender();
       }
 
+      // Find candidate real words from rack that can be placed on board
+      function findBotPlay(boardObj, rack) {
+        if (!Array.isArray(rack) || rack.length === 0) return null;
+
+        const boardHasTiles = Object.keys(boardObj).length > 0;
+        const candidateWords = Array.from(WORD_SET).filter(w => w.length >= 2 && w.length <= Math.min(7, rack.length + 2));
+
+        // Shuffle candidate order slightly so bots vary words
+        for (let i = candidateWords.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [candidateWords[i], candidateWords[j]] = [candidateWords[j], candidateWords[i]];
+        }
+
+        // Helper to match a word against rack (with '?' wildcard) using optional existing board letter
+        const matchWordWithRack = (word, requiredBoardChar) => {
+          const counts = {};
+          for (const t of rack) counts[t] = (counts[t] || 0) + 1;
+          let usedRequired = requiredBoardChar ? false : true;
+          const placements = []; // { idxInWord, letter, rackIdx }
+          const usedRackIndices = new Set();
+
+          for (let i = 0; i < word.length; i++) {
+            const ch = word[i];
+            if (!usedRequired && ch === requiredBoardChar) {
+              usedRequired = true;
+              continue;
+            }
+            const directIdx = rack.findIndex((t, idx) => t === ch && !usedRackIndices.has(idx));
+            if (directIdx !== -1) {
+              usedRackIndices.add(directIdx);
+              placements.push({ idxInWord: i, letter: ch, rackIdx: directIdx });
+              continue;
+            }
+            const blankIdx = rack.findIndex((t, idx) => t === "?" && !usedRackIndices.has(idx));
+            if (blankIdx !== -1) {
+              usedRackIndices.add(blankIdx);
+              placements.push({ idxInWord: i, letter: ch, rackIdx: blankIdx });
+              continue;
+            }
+            return null;
+          }
+          if (!usedRequired || placements.length === 0) return null;
+          return placements;
+        };
+
+        let bestMove = null;
+        let bestScore = -1;
+
+        if (!boardHasTiles) {
+          for (const word of candidateWords.slice(0, 450)) {
+            const matched = matchWordWithRack(word, null);
+            if (!matched) continue;
+            // Place horizontally crossing (7, 7)
+            const startC = Math.max(0, Math.min(SIZE - word.length, 7 - Math.floor(word.length / 2)));
+            const draftList = matched.map(m => ({ r: 7, c: startC + m.idxInWord, letter: m.letter, rackIdx: m.rackIdx }));
+            const ev = evaluateDraftMove(boardObj, draftList);
+            if (ev.ok && ev.score > bestScore) {
+              bestScore = ev.score;
+              bestMove = { draftList, evalRes: ev };
+            }
+          }
+          return bestMove;
+        }
+
+        // Hook onto existing board letters
+        const boardEntries = Object.entries(boardObj);
+        for (const [key, bLetter] of boardEntries) {
+          const [br, bc] = key.split(",").map(Number);
+          for (const word of candidateWords.slice(0, 350)) {
+            const matched = matchWordWithRack(word, bLetter);
+            if (!matched) continue;
+
+            for (let pos = 0; pos < word.length; pos++) {
+              if (word[pos] !== bLetter) continue;
+
+              // Try horizontal placement where word[pos] sits at (br, bc)
+              const hStartC = bc - pos;
+              if (hStartC >= 0 && hStartC + word.length <= SIZE) {
+                const draftList = [];
+                let conflict = false;
+                for (let i = 0; i < word.length; i++) {
+                  const tc = hStartC + i;
+                  const existing = boardObj[`${br},${tc}`];
+                  if (existing) {
+                    if (existing !== word[i]) { conflict = true; break; }
+                  } else {
+                    const m = matched.find(x => x.idxInWord === i);
+                    if (!m) { conflict = true; break; }
+                    draftList.push({ r: br, c: tc, letter: m.letter, rackIdx: m.rackIdx });
+                  }
+                }
+                if (!conflict && draftList.length > 0) {
+                  const ev = evaluateDraftMove(boardObj, draftList);
+                  if (ev.ok && ev.score > bestScore) {
+                    bestScore = ev.score;
+                    bestMove = { draftList, evalRes: ev };
+                  }
+                }
+              }
+
+              // Try vertical placement where word[pos] sits at (br, bc)
+              const vStartR = br - pos;
+              if (vStartR >= 0 && vStartR + word.length <= SIZE) {
+                const draftList = [];
+                let conflict = false;
+                for (let i = 0; i < word.length; i++) {
+                  const tr = vStartR + i;
+                  const existing = boardObj[`${tr},${bc}`];
+                  if (existing) {
+                    if (existing !== word[i]) { conflict = true; break; }
+                  } else {
+                    const m = matched.find(x => x.idxInWord === i);
+                    if (!m) { conflict = true; break; }
+                    draftList.push({ r: tr, c: bc, letter: m.letter, rackIdx: m.rackIdx });
+                  }
+                }
+                if (!conflict && draftList.length > 0) {
+                  const ev = evaluateDraftMove(boardObj, draftList);
+                  if (ev.ok && ev.score > bestScore) {
+                    bestScore = ev.score;
+                    bestMove = { draftList, evalRes: ev };
+                  }
+                }
+              }
+            }
+          }
+          if (bestScore >= 14) break;
+        }
+
+        return bestMove;
+      }
+
       function scheduleBot() {
         if (botTimer) { clearTimeout(botTimer); botTimer = null; }
         const cur = state.players[state.turnIdx];
         if (!cur || !cur.enabled || !cur.isBot) return;
         botTimer = setTimeout(() => {
           const p = state.players[state.turnIdx];
-          if (!p || !p.enabled || !p.isBot || !p.rack.length) {
+          if (!p || !p.enabled || !p.isBot) return;
+
+          const play = findBotPlay(state.board, p.rack);
+          if (!play) {
             swapOrPass();
             return;
           }
-          const emptySpot = (() => {
-            if (!state.board["7,7"]) return [7, 7];
-            for (const key of Object.keys(state.board)) {
-              const [r, c] = key.split(",").map(Number);
-              for (const [dr, dc] of [[0,1],[1,0],[0,-1],[-1,0]]) {
-                const nr = r + dr, nc = c + dc;
-                if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE && !state.board[`${nr},${nc}`]) {
-                  return [nr, nc];
-                }
-              }
-            }
-            return [7, 7];
-          })();
-          const [r, c] = emptySpot;
-          const letter = p.rack.shift();
-          state.board[`${r},${c}`] = letter;
-          const pts = scoreDrafts([{ r, c, letter }]);
-          p.score = (Number(p.score) || 0) + pts;
+
+          play.draftList.forEach(d => {
+            state.board[`${d.r},${d.c}`] = d.letter;
+          });
+          const usedIndices = new Set(play.draftList.map(d => d.rackIdx));
+          p.rack = p.rack.filter((_, idx) => !usedIndices.has(idx));
           p.rack.push(...drawTiles(state.bag, 7 - p.rack.length));
+          p.score = (Number(p.score) || 0) + play.evalRes.score;
+
+          const wordSummary = play.evalRes.words.join(" + ");
           advanceTurn();
-          state.status = `${p.name} played "${letter}" for +${pts} pts!`;
+          state.status = `${p.name} played ${wordSummary} for +${play.evalRes.score} pts!`;
           saveAndRender();
         }, 700);
       }
@@ -547,11 +841,26 @@
             }
 
             sq.onclick = () => {
-              if (locked || draft) return;
+              if (locked) return;
               const cur = state.players[state.turnIdx];
-              if (!cur || cur.isBot || selectedRackIdx < 0) return;
-              const letter = cur.rack[selectedRackIdx];
+              if (!cur || cur.isBot) return;
+
+              // Clicking an already-drafted square recalls that tile
+              if (draft) {
+                drafts = drafts.filter(d => !(d.r === r && d.c === c));
+                selectedRackIdx = -1;
+                render();
+                return;
+              }
+
+              if (selectedRackIdx < 0) return;
+              let letter = cur.rack[selectedRackIdx];
               if (!letter) return;
+              if (letter === "?") {
+                const picked = prompt("Choose a letter A-Z for your blank tile:", "E") || "E";
+                const upper = picked.trim().toUpperCase();
+                letter = /^[A-Z]$/.test(upper) ? upper : "E";
+              }
               drafts.push({ r, c, letter, rackIdx: selectedRackIdx });
               selectedRackIdx = -1;
               render();
