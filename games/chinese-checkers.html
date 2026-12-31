@@ -169,7 +169,7 @@
         <strong id="turn-label">Turn</strong>
         <span class="meta">Tap a marble to move 1 hex or chain-jump across marbles into the opposite star tip!</span>
       </div>
-      <svg id="star-svg" class="star-svg" viewBox="-14 -13.5 28 27" role="img" aria-label="Chinese Checkers 6-point star board"></svg>
+      <svg id="star-svg" class="star-svg" viewBox="-15.5 -14.5 31 29" role="img" aria-label="Chinese Checkers 6-point star board"></svg>
     </div>
   </div>
 
@@ -216,7 +216,8 @@
       }
 
       // Six 10-hole triangles (rows of 4, 3, 2, 1):
-      // Row `row` (0..3) has `4 - row` holes along the side edge and steps outward by `row + 1`.
+      // Each row `row` (0..3) has `4 - row` holes along `side` and shifts outward by `out`.
+      // Using `out` along the true star-point axis keeps all 6 tips symmetrical and centered.
       function makeTip(outQ, outR, sideQ, sideR, startQ, startR) {
         const keys = [];
         for (let row = 0; row < 4; row++) {
@@ -231,17 +232,17 @@
       }
 
       const TRIANGLES = [
-        // 0: Right tip (out +q, side +r, starts at q=5, r=-3..0)
+        // 0: Right tip (q = 5..8, r = -3..0)
         makeTip(1, 0, 0, 1, 5, -3),
-        // 1: Top-right tip (out +q-r -> (1,-1), side +q -> (1,0), starts at q=1, r=-5)
-        makeTip(1, -1, 1, 0, 1, -5),
-        // 2: Top-left tip (out -r -> (0,-1), side +q-r -> (1,-1), starts at q=-4, r=-1)
+        // 1: Top-right tip (r = -5..-8, q = 1..4)
+        makeTip(0, -1, 1, 0, 1, -5),
+        // 2: Top-left tip (s = 5..8 -> r = -q - s, q = -4..-1)
         makeTip(0, -1, 1, -1, -4, -1),
-        // 3: Left tip (out -q, side +r, starts at q=-5, r=0..3)
+        // 3: Left tip (q = -5..-8, r = 0..3)
         makeTip(-1, 0, 0, 1, -5, 0),
-        // 4: Bottom-left tip (out -q+r -> (-1,1), side +q -> (1,0), starts at q=-4, r=5)
-        makeTip(-1, 1, 1, 0, -4, 5),
-        // 5: Bottom-right tip (out +r -> (0,1), side +q-r -> (1,-1), starts at q=1, r=1)
+        // 4: Bottom-left tip (r = 5..8, q = -4..-1)
+        makeTip(0, 1, 1, 0, -4, 5),
+        // 5: Bottom-right tip (s = -5..-8 -> r = -q - s, q = 1..4)
         makeTip(0, 1, 1, -1, 1, 1)
       ];
 
