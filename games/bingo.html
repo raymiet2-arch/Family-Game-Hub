@@ -324,12 +324,12 @@
       function freshState(keepSeats = false) {
         const deck = Array.from({ length: 75 }, (_, i) => i + 1).sort(() => Math.random() - 0.5);
         const seats = keepSeats && state && Array.isArray(state.players)
-          ? state.players.map((p, i) => ({
+          ? state.players.map((p) => ({
               ...p,
               card: generateCard(),
               daubed: ["2_2"]
             }))
-          : Array.from({ length: SEAT_COUNT }, (_, i) => makeSeat(i, i === 0 ? deviceId : "", false, "", true));
+          : Array.from({ length: SEAT_COUNT }, (_, i) => makeSeat(i, "", false, "", true));
         return {
           players: seats,
           mode: state ? state.mode : "line",
@@ -337,14 +337,15 @@
           called: [],
           gameOver: false,
           winnerIdx: -1,
-          status: "Draw numbers to play! Bots automatically check for Bingo.",
+          status: "Claim a seat and draw numbers to play! Bots automatically check for Bingo.",
           updatedAt: Date.now()
         };
       }
 
+      const storageKey = `bingo_state_${roomCode || "local"}`;
       let state = null;
       try {
-        const saved = localStorage.getItem(`bingo_state_${roomCode || "local"}`);
+        const saved = localStorage.getItem(storageKey);
         if (saved) state = JSON.parse(saved);
       } catch (_) {}
       if (!state || !Array.isArray(state.players)) state = freshState(false);
@@ -352,11 +353,11 @@
       let viewedSeatIdx = 0;
       let autoTimer = null;
 
-      function saveAndRender() {
+      function saveAndRender(pushRemote = true) {
         state.updatedAt = Date.now();
-        try { localStorage.setItem(`bingo_state_${roomCode || "local"}`, JSON.stringify(state)); } catch (_) {}
+        try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch (_) {}
         render();
-        if (window.__bingoSync) window.__bingoSync.push(state);
+        if (pushRemote && window.__bingoSync) window.__bingoSync.push(state);
       }
 
       function hasBingo(seat, calledSet, mode) {
@@ -381,8 +382,9 @@
       }
 
       function drawNumber() {
-        if (state.gameOver || !state.deck.length) return;
+        if (state.gameOver || !Array.isArray(state.deck) || !state.deck.length) return;
         const num = state.deck.pop();
+        if (!Array.isArray(state.called)) state.called = [];
         state.called.push(num);
         const calledSet = new Set(state.called);
 
@@ -411,7 +413,7 @@
         } else {
           state.status = `Called ${letterFor(num)}-${num}!`;
         }
-        saveAndRender();
+        saveAndRender(true);
       }
 
       function stopAuto() {
@@ -445,7 +447,7 @@
         } else {
           state.status = `Not a valid Bingo yet for ${seat.name} — keep playing!`;
         }
-        saveAndRender();
+        saveAndRender(true);
       }
 
       function render() {
@@ -457,7 +459,7 @@
         if (state.gameOver && state.winnerIdx >= 0 && state.players[state.winnerIdx]) {
           winBanner.classList.add("show");
           document.getElementById("win-title").textContent = `🏆 BINGO Winner: ${state.players[state.winnerIdx].name}`;
-          document.getElementById("win-sub").textContent = `Won in ${state.called.length} calls (${state.mode} mode).`;
+          document.getElementById("win-sub").textContent = `Won in ${(state.called || []).length} calls (${state.mode} mode).`;
         } else {
           winBanner.classList.remove("show");
         }
@@ -492,7 +494,7 @@
           card.querySelector(".seat-btn").onclick = () => {
             p.enabled = !p.enabled;
             if (!p.enabled) p.isBot = false;
-            saveAndRender();
+            saveAndRender(true);
           };
           card.querySelector(".claim-btn").onclick = () => {
             let nm = playerName || prompt("Enter your name:", `Player ${idx + 1}`) || `Player ${idx + 1}`;
@@ -503,13 +505,13 @@
             p.name = playerName;
             viewedSeatIdx = idx;
             state.status = `Seat ${idx + 1} is now taken by ${p.name}!`;
-            saveAndRender();
+            saveAndRender(true);
           };
           card.querySelector(".bot-btn").onclick = () => {
             p.isBot = !p.isBot;
             p.claimedBy = "";
             p.name = p.isBot ? BOT_NAMES[idx % BOT_NAMES.length] : `Seat ${idx + 1}`;
-            saveAndRender();
+            saveAndRender(true);
           };
           card.querySelector(".view-btn").onclick = () => {
             viewedSeatIdx = idx;
@@ -518,18 +520,19 @@
           seatsGrid.appendChild(card);
         });
 
-        const last = state.called[state.called.length - 1];
+        const calledArr = Array.isArray(state.called) ? state.called : [];
+        const last = calledArr[calledArr.length - 1];
         document.getElementById("ball-letter").textContent = last ? letterFor(last) : "—";
         document.getElementById("ball-num").textContent = last ? String(last) : "—";
-        document.getElementById("called-count").textContent = String(state.called.length);
-        document.getElementById("history-list").innerHTML = [...state.called].reverse()
+        document.getElementById("called-count").textContent = String(calledArr.length);
+        document.getElementById("history-list").innerHTML = [...calledArr].reverse()
           .map(n => `<span class="hist-pill">${letterFor(n)}-${n}</span>`).join("");
 
         const activeSeat = state.players[viewedSeatIdx] || state.players[0];
         document.getElementById("active-card-title").textContent = `${activeSeat.name}'s Bingo Card`;
         const boardEl = document.getElementById("bingo-board");
         boardEl.innerHTML = LETTERS.map(l => `<div class="b-head">${l}</div>`).join("");
-        const calledSet = new Set(state.called);
+        const calledSet = new Set(calledArr);
         const daubSet = new Set(activeSeat.daubed || ["2_2"]);
 
         for (let r = 0; r < 5; r++) {
@@ -547,7 +550,7 @@
               const i = activeSeat.daubed.indexOf(key);
               if (i >= 0) activeSeat.daubed.splice(i, 1);
               else activeSeat.daubed.push(key);
-              saveAndRender();
+              saveAndRender(true);
             };
             boardEl.appendChild(cell);
           }
@@ -557,15 +560,31 @@
       document.getElementById("draw-btn").onclick = drawNumber;
       document.getElementById("auto-btn").onclick = toggleAuto;
       document.getElementById("bingo-btn").onclick = claimBingo;
-      document.getElementById("mode-select").onchange = (e) => { state.mode = e.target.value; saveAndRender(); };
-      document.getElementById("reset-seats-btn").onclick = () => { stopAuto(); state = freshState(false); saveAndRender(); };
-      document.getElementById("new-game-btn").onclick = () => { stopAuto(); state = freshState(true); saveAndRender(); };
-      document.getElementById("play-again-btn").onclick = () => { stopAuto(); state = freshState(true); saveAndRender(); };
+      document.getElementById("mode-select").onchange = (e) => { state.mode = e.target.value; saveAndRender(true); };
+      document.getElementById("reset-seats-btn").onclick = () => { stopAuto(); state = freshState(false); saveAndRender(true); };
+      document.getElementById("new-game-btn").onclick = () => { stopAuto(); state = freshState(true); saveAndRender(true); };
+      document.getElementById("play-again-btn").onclick = () => { stopAuto(); state = freshState(true); saveAndRender(true); };
+
+      window.addEventListener("storage", (ev) => {
+        if (ev.key === storageKey && ev.newValue) {
+          try {
+            const parsed = JSON.parse(ev.newValue);
+            if (parsed && Array.isArray(parsed.players) && (Number(parsed.updatedAt) || 0) >= (Number(state.updatedAt) || 0)) {
+              state = parsed;
+              try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch (_) {}
+              render();
+            }
+          } catch (_) {}
+        }
+      });
 
       window.__bingoApplyRemote = (remote) => {
         if (!remote || !Array.isArray(remote.players)) return;
-        if ((Number(remote.updatedAt) || 0) <= (Number(state.updatedAt) || 0)) return;
-        state = remote;
+        const remoteTs = Number(remote.updatedAt) || 0;
+        const localTs = Number(state.updatedAt) || 0;
+        if (remoteTs < localTs && Math.abs(remoteTs - localTs) < 60000) return;
+        state = { ...freshState(false), ...remote };
+        try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch (_) {}
         render();
       };
 
@@ -576,13 +595,15 @@
   <script type="module">
     try {
       const mod = await import("../firebase-config.js");
-      const code = new URLSearchParams(window.location.search).get("room") || "";
-      if (code && mod.isFirebaseConfigured && mod.db) {
+      const code = (new URLSearchParams(window.location.search).get("room") || "").trim().toUpperCase();
+      if (code && mod && mod.db && typeof mod.ref === "function" && typeof mod.set === "function" && typeof mod.onValue === "function") {
+        const gameRef = mod.ref(mod.db, `rooms/${code}/games/bingo/state`);
         window.__bingoSync = {
-          push(st) { mod.set(mod.ref(mod.db, `rooms/${code.toUpperCase()}/games/bingo/state`), st).catch(() => {}); }
+          push(st) { mod.set(gameRef, st).catch(() => {}); }
         };
-        mod.onValue(mod.ref(mod.db, `rooms/${code.toUpperCase()}/games/bingo/state`), snap => {
-          if (window.__bingoApplyRemote) window.__bingoApplyRemote(snap.val());
+        mod.onValue(gameRef, snap => {
+          const val = snap.val();
+          if (val && window.__bingoApplyRemote) window.__bingoApplyRemote(val);
         });
       }
     } catch (_) {}
