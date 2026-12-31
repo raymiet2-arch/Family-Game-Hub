@@ -119,11 +119,11 @@
     }
     .star-svg {
       width: 100%;
-      max-width: 700px;
+      max-width: 720px;
       height: auto;
       aspect-ratio: 1 / 1;
       border-radius: 22px;
-      background: radial-gradient(circle at 50% 48%, #25416b, #0b1629 80%);
+      background: radial-gradient(circle at 50% 45%, #1e3a5f, #0b1629 78%);
       border: 3px solid rgba(251, 191, 36, 0.45);
       box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
       user-select: none;
@@ -165,11 +165,11 @@
     </div>
 
     <div class="panel board-stage">
-      <div class="row" style="width:100%;max-width:700px;">
+      <div class="row" style="width:100%;max-width:720px;">
         <strong id="turn-label">Turn</strong>
         <span class="meta">10 marbles per player • Tap a marble to step 1 hex or chain-jump to the opposite point</span>
       </div>
-      <svg id="star-svg" class="star-svg" viewBox="-9.5 -8.5 19 17" role="img" aria-label="Chinese Checkers 6-point star board"></svg>
+      <svg id="star-svg" class="star-svg" viewBox="-12 -11 24 22" role="img" aria-label="Chinese Checkers 6-point star board"></svg>
     </div>
   </div>
 
@@ -178,131 +178,101 @@
       const SEAT_COUNT = 4;
       const BOT_NAMES = ["Jade Bot", "Ruby Bot", "Cobalt Bot", "Solar Bot"];
 
-      // 6 star points (10 marbles each):
-      // 0: Top <-> 3: Bottom
-      // 1: Top-Left <-> 4: Bottom-Right
-      // 2: Top-Right <-> 5: Bottom-Left
       const MARBLE_SETS = [
         { name: "Ruby Red",      fill: "#ef4444", stroke: "#7f1d1d", homeTri: 0, goalTri: 3 },
         { name: "Emerald Green", fill: "#10b981", stroke: "#064e3b", homeTri: 3, goalTri: 0 },
-        { name: "Amber Gold",    fill: "#f59e0b", stroke: "#78350f", homeTri: 1, goalTri: 4 },
-        { name: "Sapphire Blue", fill: "#3b82f6", stroke: "#1e3a8a", homeTri: 4, goalTri: 1 },
-        { name: "Pearl White",   fill: "#e2e8f0", stroke: "#475569", homeTri: 2, goalTri: 5 },
-        { name: "Obsidian Dark", fill: "#1e293b", stroke: "#94a3b8", homeTri: 5, goalTri: 2 }
+        { name: "Sapphire Blue", fill: "#3b82f6", stroke: "#1e3a8a", homeTri: 1, goalTri: 4 },
+        { name: "Amber Gold",    fill: "#f59e0b", stroke: "#78350f", homeTri: 4, goalTri: 1 },
+        { name: "Amethyst Purp", fill: "#a855f7", stroke: "#4c1d95", homeTri: 2, goalTri: 5 },
+        { name: "Coral Rose",    fill: "#f43f5e", stroke: "#881337", homeTri: 5, goalTri: 2 }
       ];
 
-      // Build exact 121-hole Chinese Checkers star on a staggered hex grid:
-      // Adjacent holes in a row are 1.0 apart; rows step vertically by DY = sqrt(3)/2
-      // and stagger horizontally by 0.5 per row.
-      // Let row y = (r - 8) * DY for r in 0..16.
-      // For each row r, valid x positions have x = k + (r % 2 === 1 ? 0.5 : 0) for integer k.
-      // Center 9 rows (r = 4..12) form a regular hexagon of radius 4:
-      // widths are [5, 6, 7, 8, 9, 8, 7, 6, 5] => 61 holes.
-      const DY = Math.sqrt(3) * 0.5;
+      // Axial coordinates (q, r) for pointy-top hex star (radius 4)
+      const SQRT3 = Math.sqrt(3);
       const nodes = new Map();
       const triangles = [[], [], [], [], [], []];
 
-      function snapKey(x, y) {
-        return `${x.toFixed(3)},${y.toFixed(3)}`;
+      function axialToXY(q, r) {
+        return {
+          x: SQRT3 * (q + r * 0.5),
+          y: 1.5 * r
+        };
       }
 
-      function addHole(x, y, tri = -1) {
-        const key = snapKey(x, y);
+      function addAxial(q, r, tri = -1) {
+        const key = `${q},${r}`;
+        const pt = axialToXY(q, r);
         if (!nodes.has(key)) {
-          nodes.set(key, { x, y, key, tri });
+          nodes.set(key, { q, r, x: pt.x, y: pt.y, key, tri });
+        } else if (tri >= 0 && nodes.get(key).tri < 0) {
+          nodes.get(key).tri = tri;
         }
         if (tri >= 0 && !triangles[tri].includes(key)) {
           triangles[tri].push(key);
         }
       }
 
-      // 1) Central 9-row hexagon (r = 4..12): widths 5, 6, 7, 8, 9, 8, 7, 6, 5
-      const hexWidths = [5, 6, 7, 8, 9, 8, 7, 6, 5];
-      for (let idx = 0; idx < hexWidths.length; idx++) {
-        const r = 4 + idx;
-        const w = hexWidths[idx];
-        const y = (r - 8) * DY;
-        for (let i = 0; i < w; i++) {
-          const x = i - (w - 1) * 0.5;
-          addHole(x, y, -1);
-        }
-      }
-
-      // Helper to add a 10-hole (4, 3, 2, 1) triangle pointing outward from a 4-hole edge
-      // starting at edge point (startX, startY) with step along edge (ex, ey) and outward step (ox, oy)
-      function addPointTriangle(triIdx, startX, startY, ex, ey, ox, oy) {
-        for (let row = 0; row < 4; row++) {
-          const count = 4 - row; // 4, 3, 2, 1
-          const baseX = startX + row * (ex * 0.5 + ox);
-          const baseY = startY + row * (ey * 0.5 + oy);
-          for (let i = 0; i < count; i++) {
-            addHole(baseX + i * ex, baseY + i * ey, triIdx);
+      // Central hex of radius 4: |q| <= 4, |r| <= 4, |q + r| <= 4
+      for (let q = -4; q <= 4; q++) {
+        for (let r = -4; r <= 4; r++) {
+          if (Math.abs(q + r) <= 4) {
+            addAxial(q, r, -1);
           }
         }
       }
 
-      // Top edge of center hex (r=4, w=5): x in [-2, -1, 0, 1, 2], y = -4*DY
-      // Top point (tri 0) sits on [-1.5, -0.5, 0.5, 1.5] going up (-DY) and inward (+0.5)
-      addPointTriangle(0, -1.5, -4 * DY, 1, 0, 0.5, -DY);
-
-      // Bottom edge of center hex (r=12, w=5): x in [-2, -1, 0, 1, 2], y = +4*DY
-      // Bottom point (tri 3) sits on [-1.5, -0.5, 0.5, 1.5] going down (+DY) and inward (+0.5)
-      addPointTriangle(3, -1.5, 4 * DY, 1, 0, 0.5, DY);
-
-      // Left-upper 4 holes of center hex: (-2, -4*DY), (-2.5, -3*DY), (-3, -2*DY), (-3.5, -1*DY)
-      // Top-Left point (tri 1) extends up-left (-0.5, -DY) and down-left (-0.5, +DY)
-      addPointTriangle(1, -2, -4 * DY, -0.5, DY, -0.5, -DY);
-
-      // Left-lower 4 holes of center hex: (-3.5, +1*DY), (-3, +2*DY), (-2.5, +3*DY), (-2, +4*DY)
-      // Bottom-Left point (tri 5) extends down-left (-0.5, +DY) and up-left (-0.5, -DY)
-      addPointTriangle(5, -3.5, DY, -0.5, DY, -0.5, -DY);
-
-      // Right-upper 4 holes of center hex: (2, -4*DY), (2.5, -3*DY), (3, -2*DY), (3.5, -1*DY)
-      // Top-Right point (tri 2) extends up-right (+0.5, -DY) and down-right (+0.5, +DY)
-      addPointTriangle(2, 2, -4 * DY, 0.5, DY, 0.5, -DY);
-
-      // Right-lower 4 holes of center hex: (3.5, +1*DY), (3, +2*DY), (2.5, +3*DY), (2, +4*DY)
-      // Bottom-Right point (tri 4) extends down-right (+0.5, +DY) and up-right (+0.5, -DY)
-      addPointTriangle(4, 3.5, DY, 0.5, DY, 0.5, -DY);
+      // 6 triangles of 10 holes each (4 rows: 1, 2, 3, 4)
+      // Tri 0: Top-Right (q >= 1, r <= -1, q + r = 1..4) -> opposite Tri 3: Bottom-Left
+      // Tri 1: East / Right (q >= 1, r in -4..0, q + r >= -3... wait: let's keep 10 per triangle cleanly)
+      for (let d = 1; d <= 4; d++) {
+        for (let i = 0; i < d; i++) {
+          // 0: Top (r = -4 - i, q = d - i) -> 10 holes
+          addAxial(d - i, -4 - i, 0);
+          // 1: Top-Right (q = 4 + i, r = -d) -> 10 holes
+          addAxial(4 + i, -d, 1);
+          // 2: Bottom-Right (q = 4 - i, r = d) -> 10 holes
+          addAxial(4 - i, d, 2);
+          // 3: Bottom (r = 4 + i, q = -d + i) -> 10 holes
+          addAxial(-d + i, 4 + i, 3);
+          // 4: Bottom-Left (q = -4 - i, r = d) -> 10 holes
+          addAxial(-4 - i, d, 4);
+          // 5: Top-Left (q = -4 + i, r = -d) -> 10 holes
+          addAxial(-4 + i, -d, 5);
+        }
+      }
 
       const allNodes = Array.from(nodes.values());
 
-      // Exact geometric hex neighbors (distance ~1.0)
-      const neighborMap = new Map();
-      allNodes.forEach(a => {
-        const nbs = [];
-        allNodes.forEach(b => {
-          if (a.key === b.key) return;
-          const dist = Math.hypot(a.x - b.x, a.y - b.y);
-          if (dist > 0.85 && dist < 1.15) {
-            nbs.push({ node: b, dx: b.x - a.x, dy: b.y - a.y });
-          }
-        });
-        neighborMap.set(a.key, nbs);
-      });
+      const AXIAL_DIRS = [
+        [1, 0], [1, -1], [0, -1],
+        [-1, 0], [-1, 1], [0, 1]
+      ];
 
       function stepMovesFrom(k, marbles) {
-        const nbs = neighborMap.get(k) || [];
-        return nbs
-          .filter(nb => marbles[nb.node.key] === undefined)
-          .map(nb => ({ to: nb.node.key, isJump: false }));
+        const nd = nodes.get(k);
+        if (!nd) return [];
+        const list = [];
+        for (const [dq, dr] of AXIAL_DIRS) {
+          const nk = `${nd.q + dq},${nd.r + dr}`;
+          if (nodes.has(nk) && marbles[nk] === undefined) {
+            list.push({ to: nk, isJump: false });
+          }
+        }
+        return list;
       }
 
       function jumpMovesFrom(k, marbles) {
-        const start = nodes.get(k);
-        if (!start) return [];
-        const nbs = neighborMap.get(k) || [];
-        const jumps = [];
-        for (const nb of nbs) {
-          if (marbles[nb.node.key] === undefined) continue;
-          const targetX = start.x + nb.dx * 2;
-          const targetY = start.y + nb.dy * 2;
-          const land = allNodes.find(cand => Math.hypot(cand.x - targetX, cand.y - targetY) < 0.25);
-          if (land && marbles[land.key] === undefined) {
-            jumps.push({ to: land.key, isJump: true });
+        const nd = nodes.get(k);
+        if (!nd) return [];
+        const list = [];
+        for (const [dq, dr] of AXIAL_DIRS) {
+          const midK = `${nd.q + dq},${nd.r + dr}`;
+          const landK = `${nd.q + dq * 2},${nd.r + dr * 2}`;
+          if (nodes.has(midK) && marbles[midK] !== undefined && nodes.has(landK) && marbles[landK] === undefined) {
+            list.push({ to: landK, isJump: true });
           }
         }
-        return jumps;
+        return list;
       }
 
       function validMovesFrom(k, marbles, chainOnly = false) {
@@ -373,13 +343,15 @@
         };
       }
 
-      const storageKey = `cc_state_v5_${roomCode || "local"}`;
+      const storageKey = `cc_state_v7_${roomCode || "local"}`;
       let state = null;
       try {
         const saved = localStorage.getItem(storageKey);
         if (saved) state = JSON.parse(saved);
       } catch (_) {}
-      if (!state || !Array.isArray(state.players)) state = freshState(false);
+      if (!state || !Array.isArray(state.players) || !state.marbles || !Object.keys(state.marbles).length) {
+        state = freshState(false);
+      }
 
       let selectedKey = "";
       let botTimer = null;
@@ -456,9 +428,7 @@
         const a = nodes.get(fromKey);
         const b = nodes.get(toKey);
         if (!a || !b || !targetNode) return 0;
-        const distA = Math.hypot(a.x - targetNode.x, a.y - targetNode.y);
-        const distB = Math.hypot(b.x - targetNode.x, b.y - targetNode.y);
-        return distA - distB;
+        return Math.hypot(a.x - targetNode.x, a.y - targetNode.y) - Math.hypot(b.x - targetNode.x, b.y - targetNode.y);
       }
 
       function runBotStep() {
@@ -619,46 +589,30 @@
         const svg = document.getElementById("star-svg");
         svg.innerHTML = "";
 
-        allNodes.forEach(a => {
-          const nbs = neighborMap.get(a.key) || [];
-          nbs.forEach(({ node: b }) => {
-            if (a.key < b.key) {
-              const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-              line.setAttribute("x1", a.x.toFixed(3));
-              line.setAttribute("y1", a.y.toFixed(3));
-              line.setAttribute("x2", b.x.toFixed(3));
-              line.setAttribute("y2", b.y.toFixed(3));
-              line.setAttribute("stroke", "rgba(148, 163, 184, 0.16)");
-              line.setAttribute("stroke-width", "0.045");
-              svg.appendChild(line);
-            }
-          });
-        });
-
         allNodes.forEach(nd => {
           const ownerIdx = state.marbles[nd.key];
           const isTarget = moveTargets.has(nd.key);
           const isSelected = nd.key === activeSel;
 
           const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-          circle.setAttribute("cx", nd.x.toFixed(3));
-          circle.setAttribute("cy", nd.y.toFixed(3));
-          circle.setAttribute("r", ownerIdx !== undefined ? "0.41" : isTarget ? "0.33" : "0.24");
+          circle.setAttribute("cx", nd.x.toFixed(2));
+          circle.setAttribute("cy", nd.y.toFixed(2));
+          circle.setAttribute("r", ownerIdx !== undefined ? "0.62" : isTarget ? "0.48" : "0.34");
           circle.setAttribute("class", "hole-circle");
 
           if (ownerIdx !== undefined && state.players[ownerIdx]) {
             const mSet = MARBLE_SETS[state.players[ownerIdx].colorIdx % MARBLE_SETS.length];
             circle.setAttribute("fill", mSet.fill);
             circle.setAttribute("stroke", isSelected ? "#ffffff" : mSet.stroke);
-            circle.setAttribute("stroke-width", isSelected ? "0.12" : "0.065");
+            circle.setAttribute("stroke-width", isSelected ? "0.18" : "0.10");
           } else if (isTarget) {
             circle.setAttribute("fill", "rgba(52, 211, 153, 0.35)");
             circle.setAttribute("stroke", "#34d399");
-            circle.setAttribute("stroke-width", "0.085");
+            circle.setAttribute("stroke-width", "0.14");
           } else {
-            circle.setAttribute("fill", "rgba(15, 23, 42, 0.78)");
+            circle.setAttribute("fill", "rgba(15, 23, 42, 0.72)");
             circle.setAttribute("stroke", "rgba(148, 163, 184, 0.42)");
-            circle.setAttribute("stroke-width", "0.045");
+            circle.setAttribute("stroke-width", "0.08");
           }
 
           circle.onclick = () => {
@@ -706,6 +660,7 @@
         const remoteTs = Number(remote.updatedAt) || 0;
         const localTs = Number(state.updatedAt) || 0;
         if (remoteTs < localTs && Math.abs(remoteTs - localTs) < 60000) return;
+        if (!remote.marbles || !Object.keys(remote.marbles).length) return;
         state = { ...freshState(false), ...remote };
         try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch (_) {}
         render();
@@ -720,7 +675,7 @@
       const mod = await import("../firebase-config.js");
       const code = (new URLSearchParams(window.location.search).get("room") || "").trim().toUpperCase();
       if (code && mod && mod.db && typeof mod.ref === "function" && typeof mod.set === "function" && typeof mod.onValue === "function") {
-        const gameRef = mod.ref(mod.db, `rooms/${code}/games/chinese_checkers/state`);
+        const gameRef = mod.ref(mod.db, `rooms/${code}/games/chinese_checkers_v7/state`);
         window.__ccSync = {
           push(st) { mod.set(gameRef, st).catch(() => {}); }
         };
