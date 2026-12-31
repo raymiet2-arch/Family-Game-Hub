@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Bingo — Family Game Night Hub</title>
+  <style>
+    :root {
+      --bg-1: #0f172a;
+      --bg-2: #1e293b;
+      --card: rgba(15, 23, 42, 0.85);
+      --border: rgba(56, 189, 248, 0.28);
+      --amber: #fbbf24;
+      --cyan: #38bdf8;
+      --lime: #34d399;
+      --rose: #fb7185;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100dvh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #f8fafc;
+      background: linear-gradient(160deg, var(--bg-1), var(--bg-2));
+    }
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .top, .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 16px;
+    }
+    .top, .row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.12);
+      text-decoration: none;
+    }
+    .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.22); }
+    .btn.primary { background: linear-gradient(135deg, var(--amber), #f59e0b); color: #0f172a; border: none; }
+    .btn.alt { background: linear-gradient(135deg, var(--cyan), var(--lime)); color: #0f172a; border: none; }
+    .btn.bot-on { background: rgba(56, 189, 248, 0.25); border-color: var(--cyan); color: #bae6fd; }
+    .btn.seat-off-btn { background: rgba(244, 63, 94, 0.22); border-color: var(--rose); color: #fecdd3; }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .meta { font-size: 0.82rem; color: rgba(248, 250, 252, 0.85); }
+
+    .win-banner {
+      display: none;
+      background: rgba(16, 185, 129, 0.18);
+      border: 2px solid var(--lime);
+      border-radius: 16px;
+      padding: 12px 16px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .win-banner.show { display: flex; }
+
+    .seats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .seat-card {
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .seat-card.seat-off { opacity: 0.52; border-style: dashed; }
+    .seat-card.winner { border-color: var(--amber); box-shadow: 0 0 16px rgba(251, 191, 36, 0.45); }
+    .pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .play-grid {
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      .play-grid { grid-template-columns: 1fr; }
+    }
+
+    .caller-ball {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      margin: 10px auto;
+      background: radial-gradient(circle at 32% 30%, #ffffff, #e2e8f0 55%, #94a3b8);
+      color: #0f172a;
+      border: 6px solid var(--amber);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 950;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+    }
+    .caller-ball .letter { font-size: 1.15rem; color: #b45309; line-height: 1; }
+    .caller-ball .num { font-size: 2.3rem; line-height: 1.05; }
+
+    .history-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      max-height: 140px;
+      overflow-y: auto;
+      margin-top: 8px;
+    }
+    .hist-pill {
+      padding: 3px 7px;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .bingo-board {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      max-width: 460px;
+      margin: 10px auto 0;
+    }
+    .b-head {
+      text-align: center;
+      font-weight: 950;
+      font-size: 1.2rem;
+      padding: 6px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--amber), #f59e0b);
+      color: #0f172a;
+    }
+    .b-cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      background: rgba(30, 41, 59, 0.9);
+      color: #f8fafc;
+      font-weight: 900;
+      font-size: 1.15rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+    .b-cell.free {
+      background: rgba(16, 185, 129, 0.32);
+      border-color: var(--lime);
+      font-size: 0.85rem;
+      color: #a7f3d0;
+    }
+    .b-cell.called:not(.daubed) {
+      border-color: var(--amber);
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.35);
+    }
+    .b-cell.daubed {
+      background: radial-gradient(circle, #38bdf8, #0284c7);
+      border-color: #e0f2fe;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <a id="back-hub" class="btn" href="../index.html">← Hub</a>
+        <strong>🎱 Bingo</strong>
+        <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <select id="mode-select" class="btn" style="background:#0f172a;">
+          <option value="line">Mode: 5-in-a-Row</option>
+          <option value="corners">Mode: 4 Corners</option>
+          <option value="blackout">Mode: Blackout</option>
+        </select>
+        <button id="reset-seats-btn" class="btn" type="button">Reset Seats</button>
+        <button id="new-game-btn" class="btn primary" type="button">New Game</button>
+      </div>
+    </div>
+
+    <div id="win-banner" class="win-banner">
+      <div>
+        <div id="win-title" style="font-weight:900;font-size:1.05rem;color:var(--lime);"></div>
+        <div id="win-sub" class="meta"></div>
+      </div>
+      <button id="play-again-btn" class="btn primary" type="button">Play Again</button>
+    </div>
+
+    <div class="panel">
+      <div class="row">
+        <strong>4 Player Seats — Claim, Toggle Seat ON/OFF, or Bots</strong>
+        <span id="status-text" class="meta" style="color:var(--amber);font-weight:800;"></span>
+      </div>
+      <div id="seats-grid" class="seats-grid"></div>
+    </div>
+
+    <div class="play-grid">
+      <div class="panel" style="text-align:center;">
+        <strong>📢 Caller Board</strong>
+        <div class="caller-ball">
+          <div id="ball-letter" class="letter">—</div>
+          <div id="ball-num" class="num">—</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button id="draw-btn" class="btn primary" type="button">Draw Next Number</button>
+          <button id="auto-btn" class="btn alt" type="button">Auto-Call: OFF</button>
+        </div>
+        <div class="meta" style="margin-top:8px;">Called: <span id="called-count">0</span> / 75</div>
+        <div id="history-list" class="history-list"></div>
+      </div>
+
+      <div class="panel">
+        <div class="row">
+          <strong id="active-card-title">Your Bingo Card</strong>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <label class="meta" style="display:flex;align-items:center;gap:5px;cursor:pointer;">
+              <input id="auto-daub" type="checkbox" checked /> Auto-daub
+            </label>
+            <button id="bingo-btn" class="btn primary" type="button">🎉 BINGO!</button>
+          </div>
+        </div>
+        <div id="bingo-board" class="bingo-board"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const SEAT_COUNT = 4;
+      const BOT_NAMES = ["Lucky Bot", "Caller Bot", "Chip Bot", "Star Bot"];
+      const LETTERS = ["B", "I", "N", "G", "O"];
+
+      const params = new URLSearchParams(window.location.search);
+      const roomCode = (params.get("room") || "").trim().toUpperCase();
+      let playerName = (params.get("name") || "").trim();
+      if (!playerName) {
+        try { playerName = (localStorage.getItem("family_hub_player_name") || "").trim(); } catch (_) {}
+      }
+
+      let deviceId = "dev_local";
+      try {
+        deviceId = localStorage.getItem("family_hub_device_id") || ("dev_" + Math.random().toString(36).slice(2, 9));
+        localStorage.setItem("family_hub_device_id", deviceId);
+      } catch (_) {}
+
+      const badge = document.getElementById("room-badge");
+      if (badge) badge.textContent = roomCode ? (playerName ? `Room ${roomCode} • ${playerName}` : `Room ${roomCode}`) : (playerName ? `Local • ${playerName}` : "Local Mode");
+      const hub = document.getElementById("back-hub");
+      if (hub && roomCode) hub.href = `../index.html?room=${encodeURIComponent(roomCode)}${playerName ? `&name=${encodeURIComponent(playerName)}` : ""}`;
+
+      function letterFor(n) {
+        if (n <= 15) return "B";
+        if (n <= 30) return "I";
+        if (n <= 45) return "N";
+        if (n <= 60) return "G";
+        return "O";
+      }
+
+      function generateCard() {
+        const cols = [[1, 15], [16, 30], [31, 45], [46, 60], [61, 75]].map(([min, max]) => {
+          const pool = [];
+          for (let i = min; i <= max; i++) pool.push(i);
+          pool.sort(() => Math.random() - 0.5);
+          return pool.slice(0, 5);
+        });
+        const grid = [];
+        for (let r = 0; r < 5; r++) {
+          const row = [];
+          for (let c = 0; c < 5; c++) {
+            row.push(r === 2 && c === 2 ? 0 : cols[c][r]);
+          }
+          grid.push(row);
+        }
+        return grid;
+      }
+
+      function makeSeat(idx, claimedBy = "", isBot = false, name = "", enabled = true) {
+        const fallback = isBot ? BOT_NAMES[idx % BOT_NAMES.length] : (claimedBy && playerName ? playerName : `Seat ${idx + 1}`);
+        return {
+          id: `seat_${idx + 1}`,
+          enabled,
+          claimedBy: isBot ? "" : claimedBy,
+          isBot,
+          name: name || fallback,
+          card: generateCard(),
+          daubed: ["2_2"]
+        };
+      }
+
+      function freshState(keepSeats = false) {
+        const deck = Array.from({ length: 75 }, (_, i) => i + 1).sort(() => Math.random() - 0.5);
+        const seats = keepSeats && state && Array.isArray(state.players)
+          ? state.players.map((p, i) => ({
+              ...p,
+              card: generateCard(),
+              daubed: ["2_2"]
+            }))
+          : Array.from({ length: SEAT_COUNT }, (_, i) => makeSeat(i, i === 0 ? deviceId : "", false, "", true));
+        return {
+          players: seats,
+          mode: state ? state.mode : "line",
+          deck,
+          called: [],
+          gameOver: false,
+          winnerIdx: -1,
+          status: "Draw numbers to play! Bots automatically check for Bingo.",
+          updatedAt: Date.now()
+        };
+      }
+
+      let state = null;
+      try {
+        const saved = localStorage.getItem(`bingo_state_${roomCode || "local"}`);
+        if (saved) state = JSON.parse(saved);
+      } catch (_) {}
+      if (!state || !Array.isArray(state.players)) state = freshState(false);
+
+      let viewedSeatIdx = 0;
+      let autoTimer = null;
+
+      function saveAndRender() {
+        state.updatedAt = Date.now();
+        try { localStorage.setItem(`bingo_state_${roomCode || "local"}`, JSON.stringify(state)); } catch (_) {}
+        render();
+        if (window.__bingoSync) window.__bingoSync.push(state);
+      }
+
+      function hasBingo(seat, calledSet, mode) {
+        if (!seat || !seat.enabled) return false;
+        const ok = (r, c) => (r === 2 && c === 2) || calledSet.has(seat.card[r][c]);
+        if (mode === "corners") {
+          return ok(0, 0) && ok(0, 4) && ok(4, 0) && ok(4, 4);
+        }
+        if (mode === "blackout") {
+          for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) if (!ok(r, c)) return false;
+          return true;
+        }
+        for (let r = 0; r < 5; r++) {
+          if ([0, 1, 2, 3, 4].every(c => ok(r, c))) return true;
+        }
+        for (let c = 0; c < 5; c++) {
+          if ([0, 1, 2, 3, 4].every(r => ok(r, c))) return true;
+        }
+        if ([0, 1, 2, 3, 4].every(i => ok(i, i))) return true;
+        if ([0, 1, 2, 3, 4].every(i => ok(i, 4 - i))) return true;
+        return false;
+      }
+
+      function drawNumber() {
+        if (state.gameOver || !state.deck.length) return;
+        const num = state.deck.pop();
+        state.called.push(num);
+        const calledSet = new Set(state.called);
+
+        const autoDaub = document.getElementById("auto-daub").checked;
+        state.players.forEach(p => {
+          if (!p.enabled) return;
+          if (!Array.isArray(p.daubed)) p.daubed = ["2_2"];
+          if (autoDaub || p.isBot) {
+            for (let r = 0; r < 5; r++) {
+              for (let c = 0; c < 5; c++) {
+                if (p.card[r][c] === num) {
+                  const key = `${r}_${c}`;
+                  if (!p.daubed.includes(key)) p.daubed.push(key);
+                }
+              }
+            }
+          }
+        });
+
+        const botWinIdx = state.players.findIndex(p => p.enabled && p.isBot && hasBingo(p, calledSet, state.mode));
+        if (botWinIdx >= 0) {
+          stopAuto();
+          state.gameOver = true;
+          state.winnerIdx = botWinIdx;
+          state.status = `${state.players[botWinIdx].name} got BINGO on ${letterFor(num)}-${num}!`;
+        } else {
+          state.status = `Called ${letterFor(num)}-${num}!`;
+        }
+        saveAndRender();
+      }
+
+      function stopAuto() {
+        if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+        document.getElementById("auto-btn").textContent = "Auto-Call: OFF";
+      }
+
+      function toggleAuto() {
+        if (autoTimer) {
+          stopAuto();
+        } else {
+          if (state.gameOver) return;
+          document.getElementById("auto-btn").textContent = "Auto-Call: ON";
+          autoTimer = setInterval(() => {
+            if (state.gameOver || !state.deck.length) { stopAuto(); return; }
+            drawNumber();
+          }, 2600);
+        }
+      }
+
+      function claimBingo() {
+        if (state.gameOver) return;
+        const seat = state.players[viewedSeatIdx];
+        if (!seat || !seat.enabled) return;
+        const calledSet = new Set(state.called);
+        if (hasBingo(seat, calledSet, state.mode)) {
+          stopAuto();
+          state.gameOver = true;
+          state.winnerIdx = viewedSeatIdx;
+          state.status = `🎉 BINGO! ${seat.name} wins!`;
+        } else {
+          state.status = `Not a valid Bingo yet for ${seat.name} — keep playing!`;
+        }
+        saveAndRender();
+      }
+
+      function render() {
+        const modeEl = document.getElementById("mode-select");
+        if (modeEl) modeEl.value = state.mode || "line";
+        document.getElementById("status-text").textContent = state.status || "";
+
+        const winBanner = document.getElementById("win-banner");
+        if (state.gameOver && state.winnerIdx >= 0 && state.players[state.winnerIdx]) {
+          winBanner.classList.add("show");
+          document.getElementById("win-title").textContent = `🏆 BINGO Winner: ${state.players[state.winnerIdx].name}`;
+          document.getElementById("win-sub").textContent = `Won in ${state.called.length} calls (${state.mode} mode).`;
+        } else {
+          winBanner.classList.remove("show");
+        }
+
+        const seatsGrid = document.getElementById("seats-grid");
+        seatsGrid.innerHTML = "";
+        const activeCount = state.players.filter(p => p.enabled).length;
+        state.players.forEach((p, idx) => {
+          const isMine = p.enabled && !p.isBot && p.claimedBy && p.claimedBy === deviceId;
+          const seatLabel = !p.enabled
+            ? "Seat OFF"
+            : p.isBot
+              ? `Bot: ${p.name}`
+              : p.claimedBy
+                ? `Taken by ${p.name}`
+                : "Open Seat";
+
+          const card = document.createElement("div");
+          card.className = `seat-card${!p.enabled ? " seat-off" : ""}${idx === state.winnerIdx ? " winner" : ""}`;
+          card.innerHTML = `
+            <div class="row">
+              <strong>${p.name}</strong>
+              <span class="pill">${seatLabel}</span>
+            </div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button class="btn seat-btn${!p.enabled ? " seat-off-btn" : ""}" style="padding:3px 8px;font-size:0.72rem;" ${p.enabled && activeCount <= 1 ? "disabled" : ""}>${p.enabled ? "Seat: ON" : "Seat: OFF"}</button>
+              <button class="btn claim-btn" style="padding:3px 8px;font-size:0.72rem;" ${!p.enabled || isMine ? "disabled" : ""}>Claim</button>
+              <button class="btn bot-btn${p.isBot ? " bot-on" : ""}" style="padding:3px 8px;font-size:0.72rem;" ${!p.enabled ? "disabled" : ""}>${p.isBot ? "Bot: ON" : "Bot: OFF"}</button>
+              <button class="btn view-btn" style="padding:3px 8px;font-size:0.72rem;" ${!p.enabled ? "disabled" : ""}>${viewedSeatIdx === idx ? "Viewing" : "View Card"}</button>
+            </div>
+          `;
+          card.querySelector(".seat-btn").onclick = () => {
+            p.enabled = !p.enabled;
+            if (!p.enabled) p.isBot = false;
+            saveAndRender();
+          };
+          card.querySelector(".claim-btn").onclick = () => {
+            let nm = playerName || prompt("Enter your name:", `Player ${idx + 1}`) || `Player ${idx + 1}`;
+            playerName = nm.trim();
+            try { localStorage.setItem("family_hub_player_name", playerName); } catch (_) {}
+            p.isBot = false;
+            p.claimedBy = deviceId;
+            p.name = playerName;
+            viewedSeatIdx = idx;
+            state.status = `Seat ${idx + 1} is now taken by ${p.name}!`;
+            saveAndRender();
+          };
+          card.querySelector(".bot-btn").onclick = () => {
+            p.isBot = !p.isBot;
+            p.claimedBy = "";
+            p.name = p.isBot ? BOT_NAMES[idx % BOT_NAMES.length] : `Seat ${idx + 1}`;
+            saveAndRender();
+          };
+          card.querySelector(".view-btn").onclick = () => {
+            viewedSeatIdx = idx;
+            render();
+          };
+          seatsGrid.appendChild(card);
+        });
+
+        const last = state.called[state.called.length - 1];
+        document.getElementById("ball-letter").textContent = last ? letterFor(last) : "—";
+        document.getElementById("ball-num").textContent = last ? String(last) : "—";
+        document.getElementById("called-count").textContent = String(state.called.length);
+        document.getElementById("history-list").innerHTML = [...state.called].reverse()
+          .map(n => `<span class="hist-pill">${letterFor(n)}-${n}</span>`).join("");
+
+        const activeSeat = state.players[viewedSeatIdx] || state.players[0];
+        document.getElementById("active-card-title").textContent = `${activeSeat.name}'s Bingo Card`;
+        const boardEl = document.getElementById("bingo-board");
+        boardEl.innerHTML = LETTERS.map(l => `<div class="b-head">${l}</div>`).join("");
+        const calledSet = new Set(state.called);
+        const daubSet = new Set(activeSeat.daubed || ["2_2"]);
+
+        for (let r = 0; r < 5; r++) {
+          for (let c = 0; c < 5; c++) {
+            const val = activeSeat.card[r][c];
+            const key = `${r}_${c}`;
+            const isFree = r === 2 && c === 2;
+            const cell = document.createElement("button");
+            cell.type = "button";
+            cell.className = `b-cell${isFree ? " free" : ""}${!isFree && calledSet.has(val) ? " called" : ""}${daubSet.has(key) ? " daubed" : ""}`;
+            cell.textContent = isFree ? "FREE" : String(val);
+            cell.onclick = () => {
+              if (isFree) return;
+              if (!Array.isArray(activeSeat.daubed)) activeSeat.daubed = ["2_2"];
+              const i = activeSeat.daubed.indexOf(key);
+              if (i >= 0) activeSeat.daubed.splice(i, 1);
+              else activeSeat.daubed.push(key);
+              saveAndRender();
+            };
+            boardEl.appendChild(cell);
+          }
+        }
+      }
+
+      document.getElementById("draw-btn").onclick = drawNumber;
+      document.getElementById("auto-btn").onclick = toggleAuto;
+      document.getElementById("bingo-btn").onclick = claimBingo;
+      document.getElementById("mode-select").onchange = (e) => { state.mode = e.target.value; saveAndRender(); };
+      document.getElementById("reset-seats-btn").onclick = () => { stopAuto(); state = freshState(false); saveAndRender(); };
+      document.getElementById("new-game-btn").onclick = () => { stopAuto(); state = freshState(true); saveAndRender(); };
+      document.getElementById("play-again-btn").onclick = () => { stopAuto(); state = freshState(true); saveAndRender(); };
+
+      window.__bingoApplyRemote = (remote) => {
+        if (!remote || !Array.isArray(remote.players)) return;
+        if ((Number(remote.updatedAt) || 0) <= (Number(state.updatedAt) || 0)) return;
+        state = remote;
+        render();
+      };
+
+      render();
+    })();
+  </script>
+
+  <script type="module">
+    try {
+      const mod = await import("../firebase-config.js");
+      const code = new URLSearchParams(window.location.search).get("room") || "";
+      if (code && mod.isFirebaseConfigured && mod.db) {
+        window.__bingoSync = {
+          push(st) { mod.set(mod.ref(mod.db, `rooms/${code.toUpperCase()}/games/bingo/state`), st).catch(() => {}); }
+        };
+        mod.onValue(mod.ref(mod.db, `rooms/${code.toUpperCase()}/games/bingo/state`), snap => {
+          if (window.__bingoApplyRemote) window.__bingoApplyRemote(snap.val());
+        });
+      }
+    } catch (_) {}
+  </script>
+</body>
+</html>
