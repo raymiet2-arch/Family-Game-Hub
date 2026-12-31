@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Guess Who — Family Game Night Hub</title>
+  <style>
+    :root {
+      --bg-1: #1a1536;
+      --bg-2: #2c2359;
+      --card: rgba(15, 23, 42, 0.88);
+      --border: rgba(251, 191, 36, 0.3);
+      --amber: #fbbf24;
+      --cyan: #38bdf8;
+      --lime: #34d399;
+      --rose: #fb7185;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100dvh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #f8fafc;
+      background: linear-gradient(160deg, var(--bg-1), var(--bg-2));
+    }
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .top, .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 14px;
+    }
+    .top, .row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.12);
+      text-decoration: none;
+    }
+    .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.22); }
+    .btn.primary { background: linear-gradient(135deg, var(--amber), #f59e0b); color: #0f172a; border: none; }
+    .btn.alt { background: linear-gradient(135deg, var(--cyan), var(--lime)); color: #0f172a; border: none; }
+    .btn.bot-on { background: rgba(56, 189, 248, 0.25); border-color: var(--cyan); color: #bae6fd; }
+    .btn.seat-off-btn { background: rgba(244, 63, 94, 0.22); border-color: var(--rose); color: #fecdd3; }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .meta { font-size: 0.82rem; color: rgba(248, 250, 252, 0.86); }
+
+    .seats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .seat-card {
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .seat-card.seat-off { opacity: 0.5; border-style: dashed; }
+    .seat-card.active-view { border-color: var(--amber); box-shadow: 0 0 12px rgba(251, 191, 36, 0.35); }
+    .pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .secret-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(30, 41, 59, 0.8);
+      border: 2px solid var(--amber);
+      border-radius: 16px;
+      padding: 10px 14px;
+      margin-bottom: 10px;
+    }
+    .char-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(122px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .char-card {
+      background: rgba(30, 41, 59, 0.9);
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      border-radius: 14px;
+      padding: 8px;
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .char-card:hover { transform: translateY(-2px); border-color: var(--cyan); }
+    .char-card.flipped {
+      opacity: 0.32;
+      background: rgba(15, 23, 42, 0.7);
+      border-style: dashed;
+    }
+    .char-avatar {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 6px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.85rem;
+      border: 2px solid rgba(255, 255, 255, 0.28);
+    }
+    .char-name { font-weight: 900; font-size: 0.88rem; }
+    .char-traits { font-size: 0.7rem; color: #cbd5e1; margin-top: 2px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <a id="back-hub" class="btn" href="../index.html">← Hub</a>
+        <strong>🕵️‍♂️ Guess Who</strong>
+        <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="unflip-all-btn" class="btn" type="button">Flip All Up</button>
+        <button id="reset-seats-btn" class="btn" type="button">Reset Seats</button>
+        <button id="new-game-btn" class="btn primary" type="button">New Mystery</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="row">
+        <strong>4 Player Seats — Claim, Toggle Seat ON/OFF, or Bots</strong>
+        <span id="status-text" class="meta" style="color:var(--amber);font-weight:800;"></span>
+      </div>
+      <div id="seats-grid" class="seats-grid"></div>
+    </div>
+
+    <div class="panel">
+      <div class="secret-box">
+        <div>
+          <div class="meta" id="secret-owner-label">Your Secret Character (for Seat 1)</div>
+          <div id="secret-char-name" style="font-size:1.15rem;font-weight:950;color:var(--amber);">—</div>
+          <div id="secret-char-traits" class="meta"></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="guess-btn" class="btn primary" type="button">🎯 Make Final Guess</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <strong>Quick Yes/No Questions</strong>
+        <span class="meta">Tap a question to ask the target seat, or tap any face below to flip</span>
+      </div>
+      <div id="q-buttons" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;"></div>
+
+      <div id="char-grid" class="char-grid"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const SEAT_COUNT = 4;
+      const BOT_NAMES = ["Sleuth Bot", "Clue Bot", "Deduce Bot", "Spy Bot"];
+
+      const CHARACTERS = [
+        { id: "alex", name: "Alex", emoji: "🧔", bg: "#0284c7", glasses: false, hat: false, facialHair: true, hair: "dark", smile: true },
+        { id: "bella", name: "Bella", emoji: "👩‍🦰", bg: "#e11d48", glasses: true, hat: false, facialHair: false, hair: "red", smile: true },
+        { id: "carlos", name: "Carlos", emoji: "🤠", bg: "#d97706", glasses: false, hat: true, facialHair: true, hair: "dark", smile: true },
+        { id: "diana", name: "Diana", emoji: "👩🏽‍🏫", bg: "#7c3aed", glasses: true, hat: false, facialHair: false, hair: "dark", smile: false },
+        { id: "eli", name: "Eli", emoji: "🧑🏼‍🚀", bg: "#059669", glasses: false, hat: true, facialHair: false, hair: "blonde", smile: true },
+        { id: "fiona", name: "Fiona", emoji: "👱‍♀️", bg: "#db2777", glasses: false, hat: false, facialHair: false, hair: "blonde", smile: true },
+        { id: "gavin", name: "Gavin", emoji: "👴🏻", bg: "#475569", glasses: true, hat: false, facialHair: true, hair: "white", smile: false },
+        { id: "hana", name: "Hana", emoji: "🧕🏾", bg: "#0d9488", glasses: false, hat: true, facialHair: false, hair: "dark", smile: true },
+        { id: "ivan", name: "Ivan", emoji: "🧔🏻", bg: "#2563eb", glasses: false, hat: false, facialHair: true, hair: "blonde", smile: false },
+        { id: "jules", name: "Jules", emoji: "👩‍🎤", bg: "#c026d3", glasses: true, hat: false, facialHair: false, hair: "red", smile: true },
+        { id: "kyle", name: "Kyle", emoji: "🧢", bg: "#16a34a", glasses: false, hat: true, facialHair: false, hair: "dark", smile: false },
+        { id: "luna", name: "Luna", emoji: "🧙‍♀️", bg: "#4f46e5", glasses: false, hat: true, facialHair: false, hair: "white", smile: false },
+        { id: "marco", name: "Marco", emoji: "👨🏽", bg: "#ea580c", glasses: true, hat: false, facialHair: true, hair: "dark", smile: true },
+        { id: "nina", name: "Nina", emoji: "👩🏻‍🔬", bg: "#0891b2", glasses: true, hat: false, facialHair: false, hair: "blonde", smile: false },
+        { id: "oscar", name: "Oscar", emoji: "🤴🏻", bg: "#ca8a04", glasses: false, hat: true, facialHair: false, hair: "blonde", smile: true },
+        { id: "piper", name: "Piper", emoji: "👩🏽", bg: "#be185d", glasses: false, hat: false, facialHair: false, hair: "dark", smile: true },
+        { id: "quinn", name: "Quinn", emoji: "🧑🏻‍🎨", bg: "#65a30d", glasses: true, hat: true, facialHair: false, hair: "red", smile: true },
+        { id: "ruby", name: "Ruby", emoji: "💃🏽", bg: "#dc2626", glasses: false, hat: false, facialHair: false, hair: "dark", smile: true },
+        { id: "sam", name: "Sam", emoji: "👨🏼", bg: "#0369a1", glasses: false, hat: false, facialHair: false, hair: "blonde", smile: false },
+        { id: "tessa", name: "Tessa", emoji: "👵🏼", bg: "#6d28d9", glasses: true, hat: false, facialHair: false, hair: "white", smile: true },
+        { id: "ursula", name: "Ursula", emoji: "👩🏻‍💼", bg: "#0f766e", glasses: false, hat: false, facialHair: false, hair: "red", smile: false },
+        { id: "victor", name: "Victor", emoji: "🕵🏻", bg: "#334155", glasses: false, hat: true, facialHair: true, hair: "dark", smile: false },
+        { id: "wendy", name: "Wendy", emoji: "👧🏼", bg: "#d946ef", glasses: false, hat: false, facialHair: false, hair: "blonde", smile: true },
+        { id: "zane", name: "Zane", emoji: "👨🏿", bg: "#1d4ed8", glasses: true, hat: false, facialHair: true, hair: "dark", smile: false }
+      ];
+
+      const QUESTIONS = [
+        { label: "Wearing Glasses?", test: c => c.glasses },
+        { label: "Wearing a Hat?", test: c => c.hat },
+        { label: "Facial Hair?", test: c => c.facialHair },
+        { label: "Smiling?", test: c => c.smile },
+        { label: "Blonde Hair?", test: c => c.hair === "blonde" },
+        { label: "Red Hair?", test: c => c.hair === "red" }
+      ];
+
+      const params = new URLSearchParams(window.location.search);
+      const roomCode = (params.get("room") || "").trim().toUpperCase();
+      let playerName = (params.get("name") || "").trim();
+      if (!playerName) {
+        try { playerName = (localStorage.getItem("family_hub_player_name") || "").trim(); } catch (_) {}
+      }
+
+      let deviceId = "dev_local";
+      try {
+        deviceId = localStorage.getItem("family_hub_device_id") || ("dev_" + Math.random().toString(36).slice(2, 9));
+        localStorage.setItem("family_hub_device_id", deviceId);
+      } catch (_) {}
+
+      const badge = document.getElementById("room-badge");
+      if (badge) badge.textContent = roomCode ? (playerName ? `Room ${roomCode} • ${playerName}` : `Room ${roomCode}`) : (playerName ? `Local • ${playerName}` : "Local Mode");
+      const hub = document.getElementById("back-hub");
+      if (hub && roomCode) hub.href = `../index.html?room=${encodeURIComponent(roomCode)}${playerName ? `&name=${encodeURIComponent(playerName)}` : ""}`;
+
+      function randomCharId() {
+        return CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)].id;
+      }
+
+      function makeSeat(idx, claimedBy = "", isBot = false, name = "", enabled = true) {
+        const fallback = isBot ? BOT_NAMES[idx % BOT_NAMES.length] : (claimedBy && playerName ? playerName : `Seat ${idx + 1}`);
+        return {
+          id: `seat_${idx + 1}`,
+          enabled,
+          claimedBy: isBot ? "" : claimedBy,
+          isBot,
+          name: name || fallback,
+          secretId: randomCharId(),
+          flipped: []
+        };
+      }
+
+      function freshState(keepSeats = false) {
+        const seats = keepSeats && state && Array.isArray(state.players)
+          ? state.players.map(p => ({ ...p, secretId: randomCharId(), flipped: [] }))
+          : Array.from({ length: SEAT_COUNT }, (_, i) => makeSeat(i, i === 0 ? deviceId : "", false, "", true));
+        return {
+          players: seats,
+          status: "Flip characters down as you eliminate suspects! Click Make Final Guess when ready.",
+          updatedAt: Date.now()
+        };
+      }
+
+      let state = null;
+      try {
+        const saved = localStorage.getItem(`gw_state_${roomCode || "local"}`);
+        if (saved) state = JSON.parse(saved);
+      } catch (_) {}
+      if (!state || !Array.isArray(state.players)) state = freshState(false);
+
+      let viewedSeatIdx = 0;
+
+      function saveAndRender() {
+        state.updatedAt = Date.now();
+        try { localStorage.setItem(`gw_state_${roomCode || "local"}`, JSON.stringify(state)); } catch (_) {}
+        render();
+        if (window.__gwSync) window.__gwSync.push(state);
+      }
+
+      function describeChar(ch) {
+        const parts = [];
+        if (ch.glasses) parts.push("Glasses");
+        if (ch.hat) parts.push("Hat");
+        if (ch.facialHair) parts.push("Facial Hair");
+        if (ch.smile) parts.push("Smiling");
+        parts.push(`${ch.hair[0].toUpperCase() + ch.hair.slice(1)} Hair`);
+        return parts.join(" • ");
+      }
+
+      function render() {
+        document.getElementById("status-text").textContent = state.status || "";
+
+        const seatsGrid = document.getElementById("seats-grid");
+        seatsGrid.innerHTML = "";
+        const activeCount = state.players.filter(p => p.enabled).length;
+        state.players.forEach((p, idx) => {
+          const isMine = p.enabled && !p.isBot && p.claimedBy && p.claimedBy === deviceId;
+          const seatLabel = !p.enabled
+            ? "Seat OFF"
+            : p.isBot
+              ? `Bot: ${p.name}`
+              : p.claimedBy
+                ? `Taken by ${p.name}`
+                : "Open Seat";
+
+          const card = document.createElement("div");
+          card.className = `seat-card${!p.enabled ? " seat-off" : ""}${idx === viewedSeatIdx ? " active-view" : ""}`;
+          card.innerHTML = `
+            <div class="row">
+              <strong>${p.name}</strong>
+              <span class="pill">${seatLabel}</span>
+            </div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button class="btn seat-btn${!p.enabled ? " seat-off-btn" : ""}" style="padding:3px 8px;font-size:0.72rem;" ${p.enabled && activeCount <= 1 ? "disabled" : ""}>${p.enabled ? "Seat: ON" : "Seat: OFF"}</button>
+              <button class="btn claim-btn" style="padding:3px 8px;font-size:0.72rem;" ${!p.enabled || isMine ? "disabled" : ""}>Claim</button>
+              <button class="btn bot-btn${p.isBot ? " bot-on" : ""}" style="padding:3px 8px;font-size:0.72rem;" ${!p.enabled ? "disabled" : ""}>${p.isBot ? "Bot: ON" : "Bot: OFF"}</button>
+              <button class="btn view-btn" style="padding:3px 8px;font-size:0.72rem;" ${!p.enabled ? "disabled" : ""}>${viewedSeatIdx === idx ? "Board Open" : "View Board"}</button>
+            </div>
+          `;
+          card.querySelector(".seat-btn").onclick = () => {
+            p.enabled = !p.enabled;
+            if (!p.enabled) p.isBot = false;
+            saveAndRender();
+          };
+          card.querySelector(".claim-btn").onclick = () => {
+            let nm = playerName || prompt("Enter your name:", `Player ${idx + 1}`) || `Player ${idx + 1}`;
+            playerName = nm.trim();
+            try { localStorage.setItem("family_hub_player_name", playerName); } catch (_) {}
+            p.isBot = false;
+            p.claimedBy = deviceId;
+            p.name = playerName;
+            viewedSeatIdx = idx;
+            state.status = `Seat ${idx + 1} is now taken by ${p.name}!`;
+            saveAndRender();
+          };
+          card.querySelector(".bot-btn").onclick = () => {
+            p.isBot = !p.isBot;
+            p.claimedBy = "";
+            p.name = p.isBot ? BOT_NAMES[idx % BOT_NAMES.length] : `Seat ${idx + 1}`;
+            saveAndRender();
+          };
+          card.querySelector(".view-btn").onclick = () => {
+            viewedSeatIdx = idx;
+            render();
+          };
+          seatsGrid.appendChild(card);
+        });
+
+        const activeSeat = state.players[viewedSeatIdx] || state.players[0];
+        const secretChar = CHARACTERS.find(c => c.id === activeSeat.secretId) || CHARACTERS[0];
+        document.getElementById("secret-owner-label").textContent = `Your Secret Character (${activeSeat.name})`;
+        document.getElementById("secret-char-name").textContent = `${secretChar.emoji} ${secretChar.name}`;
+        document.getElementById("secret-char-traits").textContent = describeChar(secretChar);
+
+        const targetSeat = state.players.find((p, i) => p.enabled && i !== viewedSeatIdx) || activeSeat;
+        const targetChar = CHARACTERS.find(c => c.id === targetSeat.secretId) || CHARACTERS[0];
+
+        const qBox = document.getElementById("q-buttons");
+        qBox.innerHTML = "";
+        QUESTIONS.forEach(q => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "btn";
+          b.style.padding = "5px 10px";
+          b.style.fontSize = "0.75rem";
+          b.textContent = q.label;
+          b.onclick = () => {
+            const ans = q.test(targetChar) ? "YES" : "NO";
+            state.status = `Asked ${targetSeat.name}: "${q.label}" → ${ans}!`;
+            saveAndRender();
+          };
+          qBox.appendChild(b);
+        });
+
+        const flippedSet = new Set(activeSeat.flipped || []);
+        const grid = document.getElementById("char-grid");
+        grid.innerHTML = "";
+        CHARACTERS.forEach(ch => {
+          const isFlipped = flippedSet.has(ch.id);
+          const card = document.createElement("div");
+          card.className = `char-card${isFlipped ? " flipped" : ""}`;
+          card.innerHTML = `
+            <div class="char-avatar" style="background:${ch.bg};">${ch.emoji}</div>
+            <div class="char-name">${ch.name}</div>
+            <div class="char-traits">${describeChar(ch)}</div>
+          `;
+          card.onclick = () => {
+            if (!Array.isArray(activeSeat.flipped)) activeSeat.flipped = [];
+            const i = activeSeat.flipped.indexOf(ch.id);
+            if (i >= 0) activeSeat.flipped.splice(i, 1);
+            else activeSeat.flipped.push(ch.id);
+            saveAndRender();
+          };
+          grid.appendChild(card);
+        });
+      }
+
+      document.getElementById("guess-btn").onclick = () => {
+        const activeSeat = state.players[viewedSeatIdx] || state.players[0];
+        const targetSeat = state.players.find((p, i) => p.enabled && i !== viewedSeatIdx) || activeSeat;
+        const targetChar = CHARACTERS.find(c => c.id === targetSeat.secretId) || CHARACTERS[0];
+        const guess = (prompt(`${activeSeat.name}, who is ${targetSeat.name}'s secret character?`, "") || "").trim().toLowerCase();
+        if (!guess) return;
+        if (guess === targetChar.name.toLowerCase()) {
+          state.status = `🎉 SPOT ON! ${activeSeat.name} guessed ${targetChar.name} and won!`;
+        } else {
+          state.status = `❌ Not ${guess}! ${targetSeat.name}'s character is still hidden.`;
+        }
+        saveAndRender();
+      };
+
+      document.getElementById("unflip-all-btn").onclick = () => {
+        const activeSeat = state.players[viewedSeatIdx] || state.players[0];
+        activeSeat.flipped = [];
+        saveAndRender();
+      };
+      document.getElementById("reset-seats-btn").onclick = () => { state = freshState(false); saveAndRender(); };
+      document.getElementById("new-game-btn").onclick = () => { state = freshState(true); saveAndRender(); };
+
+      window.__gwApplyRemote = (remote) => {
+        if (!remote || !Array.isArray(remote.players)) return;
+        if ((Number(remote.updatedAt) || 0) <= (Number(state.updatedAt) || 0)) return;
+        state = remote;
+        render();
+      };
+
+      render();
+    })();
+  </script>
+
+  <script type="module">
+    try {
+      const mod = await import("../firebase-config.js");
+      const code = new URLSearchParams(window.location.search).get("room") || "";
+      if (code && mod.isFirebaseConfigured && mod.db) {
+        window.__gwSync = {
+          push(st) { mod.set(mod.ref(mod.db, `rooms/${code.toUpperCase()}/games/guess_who/state`), st).catch(() => {}); }
+        };
+        mod.onValue(mod.ref(mod.db, `rooms/${code.toUpperCase()}/games/guess_who/state`), snap => {
+          if (window.__gwApplyRemote) window.__gwApplyRemote(snap.val());
+        });
+      }
+    } catch (_) {}
+  </script>
+</body>
+</html>
