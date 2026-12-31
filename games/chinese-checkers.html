@@ -119,7 +119,7 @@
     }
     .star-svg {
       width: 100%;
-      max-width: 680px;
+      max-width: 720px;
       height: auto;
       aspect-ratio: 1 / 1;
       border-radius: 22px;
@@ -165,11 +165,11 @@
     </div>
 
     <div class="panel board-stage">
-      <div class="row" style="width:100%;max-width:680px;">
+      <div class="row" style="width:100%;max-width:720px;">
         <strong id="turn-label">Turn</strong>
         <span class="meta">10 marbles per player • Tap a marble to step 1 hex or chain-jump to the opposite point</span>
       </div>
-      <svg id="star-svg" class="star-svg" viewBox="-16 -16 32 32" role="img" aria-label="Chinese Checkers 6-point star board"></svg>
+      <svg id="star-svg" class="star-svg" viewBox="-14 -12 28 24" role="img" aria-label="Chinese Checkers 6-point star board"></svg>
     </div>
   </div>
 
@@ -178,7 +178,10 @@
       const SEAT_COUNT = 4;
       const BOT_NAMES = ["Jade Bot", "Ruby Bot", "Cobalt Bot", "Solar Bot"];
 
-      // Opposite pairs in the 6 star arms: 0 <-> 3, 1 <-> 4, 2 <-> 5
+      // 6 star triangles (10 holes each):
+      // 0: Top (opposite 3: Bottom)
+      // 1: Top-Right (opposite 4: Bottom-Left)
+      // 2: Bottom-Right (opposite 5: Top-Left)
       const MARBLE_SETS = [
         { name: "Ruby Red",      fill: "#ef4444", stroke: "#7f1d1d", homeTri: 0, goalTri: 3 },
         { name: "Emerald Green", fill: "#10b981", stroke: "#064e3b", homeTri: 3, goalTri: 0 },
@@ -188,65 +191,121 @@
         { name: "Coral Rose",    fill: "#f43f5e", stroke: "#881337", homeTri: 5, goalTri: 2 }
       ];
 
-      const DIRS = [
-        [1, 0], [1, -1], [0, -1],
-        [-1, 0], [-1, 1], [0, 1]
+      // Construct exact 121-hole star on a staggered hex grid:
+      // Row index r in 0..16, step dx = 1.0 between adjacent holes in the same row,
+      // dy = Math.sqrt(3) * 0.5 between rows, with x = col * 1.0 (where col is half-integer or integer).
+      // Using odd/even staggered columns:
+      // For row r (0..16), valid column indices c are integers such that (c + r) is even!
+      // Let's verify: in a triangular/hex lattice where each row shifts horizontally by 0.5:
+      // Let x = c * 0.5, y = (r - 8) * (Math.sqrt(3) * 0.5), where c has the same parity as r.
+      // Horizontal neighbors: c - 2 and c + 2 (distance = 1.0 in x).
+      // Upper-left & upper-right neighbors (r - 1): c - 1 and c + 1 (distance = hypot(0.5, sqrt(3)/2) = 1.0!).
+      // Lower-left & lower-right neighbors (r + 1): c - 1 and c + 1 (distance = 1.0!).
+      // Every single one of the 6 neighbors has exact center-to-center distance = 1.0!
+      const DY = Math.sqrt(3) * 0.5;
+      const nodes = new Map(); // key "r,c" -> { r, c, x, y, key, tri }
+      const triangles = [[], [], [], [], [], []];
+
+      function addNode(r, c, tri = -1) {
+        if ((c + r) % 2 !== 0) return;
+        const key = `${r},${c}`;
+        if (!nodes.has(key)) {
+          nodes.set(key, {
+            r,
+            c,
+            x: c * 0.5,
+            y: (r - 8) * DY,
+            key,
+            tri
+          });
+        } else if (tri >= 0 && nodes.get(key).tri < 0) {
+          nodes.get(key).tri = tri;
+        }
+        if (tri >= 0 && !triangles[tri].includes(key)) {
+          triangles[tri].push(key);
+        }
+      }
+
+      // 1) Top point (tri 0): rows 0..3 -> widths 1, 2, 3, 4 (10 holes)
+      for (let r = 0; r <= 3; r++) {
+        const count = r + 1;
+        const startC = -(count - 1);
+        for (let i = 0; i < count; i++) addNode(r, startC + i * 2, 0);
+      }
+
+      // 2) Bottom point (tri 3): rows 13..16 -> widths 4, 3, 2, 1 (10 holes)
+      for (let r = 13; r <= 16; r++) {
+        const count = 17 - r;
+        const startC = -(count - 1);
+        for (let i = 0; i < count; i++) addNode(r, startC + i * 2, 3);
+      }
+
+      // 3) Center 9-row band: rows 4..12 -> widths 9, 10, 11, 12, 13, 12, 11, 10, 9
+      // Plus Top-Left (tri 5), Top-Right (tri 1), Bottom-Left (tri 4), Bottom-Right (tri 2)
+      // Each of those 4 side triangles has rows of length 4, 3, 2, 1 along the outer edges of rows 4..7 and 9..12!
+      const centerWidths = [9, 10, 11, 12, 13, 12, 11, 10, 9];
+      for (let idx = 0; idx < centerWidths.length; idx++) {
+        const r = 4 + idx;
+        const w = centerWidths[idx];
+        const startC = -(w - 1);
+        for (let i = 0; i < w; i++) {
+          const c = startC + i * 2;
+          let tri = -1;
+          // Top-Right triangle (tri 1): rows 4..7, rightmost 4,3,2,1 holes
+          if (r >= 4 && r <= 7 && i >= w - (8 - r)) tri = 1;
+          // Top-Left triangle (tri 5): rows 4..7, leftmost 4,3,2,1 holes
+          if (r >= 4 && r <= 7 && i < (8 - r)) tri = 5;
+          // Bottom-Right triangle (tri 2): rows 9..12, rightmost 1,2,3,4 holes
+          if (r >= 9 && r <= 12 && i >= w - (r - 8)) tri = 2;
+          // Bottom-Left triangle (tri 4): rows 9..12, leftmost 1,2,3,4 holes
+          if (r >= 9 && r <= 12 && i < (r - 8)) tri = 4;
+          addNode(r, c, tri);
+        }
+      }
+
+      const allNodes = Array.from(nodes.values());
+
+      // Exact 6 hex neighbor offsets in (dr, dc) on this staggered lattice:
+      const HEX_DELTAS = [
+        [0, -2],  // Left
+        [0, 2],   // Right
+        [-1, -1], // Up-Left
+        [-1, 1],  // Up-Right
+        [1, -1],  // Down-Left
+        [1, 1]    // Down-Right
       ];
 
-      function keyOf(q, r) { return `${q},${r}`; }
-
-      // Build exact 121-hole Chinese Checkers star:
-      // 1) Central hex of radius 4 => 61 holes (|q|<=4, |r|<=4, |q+r|<=4)
-      // 2) Six 10-hole star points (4 + 3 + 2 + 1 rows each)
-      const triangles = [[], [], [], [], [], []];
-      for (let d = 1; d <= 4; d++) {
-        const len = 5 - d; // 4, 3, 2, 1
-        for (let i = 0; i < len; i++) {
-          // Point 0 (Top-Right / +q): q = 4 + d, r = -4 + i
-          triangles[0].push(keyOf(4 + d, -4 + i));
-          // Point 3 (Bottom-Left / -q): q = -4 - d, r = 4 - i
-          triangles[3].push(keyOf(-4 - d, 4 - i));
-          // Point 1 (Top / -r): r = -4 - d, q = 1 + i
-          triangles[1].push(keyOf(1 + i, -4 - d));
-          // Point 4 (Bottom / +r): r = 4 + d, q = -1 - i
-          triangles[4].push(keyOf(-1 - i, 4 + d));
-          // Point 2 (Top-Left / +s): s = 4 + d => q + r = -4 - d; q = -4 + i, r = -d - i
-          triangles[2].push(keyOf(-4 + i, -d - i));
-          // Point 5 (Bottom-Right / -s): s = -4 - d => q + r = 4 + d; q = 4 - i, r = d + i
-          triangles[5].push(keyOf(4 - i, d + i));
+      function stepMovesFrom(k, marbles) {
+        const nd = nodes.get(k);
+        if (!nd) return [];
+        const list = [];
+        for (const [dr, dc] of HEX_DELTAS) {
+          const nk = `${nd.r + dr},${nd.c + dc}`;
+          if (nodes.has(nk) && marbles[nk] === undefined) {
+            list.push({ to: nk, isJump: false });
+          }
         }
+        return list;
       }
 
-      const allCoords = [];
-      const coordSet = new Set();
-
-      function addCoord(q, r) {
-        const s = -q - r;
-        const k = keyOf(q, r);
-        if (!coordSet.has(k)) {
-          coordSet.add(k);
-          allCoords.push({ q, r, s, key: k });
+      function jumpMovesFrom(k, marbles) {
+        const nd = nodes.get(k);
+        if (!nd) return [];
+        const list = [];
+        for (const [dr, dc] of HEX_DELTAS) {
+          const midK = `${nd.r + dr},${nd.c + dc}`;
+          const landK = `${nd.r + dr * 2},${nd.c + dc * 2}`;
+          if (nodes.has(midK) && marbles[midK] !== undefined && nodes.has(landK) && marbles[landK] === undefined) {
+            list.push({ to: landK, isJump: true });
+          }
         }
+        return list;
       }
 
-      for (let q = -4; q <= 4; q++) {
-        for (let r = -4; r <= 4; r++) {
-          if (Math.abs(q + r) <= 4) addCoord(q, r);
-        }
-      }
-      triangles.forEach(list => {
-        list.forEach(k => {
-          const [q, r] = k.split(",").map(Number);
-          addCoord(q, r);
-        });
-      });
-
-      // Pointy-top hex layout with 1.25 spacing so marbles have crisp breathing room
-      const STEP = 1.28;
-      function toXY(q, r) {
-        const x = STEP * Math.sqrt(3) * (q + r / 2);
-        const y = STEP * 1.5 * r;
-        return { x, y };
+      function validMovesFrom(k, marbles, chainOnly = false) {
+        const jumps = jumpMovesFrom(k, marbles);
+        if (chainOnly) return jumps;
+        return [...stepMovesFrom(k, marbles), ...jumps];
       }
 
       const params = new URLSearchParams(window.location.search);
@@ -322,42 +381,6 @@
       let selectedKey = "";
       let botTimer = null;
 
-      function parseKey(k) {
-        const [q, r] = k.split(",").map(Number);
-        return { q, r };
-      }
-
-      function stepMovesFrom(k, marbles) {
-        const { q, r } = parseKey(k);
-        const list = [];
-        for (const [dq, dr] of DIRS) {
-          const nk = keyOf(q + dq, r + dr);
-          if (coordSet.has(nk) && marbles[nk] === undefined) {
-            list.push({ to: nk, isJump: false });
-          }
-        }
-        return list;
-      }
-
-      function jumpMovesFrom(k, marbles) {
-        const { q, r } = parseKey(k);
-        const list = [];
-        for (const [dq, dr] of DIRS) {
-          const midK = keyOf(q + dq, r + dr);
-          const landK = keyOf(q + dq * 2, r + dr * 2);
-          if (coordSet.has(midK) && marbles[midK] !== undefined && coordSet.has(landK) && marbles[landK] === undefined) {
-            list.push({ to: landK, isJump: true });
-          }
-        }
-        return list;
-      }
-
-      function validMovesFrom(k, marbles, chainOnly = false) {
-        const jumps = jumpMovesFrom(k, marbles);
-        if (chainOnly) return jumps;
-        return [...stepMovesFrom(k, marbles), ...jumps];
-      }
-
       function checkWinner(pIdx, marbles) {
         const seat = state.players[pIdx];
         if (!seat || !seat.enabled) return false;
@@ -426,11 +449,12 @@
         const seat = state.players[pIdx];
         const mSet = MARBLE_SETS[seat.colorIdx % MARBLE_SETS.length];
         const goalKeys = triangles[mSet.goalTri % triangles.length] || [];
-        const target = goalKeys.length ? parseKey(goalKeys[0]) : { q: 0, r: 0 };
-        const a = parseKey(fromKey);
-        const b = parseKey(toKey);
-        const distA = Math.hypot(a.q - target.q, a.r - target.r);
-        const distB = Math.hypot(b.q - target.q, b.r - target.r);
+        const targetNode = goalKeys.length ? nodes.get(goalKeys[0]) : { x: 0, y: 0 };
+        const a = nodes.get(fromKey);
+        const b = nodes.get(toKey);
+        if (!a || !b || !targetNode) return 0;
+        const distA = Math.hypot(a.x - targetNode.x, a.y - targetNode.y);
+        const distB = Math.hypot(b.x - targetNode.x, b.y - targetNode.y);
         return distA - distB;
       }
 
@@ -449,7 +473,7 @@
           }
           jumps.sort((x, y) => scoreMoveForBot(state.chainFromKey, y.to, pIdx) - scoreMoveForBot(state.chainFromKey, x.to, pIdx));
           const best = jumps[0];
-          if (scoreMoveForBot(state.chainFromKey, best.to, pIdx) > 0.2) {
+          if (scoreMoveForBot(state.chainFromKey, best.to, pIdx) > 0.15) {
             executeMove(state.chainFromKey, best.to, true);
           } else {
             advanceTurn();
@@ -463,7 +487,7 @@
         let bestGain = -999;
         for (const fk of myKeys) {
           for (const mv of validMovesFrom(fk, state.marbles, false)) {
-            const gain = scoreMoveForBot(fk, mv.to, pIdx) + (mv.isJump ? 0.5 : 0);
+            const gain = scoreMoveForBot(fk, mv.to, pIdx) + (mv.isJump ? 0.4 : 0);
             if (gain > bestGain) {
               bestGain = gain;
               bestMove = { from: fk, ...mv };
@@ -591,31 +615,49 @@
 
         const svg = document.getElementById("star-svg");
         svg.innerHTML = "";
-        allCoords.forEach(c => {
-          const pt = toXY(c.q, c.r);
-          const ownerIdx = state.marbles[c.key];
-          const isTarget = moveTargets.has(c.key);
-          const isSelected = c.key === activeSel;
+
+        // Faint lattice lines between adjacent holes
+        allNodes.forEach(nd => {
+          for (const [dr, dc] of [[0, 2], [1, -1], [1, 1]]) {
+            const nk = `${nd.r + dr},${nd.c + dc}`;
+            const nb = nodes.get(nk);
+            if (nb) {
+              const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+              line.setAttribute("x1", nd.x.toFixed(3));
+              line.setAttribute("y1", nd.y.toFixed(3));
+              line.setAttribute("x2", nb.x.toFixed(3));
+              line.setAttribute("y2", nb.y.toFixed(3));
+              line.setAttribute("stroke", "rgba(148, 163, 184, 0.14)");
+              line.setAttribute("stroke-width", "0.05");
+              svg.appendChild(line);
+            }
+          }
+        });
+
+        allNodes.forEach(nd => {
+          const ownerIdx = state.marbles[nd.key];
+          const isTarget = moveTargets.has(nd.key);
+          const isSelected = nd.key === activeSel;
 
           const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-          circle.setAttribute("cx", pt.x.toFixed(3));
-          circle.setAttribute("cy", pt.y.toFixed(3));
-          circle.setAttribute("r", ownerIdx !== undefined ? "0.74" : isTarget ? "0.58" : "0.38");
+          circle.setAttribute("cx", nd.x.toFixed(3));
+          circle.setAttribute("cy", nd.y.toFixed(3));
+          circle.setAttribute("r", ownerIdx !== undefined ? "0.42" : isTarget ? "0.34" : "0.24");
           circle.setAttribute("class", "hole-circle");
 
           if (ownerIdx !== undefined && state.players[ownerIdx]) {
             const mSet = MARBLE_SETS[state.players[ownerIdx].colorIdx % MARBLE_SETS.length];
             circle.setAttribute("fill", mSet.fill);
             circle.setAttribute("stroke", isSelected ? "#ffffff" : mSet.stroke);
-            circle.setAttribute("stroke-width", isSelected ? "0.2" : "0.12");
+            circle.setAttribute("stroke-width", isSelected ? "0.12" : "0.07");
           } else if (isTarget) {
             circle.setAttribute("fill", "rgba(52, 211, 153, 0.35)");
             circle.setAttribute("stroke", "#34d399");
-            circle.setAttribute("stroke-width", "0.14");
+            circle.setAttribute("stroke-width", "0.09");
           } else {
-            circle.setAttribute("fill", "rgba(15, 23, 42, 0.65)");
-            circle.setAttribute("stroke", "rgba(148, 163, 184, 0.35)");
-            circle.setAttribute("stroke-width", "0.08");
+            circle.setAttribute("fill", "rgba(15, 23, 42, 0.75)");
+            circle.setAttribute("stroke", "rgba(148, 163, 184, 0.38)");
+            circle.setAttribute("stroke-width", "0.05");
           }
 
           circle.onclick = () => {
@@ -625,12 +667,12 @@
             const ownedByMe = !turnSeat.claimedBy || turnSeat.claimedBy === deviceId;
             if (!ownedByMe) return;
 
-            if (moveTargets.has(c.key) && activeSel) {
-              executeMove(activeSel, c.key, Boolean(moveTargets.get(c.key)));
+            if (moveTargets.has(nd.key) && activeSel) {
+              executeMove(activeSel, nd.key, Boolean(moveTargets.get(nd.key)));
               return;
             }
-            if (!state.chainFromKey && state.marbles[c.key] === state.turnIdx) {
-              selectedKey = selectedKey === c.key ? "" : c.key;
+            if (!state.chainFromKey && state.marbles[nd.key] === state.turnIdx) {
+              selectedKey = selectedKey === nd.key ? "" : nd.key;
               render();
             }
           };
