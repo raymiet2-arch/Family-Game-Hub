@@ -169,7 +169,7 @@
         <strong id="turn-label">Turn</strong>
         <span class="meta">10 marbles per player • Tap a marble to step 1 hex or chain-jump to the opposite point</span>
       </div>
-      <svg id="star-svg" class="star-svg" viewBox="-7.6 -8.4 15.2 16.8" role="img" aria-label="Chinese Checkers 6-point star board"></svg>
+      <svg id="star-svg" class="star-svg" viewBox="-9.5 -8.5 19 17" role="img" aria-label="Chinese Checkers 6-point star board"></svg>
     </div>
   </div>
 
@@ -178,10 +178,10 @@
       const SEAT_COUNT = 4;
       const BOT_NAMES = ["Jade Bot", "Ruby Bot", "Cobalt Bot", "Solar Bot"];
 
-      // Opposite pairs across the 6 star points:
-      // 0 (Top) <-> 3 (Bottom)
-      // 1 (Top-Left) <-> 4 (Bottom-Right)
-      // 2 (Top-Right) <-> 5 (Bottom-Left)
+      // 6 star points (10 marbles each):
+      // 0: Top <-> 3: Bottom
+      // 1: Top-Left <-> 4: Bottom-Right
+      // 2: Top-Right <-> 5: Bottom-Left
       const MARBLE_SETS = [
         { name: "Ruby Red",      fill: "#ef4444", stroke: "#7f1d1d", homeTri: 0, goalTri: 3 },
         { name: "Emerald Green", fill: "#10b981", stroke: "#064e3b", homeTri: 3, goalTri: 0 },
@@ -191,65 +191,90 @@
         { name: "Obsidian Dark", fill: "#1e293b", stroke: "#94a3b8", homeTri: 5, goalTri: 2 }
       ];
 
-      // Build exact 121-hole Chinese Checkers star on a 17-row staggered hex grid:
-      // Each row r in 0..16 has `count` holes centered at x = 0 with horizontal spacing 1.0
-      // and vertical spacing DY = Math.sqrt(3) / 2.
-      // Row lengths from top (r=0) to bottom (r=16):
-      // r=0..3:  1, 2, 3, 4       (Top triangle = 10)
-      // r=4..7:  9, 10, 11, 12    (Upper body + Top-Left & Top-Right triangles)
-      // r=8:     13               (Center row)
-      // r=9..12: 12, 11, 10, 9    (Lower body + Bottom-Left & Bottom-Right triangles)
-      // r=13..16: 4, 3, 2, 1      (Bottom triangle = 10)
-      const ROW_COUNTS = [1, 2, 3, 4, 9, 10, 11, 12, 13, 12, 11, 10, 9, 4, 3, 2, 1];
+      // Build exact 121-hole Chinese Checkers star on a staggered hex grid:
+      // Adjacent holes in a row are 1.0 apart; rows step vertically by DY = sqrt(3)/2
+      // and stagger horizontally by 0.5 per row.
+      // Let row y = (r - 8) * DY for r in 0..16.
+      // For each row r, valid x positions have x = k + (r % 2 === 1 ? 0.5 : 0) for integer k.
+      // Center 9 rows (r = 4..12) form a regular hexagon of radius 4:
+      // widths are [5, 6, 7, 8, 9, 8, 7, 6, 5] => 61 holes.
       const DY = Math.sqrt(3) * 0.5;
-      const nodes = new Map(); // key "r,i" where i is 0..count-1
+      const nodes = new Map();
       const triangles = [[], [], [], [], [], []];
 
-      function holeX(r, i) {
-        const count = ROW_COUNTS[r];
-        return i - (count - 1) * 0.5;
+      function snapKey(x, y) {
+        return `${x.toFixed(3)},${y.toFixed(3)}`;
       }
 
-      function holeY(r) {
-        return (r - 8) * DY;
-      }
-
-      for (let r = 0; r < ROW_COUNTS.length; r++) {
-        const count = ROW_COUNTS[r];
-        for (let i = 0; i < count; i++) {
-          const key = `${r},${i}`;
-          const x = holeX(r, i);
-          const y = holeY(r);
-          let tri = -1;
-
-          // Tri 0: Top point (rows 0..3, all holes -> 1+2+3+4 = 10)
-          if (r <= 3) tri = 0;
-          // Tri 3: Bottom point (rows 13..16, all holes -> 4+3+2+1 = 10)
-          else if (r >= 13) tri = 3;
-          // Tri 1: Top-Left point (rows 4..7, leftmost k holes where k = 8 - r -> 4,3,2,1 = 10)
-          else if (r >= 4 && r <= 7 && i < (8 - r)) tri = 1;
-          // Tri 2: Top-Right point (rows 4..7, rightmost k holes where k = 8 - r -> 4,3,2,1 = 10)
-          else if (r >= 4 && r <= 7 && i >= count - (8 - r)) tri = 2;
-          // Tri 4: Bottom-Right point (rows 9..12, rightmost k holes where k = r - 8 -> 1,2,3,4 = 10)
-          else if (r >= 9 && r <= 12 && i >= count - (r - 8)) tri = 4;
-          // Tri 5: Bottom-Left point (rows 9..12, leftmost k holes where k = r - 8 -> 1,2,3,4 = 10)
-          else if (r >= 9 && r <= 12 && i < (r - 8)) tri = 5;
-
-          nodes.set(key, { r, i, x, y, key, tri });
-          if (tri >= 0) triangles[tri].push(key);
+      function addHole(x, y, tri = -1) {
+        const key = snapKey(x, y);
+        if (!nodes.has(key)) {
+          nodes.set(key, { x, y, key, tri });
+        }
+        if (tri >= 0 && !triangles[tri].includes(key)) {
+          triangles[tri].push(key);
         }
       }
 
+      // 1) Central 9-row hexagon (r = 4..12): widths 5, 6, 7, 8, 9, 8, 7, 6, 5
+      const hexWidths = [5, 6, 7, 8, 9, 8, 7, 6, 5];
+      for (let idx = 0; idx < hexWidths.length; idx++) {
+        const r = 4 + idx;
+        const w = hexWidths[idx];
+        const y = (r - 8) * DY;
+        for (let i = 0; i < w; i++) {
+          const x = i - (w - 1) * 0.5;
+          addHole(x, y, -1);
+        }
+      }
+
+      // Helper to add a 10-hole (4, 3, 2, 1) triangle pointing outward from a 4-hole edge
+      // starting at edge point (startX, startY) with step along edge (ex, ey) and outward step (ox, oy)
+      function addPointTriangle(triIdx, startX, startY, ex, ey, ox, oy) {
+        for (let row = 0; row < 4; row++) {
+          const count = 4 - row; // 4, 3, 2, 1
+          const baseX = startX + row * (ex * 0.5 + ox);
+          const baseY = startY + row * (ey * 0.5 + oy);
+          for (let i = 0; i < count; i++) {
+            addHole(baseX + i * ex, baseY + i * ey, triIdx);
+          }
+        }
+      }
+
+      // Top edge of center hex (r=4, w=5): x in [-2, -1, 0, 1, 2], y = -4*DY
+      // Top point (tri 0) sits on [-1.5, -0.5, 0.5, 1.5] going up (-DY) and inward (+0.5)
+      addPointTriangle(0, -1.5, -4 * DY, 1, 0, 0.5, -DY);
+
+      // Bottom edge of center hex (r=12, w=5): x in [-2, -1, 0, 1, 2], y = +4*DY
+      // Bottom point (tri 3) sits on [-1.5, -0.5, 0.5, 1.5] going down (+DY) and inward (+0.5)
+      addPointTriangle(3, -1.5, 4 * DY, 1, 0, 0.5, DY);
+
+      // Left-upper 4 holes of center hex: (-2, -4*DY), (-2.5, -3*DY), (-3, -2*DY), (-3.5, -1*DY)
+      // Top-Left point (tri 1) extends up-left (-0.5, -DY) and down-left (-0.5, +DY)
+      addPointTriangle(1, -2, -4 * DY, -0.5, DY, -0.5, -DY);
+
+      // Left-lower 4 holes of center hex: (-3.5, +1*DY), (-3, +2*DY), (-2.5, +3*DY), (-2, +4*DY)
+      // Bottom-Left point (tri 5) extends down-left (-0.5, +DY) and up-left (-0.5, -DY)
+      addPointTriangle(5, -3.5, DY, -0.5, DY, -0.5, -DY);
+
+      // Right-upper 4 holes of center hex: (2, -4*DY), (2.5, -3*DY), (3, -2*DY), (3.5, -1*DY)
+      // Top-Right point (tri 2) extends up-right (+0.5, -DY) and down-right (+0.5, +DY)
+      addPointTriangle(2, 2, -4 * DY, 0.5, DY, 0.5, -DY);
+
+      // Right-lower 4 holes of center hex: (3.5, +1*DY), (3, +2*DY), (2.5, +3*DY), (2, +4*DY)
+      // Bottom-Right point (tri 4) extends down-right (+0.5, +DY) and up-right (+0.5, -DY)
+      addPointTriangle(4, 3.5, DY, 0.5, DY, 0.5, -DY);
+
       const allNodes = Array.from(nodes.values());
 
-      // Exact geometric hex neighbors: any other hole within distance ~1.05 (since adjacent step is 1.0)
+      // Exact geometric hex neighbors (distance ~1.0)
       const neighborMap = new Map();
       allNodes.forEach(a => {
         const nbs = [];
         allNodes.forEach(b => {
           if (a.key === b.key) return;
           const dist = Math.hypot(a.x - b.x, a.y - b.y);
-          if (dist > 0.8 && dist < 1.15) {
+          if (dist > 0.85 && dist < 1.15) {
             nbs.push({ node: b, dx: b.x - a.x, dy: b.y - a.y });
           }
         });
@@ -348,7 +373,7 @@
         };
       }
 
-      const storageKey = `cc_state_${roomCode || "local"}`;
+      const storageKey = `cc_state_v5_${roomCode || "local"}`;
       let state = null;
       try {
         const saved = localStorage.getItem(storageKey);
@@ -594,7 +619,6 @@
         const svg = document.getElementById("star-svg");
         svg.innerHTML = "";
 
-        // Faint lattice lines connecting adjacent holes
         allNodes.forEach(a => {
           const nbs = neighborMap.get(a.key) || [];
           nbs.forEach(({ node: b }) => {
