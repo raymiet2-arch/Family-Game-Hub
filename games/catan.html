@@ -227,6 +227,7 @@
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
         <span id="dice-badge" class="btn" style="cursor:default;">Dice: —</span>
         <span id="vp-goal-badge" class="btn" style="cursor:default;">Goal: 10 VP</span>
+        <button id="adj-rule-btn" class="btn active-mode" type="button">Adjacent Build: ON</button>
         <button id="reset-seats-btn" class="btn" type="button">Reset Seats</button>
         <button id="new-game-btn" class="btn primary" type="button">New Island</button>
       </div>
@@ -590,6 +591,7 @@
           devDeck: Array.isArray(raw.devDeck) ? raw.devDeck.slice() : base.devDeck,
           buildings,
           roads,
+          allowAdjacentSettlements: raw.allowAdjacentSettlements === undefined ? true : Boolean(raw.allowAdjacentSettlements),
           phase: raw.phase || "setup_settlement",
           setupQueue,
           setupIndex: Math.max(0, Number(raw.setupIndex) || 0),
@@ -624,6 +626,7 @@
           devDeck: buildDevDeck(),
           buildings: {},
           roads: {},
+          allowAdjacentSettlements: state && state.allowAdjacentSettlements !== undefined ? Boolean(state.allowAdjacentSettlements) : true,
           phase: "setup_settlement",
           setupQueue: queue,
           setupIndex: 0,
@@ -810,8 +813,10 @@
         const v = topology.vertices.get(vId);
         if (!v) return false;
 
-        for (const adjV of v.adjVertices) {
-          if (state.buildings[adjV]) return false;
+        if (!state.allowAdjacentSettlements) {
+          for (const adjV of v.adjVertices) {
+            if (state.buildings[adjV]) return false;
+          }
         }
 
         if (isSetup) return true;
@@ -1421,6 +1426,12 @@
 
       function render() {
         updateBonuses();
+        const adjBtn = document.getElementById("adj-rule-btn");
+        if (adjBtn) {
+          adjBtn.textContent = state.allowAdjacentSettlements ? "Adjacent Build: ON" : "Adjacent Build: OFF";
+          adjBtn.classList.toggle("active-mode", Boolean(state.allowAdjacentSettlements));
+        }
+
         document.getElementById("status-text").textContent = state.status || "";
         document.getElementById("dice-badge").textContent = state.lastDice
           ? `Dice: ${state.lastDice.sum} (${state.lastDice.d1}+${state.lastDice.d2})`
@@ -1581,7 +1592,11 @@
         else if (state.phase === "setup_road") hintEl.textContent = "Tap a highlighted edge to place a starting road";
         else if (state.phase === "move_robber") hintEl.textContent = "Tap a highlighted hex tile to move the robber";
         else if (buildMode === "road") hintEl.textContent = "Tap a highlighted edge to build a road";
-        else if (buildMode === "settlement") hintEl.textContent = "Tap any open non-adjacent corner (2+ roads rule active)";
+        else if (buildMode === "settlement") {
+          hintEl.textContent = state.allowAdjacentSettlements
+            ? "Tap any open corner (adjacent settlements & 2+ roads rule active)"
+            : "Tap any open non-adjacent corner (2+ roads rule active)";
+        }
         else if (buildMode === "city") hintEl.textContent = "Tap one of your settlements to upgrade to a city";
         else if (canAct && state.phase === "main" && countPlacedRoads(state.turnIdx) < 2) {
           hintEl.textContent = `Need 2 roads to build a settlement (${countPlacedRoads(state.turnIdx)}/2 built)`;
@@ -1602,6 +1617,12 @@
       }
 
       populateTradeSelects();
+
+      document.getElementById("adj-rule-btn").onclick = () => {
+        state.allowAdjacentSettlements = !state.allowAdjacentSettlements;
+        addLog(`Adjacent settlement rule turned ${state.allowAdjacentSettlements ? "ON" : "OFF"}.`);
+        saveAndRender();
+      };
 
       document.getElementById("roll-btn").onclick = rollDice;
       document.getElementById("end-turn-btn").onclick = endTurn;
