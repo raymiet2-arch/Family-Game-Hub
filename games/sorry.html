@@ -168,6 +168,7 @@
       font-size: 0.56rem;
       font-weight: 900;
       cursor: default;
+      overflow: hidden;
     }
     .cell.track {
       background: rgba(248, 250, 252, 0.12);
@@ -195,31 +196,36 @@
 
     .cell.target {
       outline: 2px solid #fef08a;
-      box-shadow: inset 0 0 10px rgba(254, 240, 138, 0.75);
-      background: rgba(254, 240, 138, 0.24);
+      box-shadow: inset 0 0 10px rgba(254, 240, 138, 0.85);
+      background: rgba(254, 240, 138, 0.34) !important;
+      z-index: 3;
     }
 
     .pawn {
-      width: 74%;
-      height: 74%;
+      width: 78%;
+      height: 78%;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.58rem;
+      font-size: 0.52rem;
+      line-height: 1;
+      letter-spacing: -0.02em;
       font-weight: 950;
       color: #0f172a;
-      border: 2px solid #ffffff;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+      border: 1.5px solid #ffffff;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.6);
       z-index: 2;
+      flex-shrink: 0;
     }
     .pawn.p1 { background: var(--p1); }
     .pawn.p2 { background: var(--p2); }
     .pawn.p3 { background: var(--p3); }
     .pawn.p4 { background: var(--p4); }
     .pawn.selected {
-      transform: scale(1.18);
-      box-shadow: 0 0 10px #ffffff;
+      transform: scale(1.12);
+      border-color: #fef08a;
+      box-shadow: 0 0 8px #fef08a;
     }
 
     .center-hub {
@@ -646,10 +652,10 @@
       return ((entry - trackPos) % TRACK_LEN + TRACK_LEN) % TRACK_LEN;
     }
 
-    function resolveTrackDestination(playerObj, pawn, destPos) {
+    function resolveTrackDestination(playerObj, pawn, destPos, allowOwnSlide = true) {
       const pNum = playerObj.seat;
       const bumpedPawns = [];
-      const slide = SLIDE_BY_POS.get(destPos);
+      const slide = allowOwnSlide ? SLIDE_BY_POS.get(destPos) : null;
 
       if (slide && slide.owner === pNum) {
         return {
@@ -713,7 +719,7 @@
             if (!otherP.enabled || otherP.seat === pNum) continue;
             for (const oppPawn of otherP.pawns) {
               if (oppPawn.zone === "track") {
-                const res = resolveTrackDestination(playerObj, pawn, oppPawn.pos);
+                const res = resolveTrackDestination(playerObj, pawn, oppPawn.pos, true);
                 if (!res) continue;
                 const allBumps = new Set([oppPawn, ...res.bumpedPawns]);
                 moves.push({
@@ -737,15 +743,15 @@
       if (pawn.zone === "start") {
         if (card === 1 || card === 2) {
           const startPos = START_TRACK_IDX[pNum];
-          const res = resolveTrackDestination(playerObj, pawn, startPos);
+          const res = resolveTrackDestination(playerObj, pawn, startPos, false);
           if (!res) return [];
           return [{
             kind: "leave_start",
             pawn,
-            targetZone: res.targetZone,
-            targetPos: res.targetPos,
+            targetZone: "track",
+            targetPos: startPos,
             bumpedPawns: res.bumpedPawns,
-            selfSlidToStart: res.selfSlidToStart,
+            selfSlidToStart: false,
             label: "Leave Start"
           }];
         }
@@ -775,7 +781,7 @@
           moves.push(...getSingleStepForwardMoves(playerObj, pawn, delta, `+${delta}`));
         } else {
           const destPos = ((pawn.pos + delta) % TRACK_LEN + TRACK_LEN) % TRACK_LEN;
-          const res = resolveTrackDestination(playerObj, pawn, destPos);
+          const res = resolveTrackDestination(playerObj, pawn, destPos, true);
           if (res) {
             moves.push({
               kind: "move_track",
@@ -826,7 +832,7 @@
       }
 
       const destPos = ((pawn.pos + steps) % TRACK_LEN + TRACK_LEN) % TRACK_LEN;
-      const res = resolveTrackDestination(playerObj, pawn, destPos);
+      const res = resolveTrackDestination(playerObj, pawn, destPos, true);
       if (!res) return [];
       return [{
         kind: "move_track",
@@ -1132,7 +1138,7 @@
             const isSelected = top.pl.seat === cur.seat && top.pIdx === selectedPawnIdx;
             pawnEl.className = `pawn p${top.pl.seat}${isSelected ? " selected" : ""}`;
             pawnEl.style.backgroundColor = getSeatColor(top.pl.seat);
-            pawnEl.textContent = `P${top.pl.seat}`;
+            pawnEl.textContent = `${top.pl.seat}`;
             pawnEl.title = `${top.pl.name} — Pawn ${top.pIdx + 1} (${top.pw.zone})`;
             if (humanCanAct && top.pl.seat === cur.seat) {
               pawnEl.style.cursor = "pointer";
