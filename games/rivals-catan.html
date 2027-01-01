@@ -623,6 +623,13 @@
       gap: 3px;
     }
 
+    .board-card-tile.bridge-spacer {
+      border-style: dotted;
+      border-color: rgba(255, 255, 255, 0.12);
+      background: rgba(11, 17, 32, 0.35);
+      color: rgba(248, 250, 252, 0.35);
+    }
+
     .slot-type-hint {
       font-size: 0.62rem;
       font-weight: 800;
@@ -1047,41 +1054,38 @@
     ];
 
     /*
-      3x3 Section Slot Map (indices 0..8):
-      0: Top-Left     -> Region
-      1: Top-Middle   -> Building or Hero card
-      2: Top-Right    -> Region
-      3: Middle-Left  -> Road
-      4: Middle       -> Settlement or City
-      5: Middle-Right -> Road
-      6: Bottom-Left  -> Region
-      7: Bottom-Middle-> Building or Hero card
-      8: Bottom-Right -> Region
+      3x3 Section Slot Map:
+      - Top-Left, Top-Right, Bottom-Left, Bottom-Right -> Region
+      - Top-Middle, Bottom-Middle -> Building or Hero card
+      - Middle-Left, Middle-Right -> Road (inner bridge between West & East stays open so two roads never touch)
+      - Middle (center) -> Settlement or City
     */
-    function createEmpty3x3Section(label, centerCard = null, initialRegions = {}) {
+    function createEmpty3x3Section(label, centerCard = null, initialSlots = {}) {
       return {
         label,
         slots: {
-          topLeft:      initialRegions.topLeft || null,      // Region
-          topMiddle:    null,                                // Building or Hero
-          topRight:     initialRegions.topRight || null,     // Region
-          middleLeft:   null,                                // Road
-          center:       centerCard,                          // Settlement or City
-          middleRight:  null,                                // Road
-          bottomLeft:   initialRegions.bottomLeft || null,   // Region
-          bottomMiddle: null,                                // Building or Hero
-          bottomRight:  initialRegions.bottomRight || null   // Region
+          topLeft:      initialSlots.topLeft || null,
+          topMiddle:    initialSlots.topMiddle || null,
+          topRight:     initialSlots.topRight || null,
+          middleLeft:   initialSlots.middleLeft || null,
+          center:       centerCard,
+          middleRight:  initialSlots.middleRight || null,
+          bottomLeft:   initialSlots.bottomLeft || null,
+          bottomMiddle: initialSlots.bottomMiddle || null,
+          bottomRight:  initialSlots.bottomRight || null
         }
       };
     }
 
     function createInitialSections() {
+      const roadCard = { type: "ROAD", vp: 0, slug: "road", artEmoji: "🛣️", name: "Road", desc: "Placed Road" };
       const s1 = createEmpty3x3Section(
         "West 3x3 Section",
         { type: "BUILDING", vp: 1, isSettlement: true, slug: "settlement", artEmoji: "🏘️", name: "Settlement", desc: "1 VP • Center Settlement" },
         {
           topLeft:    { ...STARTING_REGIONS_TEMPLATE[0], count: 1 }, // Forest
           topRight:   { ...STARTING_REGIONS_TEMPLATE[1], count: 1 }, // Gold Field
+          middleLeft: roadCard,                                       // 1 placed Road card at start
           bottomLeft: { ...STARTING_REGIONS_TEMPLATE[3], count: 1 }  // Hills
         }
       );
@@ -1089,7 +1093,7 @@
         "East 3x3 Section",
         { type: "BUILDING", vp: 1, isSettlement: true, slug: "settlement", artEmoji: "🏘️", name: "Settlement", desc: "1 VP • Center Settlement" },
         {
-          topLeft:     { ...STARTING_REGIONS_TEMPLATE[2], count: 1 }, // Fields
+          topLeft:     { ...STARTING_REGIONS_TEMPLATE[2], count: 1 }, // Fields (top-left of East section)
           bottomLeft:  { ...STARTING_REGIONS_TEMPLATE[4], count: 1 }, // Pasture
           bottomRight: { ...STARTING_REGIONS_TEMPLATE[5], count: 1 }  // Mountains
         }
@@ -1134,14 +1138,19 @@
       return open;
     }
 
+    // Never allow two road cards next to each other across the section boundary:
+    // Section 0 uses middleLeft; Section 1 uses middleRight; additional sections use middleLeft then middleRight.
     function getOpenRoadSlots(pl) {
       const open = [];
       (pl.sections || []).forEach((sec, sIdx) => {
-        ["middleLeft", "middleRight"].forEach(pos => {
-          if (!sec.slots[pos]) {
-            open.push({ sectionIdx: sIdx, pos });
-          }
-        });
+        if (sIdx === 0) {
+          if (!sec.slots.middleLeft) open.push({ sectionIdx: sIdx, pos: "middleLeft" });
+        } else if (sIdx === 1) {
+          if (!sec.slots.middleRight) open.push({ sectionIdx: sIdx, pos: "middleRight" });
+        } else {
+          if (!sec.slots.middleLeft) open.push({ sectionIdx: sIdx, pos: "middleLeft" });
+          if (!sec.slots.middleRight) open.push({ sectionIdx: sIdx, pos: "middleRight" });
+        }
       });
       return open;
     }
@@ -1644,7 +1653,7 @@
         slug: "road",
         artEmoji: "🛣️",
         name: "Road",
-        desc: "Road connection"
+        desc: "Placed Road"
       };
       cur.roads = (cur.roads || 0) + 1;
       finalizeRegionChanges(beforeRes);
@@ -1894,7 +1903,7 @@
             slug: "road",
             artEmoji: "🛣️",
             name: "Road",
-            desc: "Road connection"
+            desc: "Placed Road"
           };
         }
         cur.roads = (cur.roads || 0) + card.addRoad;
@@ -2017,7 +2026,7 @@
         return `
           <div class="board-card-tile">
             <div class="slot-type-hint">Region</div>
-            <div>Empty</div>
+            <div>Open</div>
           </div>
         `;
       }
@@ -2073,7 +2082,15 @@
       `;
     }
 
-    function renderRoadSlotHtml(slotObj, sideLabel) {
+    function renderRoadSlotHtml(slotObj, sideLabel, isBlockedBridge = false) {
+      if (isBlockedBridge) {
+        return `
+          <div class="board-card-tile bridge-spacer">
+            <div class="slot-type-hint">Gap</div>
+            <div>Open Space</div>
+          </div>
+        `;
+      }
       if (!slotObj) {
         return `
           <div class="board-card-tile">
@@ -2127,6 +2144,9 @@
 
       const sectionsHtml = sections.map((sec, sIdx) => {
         const sl = sec.slots || {};
+        // Keep the inner seam between West (sIdx 0) and East (sIdx 1) open so two road cards never touch
+        const westRightIsGap = sIdx === 0 && sections.length > 1;
+        const eastLeftIsGap = sIdx === 1;
         return `
           <div class="section-3x3-wrap">
             <div class="section-3x3-title">
@@ -2138,9 +2158,9 @@
               ${renderBuildingOrHeroSlotHtml(sl.topMiddle, "Top Mid")}
               ${renderRegionSlotHtml(pl, sIdx, "topRight", sl.topRight, canEditRegions, changedSet)}
 
-              ${renderRoadSlotHtml(sl.middleLeft, "Left Road")}
+              ${renderRoadSlotHtml(sl.middleLeft, "Left Road", eastLeftIsGap)}
               ${renderCenterSettlementSlotHtml(sl.center)}
-              ${renderRoadSlotHtml(sl.middleRight, "Right Road")}
+              ${renderRoadSlotHtml(sl.middleRight, "Right Road", westRightIsGap)}
 
               ${renderRegionSlotHtml(pl, sIdx, "bottomLeft", sl.bottomLeft, canEditRegions, changedSet)}
               ${renderBuildingOrHeroSlotHtml(sl.bottomMiddle, "Bot Mid")}
