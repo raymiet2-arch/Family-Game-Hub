@@ -162,7 +162,7 @@
 
     <div class="panel">
       <div class="row">
-        <strong>4 Player Seats — Claim, Toggle Seat ON/OFF, or Bots</strong>
+        <strong>4 Player Seats — Claim, Unclaim, Toggle Seat ON/OFF, or Bots</strong>
         <span id="status-text" class="meta" style="color:var(--amber);font-weight:800;"></span>
       </div>
       <div id="seats-grid" class="seats-grid"></div>
@@ -357,7 +357,7 @@
         seatsGrid.innerHTML = "";
         const activeCount = state.players.filter(p => p.enabled).length;
         state.players.forEach((p, idx) => {
-          const isMine = p.enabled && !p.isBot && p.claimedBy && p.claimedBy === deviceId;
+          const isMine = Boolean(p.enabled && !p.isBot && p.claimedBy && p.claimedBy === deviceId);
           const seatLabel = !p.enabled
             ? "Seat OFF"
             : p.isBot
@@ -380,6 +380,7 @@
             <div style="display:flex;gap:5px;flex-wrap:wrap;">
               <button class="btn seat-btn${!p.enabled ? " seat-off-btn" : ""}" style="padding:3px 8px;font-size:0.72rem;" ${p.enabled && activeCount <= 1 ? "disabled" : ""}>${p.enabled ? "Seat: ON" : "Seat: OFF"}</button>
               <button class="btn claim-btn" style="padding:3px 8px;font-size:0.72rem;" ${!p.enabled || isMine ? "disabled" : ""}>Claim</button>
+              <button class="btn unclaim-btn" style="padding:3px 8px;font-size:0.72rem;" ${!isMine ? "disabled" : ""}>Unclaim</button>
               <button class="btn bot-btn${p.isBot ? " bot-on" : ""}" style="padding:3px 8px;font-size:0.72rem;" ${!p.enabled ? "disabled" : ""}>${p.isBot ? "Bot: ON" : "Bot: OFF"}</button>
             </div>
           `;
@@ -397,6 +398,14 @@
             p.claimedBy = deviceId;
             p.name = playerName;
             state.status = `Seat ${idx + 1} is now taken by ${p.name}!`;
+            saveAndRender();
+          };
+          card.querySelector(".unclaim-btn").onclick = () => {
+            if (!isMine) return;
+            p.claimedBy = "";
+            p.isBot = false;
+            p.name = `Seat ${idx + 1}`;
+            state.status = `Seat ${idx + 1} is now open.`;
             saveAndRender();
           };
           card.querySelector(".bot-btn").onclick = () => {
@@ -446,18 +455,22 @@
   </script>
 
   <script type="module">
-    try {
-      const mod = await import("../firebase-config.js");
-      const code = new URLSearchParams(window.location.search).get("room") || "";
-      if (code && mod.isFirebaseConfigured && mod.db) {
-        window.__swewSync = {
-          push(st) { mod.set(mod.ref(mod.db, `rooms/${code.toUpperCase()}/games/starts_with_ends_with/state`), st).catch(() => {}); }
-        };
-        mod.onValue(mod.ref(mod.db, `rooms/${code.toUpperCase()}/games/starts_with_ends_with/state`), snap => {
-          if (window.__swewApplyRemote) window.__swewApplyRemote(snap.val());
-        });
-      }
-    } catch (_) {}
+    const code = (new URLSearchParams(window.location.search).get("room") || "").trim().toUpperCase();
+    if (code) {
+      import("../firebase-config.js")
+        .then((mod) => {
+          if (mod && mod.db && typeof mod.ref === "function" && typeof mod.set === "function" && typeof mod.onValue === "function") {
+            const gameRef = mod.ref(mod.db, `rooms/${code}/games/starts_with_ends_with/state`);
+            window.__swewSync = {
+              push(st) { mod.set(gameRef, st).catch(() => {}); }
+            };
+            mod.onValue(mod.ref(mod.db, `rooms/${code}/games/starts_with_ends_with/state`), snap => {
+              if (window.__swewApplyRemote) window.__swewApplyRemote(snap.val());
+            });
+          }
+        })
+        .catch(() => {});
+    }
   </script>
 </body>
 </html>
