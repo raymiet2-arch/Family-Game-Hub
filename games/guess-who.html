@@ -60,7 +60,7 @@
     .btn.bot-on { background: rgba(56, 189, 248, 0.25); border-color: var(--cyan); color: #bae6fd; }
     .btn.seat-off-btn { background: rgba(244, 63, 94, 0.22); border-color: var(--rose); color: #fecdd3; }
     .btn:disabled { opacity: 0.42; cursor: not-allowed; }
-    .meta { font-size: 0.82rem; color: rgba(248, 250, 252, 0.86); }
+    .meta { font-size: 0.84rem; color: rgba(248, 250, 252, 0.88); }
 
     .seats-grid {
       display: grid;
@@ -94,47 +94,79 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      background: rgba(30, 41, 59, 0.8);
+      background: rgba(30, 41, 59, 0.85);
       border: 2px solid var(--amber);
       border-radius: 16px;
-      padding: 10px 14px;
+      padding: 12px 14px;
       margin-bottom: 10px;
     }
     .char-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(122px, 1fr));
-      gap: 8px;
+      grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+      gap: 10px;
       margin-top: 10px;
     }
+    @media (max-width: 520px) {
+      .char-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+    }
     .char-card {
-      background: rgba(30, 41, 59, 0.9);
+      background: rgba(30, 41, 59, 0.92);
       border: 2px solid rgba(255, 255, 255, 0.18);
-      border-radius: 14px;
-      padding: 8px;
+      border-radius: 16px;
+      padding: 10px;
       text-align: center;
       cursor: pointer;
       user-select: none;
-      transition: transform 0.12s ease, opacity 0.15s ease;
+      transition: transform 0.12s ease, opacity 0.15s ease, border-color 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
     }
     .char-card:hover { transform: translateY(-2px); border-color: var(--cyan); }
     .char-card.flipped {
-      opacity: 0.32;
-      background: rgba(15, 23, 42, 0.7);
+      opacity: 0.34;
+      background: rgba(15, 23, 42, 0.72);
       border-style: dashed;
     }
     .char-avatar {
-      width: 56px;
-      height: 56px;
-      margin: 0 auto 6px;
+      width: 64px;
+      height: 64px;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.85rem;
-      border: 2px solid rgba(255, 255, 255, 0.28);
+      font-size: 2.1rem;
+      border: 2px solid rgba(255, 255, 255, 0.32);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
     }
-    .char-name { font-weight: 900; font-size: 0.88rem; }
-    .char-traits { font-size: 0.7rem; color: #cbd5e1; margin-top: 2px; }
+    .char-name {
+      font-weight: 950;
+      font-size: 1rem;
+      line-height: 1.15;
+    }
+    .char-badges {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 4px;
+    }
+    .trait-tag {
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #e2e8f0;
+    }
+    .trait-tag.hi {
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #bae6fd;
+    }
   </style>
 </head>
 <body>
@@ -154,7 +186,7 @@
 
     <div class="panel">
       <div class="row">
-        <strong>4 Player Seats — Claim, Toggle Seat ON/OFF, or Bots</strong>
+        <strong>4 Player Seats — Claim, Unclaim, Toggle Seat ON/OFF, or Bots</strong>
         <span id="status-text" class="meta" style="color:var(--amber);font-weight:800;"></span>
       </div>
       <div id="seats-grid" class="seats-grid"></div>
@@ -164,7 +196,7 @@
       <div class="secret-box">
         <div>
           <div class="meta" id="secret-owner-label">Your Secret Character (for Seat 1)</div>
-          <div id="secret-char-name" style="font-size:1.15rem;font-weight:950;color:var(--amber);">—</div>
+          <div id="secret-char-name" style="font-size:1.25rem;font-weight:950;color:var(--amber);">—</div>
           <div id="secret-char-traits" class="meta"></div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -241,11 +273,24 @@
       const hub = document.getElementById("back-hub");
       if (hub && roomCode) hub.href = `../index.html?room=${encodeURIComponent(roomCode)}${playerName ? `&name=${encodeURIComponent(playerName)}` : ""}`;
 
-      function randomCharId() {
-        return CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)].id;
+      function dealDistinctSecretIds(existingSeats = null) {
+        const pool = [...CHARACTERS];
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        const used = new Set();
+        return Array.from({ length: SEAT_COUNT }, (_, idx) => {
+          const prevId = existingSeats && existingSeats[idx] ? existingSeats[idx].secretId : "";
+          const pick = pool.find(c => !used.has(c.id) && c.id !== prevId)
+            || pool.find(c => !used.has(c.id))
+            || pool[idx % pool.length];
+          used.add(pick.id);
+          return pick.id;
+        });
       }
 
-      function makeSeat(idx, claimedBy = "", isBot = false, name = "", enabled = true) {
+      function makeSeat(idx, claimedBy = "", isBot = false, name = "", enabled = true, secretId = "") {
         const fallback = isBot ? BOT_NAMES[idx % BOT_NAMES.length] : (claimedBy && playerName ? playerName : `Seat ${idx + 1}`);
         return {
           id: `seat_${idx + 1}`,
@@ -253,18 +298,19 @@
           claimedBy: isBot ? "" : claimedBy,
           isBot,
           name: name || fallback,
-          secretId: randomCharId(),
+          secretId: secretId || CHARACTERS[idx % CHARACTERS.length].id,
           flipped: []
         };
       }
 
       function freshState(keepSeats = false) {
+        const dealtIds = dealDistinctSecretIds(keepSeats && state && Array.isArray(state.players) ? state.players : null);
         const seats = keepSeats && state && Array.isArray(state.players)
-          ? state.players.map(p => ({ ...p, secretId: randomCharId(), flipped: [] }))
-          : Array.from({ length: SEAT_COUNT }, (_, i) => makeSeat(i, i === 0 ? deviceId : "", false, "", true));
+          ? state.players.map((p, idx) => ({ ...p, secretId: dealtIds[idx], flipped: [] }))
+          : Array.from({ length: SEAT_COUNT }, (_, i) => makeSeat(i, i === 0 ? deviceId : "", false, "", true, dealtIds[i]));
         return {
           players: seats,
-          status: "Flip characters down as you eliminate suspects! Click Make Final Guess when ready.",
+          status: "New mystery dealt! Flip characters down as you eliminate suspects.",
           updatedAt: Date.now()
         };
       }
@@ -285,14 +331,18 @@
         if (window.__gwSync) window.__gwSync.push(state);
       }
 
+      function getTraitBadges(ch) {
+        const badges = [];
+        badges.push({ text: `${ch.hair[0].toUpperCase() + ch.hair.slice(1)} Hair`, hi: false });
+        if (ch.glasses) badges.push({ text: "Glasses", hi: true });
+        if (ch.hat) badges.push({ text: "Hat", hi: true });
+        if (ch.facialHair) badges.push({ text: "Facial Hair", hi: true });
+        if (ch.smile) badges.push({ text: "Smiling", hi: false });
+        return badges;
+      }
+
       function describeChar(ch) {
-        const parts = [];
-        if (ch.glasses) parts.push("Glasses");
-        if (ch.hat) parts.push("Hat");
-        if (ch.facialHair) parts.push("Facial Hair");
-        if (ch.smile) parts.push("Smiling");
-        parts.push(`${ch.hair[0].toUpperCase() + ch.hair.slice(1)} Hair`);
-        return parts.join(" • ");
+        return getTraitBadges(ch).map(b => b.text).join(" • ");
       }
 
       function render() {
@@ -302,7 +352,7 @@
         seatsGrid.innerHTML = "";
         const activeCount = state.players.filter(p => p.enabled).length;
         state.players.forEach((p, idx) => {
-          const isMine = p.enabled && !p.isBot && p.claimedBy && p.claimedBy === deviceId;
+          const isMine = Boolean(p.enabled && !p.isBot && p.claimedBy && p.claimedBy === deviceId);
           const seatLabel = !p.enabled
             ? "Seat OFF"
             : p.isBot
@@ -321,6 +371,7 @@
             <div style="display:flex;gap:5px;flex-wrap:wrap;">
               <button class="btn seat-btn${!p.enabled ? " seat-off-btn" : ""}" style="padding:3px 8px;font-size:0.72rem;" ${p.enabled && activeCount <= 1 ? "disabled" : ""}>${p.enabled ? "Seat: ON" : "Seat: OFF"}</button>
               <button class="btn claim-btn" style="padding:3px 8px;font-size:0.72rem;" ${!p.enabled || isMine ? "disabled" : ""}>Claim</button>
+              <button class="btn unclaim-btn" style="padding:3px 8px;font-size:0.72rem;" ${!isMine ? "disabled" : ""}>Unclaim</button>
               <button class="btn bot-btn${p.isBot ? " bot-on" : ""}" style="padding:3px 8px;font-size:0.72rem;" ${!p.enabled ? "disabled" : ""}>${p.isBot ? "Bot: ON" : "Bot: OFF"}</button>
               <button class="btn view-btn" style="padding:3px 8px;font-size:0.72rem;" ${!p.enabled ? "disabled" : ""}>${viewedSeatIdx === idx ? "Board Open" : "View Board"}</button>
             </div>
@@ -339,6 +390,14 @@
             p.name = playerName;
             viewedSeatIdx = idx;
             state.status = `Seat ${idx + 1} is now taken by ${p.name}!`;
+            saveAndRender();
+          };
+          card.querySelector(".unclaim-btn").onclick = () => {
+            if (!isMine) return;
+            p.claimedBy = "";
+            p.isBot = false;
+            p.name = `Seat ${idx + 1}`;
+            state.status = `Seat ${idx + 1} is now open.`;
             saveAndRender();
           };
           card.querySelector(".bot-btn").onclick = () => {
@@ -369,8 +428,8 @@
           const b = document.createElement("button");
           b.type = "button";
           b.className = "btn";
-          b.style.padding = "5px 10px";
-          b.style.fontSize = "0.75rem";
+          b.style.padding = "6px 11px";
+          b.style.fontSize = "0.78rem";
           b.textContent = q.label;
           b.onclick = () => {
             const ans = q.test(targetChar) ? "YES" : "NO";
@@ -385,12 +444,15 @@
         grid.innerHTML = "";
         CHARACTERS.forEach(ch => {
           const isFlipped = flippedSet.has(ch.id);
+          const badgesHtml = getTraitBadges(ch)
+            .map(b => `<span class="trait-tag${b.hi ? " hi" : ""}">${b.text}</span>`)
+            .join("");
           const card = document.createElement("div");
           card.className = `char-card${isFlipped ? " flipped" : ""}`;
           card.innerHTML = `
             <div class="char-avatar" style="background:${ch.bg};">${ch.emoji}</div>
             <div class="char-name">${ch.name}</div>
-            <div class="char-traits">${describeChar(ch)}</div>
+            <div class="char-badges">${badgesHtml}</div>
           `;
           card.onclick = () => {
             if (!Array.isArray(activeSeat.flipped)) activeSeat.flipped = [];
@@ -437,18 +499,22 @@
   </script>
 
   <script type="module">
-    try {
-      const mod = await import("../firebase-config.js");
-      const code = new URLSearchParams(window.location.search).get("room") || "";
-      if (code && mod.isFirebaseConfigured && mod.db) {
-        window.__gwSync = {
-          push(st) { mod.set(mod.ref(mod.db, `rooms/${code.toUpperCase()}/games/guess_who/state`), st).catch(() => {}); }
-        };
-        mod.onValue(mod.ref(mod.db, `rooms/${code.toUpperCase()}/games/guess_who/state`), snap => {
-          if (window.__gwApplyRemote) window.__gwApplyRemote(snap.val());
-        });
-      }
-    } catch (_) {}
+    const code = (new URLSearchParams(window.location.search).get("room") || "").trim().toUpperCase();
+    if (code) {
+      import("../firebase-config.js")
+        .then((mod) => {
+          if (mod && mod.db && typeof mod.ref === "function" && typeof mod.set === "function" && typeof mod.onValue === "function") {
+            const gameRef = mod.ref(mod.db, `rooms/${code}/games/guess_who/state`);
+            window.__gwSync = {
+              push(st) { mod.set(gameRef, st).catch(() => {}); }
+            };
+            mod.onValue(gameRef, snap => {
+              if (window.__gwApplyRemote) window.__gwApplyRemote(snap.val());
+            });
+          }
+        })
+        .catch(() => {});
+    }
   </script>
 </body>
 </html>
