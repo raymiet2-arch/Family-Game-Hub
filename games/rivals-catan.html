@@ -17,6 +17,18 @@
       --rose: #fb7185;
       --s1: #fb7185;
       --s2: #38bdf8;
+
+      --parchment-top: #f7eedc;
+      --parchment-bot: #ead9b7;
+      --parchment-border: #c9ae7a;
+      --ink-dark: #23190f;
+      --ink-muted: #5c4932;
+
+      --res-brick: #dc4c3e;
+      --res-lumber: #2f7d46;
+      --res-wool: #84cc16;
+      --res-grain: #eab308;
+      --res-ore: #64748b;
     }
     * { box-sizing: border-box; }
     html, body {
@@ -144,13 +156,35 @@
       align-items: center;
     }
     .res-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
       padding: 3px 9px;
       border-radius: 999px;
       font-size: 0.75rem;
       font-weight: 800;
-      background: rgba(30, 41, 59, 0.9);
-      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(30, 41, 59, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.18);
     }
+    .res-sym {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 17px;
+      height: 17px;
+      border-radius: 5px;
+      font-size: 0.72rem;
+      line-height: 1;
+      color: #ffffff;
+      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      flex-shrink: 0;
+    }
+    .res-sym.brick  { background: var(--res-brick); }
+    .res-sym.lumber { background: var(--res-lumber); }
+    .res-sym.wool   { background: var(--res-wool); color: #0f172a; text-shadow: none; }
+    .res-sym.grain  { background: var(--res-grain); color: #1e293b; text-shadow: none; }
+    .res-sym.ore    { background: var(--res-ore); }
 
     .board-area {
       display: grid;
@@ -171,7 +205,7 @@
       border-radius: 12px;
       border: 1px dashed rgba(255, 255, 255, 0.22);
       background: rgba(15, 23, 42, 0.55);
-      min-height: 76px;
+      min-height: 82px;
       padding: 8px;
       display: flex;
       flex-direction: column;
@@ -183,17 +217,14 @@
       gap: 3px;
     }
     .slot-box.filled {
-      border-style: solid;
-      border-color: rgba(56, 189, 248, 0.55);
-      background: rgba(14, 116, 144, 0.24);
-      color: #f8fafc;
+      border: 2px solid var(--parchment-border);
+      background: linear-gradient(180deg, var(--parchment-top), var(--parchment-bot));
+      color: var(--ink-dark);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.28);
     }
-    .slot-box.clickable {
-      cursor: pointer;
-      border-color: var(--amber);
-    }
-    .slot-box.clickable:hover {
-      background: rgba(251, 191, 36, 0.16);
+    .slot-box.filled .slot-desc {
+      font-size: 0.68rem;
+      color: var(--ink-muted);
     }
     .slot-stack {
       display: flex;
@@ -250,36 +281,104 @@
 
     .hand-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-      gap: 8px;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
       margin-top: 6px;
     }
     .card-item {
-      background: rgba(15, 23, 42, 0.88);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 12px;
+      background: linear-gradient(180deg, var(--parchment-top) 0%, var(--parchment-bot) 100%);
+      border: 2px solid var(--parchment-border);
+      border-radius: 14px;
       padding: 9px 10px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 6px;
+      gap: 7px;
       font-size: 0.75rem;
+      color: var(--ink-dark);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.32);
     }
     .card-item.playable {
-      border-color: var(--amber);
+      border-color: #d97706;
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.45), 0 8px 16px rgba(0, 0, 0, 0.35);
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid rgba(92, 73, 50, 0.22);
     }
     .card-tag {
-      font-size: 0.66rem;
+      font-size: 0.64rem;
       font-weight: 900;
-      color: var(--cyan);
+      color: #7c2d12;
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
+    .card-vp-badge {
+      font-size: 0.66rem;
+      font-weight: 900;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #fef3c7;
+      border: 1px solid #b45309;
+      color: #78350f;
+    }
+    .card-art-strip {
+      border-radius: 8px;
+      padding: 7px 8px;
+      border: 1px solid rgba(92, 73, 50, 0.25);
+      background: rgba(255, 255, 255, 0.48);
+    }
+    .card-art-strip.region   { background: linear-gradient(135deg, rgba(217, 119, 6, 0.18), rgba(22, 163, 74, 0.18)); }
+    .card-art-strip.building { background: linear-gradient(135deg, rgba(37, 99, 235, 0.16), rgba(245, 158, 11, 0.18)); }
+    .card-art-strip.action   { background: linear-gradient(135deg, rgba(180, 83, 9, 0.16), rgba(100, 116, 139, 0.18)); }
     .card-name {
       font-weight: 900;
-      font-size: 0.86rem;
-      color: #f8fafc;
+      font-size: 0.88rem;
+      color: var(--ink-dark);
     }
+    .card-desc {
+      font-size: 0.71rem;
+      color: var(--ink-muted);
+      margin-top: 4px;
+      line-height: 1.32;
+    }
+    .card-cost-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 6px;
+      padding: 4px 6px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.55);
+      border: 1px solid rgba(92, 73, 50, 0.2);
+    }
+    .cost-label {
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: var(--ink-muted);
+      margin-right: 2px;
+    }
+    .sym-pip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      font-size: 0.72rem;
+      line-height: 1;
+      border: 1px solid rgba(0, 0, 0, 0.25);
+    }
+    .sym-pip.brick  { background: var(--res-brick); color: #fff; }
+    .sym-pip.lumber { background: var(--res-lumber); color: #fff; }
+    .sym-pip.wool   { background: var(--res-wool); color: #0f172a; }
+    .sym-pip.grain  { background: var(--res-grain); color: #1e293b; }
+    .sym-pip.ore    { background: var(--res-ore); color: #fff; }
   </style>
 </head>
 <body>
@@ -345,6 +444,14 @@
     const BOT_NAMES = ["Rival Bot", "Trade Bot"];
     const DEFAULT_COLORS = ["#fb7185", "#38bdf8"];
 
+    const RESOURCE_META = {
+      brick:  { label: "Brick",  sym: "🧱" },
+      lumber: { label: "Lumber", sym: "🌲" },
+      wool:   { label: "Wool",   sym: "🐑" },
+      grain:  { label: "Grain",  sym: "🌾" },
+      ore:    { label: "Ore",    sym: "⛏️" }
+    };
+
     const CARD_CATALOG = [
       { id: "quarry",  type: "REGION",   vp: 1, name: "Stone Quarry",  desc: "Stores Brick; +1 Ore on play.",          cost: { lumber: 1, grain: 1 },            store: "brick", cap: 2, onPlayOre: 1 },
       { id: "ridge",   type: "REGION",   vp: 1, name: "Iron Ridge",    desc: "Stores up to 3 Ore on card.",            cost: { brick: 1, grain: 1 },             store: "ore",   cap: 3 },
@@ -355,6 +462,26 @@
       { id: "road",    type: "ACTION",   vp: 0, name: "Trade Road",    desc: "Builds +1 Road (+1 VP every 2 roads).",  cost: { brick: 1, lumber: 1 },            addRoad: 1 },
       { id: "harvest", type: "ACTION",   vp: 0, name: "Bountiful Crop",desc: "+1 Grain and +1 Wool.",                  cost: { grain: 1 },                       gain: { grain: 1, wool: 1 } }
     ];
+
+    function renderResourceChip(key, count) {
+      const meta = RESOURCE_META[key] || { label: key, sym: "•" };
+      return `<span class="res-chip"><span class="res-sym ${key}" title="${meta.label}">${meta.sym}</span>${meta.label}: ${count || 0}</span>`;
+    }
+
+    function renderCostSymbols(cost) {
+      const entries = Object.entries(cost || {}).filter(([, v]) => Number(v) > 0);
+      if (!entries.length) {
+        return `<div class="card-cost-row"><span class="cost-label">Cost: Free</span></div>`;
+      }
+      const pips = [];
+      for (const [key, qty] of entries) {
+        const meta = RESOURCE_META[key] || { label: key, sym: "•" };
+        for (let i = 0; i < Number(qty); i++) {
+          pips.push(`<span class="sym-pip ${key}" title="${meta.label}" aria-label="${meta.label}">${meta.sym}</span>`);
+        }
+      }
+      return `<div class="card-cost-row"><span class="cost-label">Cost:</span>${pips.join("")}</div>`;
+    }
 
     function makeDeck() {
       const d = [];
@@ -543,7 +670,7 @@
 
       const resKeys = ["brick", "lumber", "wool", "grain", "ore"];
       const prodKey = resKeys[(total + state.turnNum) % resKeys.length];
-      state.lastProd = `${total} (${prodKey})`;
+      state.lastProd = `${total} (${RESOURCE_META[prodKey]?.sym || ""} ${prodKey})`;
 
       state.players.forEach(p => {
         if (!p.enabled) return;
@@ -659,11 +786,14 @@
         if (!slotObj) {
           return `<div class="slot-box"><div>${label}</div></div>`;
         }
+        const storeSym = slotObj.store && RESOURCE_META[slotObj.store]
+          ? ` <span class="sym-pip ${slotObj.store}">${RESOURCE_META[slotObj.store].sym}</span>`
+          : "";
         return `
           <div class="slot-box filled">
-            <div class="card-tag">${slotObj.type} • +${slotObj.vp || 0} VP</div>
+            <div class="card-tag">${slotObj.type} • +${slotObj.vp || 0} VP${storeSym}</div>
             <div style="font-weight:900;">${slotObj.name}</div>
-            <div style="font-size:0.68rem;opacity:0.85;">${slotObj.desc || ""}</div>
+            <div class="slot-desc">${slotObj.desc || ""}</div>
           </div>
         `;
       };
@@ -674,17 +804,22 @@
           <div class="hand-grid">
             ${(pl.hand || []).map(c => {
               const ok = interactive && canAfford(pl, c.cost);
-              const costStr = Object.entries(c.cost || {}).map(([k, v]) => `${v} ${k}`).join(", ") || "Free";
+              const typeClass = String(c.type || "ACTION").toLowerCase();
               return `
                 <div class="card-item${ok ? " playable" : ""}">
                   <div>
-                    <div class="card-tag">${c.type} • +${c.vp || 0} VP</div>
-                    <div class="card-name">${c.name}</div>
-                    <div class="meta" style="font-size:0.71rem;margin-top:2px;">${c.desc}</div>
+                    <div class="card-head">
+                      <span class="card-tag">${c.type}</span>
+                      <span class="card-vp-badge">+${c.vp || 0} VP</span>
+                    </div>
+                    <div class="card-art-strip ${typeClass}" style="margin-top:6px;">
+                      <div class="card-name">${c.name}</div>
+                      <div class="card-desc">${c.desc}</div>
+                    </div>
                   </div>
                   <div>
-                    <div class="meta" style="font-size:0.7rem;margin-bottom:4px;">Cost: ${costStr}</div>
-                    <button class="btn ${ok ? "primary" : ""}" style="width:100%;padding:4px 8px;font-size:0.72rem;" ${ok ? "" : "disabled"} data-uid="${c.uid}">Play Card</button>
+                    ${renderCostSymbols(c.cost)}
+                    <button class="btn ${ok ? "primary" : ""}" style="width:100%;padding:5px 8px;font-size:0.72rem;" ${ok ? "" : "disabled"} data-uid="${c.uid}">Play Card</button>
                   </div>
                 </div>
               `;
@@ -703,11 +838,11 @@
             ${!isBottom ? `<span class="meta">Hand: ${(pl.hand || []).length}</span>` : ""}
           </div>
           <div class="res-bar">
-            <span class="res-chip">Brick: ${pl.res.brick || 0}</span>
-            <span class="res-chip">Lumber: ${pl.res.lumber || 0}</span>
-            <span class="res-chip">Wool: ${pl.res.wool || 0}</span>
-            <span class="res-chip">Grain: ${pl.res.grain || 0}</span>
-            <span class="res-chip">Ore: ${pl.res.ore || 0}</span>
+            ${renderResourceChip("brick", pl.res.brick)}
+            ${renderResourceChip("lumber", pl.res.lumber)}
+            ${renderResourceChip("wool", pl.res.wool)}
+            ${renderResourceChip("grain", pl.res.grain)}
+            ${renderResourceChip("ore", pl.res.ore)}
           </div>
         </div>
         <div class="board-area">
