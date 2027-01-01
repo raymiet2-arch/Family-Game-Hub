@@ -89,6 +89,33 @@
     @media (max-width: 880px) {
       .grid { grid-template-columns: 1fr; }
     }
+    @media (orientation: landscape) and (max-height: 520px) {
+      .wrap {
+        padding: 8px;
+        gap: 8px;
+      }
+      .top, .panel {
+        padding: 8px 12px;
+        border-radius: 14px;
+      }
+      .stage {
+        min-height: 220px;
+        padding: 8px;
+        gap: 6px;
+      }
+      .stage-screen, .stage-screen.playing, #emu-host {
+        min-height: 185px;
+      }
+      .dpad {
+        grid-template-columns: repeat(3, 40px);
+        grid-template-rows: repeat(3, 40px);
+      }
+      .face-btn {
+        width: 48px;
+        height: 48px;
+        font-size: 0.95rem;
+      }
+    }
     .dropzone {
       margin-top: 8px;
       border: 2px dashed rgba(56, 189, 248, 0.45);
