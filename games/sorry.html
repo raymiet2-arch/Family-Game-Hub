@@ -14,10 +14,10 @@
       --cyan: #38bdf8;
       --lime: #34d399;
       --rose: #fb7185;
-      --p1: #fb7185; /* Red */
-      --p2: #38bdf8; /* Blue */
-      --p3: #fbbf24; /* Yellow */
-      --p4: #34d399; /* Green */
+      --p1: #fb7185; /* Seat 1 default */
+      --p2: #38bdf8; /* Seat 2 default */
+      --p3: #fbbf24; /* Seat 3 default */
+      --p4: #34d399; /* Seat 4 default */
     }
     * { box-sizing: border-box; }
     html, body {
@@ -105,6 +105,27 @@
       font-weight: 700;
       background: rgba(255, 255, 255, 0.12);
       border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .color-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.74rem;
+      color: rgba(248, 250, 252, 0.85);
+    }
+    .color-picker {
+      width: 34px;
+      height: 22px;
+      padding: 0;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 6px;
+      background: transparent;
+      cursor: pointer;
+    }
+    .color-picker:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
     }
 
     .game-layout {
@@ -334,7 +355,7 @@
 
     <div class="panel">
       <div class="row">
-        <strong>4 Player Seats — Claim, Unclaim, Toggle Seat ON/OFF, or Bots</strong>
+        <strong>4 Player Seats — Claim, Unclaim, Toggle Seat ON/OFF, Pick Color, or Bots</strong>
         <span id="status-text" class="meta" style="color:var(--amber);font-weight:800;"></span>
       </div>
       <div id="seats-grid" class="seats-grid"></div>
@@ -390,7 +411,7 @@
     const TRACK_LEN = 60;
     const SAFE_LEN = 5;
     const BOT_NAMES = ["Card Bot", "Pawn Bot", "Slide Bot", "Home Bot"];
-    const PLAYER_COLORS = { 1: "#fb7185", 2: "#38bdf8", 3: "#fbbf24", 4: "#34d399" };
+    const DEFAULT_COLORS = ["#fb7185", "#38bdf8", "#fbbf24", "#34d399"];
 
     // Perimeter 16x16 loop (60 spaces)
     const PERIMETER = [];
@@ -511,18 +532,25 @@
         claimedBy: idx === 0 ? deviceId : "",
         isBot: false,
         name: idx === 0 && playerName ? playerName : `Seat ${num}`,
+        color: DEFAULT_COLORS[idx],
         pawns: createPawnsForSeat(num)
       }));
     }
 
-    function freshState() {
-      const players = defaultPlayers();
+    function freshState(keepSeats = false, existingPlayers = null) {
+      const players = keepSeats && Array.isArray(existingPlayers) && existingPlayers.length === 4
+        ? existingPlayers.map((p, i) => ({
+            ...p,
+            color: p.color || DEFAULT_COLORS[i],
+            pawns: createPawnsForSeat(p.seat)
+          }))
+        : defaultPlayers();
       const firstIdx = Math.max(0, players.findIndex(p => p.enabled));
       return {
         players,
         deck: buildDeck(),
         currentCard: null,
-        splitPlan: null, // { parts: [a, b], stepIdx: 0, usedPawnIds: [] }
+        splitPlan: null,
         turnIdx: firstIdx,
         gameOver: false,
         winnerSeat: 0,
@@ -538,15 +566,46 @@
     let fbMod = null;
     let useRoomSync = false;
 
+    function normalizePlayers(list) {
+      if (!Array.isArray(list) || list.length !== 4) return defaultPlayers();
+      return list.map((p, i) => ({
+        ...p,
+        color: p.color || DEFAULT_COLORS[i],
+        pawns: Array.isArray(p.pawns) && p.pawns.length === PAWNS_PER_PLAYER ? p.pawns : createPawnsForSeat(p.seat || (i + 1))
+      }));
+    }
+
     try {
       const saved = localStorage.getItem(`sorry_state_${roomCode || "local"}`);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed && Array.isArray(parsed.players) && parsed.players.length === 4) {
-          state = { ...freshState(), ...parsed };
+          state = { ...freshState(), ...parsed, players: normalizePlayers(parsed.players) };
         }
       }
     } catch (_) {}
+
+    function applySeatColorVariables() {
+      const root = document.documentElement;
+      state.players.forEach((p, idx) => {
+        const col = p.color || DEFAULT_COLORS[idx];
+        root.style.setProperty(`--p${p.seat}`, col);
+      });
+    }
+
+    function getSeatColor(seatNum) {
+      const p = state.players.find(pl => pl.seat === seatNum);
+      return (p && p.color) || DEFAULT_COLORS[(seatNum - 1) % DEFAULT_COLORS.length];
+    }
+
+    function hexToRgba(hex, alpha = 0.28) {
+      const clean = (hex || "#38bdf8").replace("#", "");
+      if (clean.length !== 6) return `rgba(56, 189, 248, ${alpha})`;
+      const r = parseInt(clean.slice(0, 2), 16);
+      const g = parseInt(clean.slice(2, 4), 16);
+      const b = parseInt(clean.slice(4, 6), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
 
     function pushLog(msg) {
       state.log = [msg, ...(state.log || [])].slice(0, 25);
@@ -594,7 +653,6 @@
       const bumpedPawns = [];
       const slide = SLIDE_BY_POS.get(destPos);
 
-      // Own color slide sends pawn back to Start
       if (slide && slide.owner === pNum) {
         return {
           targetZone: "start",
@@ -607,7 +665,6 @@
 
       const finalTrackPos = slide ? slide.end : destPos;
 
-      // If sliding across spaces, bump any opponent pawns along the slide span
       if (slide && slide.end >= destPos) {
         for (const otherP of state.players) {
           if (!otherP.enabled || otherP.seat === pNum) continue;
@@ -628,7 +685,6 @@
         }
       }
 
-      // Check if a friendly pawn already occupies finalTrackPos
       const friendlyBlocked = playerObj.pawns.some(pk => pk !== pawn && pk.zone === "track" && pk.pos === finalTrackPos);
       if (friendlyBlocked) return null;
 
@@ -645,7 +701,6 @@
       if (!card || state.gameOver) return [];
       const pNum = playerObj.seat;
 
-      // Active split-7 step
       if (splitPlan && Array.isArray(splitPlan.parts)) {
         if (splitPlan.usedPawnIds && splitPlan.usedPawnIds.includes(pawn.id)) return [];
         const stepSteps = splitPlan.parts[splitPlan.stepIdx];
@@ -719,8 +774,7 @@
       const deltas = card === 4 ? [-4] : card === 10 ? [10, -1] : [Number(card)];
       for (const delta of deltas) {
         if (delta > 0) {
-          const fwdMoves = getSingleStepForwardMoves(playerObj, pawn, delta, `+${delta}`);
-          moves.push(...fwdMoves);
+          moves.push(...getSingleStepForwardMoves(playerObj, pawn, delta, `+${delta}`));
         } else {
           const destPos = ((pawn.pos + delta) % TRACK_LEN + TRACK_LEN) % TRACK_LEN;
           const res = resolveTrackDestination(playerObj, pawn, destPos);
@@ -758,7 +812,6 @@
         return [];
       }
 
-      // Pawn is on main track
       const distToSafe = stepsToSafeEntry(pNum, pawn.pos);
       if (steps > distToSafe) {
         const intoSafe = steps - distToSafe - 1;
@@ -789,7 +842,6 @@
     }
 
     function canExecuteSplitPair(playerObj, a, b) {
-      // Simulate step A on one pawn, then step B on a different pawn
       for (let i = 0; i < playerObj.pawns.length; i++) {
         const pwA = playerObj.pawns[i];
         const movesA = getSingleStepForwardMoves(playerObj, pwA, a, `+${a}`);
@@ -810,7 +862,6 @@
             }
           }
 
-          // Revert simulation
           pwA.zone = origZoneA;
           pwA.pos = origPosA;
           origBumpsA.forEach(({ bp, zone, pos }) => { bp.zone = zone; bp.pos = pos; });
@@ -917,7 +968,6 @@
         return;
       }
 
-      // If mid-split-7, advance to the second half of the split
       if (state.splitPlan && state.splitPlan.stepIdx === 0) {
         state.splitPlan.stepIdx = 1;
         state.splitPlan.usedPawnIds = [...(state.splitPlan.usedPawnIds || []), pw.id];
@@ -990,19 +1040,27 @@
       const legalMovesForSelected = activePawn ? getLegalMovesForStep(cur, activePawn, state.currentCard, state.splitPlan) : [];
 
       const coordClassMap = new Map();
+      const coordColorMap = new Map();
+
       PERIMETER.forEach(([r, c], idx) => {
         const sl = SLIDE_BY_POS.get(idx);
         if (sl) {
           coordClassMap.set(`${r},${c}`, `cell track slide-${sl.owner}${sl.isTip ? " slide-tip" : ""}`);
+          coordColorMap.set(`${r},${c}`, { bg: hexToRgba(getSeatColor(sl.owner), 0.24), border: getSeatColor(sl.owner) });
         } else {
           coordClassMap.set(`${r},${c}`, "cell track");
         }
       });
 
       for (const s of [1, 2, 3, 4]) {
-        SAFE_COORDS[s].forEach(([r, c]) => coordClassMap.set(`${r},${c}`, `cell safe-${s}`));
+        const col = getSeatColor(s);
+        SAFE_COORDS[s].forEach(([r, c]) => {
+          coordClassMap.set(`${r},${c}`, `cell safe-${s}`);
+          coordColorMap.set(`${r},${c}`, { bg: hexToRgba(col, 0.28), border: col });
+        });
         const [hr, hc] = HOME_COORDS[s];
         coordClassMap.set(`${hr},${hc}`, `cell home-${s}`);
+        coordColorMap.set(`${hr},${hc}`, { bg: hexToRgba(col, 0.58), border: col });
       }
 
       const pawnsByCoord = new Map();
@@ -1046,6 +1104,12 @@
           const cell = document.createElement("div");
           cell.className = coordClassMap.get(key) || "cell";
 
+          const customTone = coordColorMap.get(key);
+          if (customTone) {
+            cell.style.backgroundColor = customTone.bg;
+            cell.style.borderColor = customTone.border;
+          }
+
           if (targetMoveByCoord.has(key)) {
             cell.classList.add("target");
             cell.onclick = () => executeMove(targetMoveByCoord.get(key));
@@ -1057,6 +1121,7 @@
             const pawnEl = document.createElement("div");
             const isSelected = top.pl.seat === cur.seat && top.pIdx === selectedPawnIdx;
             pawnEl.className = `pawn p${top.pl.seat}${isSelected ? " selected" : ""}`;
+            pawnEl.style.backgroundColor = getSeatColor(top.pl.seat);
             pawnEl.textContent = `P${top.pl.seat}`;
             pawnEl.title = `${top.pl.name} — Pawn ${top.pIdx + 1} (${top.pw.zone})`;
             if (humanCanAct && top.pl.seat === cur.seat) {
@@ -1077,6 +1142,7 @@
     }
 
     function render() {
+      applySeatColorVariables();
       document.getElementById("status-text").textContent = state.status || "";
       document.getElementById("deck-count").textContent = `Deck: ${(state.deck || []).length}`;
 
@@ -1109,11 +1175,15 @@
         card.className = `seat-card${!p.enabled ? " seat-off" : ""}${p.enabled && idx === state.turnIdx && !state.gameOver ? " active-turn" : ""}${state.gameOver && p.seat === state.winnerSeat ? " winner" : ""}`;
         card.innerHTML = `
           <div class="row">
-            <strong style="color:${PLAYER_COLORS[p.seat]}">${p.name}</strong>
+            <strong style="color:${p.color}">${p.name}</strong>
             <span class="pill">Home: ${homeCnt}/3</span>
           </div>
           <div class="row">
             <span class="pill">${label}</span>
+          </div>
+          <div class="color-row">
+            <span>Color</span>
+            <input class="color-picker" type="color" value="${p.color || DEFAULT_COLORS[idx]}" aria-label="${p.name} color" ${!p.enabled ? "disabled" : ""} />
           </div>
           <div style="display:flex;gap:5px;flex-wrap:wrap;">
             <button class="btn seat-btn${!p.enabled ? " seat-off-btn" : ""}" style="padding:3px 8px;font-size:0.72rem;" ${p.enabled && enabledCount <= 1 ? "disabled" : ""}>${p.enabled ? "Seat: ON" : "Seat: OFF"}</button>
@@ -1123,6 +1193,11 @@
           </div>
         `;
 
+        card.querySelector(".color-picker").oninput = e => {
+          if (!p.enabled) return;
+          p.color = e.target.value;
+          saveAndRender();
+        };
         card.querySelector(".seat-btn").onclick = () => {
           p.enabled = !p.enabled;
           if (!p.enabled) p.isBot = false;
@@ -1219,9 +1294,9 @@
 
     document.getElementById("draw-btn").onclick = drawCardAction;
     document.getElementById("pass-btn").onclick = passTurnAction;
-    document.getElementById("reset-seats-btn").onclick = () => { state = freshState(); selectedPawnIdx = 0; saveAndRender(); };
-    document.getElementById("new-game-btn").onclick = () => { state = freshState(); selectedPawnIdx = 0; saveAndRender(); };
-    document.getElementById("play-again-btn").onclick = () => { state = freshState(); selectedPawnIdx = 0; saveAndRender(); };
+    document.getElementById("reset-seats-btn").onclick = () => { state = freshState(false); selectedPawnIdx = 0; saveAndRender(); };
+    document.getElementById("new-game-btn").onclick = () => { state = freshState(true, state.players); selectedPawnIdx = 0; saveAndRender(); };
+    document.getElementById("play-again-btn").onclick = () => { state = freshState(true, state.players); selectedPawnIdx = 0; saveAndRender(); };
 
     render();
 
@@ -1240,7 +1315,7 @@
           mod.onValue(gameRef, snap => {
             const remote = snap.val();
             if (remote && Array.isArray(remote.players) && (Number(remote.updatedAt) || 0) > (Number(state.updatedAt) || 0)) {
-              state = { ...freshState(), ...remote };
+              state = { ...freshState(), ...remote, players: normalizePlayers(remote.players) };
               render();
             }
           });
