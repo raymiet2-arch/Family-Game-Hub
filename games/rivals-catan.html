@@ -432,18 +432,25 @@
     .res-sym.grain  { background: var(--res-grain); color: #1e293b; text-shadow: none; }
     .res-sym.ore    { background: var(--res-ore); }
 
-    /* 6 Starting Region Tiles (0-3 Cap, Upright Artwork) */
-    .regions-grid {
-      display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 8px;
+    /* Staggered 3-Row Principality Board (matches Rivals cross layout) */
+    .principality-board {
+      background: rgba(24, 15, 8, 0.65);
+      border: 1px solid rgba(251, 191, 36, 0.22);
+      border-radius: 14px;
+      padding: 10px;
+      overflow-x: auto;
     }
 
-    @media (max-width: 1080px) {
-      .regions-grid { grid-template-columns: repeat(3, 1fr); }
+    .principality-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(126px, 1fr));
+      gap: 8px;
+      min-width: 640px;
     }
-    @media (max-width: 560px) {
-      .regions-grid { grid-template-columns: repeat(2, 1fr); }
+
+    .grid-spacer {
+      pointer-events: none;
+      min-height: 40px;
     }
 
     @keyframes diceRollPulse {
@@ -454,7 +461,7 @@
 
     .region-tile {
       background: var(--panel-inner);
-      border: 2px solid rgba(255, 255, 255, 0.15);
+      border: 2px solid rgba(255, 255, 255, 0.16);
       border-radius: 12px;
       overflow: hidden;
       display: flex;
@@ -502,7 +509,7 @@
       align-items: center;
       justify-content: center;
       font-weight: 800;
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       color: rgba(248, 250, 252, 0.7);
       padding: 6px;
       text-align: center;
@@ -526,11 +533,11 @@
     .cap-badge { right: 5px; color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.25); }
 
     .region-foot {
-      padding: 6px 8px;
+      padding: 6px 7px;
       display: flex;
       flex-direction: column;
       gap: 4px;
-      font-size: 0.72rem;
+      font-size: 0.7rem;
     }
 
     .region-foot-top {
@@ -548,100 +555,68 @@
 
     .region-step-btns button {
       flex: 1;
-      padding: 3px 6px;
+      padding: 3px 5px;
       border-radius: 6px;
       border: 1px solid rgba(255, 255, 255, 0.2);
       background: rgba(255, 255, 255, 0.1);
       color: #f8fafc;
       font-weight: 800;
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       cursor: pointer;
     }
 
     .region-step-btns button:disabled { opacity: 0.35; cursor: not-allowed; }
 
-    /* Card Slots & Hand */
-    .board-area {
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      gap: 10px;
-      align-items: stretch;
-    }
-
-    @media (max-width: 780px) {
-      .board-area { grid-template-columns: 1fr; }
-    }
-
-    .side-col {
-      display: grid;
-      grid-template-columns: 1fr 1.35fr;
-      gap: 8px;
-      align-items: stretch;
-    }
-
-    .slot-box {
+    .board-card-tile {
       border-radius: 12px;
-      border: 1px dashed rgba(255, 255, 255, 0.22);
-      background: rgba(15, 23, 42, 0.55);
-      min-height: 78px;
-      padding: 8px;
+      border: 1px dashed rgba(255, 255, 255, 0.24);
+      background: rgba(15, 23, 42, 0.62);
+      aspect-ratio: 1 / 1;
+      padding: 7px;
       display: flex;
       flex-direction: column;
       justify-content: center;
       align-items: center;
       text-align: center;
-      font-size: 0.74rem;
-      color: rgba(248, 250, 252, 0.55);
-      gap: 3px;
+      font-size: 0.72rem;
+      color: rgba(248, 250, 252, 0.62);
+      gap: 4px;
     }
 
-    .slot-box.filled {
+    .board-card-tile.filled {
       border: 2px solid var(--parchment-border);
       background: linear-gradient(180deg, var(--parchment-top), var(--parchment-bot));
       color: var(--ink-dark);
       box-shadow: 0 4px 10px rgba(0, 0, 0, 0.28);
+      justify-content: space-between;
     }
 
-    .slot-box.filled .slot-desc { font-size: 0.68rem; color: var(--ink-muted); }
+    .board-card-tile.road-tile {
+      border: 2px solid rgba(56, 189, 248, 0.55);
+      background: rgba(30, 41, 59, 0.9);
+      color: #f8fafc;
+      font-weight: 800;
+    }
 
-    .slot-art-img {
-      width: 42px;
-      height: 42px;
-      border-radius: 7px;
+    .board-card-thumb {
+      width: 54px;
+      height: 54px;
+      border-radius: 8px;
       object-fit: cover;
       object-position: center 20%;
       border: 1px solid rgba(92, 73, 50, 0.35);
-      flex-shrink: 0;
     }
 
-    .slot-header {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      text-align: left;
-      width: 100%;
+    .board-card-title {
+      font-weight: 900;
+      font-size: 0.75rem;
+      line-height: 1.15;
     }
 
-    .slot-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .road-box {
-      border-radius: 12px;
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      background: rgba(30, 41, 59, 0.85);
-      padding: 8px 10px;
-      min-width: 72px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      text-align: center;
-      font-size: 0.74rem;
-      font-weight: 800;
+    .board-card-sub {
+      font-size: 0.65rem;
+      color: var(--ink-muted);
+      line-height: 1.15;
     }
 
     .hand-grid {
@@ -994,6 +969,10 @@
       gold:   { label: "Gold",   sym: "🪙", resKey: "ore" }
     };
 
+    // Staggered cross layout matching Rivals for Catan principalities:
+    // Row 1 (5 cols): Forest (#2) | West/Ship Slot | Gold Field (#1) | Hero/Card Slot | Fields (#3)
+    // Row 2 (5 cols): [empty]     | Settlement     | Road            | Settlement     | Building/Region Slot
+    // Row 3 (5 cols): Hills (#3)  | Pasture (#4)   | Harbor/Card     | Mountains (#6) | [empty]
     const STARTING_REGIONS_TEMPLATE = [
       { id: "forest",     name: "Forest",     pip: 2, resource: "Lumber", resKey: "lumber", file: "forest.png",     altFile: "forest.jpg" },
       { id: "gold-field", name: "Gold Field", pip: 1, resource: "Gold",   resKey: "ore",    file: "gold-field.png", altFile: "gold-field.jpg" },
@@ -1315,10 +1294,11 @@
         roads: 1,
         settlementVp: 2,
         slots: {
+          westSettlement: { type: "BUILDING", vp: 1, name: "Settlement", desc: "Principality settlement." },
+          eastSettlement: { type: "BUILDING", vp: 1, name: "Settlement", desc: "Principality settlement." },
           westRegion: null,
           eastRegion: null,
           westBot: null,
-          eastTop: { type: "BUILDING", vp: 2, name: "West Settlement", desc: "Starting settlement (+2 VP)." },
           eastBot: null
         },
         hand: []
@@ -1406,7 +1386,7 @@
     } catch (_) {}
 
     function computeVp(pl) {
-      let vp = pl.settlementVp || 0;
+      let vp = 0;
       for (const sl of Object.values(pl.slots || {})) {
         if (sl && sl.vp) vp += sl.vp;
       }
@@ -1688,64 +1668,91 @@
       const canEditRegions = canControlSeat(pl);
       const interactive = isBottom && canEditRegions && isCurTurn && state.phase === "PLAY";
       const changedSet = new Set(state.changedRegionKeys || []);
+      const regById = Object.fromEntries((pl.regions || []).map(r => [r.id, r]));
 
-      const regionsHtml = `
-        <div class="regions-grid">
-          ${(pl.regions || []).map(reg => {
-            const isMatch = state.lastProdRoll === reg.pip;
-            const isFull = (reg.count || 0) >= 3;
-            const resAmt = getResourceAmount(pl, reg);
-            const wasChanged = changedSet.has(`${pl.seat}:${reg.id}`);
-            const altSrc = reg.altFile ? `./assets/catan/${reg.altFile}` : "";
-            return `
-              <div class="region-tile${isMatch ? " matched-roll" : ""}${isFull ? " full-cap" : ""}${wasChanged ? " roll-changed" : ""}" data-anim-key="${state.rollSeq || 0}-${resAmt}">
-                <div class="region-art-wrap">
-                  <img src="./assets/catan/${reg.file}" alt="${reg.name}"
-                       data-alt-src="${altSrc}"
-                       onerror="if (this.dataset.altSrc && !this.dataset.triedAlt) { this.dataset.triedAlt = '1'; this.src = this.dataset.altSrc; } else { this.parentElement.classList.add('img-missing'); }" />
-                  <div class="region-fallback">${reg.name}<br>(${reg.file})</div>
-                  <span class="pip-badge">#${reg.pip}</span>
-                  <span class="cap-badge">${reg.count}/3</span>
-                </div>
-                <div class="region-foot">
-                  <div class="region-foot-top">
-                    <span>${reg.name}</span>
-                    <span class="meta">${reg.resource}: ${resAmt}</span>
-                  </div>
-                  <div class="region-step-btns">
-                    <button type="button" data-reg-seat="${pl.seat}" data-reg-id="${reg.id}" data-delta="-1" ${!canEditRegions || reg.count <= 0 ? "disabled" : ""}>-1</button>
-                    <button type="button" data-reg-seat="${pl.seat}" data-reg-id="${reg.id}" data-delta="1" ${!canEditRegions || reg.count >= 3 ? "disabled" : ""}>+1</button>
-                  </div>
-                </div>
-              </div>
-            `;
-          }).join("")}
-        </div>
-      `;
-
-      const renderSlot = (slotObj, label) => {
-        if (!slotObj) {
-          return `<div class="slot-box"><div>${label}</div></div>`;
-        }
-        const storeSym = slotObj.store && RESOURCE_META[slotObj.store]
-          ? ` <span class="sym-pip ${slotObj.store}">${RESOURCE_META[slotObj.store].sym}</span>`
-          : "";
-        const thumb = slotObj.slug
-          ? `<img class="slot-art-img" src="./assets/catan/${slotObj.slug}.png" alt="${slotObj.name}" loading="lazy" onerror="this.style.display='none';" />`
-          : "";
+      const renderRegionCell = regId => {
+        const reg = regById[regId];
+        if (!reg) return `<div class="grid-spacer"></div>`;
+        const isMatch = state.lastProdRoll === reg.pip;
+        const isFull = (reg.count || 0) >= 3;
+        const resAmt = getResourceAmount(pl, reg);
+        const wasChanged = changedSet.has(`${pl.seat}:${reg.id}`);
+        const altSrc = reg.altFile ? `./assets/catan/${reg.altFile}` : "";
         return `
-          <div class="slot-box filled">
-            <div class="slot-header">
-              ${thumb}
-              <div>
-                <div class="card-tag">${slotObj.type} • +${slotObj.vp || 0} VP${storeSym}</div>
-                <div style="font-weight:900;">${slotObj.name}</div>
-                <div class="slot-desc">${slotObj.desc || ""}</div>
+          <div class="region-tile${isMatch ? " matched-roll" : ""}${isFull ? " full-cap" : ""}${wasChanged ? " roll-changed" : ""}" data-anim-key="${state.rollSeq || 0}-${resAmt}">
+            <div class="region-art-wrap">
+              <img src="./assets/catan/${reg.file}" alt="${reg.name}"
+                   data-alt-src="${altSrc}"
+                   onerror="if (this.dataset.altSrc && !this.dataset.triedAlt) { this.dataset.triedAlt = '1'; this.src = this.dataset.altSrc; } else { this.parentElement.classList.add('img-missing'); }" />
+              <div class="region-fallback">${reg.name}<br>(${reg.file})</div>
+              <span class="pip-badge">#${reg.pip}</span>
+              <span class="cap-badge">${reg.count}/3</span>
+            </div>
+            <div class="region-foot">
+              <div class="region-foot-top">
+                <span>${reg.name}</span>
+                <span class="meta">${reg.resource}: ${resAmt}</span>
+              </div>
+              <div class="region-step-btns">
+                <button type="button" data-reg-seat="${pl.seat}" data-reg-id="${reg.id}" data-delta="-1" ${!canEditRegions || reg.count <= 0 ? "disabled" : ""}>-1</button>
+                <button type="button" data-reg-seat="${pl.seat}" data-reg-id="${reg.id}" data-delta="1" ${!canEditRegions || reg.count >= 3 ? "disabled" : ""}>+1</button>
               </div>
             </div>
           </div>
         `;
       };
+
+      const renderCardSlotCell = (slotObj, emptyLabel, isRoad = false) => {
+        if (isRoad) {
+          return `
+            <div class="board-card-tile road-tile">
+              <div style="font-size:1.35rem;">🛣️</div>
+              <div class="board-card-title">Road</div>
+              <div class="board-card-sub" style="color:#bae6fd;">+${pl.roads || 0}</div>
+            </div>
+          `;
+        }
+        if (!slotObj) {
+          return `<div class="board-card-tile"><div>${emptyLabel}</div></div>`;
+        }
+        const thumb = slotObj.slug
+          ? `<img class="board-card-thumb" src="./assets/catan/${slotObj.slug}.png" alt="${slotObj.name}" loading="lazy" onerror="this.style.display='none';" />`
+          : `<div style="font-size:1.3rem;">${slotObj.artEmoji || "🏘️"}</div>`;
+        return `
+          <div class="board-card-tile filled">
+            <div class="card-tag">+${slotObj.vp || 0} VP</div>
+            ${thumb}
+            <div>
+              <div class="board-card-title">${slotObj.name}</div>
+              <div class="board-card-sub">${slotObj.desc || ""}</div>
+            </div>
+          </div>
+        `;
+      };
+
+      const boardHtml = `
+        <div class="principality-board">
+          <div class="principality-grid">
+            ${renderRegionCell("forest")}
+            ${renderCardSlotCell(pl.slots.westRegion, "West Region")}
+            ${renderRegionCell("gold-field")}
+            ${renderCardSlotCell(pl.slots.westBot, "West Slot")}
+            ${renderRegionCell("fields")}
+
+            <div class="grid-spacer"></div>
+            ${renderCardSlotCell(pl.slots.westSettlement, "Settlement")}
+            ${renderCardSlotCell(null, "Road", true)}
+            ${renderCardSlotCell(pl.slots.eastSettlement, "Settlement")}
+            ${renderCardSlotCell(pl.slots.eastRegion, "East Region")}
+
+            ${renderRegionCell("hills")}
+            ${renderRegionCell("pasture")}
+            ${renderCardSlotCell(pl.slots.eastBot, "East Slot")}
+            ${renderRegionCell("mountains")}
+            <div class="grid-spacer"></div>
+          </div>
+        </div>
+      `;
 
       const handHtml = isBottom ? `
         <div>
@@ -1796,26 +1803,7 @@
             ${renderResourceChip("ore", pl.res.ore)}
           </div>
         </div>
-        ${regionsHtml}
-        <div class="board-area">
-          <div class="side-col">
-            ${renderSlot(pl.slots.westRegion, "West Region")}
-            <div class="slot-stack">
-              ${renderSlot(pl.slots.westBot, "West Bot Slot")}
-            </div>
-          </div>
-          <div class="road-box">
-            <div>🛣️ Road</div>
-            <div>+${pl.roads || 0}</div>
-          </div>
-          <div class="side-col">
-            <div class="slot-stack">
-              ${renderSlot(pl.slots.eastTop, "East Top Slot")}
-              ${renderSlot(pl.slots.eastBot, "East Bot Slot")}
-            </div>
-            ${renderSlot(pl.slots.eastRegion, "East Region")}
-          </div>
-        </div>
+        ${boardHtml}
         ${handHtml}
       `;
 
