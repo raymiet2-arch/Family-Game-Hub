@@ -237,6 +237,18 @@
       border-color: var(--cyan);
       background: rgba(255, 255, 255, 0.16);
     }
+    .game-card.under-construction {
+      opacity: 0.72;
+      border-style: dashed;
+      border-color: rgba(251, 191, 36, 0.55);
+      background: rgba(15, 23, 42, 0.52);
+      cursor: not-allowed;
+    }
+    .game-card.under-construction:hover {
+      transform: none;
+      border-color: rgba(251, 191, 36, 0.55);
+      background: rgba(15, 23, 42, 0.52);
+    }
     .game-icon {
       font-size: 1.75rem;
       line-height: 1;
@@ -254,6 +266,19 @@
       font-size: 0.76rem;
       font-weight: 800;
       color: var(--lime);
+    }
+    .construction-badge {
+      display: inline-block;
+      align-self: flex-start;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: rgba(251, 191, 36, 0.2);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      color: var(--amber);
     }
     .modal-backdrop {
       position: fixed;
@@ -493,12 +518,13 @@
         <div class="game-tags">4P Seats • Caller &amp; Auto-Daub</div>
       </a>
 
-      <a class="game-card" href="games/chinese-checkers.html">
-        <div class="game-icon">🔮</div>
+      <div class="game-card under-construction" aria-disabled="true">
+        <div class="game-icon">🚧</div>
+        <span class="construction-badge">Under Construction</span>
         <div class="game-title">Chinese Checkers</div>
-        <div class="game-desc">Hop and chain-jump colored marbles across a 6-point star board to fill the opposite triangle first.</div>
-        <div class="game-tags">4P Seats • 6 Marble Colors &amp; Bots</div>
-      </a>
+        <div class="game-desc">Paused while star-board geometry and jump mechanics are being rebuilt. Check back soon!</div>
+        <div class="game-tags">Coming Soon • Board Rebuild</div>
+      </div>
 
       <a class="game-card" href="games/scattergories.html">
         <div class="game-icon">🎲</div>
@@ -849,7 +875,7 @@
     }
 
     function syncGameCardLinks(clean, playerName) {
-      document.querySelectorAll("#games-grid .game-card").forEach(card => {
+      document.querySelectorAll("#games-grid .game-card[href]").forEach(card => {
         const baseHref = card.getAttribute("href").split("?")[0];
         const qs = new URLSearchParams();
         if (clean) qs.set("room", clean);
