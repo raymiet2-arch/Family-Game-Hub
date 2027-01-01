@@ -102,13 +102,6 @@
       align-items: stretch;
       gap: 14px;
     }
-    .tally-header-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
     h1 {
       margin: 0;
       font-size: 1.45rem;
@@ -171,14 +164,6 @@
       background: linear-gradient(135deg, var(--cyan), var(--lime));
       color: #0f172a;
       border: none;
-    }
-    .btn.danger {
-      background: rgba(251, 113, 133, 0.18);
-      border-color: rgba(251, 113, 133, 0.55);
-      color: #fecdd3;
-    }
-    .btn.danger:hover {
-      background: rgba(251, 113, 133, 0.28);
     }
     .btn.arcade-launch {
       background: linear-gradient(135deg, var(--amber), #f59e0b);
@@ -537,7 +522,7 @@
         <button id="random-room-btn" class="btn" type="button">New Room</button>
         <button id="clear-room-btn" class="btn" type="button">Leave</button>
       </div>
-      <div id="firebase-indicator" class="subtitle" style="margin:0;">Local / Pass-and-Play Ready</div>
+      <div id="firebase-indicator" class="subtitle" style="margin:0;">Local / Pass-and-Play Ready • 30m idle timeout</div>
       <div id="room-error" class="error-msg" role="alert">Please enter your name before joining a room or chat.</div>
     </section>
 
@@ -576,12 +561,11 @@
     </section>
 
     <section class="tally-panel" aria-label="Running win loss tally and game champions">
-      <div class="tally-header-row">
+      <div class="row">
         <div>
           <h2>🏆 Running Win / Loss Tally &amp; Present FGH Champions</h2>
           <p class="subtitle">Automatically recorded when a game finishes with an opponent—no manual win padding.</p>
         </div>
-        <button id="wipe-tally-btn" class="btn danger" type="button">Wipe Tally</button>
       </div>
 
       <div class="tally-top-grid">
@@ -915,6 +899,10 @@
   </div>
 
   <script type="module">
+    const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
+    const PRESENCE_SYNC_INTERVAL_MS = 30 * 1000;
+    const IDLE_CHECK_INTERVAL_MS = 30 * 1000;
+
     const nameInputEl = document.getElementById("player-name-input");
     const inputEl = document.getElementById("room-input");
     const statusEl = document.getElementById("room-status");
@@ -932,7 +920,6 @@
     const qrCanvas = document.getElementById("qr-canvas");
     const hostTvBtn = document.getElementById("host-tv-btn");
     const copyLinkBtn = document.getElementById("copy-link-btn");
-    const wipeTallyBtn = document.getElementById("wipe-tally-btn");
     const arcadeSpotlightLinkEl = document.getElementById("arcade-spotlight-link");
     const hubLocalRomCountEl = document.getElementById("hub-local-rom-count");
 
@@ -1016,40 +1003,6 @@
       if (pushRemote && activeRoom && fb && fb.isFirebaseConfigured && fb.db && typeof fb.ref === "function" && typeof fb.set === "function") {
         fb.set(fb.ref(fb.db, `rooms/${activeRoom}/tally`), tallyState).catch(() => {});
       }
-    }
-
-    function clearStoredTallyAndMatchCaches() {
-      try {
-        const keysToRemove = [];
-        for (let i = 0; i < localStorage.length; i++) {
-          const k = localStorage.key(i);
-          if (
-            k &&
-            (k.startsWith("family_hub_tally_") ||
-              k.startsWith("fgh_verified_match_") ||
-              k.startsWith("fgh_match_reported_"))
-          ) {
-            keysToRemove.push(k);
-          }
-        }
-        keysToRemove.forEach(k => localStorage.removeItem(k));
-      } catch (_) {}
-    }
-
-    function wipeAllTallyData() {
-      clearStoredTallyAndMatchCaches();
-      tallyState = defaultTallyState();
-      try {
-        localStorage.setItem(tallyStorageKey(activeRoom), JSON.stringify(tallyState));
-        localStorage.setItem("family_hub_tally_global", JSON.stringify(tallyState));
-      } catch (_) {}
-
-      if (activeRoom && fb && fb.isFirebaseConfigured && fb.db && typeof fb.ref === "function" && typeof fb.set === "function") {
-        fb.set(fb.ref(fb.db, `rooms/${activeRoom}/tally`), tallyState).catch(() => {});
-        fb.set(fb.ref(fb.db, `rooms/${activeRoom}/verifiedMatches`), null).catch(() => {});
-      }
-
-      renderTallyAndChampions();
     }
 
     function ensurePlayerStat(name) {
@@ -1187,6 +1140,8 @@
     let pendingRoomCode = "";
     let roomMessages = [];
     let roomPlayers = {};
+    let lastLocalActivityAt = Date.now();
+    let lastRemotePresenceAt = 0;
 
     let deviceId = "dev_local";
     try {
@@ -1220,6 +1175,56 @@
         out += chars[Math.floor(Math.random() * chars.length)];
       }
       return out;
+    }
+
+    function isEntryFresh(entry, now = Date.now()) {
+      const ts = typeof entry === "number" ? entry : Number(entry && entry.updatedAt);
+      if (!ts) return true;
+      return (now - ts) <= IDLE_TIMEOUT_MS;
+    }
+
+    function pruneStalePlayers(map, now = Date.now()) {
+      const active = {};
+      const staleIds = [];
+      for (const [id, entry] of Object.entries(map || {})) {
+        if (id === deviceId) {
+          active[id] = entry;
+        } else if (isEntryFresh(entry, now)) {
+          active[id] = entry;
+        } else {
+          staleIds.push(id);
+        }
+      }
+      return { active, staleIds };
+    }
+
+    function removeRemotePlayer(code, targetId) {
+      if (!code || !targetId) return;
+      if (fb && fb.isFirebaseConfigured && fb.db && typeof fb.ref === "function" && typeof fb.set === "function") {
+        fb.set(fb.ref(fb.db, `rooms/${code}/players/${targetId}`), null).catch(() => {});
+      }
+    }
+
+    function recordActivity(forceRemote = false) {
+      const now = Date.now();
+      lastLocalActivityAt = now;
+
+      if (!activeRoom) return;
+      const currentName = normalizeName(nameInputEl.value) || getSavedName();
+      if (!currentName) return;
+
+      roomPlayers[deviceId] = { name: currentName, updatedAt: now };
+      saveLocalRoomData(activeRoom);
+
+      if (forceRemote || (now - lastRemotePresenceAt) >= PRESENCE_SYNC_INTERVAL_MS) {
+        lastRemotePresenceAt = now;
+        if (fb && fb.isFirebaseConfigured && fb.db && typeof fb.ref === "function" && typeof fb.set === "function") {
+          fb.set(fb.ref(fb.db, `rooms/${activeRoom}/players/${deviceId}`), {
+            name: currentName,
+            updatedAt: now
+          }).catch(() => {});
+        }
+      }
     }
 
     function showNameError(msg = "Please enter your name before joining a room or chat.") {
@@ -1344,15 +1349,19 @@
         return;
       }
       lobbyEl.classList.add("active");
+      const now = Date.now();
       const currentName = normalizeName(nameInputEl.value) || getSavedName();
       activePlayerLabelEl.textContent = currentName || "Guest";
 
-      const mergedPlayers = { ...roomPlayers };
+      const { active, staleIds } = pruneStalePlayers(roomPlayers, now);
+      roomPlayers = active;
+      staleIds.forEach(id => removeRemotePlayer(activeRoom, id));
+
       if (currentName) {
-        mergedPlayers[deviceId] = { name: currentName, updatedAt: Date.now() };
+        roomPlayers[deviceId] = { name: currentName, updatedAt: lastLocalActivityAt };
       }
 
-      const names = Object.values(mergedPlayers)
+      const names = Object.values(roomPlayers)
         .map(p => (typeof p === "string" ? p : p && p.name))
         .filter(Boolean);
 
@@ -1409,12 +1418,15 @@
 
     function syncPresenceToRoom(code, playerName) {
       if (!code || !playerName) return;
-      roomPlayers[deviceId] = { name: playerName, updatedAt: Date.now() };
+      const now = Date.now();
+      lastLocalActivityAt = now;
+      lastRemotePresenceAt = now;
+      roomPlayers[deviceId] = { name: playerName, updatedAt: now };
       saveLocalRoomData(code);
       if (fb && fb.isFirebaseConfigured && fb.db && typeof fb.ref === "function" && typeof fb.set === "function") {
         fb.set(fb.ref(fb.db, `rooms/${code}/players/${deviceId}`), {
           name: playerName,
-          updatedAt: Date.now()
+          updatedAt: now
         }).catch(() => {});
       }
     }
@@ -1424,7 +1436,9 @@
         return;
       }
       fb.onValue(fb.ref(fb.db, `rooms/${code}/players`), snap => {
-        roomPlayers = snap.val() || {};
+        const { active, staleIds } = pruneStalePlayers(snap.val() || {}, Date.now());
+        roomPlayers = active;
+        staleIds.forEach(id => removeRemotePlayer(code, id));
         renderPlayersAndChat();
       });
       fb.onValue(fb.ref(fb.db, `rooms/${code}/chat`), snap => {
@@ -1470,13 +1484,13 @@
       const hasFb = Boolean(fb && fb.isFirebaseConfigured && fb.db);
       if (!hasFb) {
         fbEl.textContent = clean
-          ? `Room ${clean} ready (Local / URL room sharing active)`
-          : "Local / Pass-and-Play Ready";
+          ? `Room ${clean} ready (Local / URL room sharing • 30m timeout)`
+          : "Local / Pass-and-Play Ready • 30m idle timeout";
         return;
       }
       fbEl.textContent = clean
-        ? `Room sync active for ${clean}`
-        : "Room sync idle (No room code)";
+        ? `Room sync active for ${clean} • 30m idle timeout`
+        : "Room sync idle (No room code) • 30m idle timeout";
     }
 
     function syncGameCardLinks(clean, playerName) {
@@ -1496,7 +1510,7 @@
       });
     }
 
-    function applyRoom(code, explicitName = null) {
+    function applyRoom(code, explicitName = null, reasonMessage = "") {
       const clean = normalizeCode(code);
       const playerName = normalizeName(explicitName !== null ? explicitName : nameInputEl.value);
 
@@ -1520,10 +1534,20 @@
         syncPresenceToRoom(clean, playerName);
         attachFirebaseRoomListeners(clean);
       } else {
+        const previousRoom = activeRoom;
+        if (previousRoom) {
+          delete roomPlayers[deviceId];
+          saveLocalRoomData(previousRoom);
+          removeRemotePlayer(previousRoom, deviceId);
+        }
         activeRoom = "";
         url.searchParams.delete("room");
         try { localStorage.removeItem("family_hub_room"); } catch (_) {}
-        statusEl.textContent = playerName ? `Local Mode • ${playerName}` : "Local Mode (No Room Code)";
+        if (reasonMessage) {
+          statusEl.textContent = reasonMessage;
+        } else {
+          statusEl.textContent = playerName ? `Local Mode • ${playerName}` : "Local Mode (No Room Code)";
+        }
         loadTallyState("");
       }
 
@@ -1538,10 +1562,21 @@
       return true;
     }
 
-    wipeTallyBtn.addEventListener("click", () => {
-      const scopeText = activeRoom ? `Room ${activeRoom}` : "this device";
-      if (!confirm(`Wipe all win/loss records and FGH championship belts for ${scopeText}?`)) return;
-      wipeAllTallyData();
+    setInterval(() => {
+      const now = Date.now();
+      if (activeRoom) {
+        if ((now - lastLocalActivityAt) >= IDLE_TIMEOUT_MS) {
+          applyRoom("", null, "Left room after 30m inactivity");
+          return;
+        }
+        renderPlayersAndChat();
+      }
+    }, IDLE_CHECK_INTERVAL_MS);
+
+    ["pointerdown", "keydown", "scroll", "touchstart"].forEach(evtName => {
+      window.addEventListener(evtName, () => {
+        recordActivity(false);
+      }, { passive: true });
     });
 
     window.addEventListener("message", event => {
@@ -1560,6 +1595,7 @@
 
     nameInputEl.addEventListener("input", () => {
       const cleanName = normalizeName(nameInputEl.value);
+      lastLocalActivityAt = Date.now();
       if (cleanName) {
         clearNameError();
         saveName(cleanName);
@@ -1624,23 +1660,34 @@
       const text = (chatInputEl.value || "").trim();
       if (!text) return;
 
+      const now = Date.now();
+      lastLocalActivityAt = now;
       const msg = {
         sender: playerName,
         senderId: deviceId,
         text,
-        ts: Date.now()
+        ts: now
       };
       roomMessages.push(msg);
+      roomPlayers[deviceId] = { name: playerName, updatedAt: now };
       saveLocalRoomData(activeRoom);
       chatInputEl.value = "";
       renderPlayersAndChat();
 
       if (fb && fb.isFirebaseConfigured && fb.db && typeof fb.ref === "function" && typeof fb.push === "function") {
         fb.push(fb.ref(fb.db, `rooms/${activeRoom}/chat`), msg).catch(() => {});
+        lastRemotePresenceAt = now;
+        if (typeof fb.set === "function") {
+          fb.set(fb.ref(fb.db, `rooms/${activeRoom}/players/${deviceId}`), {
+            name: playerName,
+            updatedAt: now
+          }).catch(() => {});
+        }
       }
     });
 
     copyLinkBtn.addEventListener("click", async () => {
+      recordActivity(true);
       const text = joinUrlEl.textContent;
       if (!text) return;
       try {
@@ -1654,6 +1701,7 @@
     });
 
     hostTvBtn.addEventListener("click", async () => {
+      lastLocalActivityAt = Date.now();
       document.body.classList.toggle("tv-mode");
       const isTv = document.body.classList.contains("tv-mode");
       hostTvBtn.textContent = isTv ? "📺 Exit TV Mode" : "📺 Host on TV";
@@ -1666,6 +1714,8 @@
         } else {
           applyRoom(code, name);
         }
+      } else if (activeRoom) {
+        recordActivity(true);
       }
 
       try {
