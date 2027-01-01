@@ -6,14 +6,15 @@
   <title>Dots &amp; Boxes (9×9) — Family Game Night Hub</title>
   <style>
     :root {
-      --bg-1: #1e263b;
-      --bg-2: #2f3b5c;
+      --bg-1: #161b29;
+      --bg-2: #24304a;
       --cyan: #38bdf8;
       --lime: #34d399;
       --amber: #fbbf24;
       --pink: #f472b6;
-      --card: rgba(255, 255, 255, 0.11);
-      --border: rgba(255, 255, 255, 0.22);
+      --rose: #fb7185;
+      --card: rgba(15, 23, 42, 0.88);
+      --border: rgba(251, 191, 36, 0.28);
     }
     * { box-sizing: border-box; }
     html, body {
@@ -24,7 +25,7 @@
       touch-action: pan-y;
     }
     .wrap {
-      max-width: 960px;
+      max-width: 1100px;
       margin: 0 auto;
       padding: 12px;
       display: flex;
@@ -34,16 +35,15 @@
     .top, .panel {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 10px 14px;
-      backdrop-filter: blur(8px);
+      border-radius: 18px;
+      padding: 12px 14px;
     }
-    .top {
+    .top, .row {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
     .btn {
       border: 1px solid var(--border);
@@ -53,60 +53,86 @@
       font-size: 0.82rem;
       cursor: pointer;
       color: #f8fafc;
-      background: rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.12);
       text-decoration: none;
       touch-action: manipulation;
     }
+    .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.22); }
     .btn.primary {
-      background: linear-gradient(135deg, var(--cyan), var(--lime));
+      background: linear-gradient(135deg, var(--amber), #f59e0b);
       color: #0f172a;
       border: none;
     }
     .btn.claimed {
       background: rgba(52, 211, 153, 0.24);
       border-color: var(--lime);
+      color: #d1fae5;
     }
     .btn.bot-on {
-      background: rgba(251, 191, 36, 0.24);
-      border-color: var(--amber);
-      color: var(--amber);
+      background: rgba(56, 189, 248, 0.25);
+      border-color: var(--cyan);
+      color: #bae6fd;
+    }
+    .btn.seat-off-btn {
+      background: rgba(244, 63, 94, 0.22);
+      border-color: var(--rose);
+      color: #fecdd3;
     }
     .btn:disabled {
-      opacity: 0.45;
+      opacity: 0.42;
       cursor: not-allowed;
-    }
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      justify-content: space-between;
     }
     .meta {
       font-size: 0.82rem;
       color: rgba(248, 250, 252, 0.86);
     }
-    .seats-row {
+    .pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .win-banner {
+      display: none;
+      background: rgba(16, 185, 129, 0.18);
+      border: 2px solid var(--lime);
+      border-radius: 16px;
+      padding: 12px 16px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .win-banner.show { display: flex; }
+
+    .seats-grid {
       display: grid;
-      grid-template-columns: repeat(4, minmax(160px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
       gap: 8px;
       margin-top: 8px;
     }
-    @media (max-width: 760px) {
-      .seats-row { grid-template-columns: repeat(2, minmax(140px, 1fr)); }
-    }
     .seat-card {
-      background: rgba(15, 23, 42, 0.48);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 12px;
-      padding: 8px 10px;
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 9px 11px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 6px;
+    }
+    .seat-card.seat-off {
+      opacity: 0.52;
+      border-style: dashed;
     }
     .seat-card.active-turn {
       border-color: var(--amber);
-      box-shadow: 0 0 10px rgba(251, 191, 36, 0.35);
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.35);
+    }
+    .seat-card.winner {
+      border-color: var(--lime);
+      box-shadow: 0 0 16px rgba(52, 211, 153, 0.45);
     }
     .board-stage {
       display: flex;
@@ -120,8 +146,8 @@
       height: auto;
       aspect-ratio: 1 / 1;
       border-radius: 18px;
-      background: rgba(15, 23, 42, 0.78);
-      border: 2px solid rgba(255, 255, 255, 0.26);
+      background: rgba(15, 23, 42, 0.85);
+      border: 2px solid rgba(251, 191, 36, 0.35);
       cursor: pointer;
       touch-action: none;
     }
@@ -141,12 +167,20 @@
       </div>
     </div>
 
+    <div id="win-banner" class="win-banner">
+      <div>
+        <div id="win-title" style="font-weight:900;font-size:1.05rem;color:var(--lime);"></div>
+        <div id="win-sub" class="meta"></div>
+      </div>
+      <button id="play-again-btn" class="btn primary" type="button">Play Again</button>
+    </div>
+
     <div class="panel">
       <div class="row">
-        <strong>Seats &amp; Bots</strong>
-        <span class="meta">9×9 Dots Grid (8×8 = 64 Boxes) • Tap an edge to draw • Complete a box for an extra turn!</span>
+        <strong>4 Player Seats — Claim, Unclaim, Toggle Seat ON/OFF, or Bots</strong>
+        <span class="meta">9×9 Dots (64 Boxes) • Tap an edge • Last line highlighted • Box = extra turn</span>
       </div>
-      <div id="seats-roster" class="seats-row"></div>
+      <div id="seats-roster" class="seats-grid"></div>
     </div>
 
     <div class="panel board-stage">
@@ -156,15 +190,18 @@
       </div>
       <canvas id="dots-canvas" width="560" height="560"></canvas>
       <div id="status-banner" class="meta" style="font-weight:800;color:var(--amber);">
-        Claim a seat or turn Bot: On to start!
+        Seat 1 starts! Tap an edge to draw.
       </div>
     </div>
   </div>
 
   <script type="module">
+    const SEAT_COUNT = 4;
     const SEATS = [1, 2, 3, 4];
+    const BOT_NAMES = ["Dot Bot", "Grid Bot", "Edge Bot", "Box Bot"];
     const DOTS = 9;
     const BOXES_PER_SIDE = DOTS - 1; // 8x8 = 64 boxes
+    const TOTAL_BOXES = BOXES_PER_SIDE * BOXES_PER_SIDE;
     const SEAT_COLORS = {
       1: "#38bdf8",
       2: "#34d399",
@@ -172,8 +209,14 @@
       4: "#f472b6"
     };
 
-    const urlRoom = (new URLSearchParams(window.location.search).get("room") || "").trim().toUpperCase();
+    const params = new URLSearchParams(window.location.search);
+    const urlRoom = (params.get("room") || "").trim().toUpperCase();
     let roomCode = urlRoom;
+    let playerName = (params.get("name") || "").trim();
+    if (!playerName) {
+      try { playerName = (localStorage.getItem("family_hub_player_name") || "").trim(); } catch (_) {}
+    }
+
     let fbMod = null;
     let useRoomSync = false;
 
@@ -187,44 +230,81 @@
       const badge = document.getElementById("room-badge");
       const hub = document.getElementById("back-hub");
       if (roomCode) {
-        if (badge) badge.textContent = "Room " + roomCode;
-        if (hub) hub.href = "../index.html?room=" + encodeURIComponent(roomCode);
+        if (badge) badge.textContent = playerName ? `Room ${roomCode} • ${playerName}` : `Room ${roomCode}`;
+        if (hub) hub.href = `../index.html?room=${encodeURIComponent(roomCode)}${playerName ? `&name=${encodeURIComponent(playerName)}` : ""}`;
       } else {
-        if (badge) badge.textContent = "Local Mode";
+        if (badge) badge.textContent = playerName ? `Local • ${playerName}` : "Local Mode";
         if (hub) hub.href = "../index.html";
       }
     }
     applyRoomHeader();
 
-    let seats = { 1: null, 2: null, 3: null, 4: null };
-    let botSeats = { 1: false, 2: false, 3: false, 4: false };
-
-    function isSeatActive(s) { return Boolean(seats[s]) || Boolean(botSeats[s]); }
-    function isBot(s) { return Boolean(botSeats[s]); }
-    function firstActiveSeat() { return SEATS.find(s => isSeatActive(s)) || 1; }
-
-    function mySeat() {
-      for (const s of SEATS) {
-        if (seats[s] === deviceId && !botSeats[s]) return s;
-      }
-      return 0;
-    }
-
     function createEmptyGrid(rows, cols, fillVal = 0) {
       return Array.from({ length: rows }, () => Array.from({ length: cols }, () => fillVal));
     }
 
-    function freshState(startingSeat = 1) {
+    function defaultRoster() {
       return {
-        // hLines: 9 rows x 8 cols (0 = open, seatNum = drawn by seat)
+        seats: { 1: deviceId, 2: null, 3: null, 4: null },
+        botSeats: { 1: false, 2: false, 3: false, 4: false },
+        enabledSeats: { 1: true, 2: true, 3: true, 4: true },
+        seatNames: {
+          1: playerName || "Seat 1",
+          2: "Seat 2",
+          3: "Seat 3",
+          4: "Seat 4"
+        }
+      };
+    }
+
+    let { seats, botSeats, enabledSeats, seatNames } = defaultRoster();
+
+    function isSeatEnabled(s) {
+      return enabledSeats[s] !== false;
+    }
+
+    function isBot(s) {
+      return Boolean(isSeatEnabled(s) && botSeats[s]);
+    }
+
+    function isSeatActive(s) {
+      return isSeatEnabled(s) && (Boolean(seats[s]) || Boolean(botSeats[s]));
+    }
+
+    function enabledSeatList() {
+      return SEATS.filter(s => isSeatEnabled(s));
+    }
+
+    function firstPlayableSeat() {
+      return SEATS.find(s => isSeatActive(s)) || enabledSeatList()[0] || 1;
+    }
+
+    function seatDisplayName(s) {
+      if (isBot(s)) return BOT_NAMES[(s - 1) % BOT_NAMES.length];
+      if (seats[s] === deviceId && playerName) return playerName;
+      if (seatNames[s] && seatNames[s].trim()) return seatNames[s].trim();
+      return `Seat ${s}`;
+    }
+
+    function mySeat() {
+      for (const s of SEATS) {
+        if (isSeatEnabled(s) && seats[s] === deviceId && !botSeats[s]) return s;
+      }
+      return 0;
+    }
+
+    function freshState(startingSeat = 1) {
+      const start = isSeatEnabled(startingSeat) ? startingSeat : firstPlayableSeat();
+      return {
         hLines: createEmptyGrid(DOTS, BOXES_PER_SIDE, 0),
-        // vLines: 8 rows x 9 cols (0 = open, seatNum = drawn by seat)
         vLines: createEmptyGrid(BOXES_PER_SIDE, DOTS, 0),
-        // boxes: 8 rows x 8 cols (0 = unclaimed, seatNum = claimed by seat)
         boxes: createEmptyGrid(BOXES_PER_SIDE, BOXES_PER_SIDE, 0),
-        turn: startingSeat,
+        turn: start,
         lastMove: null,
-        banner: "Seat " + startingSeat + "'s turn on the 9×9 grid!"
+        gameOver: false,
+        winnerSeat: 0,
+        banner: `${seatDisplayName(start)} starts! Tap an edge to draw.`,
+        updatedAt: Date.now()
       };
     }
 
@@ -236,18 +316,45 @@
         vLines: (state.vLines || createEmptyGrid(BOXES_PER_SIDE, DOTS, 0)).map(r => r.slice()),
         boxes: (state.boxes || createEmptyGrid(BOXES_PER_SIDE, BOXES_PER_SIDE, 0)).map(r => r.slice()),
         turn: state.turn || 1,
-        lastMove: state.lastMove || null,
-        banner: state.banner || ""
+        lastMove: state.lastMove ? { ...state.lastMove } : null,
+        gameOver: Boolean(state.gameOver),
+        winnerSeat: Number(state.winnerSeat) || 0,
+        banner: state.banner || "",
+        updatedAt: Date.now()
       };
     }
 
-    function nextActiveSeat(fromSeat) {
-      const idx = SEATS.indexOf(fromSeat);
-      for (let step = 1; step <= SEATS.length; step++) {
-        const cand = SEATS[(idx + step) % SEATS.length];
-        if (isSeatActive(cand)) return cand;
+    function saveLocal() {
+      try {
+        localStorage.setItem(`dots_state_${roomCode || "local"}`, JSON.stringify({
+          state,
+          seats,
+          botSeats,
+          enabledSeats,
+          seatNames
+        }));
+      } catch (_) {}
+    }
+
+    try {
+      const rawSaved = localStorage.getItem(`dots_state_${roomCode || "local"}`);
+      if (rawSaved) {
+        const parsed = JSON.parse(rawSaved);
+        if (parsed && parsed.seats) seats = { 1: null, 2: null, 3: null, 4: null, ...parsed.seats };
+        if (parsed && parsed.botSeats) botSeats = { 1: false, 2: false, 3: false, 4: false, ...parsed.botSeats };
+        if (parsed && parsed.enabledSeats) enabledSeats = { 1: true, 2: true, 3: true, 4: true, ...parsed.enabledSeats };
+        if (parsed && parsed.seatNames) seatNames = { 1: "Seat 1", 2: "Seat 2", 3: "Seat 3", 4: "Seat 4", ...parsed.seatNames };
+        if (parsed && parsed.state && parsed.state.hLines && parsed.state.vLines && parsed.state.boxes) {
+          state = { ...freshState(firstPlayableSeat()), ...parsed.state };
+        }
       }
-      return fromSeat;
+    } catch (_) {}
+
+    function nextTurnSeat(fromSeat) {
+      const pool = SEATS.some(s => isSeatActive(s)) ? SEATS.filter(s => isSeatActive(s)) : enabledSeatList();
+      if (!pool.length) return 1;
+      const idx = pool.indexOf(fromSeat);
+      return pool[(idx + 1) % pool.length];
     }
 
     function countClaimedBoxes(g) {
@@ -286,10 +393,10 @@
 
     function playEdge(seatNum, kind, r, c) {
       const g = cloneState();
-      if (!isSeatActive(seatNum) || g.turn !== seatNum) return false;
+      if (g.gameOver || !isSeatEnabled(seatNum) || g.turn !== seatNum) return false;
 
       const { total: prevTotal } = countClaimedBoxes(g);
-      if (prevTotal >= BOXES_PER_SIDE * BOXES_PER_SIDE) return false;
+      if (prevTotal >= TOTAL_BOXES) return false;
 
       if (kind === "h") {
         if (r < 0 || r >= DOTS || c < 0 || c >= BOXES_PER_SIDE || g.hLines[r][c]) return false;
@@ -305,21 +412,24 @@
       const claimedNow = checkAndClaimBoxes(g, seatNum);
       const { counts, total } = countClaimedBoxes(g);
 
-      if (total >= BOXES_PER_SIDE * BOXES_PER_SIDE) {
-        let bestSeat = 1, bestScore = -1;
+      if (total >= TOTAL_BOXES) {
+        let bestSeat = firstPlayableSeat();
+        let bestScore = -1;
         SEATS.forEach(s => {
-          if (counts[s] > bestScore) {
+          if (isSeatEnabled(s) && counts[s] > bestScore) {
             bestScore = counts[s];
             bestSeat = s;
           }
         });
-        g.banner = "🏆 Game Over! Seat " + bestSeat + " wins with " + bestScore + " of 64 boxes!";
+        g.gameOver = true;
+        g.winnerSeat = bestSeat;
+        g.banner = `🏆 Game Over! ${seatDisplayName(bestSeat)} wins with ${bestScore} of ${TOTAL_BOXES} boxes!`;
       } else if (claimedNow > 0) {
-        g.banner = "Seat " + seatNum + " completed " + claimedNow + " box" + (claimedNow > 1 ? "es" : "") + " and goes again!";
+        g.banner = `${seatDisplayName(seatNum)} completed ${claimedNow} box${claimedNow > 1 ? "es" : ""} and goes again!`;
       } else {
-        const nxt = nextActiveSeat(seatNum);
+        const nxt = nextTurnSeat(seatNum);
         g.turn = nxt;
-        g.banner = "Seat " + nxt + "'s turn (" + total + "/64 boxes claimed).";
+        g.banner = `${seatDisplayName(nxt)}'s turn (${total}/${TOTAL_BOXES} boxes claimed).`;
       }
 
       state = g;
@@ -328,16 +438,21 @@
     }
 
     function syncRoster() {
+      saveLocal();
       if (useRoomSync && fbMod && typeof fbMod.set === "function" && typeof fbMod.ref === "function") {
-        fbMod.set(fbMod.ref(fbMod.db, "rooms/" + roomCode + "/games/dots/seats"), seats).catch(() => {});
-        fbMod.set(fbMod.ref(fbMod.db, "rooms/" + roomCode + "/games/dots/bots"), botSeats).catch(() => {});
+        const base = `rooms/${roomCode}/games/dots`;
+        fbMod.set(fbMod.ref(fbMod.db, `${base}/seats`), seats).catch(() => {});
+        fbMod.set(fbMod.ref(fbMod.db, `${base}/bots`), botSeats).catch(() => {});
+        fbMod.set(fbMod.ref(fbMod.db, `${base}/enabled`), enabledSeats).catch(() => {});
+        fbMod.set(fbMod.ref(fbMod.db, `${base}/names`), seatNames).catch(() => {});
       }
     }
 
     function syncState() {
+      saveLocal();
       render();
       if (useRoomSync && fbMod && typeof fbMod.set === "function" && typeof fbMod.ref === "function") {
-        fbMod.set(fbMod.ref(fbMod.db, "rooms/" + roomCode + "/games/dots/state"), {
+        fbMod.set(fbMod.ref(fbMod.db, `rooms/${roomCode}/games/dots/state`), {
           ...state,
           updatedAt: Date.now()
         }).catch(() => {});
@@ -345,57 +460,107 @@
     }
 
     function ensureValidTurn() {
-      if (!isSeatActive(state.turn)) {
+      if (!isSeatEnabled(state.turn)) {
         const g = cloneState();
-        g.turn = firstActiveSeat();
-        g.banner = "Turn moved to Seat " + g.turn + ".";
+        g.turn = firstPlayableSeat();
+        g.banner = `Turn moved to ${seatDisplayName(g.turn)}.`;
         state = g;
         syncState();
       }
     }
 
-    function claimSeat(s) {
+    function toggleSeatEnabled(s) {
+      if (isSeatEnabled(s) && enabledSeatList().length <= 1) return;
+      const nextEnabled = { ...enabledSeats, [s]: !isSeatEnabled(s) };
+      const nextBots = { ...botSeats };
+      const nextSeats = { ...seats };
+      if (!nextEnabled[s]) {
+        nextBots[s] = false;
+        if (nextSeats[s] === deviceId) nextSeats[s] = null;
+      }
+      enabledSeats = nextEnabled;
+      botSeats = nextBots;
+      seats = nextSeats;
+      syncRoster();
+      ensureValidTurn();
+      render();
+    }
+
+    function claimOrUnclaimSeat(s) {
+      if (!isSeatEnabled(s)) return;
       const owner = seats[s];
       if (owner && owner !== deviceId) return;
+
       const nextSeats = { ...seats };
       const nextBots = { ...botSeats };
+      const nextNames = { ...seatNames };
+
       if (owner === deviceId) {
         nextSeats[s] = null;
+        nextNames[s] = `Seat ${s}`;
       } else {
-        SEATS.forEach(k => { if (nextSeats[k] === deviceId) nextSeats[k] = null; });
+        const nm = playerName || prompt("Enter your name:", `Player ${s}`) || `Player ${s}`;
+        playerName = nm.trim();
+        try { localStorage.setItem("family_hub_player_name", playerName); } catch (_) {}
+        applyRoomHeader();
+
+        SEATS.forEach(k => {
+          if (nextSeats[k] === deviceId) {
+            nextSeats[k] = null;
+            nextNames[k] = `Seat ${k}`;
+          }
+        });
         nextSeats[s] = deviceId;
         nextBots[s] = false;
+        nextNames[s] = playerName;
       }
+
       seats = nextSeats;
       botSeats = nextBots;
+      seatNames = nextNames;
       syncRoster();
       ensureValidTurn();
       render();
     }
 
     function toggleBot(s) {
+      if (!isSeatEnabled(s)) return;
       const nextBots = { ...botSeats, [s]: !botSeats[s] };
       const nextSeats = { ...seats };
-      if (nextBots[s] && nextSeats[s] === deviceId) nextSeats[s] = null;
+      const nextNames = { ...seatNames };
+      if (nextBots[s]) {
+        nextSeats[s] = null;
+        nextNames[s] = BOT_NAMES[(s - 1) % BOT_NAMES.length];
+      } else {
+        nextNames[s] = `Seat ${s}`;
+      }
       botSeats = nextBots;
       seats = nextSeats;
+      seatNames = nextNames;
       syncRoster();
       ensureValidTurn();
       render();
     }
 
     function resetSeats() {
-      seats = { 1: null, 2: null, 3: null, 4: null };
-      botSeats = { 1: false, 2: false, 3: false, 4: false };
+      const fresh = defaultRoster();
+      seats = fresh.seats;
+      botSeats = fresh.botSeats;
+      enabledSeats = fresh.enabledSeats;
+      seatNames = fresh.seatNames;
+      state = freshState(1);
       syncRoster();
-      render();
+      syncState();
     }
 
-    document.getElementById("reset-seats-btn").onclick = () => resetSeats();
-    document.getElementById("new-match-btn").onclick = () => {
-      state = freshState(firstActiveSeat());
+    function startNewMatch() {
+      state = freshState(firstPlayableSeat());
       syncState();
-    };
+    }
+
+    document.getElementById("reset-seats-btn").onclick = resetSeats;
+    document.getElementById("new-match-btn").onclick = startNewMatch;
+    document.getElementById("play-again-btn").onclick = startNewMatch;
 
     let botTimer = null;
     function scheduleBotMove() {
@@ -403,13 +568,14 @@
         clearTimeout(botTimer);
         botTimer = null;
       }
+      if (state.gameOver) return;
       const { total } = countClaimedBoxes(state);
-      if (total >= BOXES_PER_SIDE * BOXES_PER_SIDE) return;
+      if (total >= TOTAL_BOXES) return;
       const s = state.turn;
-      if (!isSeatActive(s) || !isBot(s)) return;
+      if (!isSeatEnabled(s) || !isBot(s)) return;
 
       botTimer = setTimeout(() => {
-        if (!isSeatActive(s) || !isBot(s) || state.turn !== s) return;
+        if (state.gameOver || !isSeatEnabled(s) || !isBot(s) || state.turn !== s) return;
         const openMoves = [];
         for (let r = 0; r < DOTS; r++) {
           for (let c = 0; c < BOXES_PER_SIDE; c++) {
@@ -424,14 +590,14 @@
         if (!openMoves.length) return;
         const pick = openMoves[Math.floor(Math.random() * openMoves.length)];
         playEdge(s, pick.kind, pick.r, pick.c);
-      }, 260);
+      }, 280);
     }
 
     const canvas = document.getElementById("dots-canvas");
     const ctx = canvas.getContext("2d");
 
     function getBoardGeometry() {
-      const pad = 44;
+      const pad = 46;
       const span = canvas.width - pad * 2;
       const step = span / BOXES_PER_SIDE;
       return { pad, span, step };
@@ -446,6 +612,7 @@
     }
 
     canvas.addEventListener("pointerdown", e => {
+      if (state.gameOver) return;
       const me = mySeat();
       if (!me || isBot(me) || state.turn !== me) return;
 
@@ -494,6 +661,65 @@
       }
     });
 
+    function drawSegment(x1, y1, x2, y2, color, isLast) {
+      if (isLast) {
+        // Outer glow highlight for the last played line
+        ctx.save();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 12;
+        ctx.lineCap = "round";
+        ctx.globalAlpha = 0.34;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.strokeStyle = isLast ? "#fef08a" : color;
+      ctx.lineWidth = isLast ? 6.5 : 4.2;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      if (!isLast) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 4.2;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawLastMoveTag(x1, y1, x2, y2, color) {
+      const mx = (x1 + x2) * 0.5;
+      const my = (y1 + y2) * 0.5 - 12;
+      ctx.save();
+      ctx.font = "900 9px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const label = "LAST";
+      const padX = 5;
+      const w = ctx.measureText(label).width + padX * 2;
+      const h = 14;
+      ctx.fillStyle = "#0f172a";
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(mx - w * 0.5, my - h * 0.5, w, h, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#fef08a";
+      ctx.fillText(label, mx, my + 0.5);
+      ctx.restore();
+    }
+
     function drawBoard() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       const { pad, step } = getBoardGeometry();
@@ -505,10 +731,10 @@
           if (!owner) continue;
           const bx = pad + c * step;
           const by = pad + r * step;
-          ctx.fillStyle = SEAT_COLORS[owner] + "44";
+          ctx.fillStyle = (SEAT_COLORS[owner] || "#38bdf8") + "44";
           ctx.fillRect(bx + 3, by + 3, step - 6, step - 6);
 
-          ctx.fillStyle = SEAT_COLORS[owner];
+          ctx.fillStyle = SEAT_COLORS[owner] || "#38bdf8";
           ctx.font = "900 13px system-ui, sans-serif";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
@@ -540,19 +766,20 @@
         }
       }
 
+      let lastCoords = null;
+
       // Drawn horizontal lines
       for (let r = 0; r < DOTS; r++) {
         for (let c = 0; c < BOXES_PER_SIDE; c++) {
           const owner = state.hLines[r][c];
           if (!owner) continue;
-          const isLast = state.lastMove && state.lastMove.kind === "h" && state.lastMove.r === r && state.lastMove.c === c;
-          ctx.strokeStyle = SEAT_COLORS[owner];
-          ctx.lineWidth = isLast ? 6 : 4.5;
-          ctx.lineCap = "round";
-          ctx.beginPath();
-          ctx.moveTo(pad + c * step, pad + r * step);
-          ctx.lineTo(pad + (c + 1) * step, pad + r * step);
-          ctx.stroke();
+          const isLast = Boolean(state.lastMove && state.lastMove.kind === "h" && state.lastMove.r === r && state.lastMove.c === c);
+          const x1 = pad + c * step;
+          const y1 = pad + r * step;
+          const x2 = pad + (c + 1) * step;
+          const y2 = y1;
+          drawSegment(x1, y1, x2, y2, SEAT_COLORS[owner] || "#38bdf8", isLast);
+          if (isLast) lastCoords = { x1, y1, x2, y2, color: SEAT_COLORS[owner] || "#fbbf24" };
         }
       }
 
@@ -561,14 +788,13 @@
         for (let c = 0; c < DOTS; c++) {
           const owner = state.vLines[r][c];
           if (!owner) continue;
-          const isLast = state.lastMove && state.lastMove.kind === "v" && state.lastMove.r === r && state.lastMove.c === c;
-          ctx.strokeStyle = SEAT_COLORS[owner];
-          ctx.lineWidth = isLast ? 6 : 4.5;
-          ctx.lineCap = "round";
-          ctx.beginPath();
-          ctx.moveTo(pad + c * step, pad + r * step);
-          ctx.lineTo(pad + c * step, pad + (r + 1) * step);
-          ctx.stroke();
+          const isLast = Boolean(state.lastMove && state.lastMove.kind === "v" && state.lastMove.r === r && state.lastMove.c === c);
+          const x1 = pad + c * step;
+          const y1 = pad + r * step;
+          const x2 = x1;
+          const y2 = pad + (r + 1) * step;
+          drawSegment(x1, y1, x2, y2, SEAT_COLORS[owner] || "#38bdf8", isLast);
+          if (isLast) lastCoords = { x1, y1, x2, y2, color: SEAT_COLORS[owner] || "#fbbf24" };
         }
       }
 
@@ -583,6 +809,10 @@
           ctx.fill();
         }
       }
+
+      if (lastCoords) {
+        drawLastMoveTag(lastCoords.x1, lastCoords.y1, lastCoords.x2, lastCoords.y2, lastCoords.color);
+      }
     }
 
     function renderSeats() {
@@ -590,48 +820,92 @@
       if (!roster) return;
       roster.innerHTML = "";
       const { counts, total } = countClaimedBoxes(state);
+      const enabledCount = enabledSeatList().length;
 
       SEATS.forEach(s => {
+        const enabled = isSeatEnabled(s);
         const owner = seats[s];
-        const isMe = owner === deviceId;
-        const taken = Boolean(owner) && !isMe;
-        const botOn = Boolean(botSeats[s]);
+        const isMe = enabled && owner === deviceId && !botSeats[s];
+        const taken = enabled && Boolean(owner) && owner !== deviceId;
+        const botOn = isBot(s);
         const active = isSeatActive(s);
+        const displayName = seatDisplayName(s);
+        const statusPill = !enabled
+          ? "Seat OFF"
+          : botOn
+            ? `Bot: ${displayName}`
+            : isMe
+              ? `You (${displayName})`
+              : taken
+                ? `Taken by ${displayName}`
+                : "Open Seat";
 
         const card = document.createElement("div");
-        card.className = "seat-card" + (state.turn === s && active ? " active-turn" : "");
-        card.innerHTML =
-          '<div class="row">' +
-            '<strong style="color:' + SEAT_COLORS[s] + '">Seat ' + s + '</strong>' +
-            '<span style="font-weight:900;">' + (active ? counts[s] + " boxes" : "Empty") + '</span>' +
-          '</div>' +
-          '<div class="meta">' +
-            (botOn ? "Bot Assigned" : (isMe ? "You (Human)" : (taken ? "Claimed" : "Unclaimed"))) +
-          '</div>' +
-          '<div class="row" style="justify-content:flex-start;gap:5px;"></div>';
+        card.className =
+          "seat-card" +
+          (!enabled ? " seat-off" : "") +
+          (!state.gameOver && state.turn === s && active ? " active-turn" : "") +
+          (state.gameOver && state.winnerSeat === s ? " winner" : "");
 
-        const btnRow = card.lastChild;
+        card.innerHTML = `
+          <div class="row">
+            <strong style="color:${SEAT_COLORS[s]}">${displayName}</strong>
+            <span class="pill">${enabled ? `${counts[s]} boxes` : "OFF"}</span>
+          </div>
+          <div class="row">
+            <span class="pill">${statusPill}</span>
+          </div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;"></div>
+        `;
+
+        const btnRow = card.lastElementChild;
+
+        const seatOnOffBtn = document.createElement("button");
+        seatOnOffBtn.type = "button";
+        seatOnOffBtn.style.padding = "3px 8px";
+        seatOnOffBtn.style.fontSize = "0.72rem";
+        seatOnOffBtn.className = "btn" + (!enabled ? " seat-off-btn" : "");
+        seatOnOffBtn.textContent = enabled ? "Seat: ON" : "Seat: OFF";
+        seatOnOffBtn.disabled = enabled && enabledCount <= 1;
+        seatOnOffBtn.onclick = () => toggleSeatEnabled(s);
+
         const claimBtn = document.createElement("button");
         claimBtn.type = "button";
+        claimBtn.style.padding = "3px 8px";
+        claimBtn.style.fontSize = "0.72rem";
         claimBtn.className = "btn" + (isMe ? " claimed" : "");
-        claimBtn.textContent = isMe ? "Release" : (taken ? "Taken" : "Take Seat");
-        claimBtn.disabled = taken;
-        claimBtn.onclick = () => claimSeat(s);
+        claimBtn.textContent = isMe ? "Unclaim" : (taken ? "Taken" : "Claim");
+        claimBtn.disabled = !enabled || taken;
+        claimBtn.onclick = () => claimOrUnclaimSeat(s);
 
         const botBtn = document.createElement("button");
         botBtn.type = "button";
+        botBtn.style.padding = "3px 8px";
+        botBtn.style.fontSize = "0.72rem";
         botBtn.className = "btn" + (botOn ? " bot-on" : "");
-        botBtn.textContent = botOn ? "Bot: On" : "Bot: Off";
-        botBtn.disabled = taken;
+        botBtn.textContent = botOn ? "Bot: ON" : "Bot: OFF";
+        botBtn.disabled = !enabled || taken;
         botBtn.onclick = () => toggleBot(s);
 
+        btnRow.appendChild(seatOnOffBtn);
         btnRow.appendChild(claimBtn);
         btnRow.appendChild(botBtn);
         roster.appendChild(card);
       });
 
-      document.getElementById("turn-banner").textContent = "Seat " + state.turn + "'s turn";
-      document.getElementById("score-banner").textContent = "Boxes: " + total + " / " + (BOXES_PER_SIDE * BOXES_PER_SIDE);
+      const winBanner = document.getElementById("win-banner");
+      if (state.gameOver && state.winnerSeat) {
+        winBanner.classList.add("show");
+        const wName = seatDisplayName(state.winnerSeat);
+        document.getElementById("win-title").textContent = `🏆 Winner: ${wName} (${counts[state.winnerSeat] || 0} boxes)`;
+        document.getElementById("win-sub").textContent = state.banner || "Match complete!";
+      } else {
+        winBanner.classList.remove("show");
+      }
+
+      const curTurn = state.turn || 1;
+      document.getElementById("turn-banner").textContent = `${seatDisplayName(curTurn)}${isBot(curTurn) ? " (Bot)" : ""}'s turn`;
+      document.getElementById("score-banner").textContent = `Boxes: ${total} / ${TOTAL_BOXES}`;
       document.getElementById("status-banner").textContent = state.banner || "";
     }
 
@@ -656,19 +930,35 @@
         render();
 
         if (useRoomSync) {
-          mod.onValue(mod.ref(fbMod.db, "rooms/" + roomCode + "/games/dots/seats"), snap => {
+          const base = `rooms/${roomCode}/games/dots`;
+          mod.onValue(mod.ref(fbMod.db, `${base}/seats`), snap => {
             seats = { 1: null, 2: null, 3: null, 4: null, ...(snap.val() || {}) };
+            saveLocal();
             render();
           });
-          mod.onValue(mod.ref(fbMod.db, "rooms/" + roomCode + "/games/dots/bots"), snap => {
+          mod.onValue(mod.ref(fbMod.db, `${base}/bots`), snap => {
             botSeats = { 1: false, 2: false, 3: false, 4: false, ...(snap.val() || {}) };
+            saveLocal();
             render();
           });
-          mod.onValue(mod.ref(fbMod.db, "rooms/" + roomCode + "/games/dots/state"), snap => {
+          mod.onValue(mod.ref(fbMod.db, `${base}/enabled`), snap => {
+            enabledSeats = { 1: true, 2: true, 3: true, 4: true, ...(snap.val() || {}) };
+            saveLocal();
+            render();
+          });
+          mod.onValue(mod.ref(fbMod.db, `${base}/names`), snap => {
+            seatNames = { 1: "Seat 1", 2: "Seat 2", 3: "Seat 3", 4: "Seat 4", ...(snap.val() || {}) };
+            saveLocal();
+            render();
+          });
+          mod.onValue(mod.ref(fbMod.db, `${base}/state`), snap => {
             const remote = snap.val();
             if (remote && remote.hLines && remote.vLines && remote.boxes) {
-              state = { ...freshState(firstActiveSeat()), ...remote };
-              render();
+              if ((Number(remote.updatedAt) || 0) >= (Number(state.updatedAt) || 0)) {
+                state = { ...freshState(firstPlayableSeat()), ...remote };
+                saveLocal();
+                render();
+              }
             }
           });
         }
