@@ -123,7 +123,7 @@
       align-items: center;
       gap: 8px;
     }
-    .room-input, .name-input, .chat-input, .tally-select, .tally-input {
+    .room-input, .name-input, .chat-input {
       padding: 8px 12px;
       border-radius: 999px;
       border: 1px solid var(--border);
@@ -145,13 +145,6 @@
       flex: 1;
       min-width: 180px;
       font-weight: 500;
-    }
-    .tally-select {
-      min-width: 170px;
-    }
-    .tally-input {
-      min-width: 165px;
-      font-weight: 600;
     }
     .btn {
       border: 1px solid var(--border);
@@ -291,7 +284,6 @@
       border: 1px solid var(--border);
     }
 
-    /* WWE-style FGH Championship Belt Badge */
     .fgh-belt {
       display: inline-flex;
       align-items: center;
@@ -390,17 +382,6 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-    }
-
-    .log-result-form {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      background: rgba(15, 23, 42, 0.45);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 10px 12px;
     }
 
     .games-grid {
@@ -583,19 +564,9 @@
       <div class="row">
         <div>
           <h2>🏆 Running Win / Loss Tally &amp; Present FGH Champions</h2>
-          <p class="subtitle">Tracks wins and losses per player and shows each game's current champion wearing the FGH belt.</p>
+          <p class="subtitle">Automatically recorded when a game finishes with an opponent—no manual win padding.</p>
         </div>
       </div>
-
-      <form id="log-result-form" class="log-result-form">
-        <label for="tally-game-select" class="subtitle" style="margin:0;font-weight:800;">Game:</label>
-        <select id="tally-game-select" class="tally-select"></select>
-
-        <input id="tally-winner-input" class="tally-input" type="text" maxlength="24" placeholder="Winner name" required />
-        <input id="tally-losers-input" class="tally-input" type="text" maxlength="80" placeholder="Loser(s), comma-separated" />
-
-        <button class="btn primary" type="submit">Record Match</button>
-      </form>
 
       <div class="tally-top-grid">
         <div class="standings-box">
@@ -948,10 +919,6 @@
     const arcadeSpotlightLinkEl = document.getElementById("arcade-spotlight-link");
     const hubLocalRomCountEl = document.getElementById("hub-local-rom-count");
 
-    const tallyGameSelectEl = document.getElementById("tally-game-select");
-    const logResultFormEl = document.getElementById("log-result-form");
-    const tallyWinnerInputEl = document.getElementById("tally-winner-input");
-    const tallyLosersInputEl = document.getElementById("tally-losers-input");
     const standingsTbodyEl = document.getElementById("standings-tbody");
     const champsGridEl = document.getElementById("champs-grid");
 
@@ -966,6 +933,7 @@
       key: card.dataset.gameKey || card.querySelector(".game-title")?.textContent?.trim() || "game",
       title: card.querySelector(".game-title")?.textContent?.trim() || "Game"
     }));
+    const VALID_GAME_KEYS = new Set(GAME_CATALOG.map(g => g.key));
 
     function makeFghBeltBadge(holderLabel = "Open Title") {
       return `
@@ -990,6 +958,7 @@
         players: {},
         gameWins: {},
         lastWinner: {},
+        recordedMatchIds: {},
         updatedAt: Date.now()
       };
     }
@@ -1011,6 +980,7 @@
               players: parsed.players && typeof parsed.players === "object" ? parsed.players : {},
               gameWins: parsed.gameWins && typeof parsed.gameWins === "object" ? parsed.gameWins : {},
               lastWinner: parsed.lastWinner && typeof parsed.lastWinner === "object" ? parsed.lastWinner : {},
+              recordedMatchIds: parsed.recordedMatchIds && typeof parsed.recordedMatchIds === "object" ? parsed.recordedMatchIds : {},
               updatedAt: Number(parsed.updatedAt) || Date.now()
             };
           }
@@ -1038,6 +1008,41 @@
         tallyState.players[clean] = { wins: 0, losses: 0 };
       }
       return clean;
+    }
+
+    // Only games with a verified matchId and at least one real opponent may log a win.
+    function ingestVerifiedMatch(payload) {
+      if (!payload || typeof payload !== "object") return false;
+      const matchId = String(payload.matchId || "").trim();
+      const gameKey = String(payload.gameKey || "").trim();
+      const winner = ensurePlayerStat(payload.winner);
+      const losers = Array.isArray(payload.losers)
+        ? payload.losers.map(n => normalizeName(n)).filter(n => n && n.toLowerCase() !== (winner || "").toLowerCase())
+        : [];
+
+      if (!matchId || !VALID_GAME_KEYS.has(gameKey) || !winner || losers.length === 0) {
+        return false;
+      }
+      if (tallyState.recordedMatchIds && tallyState.recordedMatchIds[matchId]) {
+        return false;
+      }
+
+      tallyState.recordedMatchIds[matchId] = true;
+      tallyState.players[winner].wins = (Number(tallyState.players[winner].wins) || 0) + 1;
+      if (!tallyState.gameWins[gameKey]) tallyState.gameWins[gameKey] = {};
+      tallyState.gameWins[gameKey][winner] = (Number(tallyState.gameWins[gameKey][winner]) || 0) + 1;
+      tallyState.lastWinner[gameKey] = winner;
+
+      losers.forEach(loserName => {
+        const loser = ensurePlayerStat(loserName);
+        if (loser) {
+          tallyState.players[loser].losses = (Number(tallyState.players[loser].losses) || 0) + 1;
+        }
+      });
+
+      saveTallyState(true);
+      renderTallyAndChampions();
+      return true;
     }
 
     function getGameChampion(gameKey) {
@@ -1070,7 +1075,7 @@
 
       standingsTbodyEl.innerHTML = "";
       if (!entries.length) {
-        standingsTbodyEl.innerHTML = `<tr><td colspan="4" class="subtitle">No matches recorded yet. Log a winner above to start the tally.</td></tr>`;
+        standingsTbodyEl.innerHTML = `<tr><td colspan="4" class="subtitle">No verified matches recorded yet. Finish a game with an opponent to start the tally.</td></tr>`;
       } else {
         entries.forEach((row, index) => {
           const tr = document.createElement("tr");
@@ -1125,47 +1130,6 @@
         };
       };
     }
-
-    function populateGameSelect() {
-      tallyGameSelectEl.innerHTML = "";
-      GAME_CATALOG.forEach(g => {
-        const opt = document.createElement("option");
-        opt.value = g.key;
-        opt.textContent = g.title;
-        tallyGameSelectEl.appendChild(opt);
-      });
-    }
-
-    logResultFormEl.addEventListener("submit", e => {
-      e.preventDefault();
-      const gameKey = tallyGameSelectEl.value;
-      const winner = ensurePlayerStat(tallyWinnerInputEl.value);
-      if (!winner) {
-        tallyWinnerInputEl.focus();
-        return;
-      }
-
-      tallyState.players[winner].wins = (Number(tallyState.players[winner].wins) || 0) + 1;
-      if (!tallyState.gameWins[gameKey]) tallyState.gameWins[gameKey] = {};
-      tallyState.gameWins[gameKey][winner] = (Number(tallyState.gameWins[gameKey][winner]) || 0) + 1;
-      tallyState.lastWinner[gameKey] = winner;
-
-      const rawLosers = (tallyLosersInputEl.value || "")
-        .split(",")
-        .map(s => normalizeName(s))
-        .filter(n => n && n.toLowerCase() !== winner.toLowerCase());
-
-      rawLosers.forEach(loserName => {
-        const loser = ensurePlayerStat(loserName);
-        if (loser) {
-          tallyState.players[loser].losses = (Number(tallyState.players[loser].losses) || 0) + 1;
-        }
-      });
-
-      tallyLosersInputEl.value = "";
-      saveTallyState(true);
-      renderTallyAndChampions();
-    });
 
     let fb = null;
     let activeRoom = "";
@@ -1424,11 +1388,16 @@
             players: val.players && typeof val.players === "object" ? val.players : {},
             gameWins: val.gameWins && typeof val.gameWins === "object" ? val.gameWins : {},
             lastWinner: val.lastWinner && typeof val.lastWinner === "object" ? val.lastWinner : {},
+            recordedMatchIds: val.recordedMatchIds && typeof val.recordedMatchIds === "object" ? val.recordedMatchIds : {},
             updatedAt: Number(val.updatedAt) || Date.now()
           };
           saveTallyState(false);
           renderTallyAndChampions();
         }
+      });
+      fb.onValue(fb.ref(fb.db, `rooms/${code}/verifiedMatches`), snap => {
+        const val = snap.val() || {};
+        Object.values(val).forEach(m => ingestVerifiedMatch(m));
       });
     }
 
@@ -1518,11 +1487,22 @@
       return true;
     }
 
+    window.addEventListener("message", event => {
+      const data = event && event.data;
+      if (data && data.type === "FGH_VERIFIED_MATCH") {
+        ingestVerifiedMatch(data.payload);
+      }
+    });
+
+    window.addEventListener("storage", event => {
+      if (!event || !event.key) return;
+      if (event.key.startsWith("fgh_verified_match_") && event.newValue) {
+        try { ingestVerifiedMatch(JSON.parse(event.newValue)); } catch (_) {}
+      }
+    });
+
     nameInputEl.addEventListener("input", () => {
       const cleanName = normalizeName(nameInputEl.value);
-      if (cleanName && !tallyWinnerInputEl.value) {
-        tallyWinnerInputEl.value = cleanName;
-      }
       if (cleanName) {
         clearNameError();
         saveName(cleanName);
@@ -1640,7 +1620,6 @@
       } catch (_) {}
     });
 
-    populateGameSelect();
     loadTallyState("");
 
     const params = new URLSearchParams(window.location.search);
@@ -1648,7 +1627,6 @@
     const savedName = urlName || getSavedName();
     if (savedName) {
       nameInputEl.value = savedName;
-      tallyWinnerInputEl.value = savedName;
       saveName(savedName);
     }
 
