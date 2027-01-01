@@ -222,6 +222,7 @@
         <a id="back-hub" class="btn" href="../index.html">← Hub</a>
         <strong>🏝️ Catan</strong>
         <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
+        <span id="sync-pill" class="pill">Local</span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
         <span id="dice-badge" class="btn" style="cursor:default;">Dice: —</span>
@@ -328,7 +329,6 @@
 
       const PLAYER_COLORS = ["#f97316", "#38bdf8", "#f43f5e", "#e2e8f0"];
 
-      // Standard 19-hex axial coordinates (radius 2)
       const AXIAL_COORDS = [
         [0, -2], [1, -2], [2, -2],
         [-1, -1], [0, -1], [1, -1], [2, -1],
@@ -363,10 +363,9 @@
         return `${Math.round(x * 10)},${Math.round(y * 10)}`;
       }
 
-      // Build topology (vertices, edges, hex->vertex & hex->edge links)
       const topology = (() => {
-        const vertices = new Map(); // vId -> { id, x, y, adjVertices: Set, adjEdges: Set, hexes: [] }
-        const edges = new Map();    // eId -> { id, v1, v2, x1, y1, x2, y2, mx, my }
+        const vertices = new Map();
+        const edges = new Map();
         const hexTopo = [];
 
         AXIAL_COORDS.forEach(([q, r], hIdx) => {
@@ -473,7 +472,7 @@
       }
 
       const params = new URLSearchParams(window.location.search);
-      const roomCode = (params.get("room") || "").trim().toUpperCase();
+      let roomCode = (params.get("room") || "").trim().toUpperCase();
       let playerName = (params.get("name") || "").trim();
       if (!playerName) {
         try { playerName = (localStorage.getItem("family_hub_player_name") || "").trim(); } catch (_) {}
@@ -485,25 +484,30 @@
         localStorage.setItem("family_hub_device_id", deviceId);
       } catch (_) {}
 
-      const badge = document.getElementById("room-badge");
-      if (badge) {
-        badge.textContent = roomCode
-          ? (playerName ? `Room ${roomCode} • ${playerName}` : `Room ${roomCode}`)
-          : (playerName ? `Local • ${playerName}` : "Local Mode");
+      function applyHeaderChrome() {
+        const badge = document.getElementById("room-badge");
+        if (badge) {
+          badge.textContent = roomCode
+            ? (playerName ? `Room ${roomCode} • ${playerName}` : `Room ${roomCode}`)
+            : (playerName ? `Local • ${playerName}` : "Local Mode");
+        }
+        const hub = document.getElementById("back-hub");
+        if (hub) {
+          hub.href = roomCode
+            ? `../index.html?room=${encodeURIComponent(roomCode)}${playerName ? `&name=${encodeURIComponent(playerName)}` : ""}`
+            : "../index.html";
+        }
       }
-      const hub = document.getElementById("back-hub");
-      if (hub && roomCode) {
-        hub.href = `../index.html?room=${encodeURIComponent(roomCode)}${playerName ? `&name=${encodeURIComponent(playerName)}` : ""}`;
-      }
+      applyHeaderChrome();
 
       function makeSeat(idx, claimedBy = "", isBot = false, name = "", enabled = true) {
         const fallback = isBot ? BOT_NAMES[idx % BOT_NAMES.length] : (claimedBy && playerName ? playerName : `Seat ${idx + 1}`);
         return {
           id: `seat_${idx + 1}`,
           color: PLAYER_COLORS[idx % PLAYER_COLORS.length],
-          enabled,
-          claimedBy: isBot ? "" : claimedBy,
-          isBot,
+          enabled: Boolean(enabled),
+          claimedBy: isBot ? "" : (claimedBy || ""),
+          isBot: Boolean(isBot),
           name: name || fallback,
           resources: emptyResources(),
           devCards: [],
@@ -517,62 +521,136 @@
 
       function buildSetupQueue(seats) {
         const active = [];
-        seats.forEach((s, idx) => { if (s.enabled) active.push(idx); });
+        seats.forEach((s, idx) => { if (s && s.enabled) active.push(idx); });
         if (!active.length) return [];
         const forward = active.map(seatIdx => ({ seatIdx, step: 1 }));
         const reverse = active.slice().reverse().map(seatIdx => ({ seatIdx, step: 2 }));
         return [...forward, ...reverse];
       }
 
+      function normalizeState(raw, fallbackSeats = null) {
+        const base = freshState(false);
+        if (!raw || typeof raw !== "object") return base;
+
+        const srcPlayers = Array.isArray(raw.players) ? raw.players : (fallbackSeats || base.players);
+        const players = Array.from({ length: SEAT_COUNT }, (_, idx) => {
+          const p = srcPlayers[idx] || {};
+          const res = emptyResources();
+          RESOURCES.forEach(r => {
+            res[r] = Math.max(0, Number(p.resources && p.resources[r]) || 0);
+          });
+          const isBot = Boolean(p.isBot);
+          const enabled = p.enabled === undefined ? true : Boolean(p.enabled);
+          const claimedBy = isBot ? "" : String(p.claimedBy || "");
+          return {
+            id: p.id || `seat_${idx + 1}`,
+            color: p.color || PLAYER_COLORS[idx % PLAYER_COLORS.length],
+            enabled,
+            claimedBy,
+            isBot,
+            name: String(p.name || (isBot ? BOT_NAMES[idx % BOT_NAMES.length] : `Seat ${idx + 1}`)),
+            resources: res,
+            devCards: Array.isArray(p.devCards) ? p.devCards.slice() : [],
+            playedKnights: Math.max(0, Number(p.playedKnights) || 0),
+            vpCards: Math.max(0, Number(p.vpCards) || 0),
+            roadsLeft: p.roadsLeft === undefined ? 15 : Math.max(0, Number(p.roadsLeft) || 0),
+            settlementsLeft: p.settlementsLeft === undefined ? 5 : Math.max(0, Number(p.settlementsLeft) || 0),
+            citiesLeft: p.citiesLeft === undefined ? 4 : Math.max(0, Number(p.citiesLeft) || 0)
+          };
+        });
+
+        const hexes = Array.isArray(raw.hexes) && raw.hexes.length === topology.hexTopo.length
+          ? raw.hexes.map((h, i) => ({
+              hIdx: i,
+              terrain: TERRAIN_META[h.terrain] ? h.terrain : "desert",
+              token: h.token == null ? null : Number(h.token),
+              robber: Boolean(h.robber)
+            }))
+          : base.hexes;
+
+        const buildings = raw.buildings && typeof raw.buildings === "object" && !Array.isArray(raw.buildings)
+          ? { ...raw.buildings }
+          : {};
+        const roads = raw.roads && typeof raw.roads === "object" && !Array.isArray(raw.roads)
+          ? { ...raw.roads }
+          : {};
+
+        const setupQueue = Array.isArray(raw.setupQueue) && raw.setupQueue.length > 0
+          ? raw.setupQueue
+          : buildSetupQueue(players);
+
+        let turnIdx = Number(raw.turnIdx);
+        if (!Number.isInteger(turnIdx) || turnIdx < 0 || turnIdx >= SEAT_COUNT) {
+          turnIdx = Math.max(0, players.findIndex(p => p.enabled));
+        }
+
+        return {
+          players,
+          hexes,
+          devDeck: Array.isArray(raw.devDeck) ? raw.devDeck.slice() : base.devDeck,
+          buildings,
+          roads,
+          phase: raw.phase || "setup_settlement",
+          setupQueue,
+          setupIndex: Math.max(0, Number(raw.setupIndex) || 0),
+          turnIdx,
+          lastSetupVertex: raw.lastSetupVertex || null,
+          lastDice: raw.lastDice && typeof raw.lastDice === "object" ? { ...raw.lastDice } : null,
+          longestRoadOwner: raw.longestRoadOwner === undefined ? -1 : Number(raw.longestRoadOwner),
+          largestArmyOwner: raw.largestArmyOwner === undefined ? -1 : Number(raw.largestArmyOwner),
+          winnerIdx: raw.winnerIdx === undefined ? -1 : Number(raw.winnerIdx),
+          status: typeof raw.status === "string" ? raw.status : base.status,
+          logs: Array.isArray(raw.logs) ? raw.logs.slice(0, 35) : base.logs.slice(),
+          rev: Math.max(0, Number(raw.rev) || 0),
+          updatedAt: Math.max(0, Number(raw.updatedAt) || 0)
+        };
+      }
+
       let state = null;
 
       function freshState(keepSeats = false) {
         const seats = keepSeats && state && Array.isArray(state.players)
-          ? state.players.map(p => ({
-              ...p,
-              resources: emptyResources(),
-              devCards: [],
-              playedKnights: 0,
-              vpCards: 0,
-              roadsLeft: 15,
-              settlementsLeft: 5,
-              citiesLeft: 4
-            }))
+          ? state.players.map((p, idx) => makeSeat(idx, p.claimedBy, p.isBot, p.name, p.enabled))
           : Array.from({ length: SEAT_COUNT }, (_, i) => makeSeat(i, "", false, `Seat ${i + 1}`, true));
 
         const queue = buildSetupQueue(seats);
         const firstSeat = queue.length ? queue[0].seatIdx : 0;
         const firstName = seats[firstSeat] ? seats[firstSeat].name : "Seat 1";
+        const nextRev = (state && Number(state.rev) ? Number(state.rev) : 0) + 1;
 
         return {
           players: seats,
           hexes: buildBoardHexes(),
           devDeck: buildDevDeck(),
-          buildings: {}, // vId -> { ownerIdx, type: "settlement" | "city" }
-          roads: {},     // eId -> ownerIdx
-          phase: "setup_settlement", // "setup_settlement" | "setup_road" | "roll" | "main" | "move_robber" | "game_over"
+          buildings: {},
+          roads: {},
+          phase: "setup_settlement",
           setupQueue: queue,
           setupIndex: 0,
           turnIdx: firstSeat,
+          lastSetupVertex: null,
           lastDice: null,
           longestRoadOwner: -1,
           largestArmyOwner: -1,
           winnerIdx: -1,
           status: `Setup: ${firstName}, place your starting settlement.`,
           logs: [`New island generated. ${firstName} places first settlement.`],
+          rev: nextRev,
           updatedAt: Date.now()
         };
       }
 
-      try {
-        const saved = localStorage.getItem(`catan_state_${roomCode || "local"}`);
-        if (saved) state = JSON.parse(saved);
-      } catch (_) {}
-      if (!state || !Array.isArray(state.players) || !Array.isArray(state.hexes)) {
-        state = freshState(false);
+      function storageKey() {
+        return `catan_state_${roomCode || "local"}`;
       }
 
-      let buildMode = null; // null | "road" | "settlement" | "city"
+      try {
+        const saved = localStorage.getItem(storageKey());
+        if (saved) state = normalizeState(JSON.parse(saved));
+      } catch (_) {}
+      if (!state) state = freshState(false);
+
+      let buildMode = null;
       let botTimer = null;
 
       function addLog(msg) {
@@ -1143,11 +1221,16 @@
         }, 650);
       }
 
-      function saveAndRender() {
-        state.updatedAt = Date.now();
-        try { localStorage.setItem(`catan_state_${roomCode || "local"}`, JSON.stringify(state)); } catch (_) {}
+      function saveAndRender(skipRemotePush = false) {
+        if (!skipRemotePush) {
+          state.rev = (Number(state.rev) || 0) + 1;
+          state.updatedAt = Date.now();
+          try { localStorage.setItem(storageKey(), JSON.stringify(state)); } catch (_) {}
+          if (window.__catanSync) window.__catanSync.push(state);
+        } else {
+          try { localStorage.setItem(storageKey(), JSON.stringify(state)); } catch (_) {}
+        }
         render();
-        if (window.__catanSync) window.__catanSync.push(state);
       }
 
       function populateTradeSelects() {
@@ -1415,6 +1498,7 @@
             let nm = playerName || prompt("Enter your name:", `Player ${idx + 1}`) || `Player ${idx + 1}`;
             playerName = nm.trim();
             try { localStorage.setItem("family_hub_player_name", playerName); } catch (_) {}
+            applyHeaderChrome();
             p.isBot = false;
             p.claimedBy = deviceId;
             p.name = playerName;
@@ -1535,11 +1619,31 @@
       };
 
       window.__catanApplyRemote = (remote) => {
-        if (!remote || !Array.isArray(remote.players)) return;
-        if ((Number(remote.updatedAt) || 0) <= (Number(state.updatedAt) || 0)) return;
-        state = remote;
+        if (!remote || typeof remote !== "object" || !Array.isArray(remote.players)) return;
+        const localRev = Number(state.rev) || 0;
+        const remoteRev = Number(remote.rev) || 0;
+        const localTs = Number(state.updatedAt) || 0;
+        const remoteTs = Number(remote.updatedAt) || 0;
+
+        if (remoteRev > 0) {
+          if (remoteRev < localRev) return;
+          if (remoteRev === localRev && remoteTs <= localTs) return;
+        } else if (remoteTs <= localTs) {
+          return;
+        }
+
+        state = normalizeState(remote, state.players);
         buildMode = null;
-        render();
+        saveAndRender(true);
+      };
+
+      window.__catanSetRoomContext = (codeFromMod, configured) => {
+        if (codeFromMod) roomCode = String(codeFromMod).toUpperCase();
+        applyHeaderChrome();
+        const pill = document.getElementById("sync-pill");
+        if (pill) {
+          pill.textContent = roomCode ? (configured ? `Synced (${roomCode})` : `Room ${roomCode} (Offline)`) : "Local";
+        }
       };
 
       render();
@@ -1547,22 +1651,32 @@
   </script>
 
   <script type="module">
-    const code = (new URLSearchParams(window.location.search).get("room") || "").trim().toUpperCase();
-    if (code) {
-      import("../firebase-config.js")
-        .then((mod) => {
-          if (mod && mod.db && typeof mod.ref === "function" && typeof mod.set === "function" && typeof mod.onValue === "function") {
-            const gameRef = mod.ref(mod.db, `rooms/${code}/games/catan/state`);
-            window.__catanSync = {
-              push(st) { mod.set(gameRef, st).catch(() => {}); }
-            };
-            mod.onValue(gameRef, snap => {
-              if (window.__catanApplyRemote) window.__catanApplyRemote(snap.val());
-            });
+    const params = new URLSearchParams(window.location.search);
+    const rawRoom = (params.get("room") || "").trim().toUpperCase();
+    import("../firebase-config.js")
+      .then((mod) => {
+        if (!mod) return;
+        const code = typeof mod.getRoomCodeFromURL === "function"
+          ? ((mod.getRoomCodeFromURL() || rawRoom || "").toUpperCase())
+          : rawRoom;
+        const configured = Boolean(code && mod.isFirebaseConfigured && mod.db && typeof mod.ref === "function" && typeof mod.set === "function" && typeof mod.onValue === "function");
+        if (window.__catanSetRoomContext) window.__catanSetRoomContext(code, configured);
+        if (!configured) return;
+
+        const gameRef = mod.ref(mod.db, `rooms/${code}/games/catan/state`);
+        window.__catanSync = {
+          push(st) {
+            mod.set(gameRef, st).catch(() => {});
           }
-        })
-        .catch(() => {});
-    }
+        };
+        mod.onValue(gameRef, snap => {
+          const val = snap.val();
+          if (val && window.__catanApplyRemote) {
+            window.__catanApplyRemote(val);
+          }
+        });
+      })
+      .catch(() => {});
   </script>
 </body>
 </html>
