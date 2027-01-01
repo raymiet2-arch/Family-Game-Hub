@@ -199,6 +199,7 @@
       box-shadow: inset 0 0 10px rgba(254, 240, 138, 0.85);
       background: rgba(254, 240, 138, 0.34) !important;
       z-index: 3;
+      cursor: pointer;
     }
 
     .pawn {
@@ -426,6 +427,7 @@
     for (let r = 15; r > 0; r--) PERIMETER.push([r, 0]);
 
     const START_TRACK_IDX = { 1: 4, 2: 19, 3: 34, 4: 49 };
+    const ALL_START_TRACK_SET = new Set(Object.values(START_TRACK_IDX));
     const SAFE_ENTRY_TRACK_IDX = { 1: 2, 2: 17, 3: 32, 4: 47 };
 
     const SLIDE_SPANS = [
@@ -476,7 +478,7 @@
       7:  { label: "7",     desc: "Move forward 7 or split 7 across two pawns." },
       8:  { label: "8",     desc: "Move a pawn forward 8." },
       10: { label: "10",    desc: "Move forward 10 (or back 1)." },
-      11: { label: "11",    desc: "Move forward 11." },
+      11: { label: "11",    desc: "Move forward 11, or swap with an opponent." },
       12: { label: "12",    desc: "Move a pawn forward 12." },
       "S":{ label: "SORRY!",desc: "Take a pawn from Start and bump an opponent!" }
     };
@@ -533,9 +535,9 @@
       return [1, 2, 3, 4].map((num, idx) => ({
         seat: num,
         enabled: true,
-        claimedBy: idx === 0 ? deviceId : "",
+        claimedBy: "",
         isBot: false,
-        name: idx === 0 && playerName ? playerName : `Seat ${num}`,
+        name: `Seat ${num}`,
         color: DEFAULT_COLORS[idx],
         pawns: createPawnsForSeat(num)
       }));
@@ -558,13 +560,13 @@
         turnIdx: firstIdx,
         gameOver: false,
         winnerSeat: 0,
-        status: `${players[firstIdx].name}'s turn — draw a card!`,
+        status: `${players[firstIdx].name}'s turn — claim a seat or draw a card!`,
         log: [`Match started.`],
         updatedAt: Date.now()
       };
     }
 
-    let state = freshState();
+    let state = freshState(false);
     let selectedPawnIdx = 0;
     let botTimer = null;
     let fbMod = null;
@@ -584,7 +586,7 @@
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed && Array.isArray(parsed.players) && parsed.players.length === 4) {
-          state = { ...freshState(), ...parsed, players: normalizePlayers(parsed.players) };
+          state = { ...freshState(false), ...parsed, players: normalizePlayers(parsed.players) };
         }
       }
     } catch (_) {}
@@ -652,21 +654,10 @@
       return ((entry - trackPos) % TRACK_LEN + TRACK_LEN) % TRACK_LEN;
     }
 
-    function resolveTrackDestination(playerObj, pawn, destPos, allowOwnSlide = true) {
+    function resolveTrackDestination(playerObj, pawn, destPos) {
       const pNum = playerObj.seat;
       const bumpedPawns = [];
-      const slide = allowOwnSlide ? SLIDE_BY_POS.get(destPos) : null;
-
-      if (slide && slide.owner === pNum) {
-        return {
-          targetZone: "start",
-          targetPos: -1,
-          bumpedPawns: [],
-          selfSlidToStart: true,
-          label: "Own slide → Start!"
-        };
-      }
-
+      const slide = SLIDE_BY_POS.get(destPos);
       const finalTrackPos = slide ? slide.end : destPos;
 
       if (slide && slide.end >= destPos) {
@@ -696,7 +687,6 @@
         targetZone: "track",
         targetPos: finalTrackPos,
         bumpedPawns,
-        selfSlidToStart: false,
         label: slide ? `Slide to ${finalTrackPos + 1}` : `Track ${finalTrackPos + 1}`
       };
     }
@@ -719,7 +709,7 @@
             if (!otherP.enabled || otherP.seat === pNum) continue;
             for (const oppPawn of otherP.pawns) {
               if (oppPawn.zone === "track") {
-                const res = resolveTrackDestination(playerObj, pawn, oppPawn.pos, true);
+                const res = resolveTrackDestination(playerObj, pawn, oppPawn.pos);
                 if (!res) continue;
                 const allBumps = new Set([oppPawn, ...res.bumpedPawns]);
                 moves.push({
@@ -728,7 +718,6 @@
                   targetZone: res.targetZone,
                   targetPos: res.targetPos,
                   bumpedPawns: Array.from(allBumps),
-                  selfSlidToStart: res.selfSlidToStart,
                   label: `Sorry! Bump ${otherP.name}`
                 });
               }
@@ -743,7 +732,7 @@
       if (pawn.zone === "start") {
         if (card === 1 || card === 2) {
           const startPos = START_TRACK_IDX[pNum];
-          const res = resolveTrackDestination(playerObj, pawn, startPos, false);
+          const res = resolveTrackDestination(playerObj, pawn, startPos);
           if (!res) return [];
           return [{
             kind: "leave_start",
@@ -751,7 +740,6 @@
             targetZone: "track",
             targetPos: startPos,
             bumpedPawns: res.bumpedPawns,
-            selfSlidToStart: false,
             label: "Leave Start"
           }];
         }
@@ -775,13 +763,34 @@
       }
 
       const moves = [];
+      if (card === 11 && pawn.zone === "track") {
+        for (const otherP of state.players) {
+          if (!otherP.enabled || otherP.seat === pNum) continue;
+          for (const oppPawn of otherP.pawns) {
+            if (oppPawn.zone === "track") {
+              moves.push({
+                kind: "swap",
+                pawn,
+                swapPawn: oppPawn,
+                targetZone: "track",
+                targetPos: oppPawn.pos,
+                swapTargetPos: pawn.pos,
+                bumpedPawns: [],
+                label: `Swap with ${otherP.name}`
+              });
+            }
+          }
+        }
+      }
+
       const deltas = card === 4 ? [-4] : card === 10 ? [10, -1] : [Number(card)];
       for (const delta of deltas) {
         if (delta > 0) {
           moves.push(...getSingleStepForwardMoves(playerObj, pawn, delta, `+${delta}`));
         } else {
           const destPos = ((pawn.pos + delta) % TRACK_LEN + TRACK_LEN) % TRACK_LEN;
-          const res = resolveTrackDestination(playerObj, pawn, destPos, true);
+          if (delta === -1 && ALL_START_TRACK_SET.has(destPos)) continue;
+          const res = resolveTrackDestination(playerObj, pawn, destPos);
           if (res) {
             moves.push({
               kind: "move_track",
@@ -789,7 +798,6 @@
               targetZone: res.targetZone,
               targetPos: res.targetPos,
               bumpedPawns: res.bumpedPawns,
-              selfSlidToStart: res.selfSlidToStart,
               label: `${delta}`
             });
           }
@@ -832,7 +840,7 @@
       }
 
       const destPos = ((pawn.pos + steps) % TRACK_LEN + TRACK_LEN) % TRACK_LEN;
-      const res = resolveTrackDestination(playerObj, pawn, destPos, true);
+      const res = resolveTrackDestination(playerObj, pawn, destPos);
       if (!res) return [];
       return [{
         kind: "move_track",
@@ -840,7 +848,6 @@
         targetZone: res.targetZone,
         targetPos: res.targetPos,
         bumpedPawns: res.bumpedPawns,
-        selfSlidToStart: res.selfSlidToStart,
         label: `${tagLabel}`
       }];
     }
@@ -960,13 +967,19 @@
       const pw = move.pawn;
       const card = state.currentCard;
 
-      (move.bumpedPawns || []).forEach(bp => {
-        bp.zone = "start";
-        bp.pos = -1;
-      });
-
-      pw.zone = move.targetZone;
-      pw.pos = move.targetPos;
+      if (move.kind === "swap" && move.swapPawn) {
+        pw.zone = "track";
+        pw.pos = move.targetPos;
+        move.swapPawn.zone = "track";
+        move.swapPawn.pos = move.swapTargetPos;
+      } else {
+        (move.bumpedPawns || []).forEach(bp => {
+          bp.zone = "start";
+          bp.pos = -1;
+        });
+        pw.zone = move.targetZone;
+        pw.pos = move.targetPos;
+      }
 
       const homeCount = cur.pawns.filter(p => p.zone === "home").length;
       const cardLabel = CARD_META[card]?.label || String(card);
@@ -1126,9 +1139,10 @@
             cell.style.borderColor = customTone.border;
           }
 
-          if (targetMoveByCoord.has(key)) {
+          const cellTargetMove = targetMoveByCoord.get(key);
+          if (cellTargetMove) {
             cell.classList.add("target");
-            cell.onclick = () => executeMove(targetMoveByCoord.get(key));
+            cell.onclick = () => executeMove(cellTargetMove);
           }
 
           const cellPawns = pawnsByCoord.get(key) || [];
@@ -1140,7 +1154,13 @@
             pawnEl.style.backgroundColor = getSeatColor(top.pl.seat);
             pawnEl.textContent = `${top.pl.seat}`;
             pawnEl.title = `${top.pl.name} — Pawn ${top.pIdx + 1} (${top.pw.zone})`;
-            if (humanCanAct && top.pl.seat === cur.seat) {
+            if (cellTargetMove) {
+              pawnEl.style.cursor = "pointer";
+              pawnEl.onclick = e => {
+                e.stopPropagation();
+                executeMove(cellTargetMove);
+              };
+            } else if (humanCanAct && top.pl.seat === cur.seat) {
               pawnEl.style.cursor = "pointer";
               pawnEl.onclick = e => {
                 e.stopPropagation();
@@ -1310,7 +1330,12 @@
 
     document.getElementById("draw-btn").onclick = drawCardAction;
     document.getElementById("pass-btn").onclick = passTurnAction;
-    document.getElementById("reset-seats-btn").onclick = () => { state = freshState(false); selectedPawnIdx = 0; saveAndRender(); };
+    document.getElementById("reset-seats-btn").onclick = () => {
+      state = freshState(false);
+      state.status = "All seats reset to Open Seat.";
+      selectedPawnIdx = 0;
+      saveAndRender();
+    };
     document.getElementById("new-game-btn").onclick = () => { state = freshState(true, state.players); selectedPawnIdx = 0; saveAndRender(); };
     document.getElementById("play-again-btn").onclick = () => { state = freshState(true, state.players); selectedPawnIdx = 0; saveAndRender(); };
 
@@ -1331,7 +1356,7 @@
           mod.onValue(gameRef, snap => {
             const remote = snap.val();
             if (remote && Array.isArray(remote.players) && (Number(remote.updatedAt) || 0) > (Number(state.updatedAt) || 0)) {
-              state = { ...freshState(), ...remote, players: normalizePlayers(remote.players) };
+              state = { ...freshState(false), ...remote, players: normalizePlayers(remote.players) };
               render();
             }
           });
