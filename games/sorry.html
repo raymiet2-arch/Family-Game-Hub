@@ -80,6 +80,56 @@
     }
     .win-banner.show { display: flex; }
 
+    .wl-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 8px;
+      padding: 9px 11px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(251, 191, 36, 0.22);
+    }
+    .wl-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .wl-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .wl-chip.champ {
+      border-color: var(--amber);
+      background: rgba(251, 191, 36, 0.18);
+      color: #fef08a;
+    }
+    .quick-log-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .wl-select, .wl-input {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(15, 23, 42, 0.85);
+      color: #f8fafc;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+    .wl-input {
+      width: 120px;
+    }
+
     .seats-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
@@ -363,6 +413,7 @@
         <a id="back-hub" class="btn" href="../index.html">← Hub</a>
         <strong>🎲 Sorry!</strong>
         <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
+        <span id="sorry-belt-badge" class="belt-pill">🥋 FGH Belt: Open Title</span>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <span id="deck-count" class="btn" style="cursor:default;">Deck: 45</span>
@@ -385,6 +436,19 @@
         <span id="status-text" class="meta" style="color:var(--amber);font-weight:800;"></span>
       </div>
       <div id="seats-grid" class="seats-grid"></div>
+
+      <div class="wl-bar" aria-label="Sorry win loss tally and belt">
+        <div class="wl-chips" id="wl-chips"></div>
+        <form id="quick-wl-form" class="quick-log-controls">
+          <span class="meta" style="font-weight:800;">Log Match:</span>
+          <select id="wl-winner-select" class="wl-select" aria-label="Match winner"></select>
+          <input id="wl-winner-custom" class="wl-input" type="text" maxlength="24" placeholder="Winner name" style="display:none;" />
+          <span class="meta">beat</span>
+          <select id="wl-loser-select" class="wl-select" aria-label="Match loser"></select>
+          <input id="wl-loser-custom" class="wl-input" type="text" maxlength="24" placeholder="Loser name" style="display:none;" />
+          <button class="btn alt" type="submit" style="padding:5px 11px;font-size:0.75rem;">Record W/L</button>
+        </form>
+      </div>
     </div>
 
     <div class="game-layout">
@@ -540,6 +604,184 @@
     }
     applyHeader();
 
+    function normalizeName(raw) {
+      return (raw || "").replace(/\s+/g, " ").trim().slice(0, 24);
+    }
+
+    function defaultWlState() {
+      return {
+        records: {},
+        winsByPlayer: {},
+        lastChampion: "",
+        recordedMatchIds: {},
+        updatedAt: Date.now()
+      };
+    }
+
+    let wlState = defaultWlState();
+
+    function wlStorageKey() {
+      return `sorry_wl_v1_${roomCode || "local"}`;
+    }
+
+    function loadWlState() {
+      wlState = defaultWlState();
+      try {
+        const raw = localStorage.getItem(wlStorageKey()) || localStorage.getItem("sorry_wl_v1_global");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            wlState = {
+              records: parsed.records && typeof parsed.records === "object" ? parsed.records : {},
+              winsByPlayer: parsed.winsByPlayer && typeof parsed.winsByPlayer === "object" ? parsed.winsByPlayer : {},
+              lastChampion: typeof parsed.lastChampion === "string" ? parsed.lastChampion : "",
+              recordedMatchIds: parsed.recordedMatchIds && typeof parsed.recordedMatchIds === "object" ? parsed.recordedMatchIds : {},
+              updatedAt: Number(parsed.updatedAt) || Date.now()
+            };
+          }
+        }
+      } catch (_) {}
+    }
+
+    function saveWlState(pushRemote = true) {
+      wlState.updatedAt = Date.now();
+      try {
+        localStorage.setItem(wlStorageKey(), JSON.stringify(wlState));
+        localStorage.setItem("sorry_wl_v1_global", JSON.stringify(wlState));
+      } catch (_) {}
+
+      if (pushRemote && useRoomSync && fbMod && typeof fbMod.set === "function" && typeof fbMod.ref === "function") {
+        fbMod.set(fbMod.ref(fbMod.db, `rooms/${roomCode}/games/sorry/wl`), wlState).catch(() => {});
+      }
+    }
+
+    function ensureWlPlayer(rawName) {
+      const clean = normalizeName(rawName);
+      if (!clean) return null;
+      const existing = Object.keys(wlState.records || {}).find(k => k.toLowerCase() === clean.toLowerCase());
+      if (existing) return existing;
+      wlState.records[clean] = { wins: 0, losses: 0 };
+      return clean;
+    }
+
+    function getSorryBeltHolder() {
+      let bestName = "";
+      let bestWins = 0;
+      for (const [name, cnt] of Object.entries(wlState.winsByPlayer || {})) {
+        const n = Number(cnt) || 0;
+        if (n > bestWins || (n > 0 && n === bestWins && name === wlState.lastChampion)) {
+          bestWins = n;
+          bestName = name;
+        }
+      }
+      return bestName && bestWins > 0 ? { name: bestName, wins: bestWins } : null;
+    }
+
+    function publishVerifiedMatchToHub(matchId, winnerName, loserNames) {
+      const payload = {
+        matchId,
+        gameKey: "sorry",
+        winner: winnerName,
+        losers: loserNames,
+        recordedAt: Date.now()
+      };
+      try {
+        localStorage.setItem(`fgh_verified_match_${matchId}`, JSON.stringify(payload));
+      } catch (_) {}
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: "FGH_VERIFIED_MATCH", payload }, "*");
+        }
+      } catch (_) {}
+      if (useRoomSync && fbMod && typeof fbMod.set === "function" && typeof fbMod.ref === "function") {
+        fbMod.set(fbMod.ref(fbMod.db, `rooms/${roomCode}/verifiedMatches/${matchId}`), payload).catch(() => {});
+      }
+    }
+
+    function recordSorryMatch(winnerRaw, loserRaws, matchId = "") {
+      const winner = ensureWlPlayer(winnerRaw);
+      const losers = (Array.isArray(loserRaws) ? loserRaws : [loserRaws])
+        .map(n => ensureWlPlayer(n))
+        .filter(n => n && n.toLowerCase() !== (winner || "").toLowerCase());
+
+      if (!winner || losers.length === 0) return false;
+
+      const id = String(matchId || `sorry_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`).trim();
+      if (wlState.recordedMatchIds && wlState.recordedMatchIds[id]) return false;
+
+      wlState.recordedMatchIds[id] = true;
+      wlState.records[winner].wins = (Number(wlState.records[winner].wins) || 0) + 1;
+      wlState.winsByPlayer[winner] = (Number(wlState.winsByPlayer[winner]) || 0) + 1;
+      wlState.lastChampion = winner;
+
+      losers.forEach(loser => {
+        wlState.records[loser].losses = (Number(wlState.records[loser].losses) || 0) + 1;
+      });
+
+      saveWlState(true);
+      publishVerifiedMatchToHub(id, winner, losers);
+      pushLog(`🏆 W/L Recorded: ${winner} defeated ${losers.join(", ")} (Sorry! Belt updated).`);
+      renderWlAndBelt();
+      return true;
+    }
+
+    function renderWlAndBelt() {
+      const belt = getSorryBeltHolder();
+      const beltBadge = document.getElementById("sorry-belt-badge");
+      if (beltBadge) {
+        beltBadge.textContent = belt
+          ? `🥋 FGH Belt: ${belt.name} (${belt.wins}W)`
+          : "🥋 FGH Belt: Open Title";
+      }
+
+      const chipsEl = document.getElementById("wl-chips");
+      if (chipsEl) {
+        const entries = Object.entries(wlState.records || {})
+          .map(([name, stat]) => ({
+            name,
+            wins: Number(stat && stat.wins) || 0,
+            losses: Number(stat && stat.losses) || 0
+          }))
+          .sort((a, b) => (b.wins - a.wins) || (a.losses - b.losses) || a.name.localeCompare(b.name));
+
+        if (!entries.length) {
+          chipsEl.innerHTML = `<span class="meta">No Sorry! wins/losses recorded yet.</span>`;
+        } else {
+          chipsEl.innerHTML = entries.map(e => {
+            const isChamp = belt && belt.name === e.name;
+            return `<span class="wl-chip${isChamp ? " champ" : ""}">${isChamp ? "🥋 " : ""}${e.name}: ${e.wins}W - ${e.losses}L</span>`;
+          }).join("");
+        }
+      }
+
+      const winSel = document.getElementById("wl-winner-select");
+      const loseSel = document.getElementById("wl-loser-select");
+      if (winSel && loseSel) {
+        const prevWin = winSel.value;
+        const prevLose = loseSel.value;
+        const knownNames = Array.from(new Set([
+          ...state.players.filter(p => p.enabled).map(p => p.name),
+          ...Object.keys(wlState.records || {})
+        ])).filter(Boolean);
+
+        const optionsHtml = knownNames.map(n => `<option value="${n}">${n}</option>`).join("")
+          + `<option value="__CUSTOM__">+ Custom Name...</option>`;
+
+        winSel.innerHTML = optionsHtml;
+        loseSel.innerHTML = optionsHtml;
+
+        if (prevWin && Array.from(winSel.options).some(o => o.value === prevWin)) winSel.value = prevWin;
+        if (prevLose && Array.from(loseSel.options).some(o => o.value === prevLose)) {
+          loseSel.value = prevLose;
+        } else if (knownNames.length > 1) {
+          loseSel.value = knownNames[1];
+        }
+
+        document.getElementById("wl-winner-custom").style.display = winSel.value === "__CUSTOM__" ? "inline-block" : "none";
+        document.getElementById("wl-loser-custom").style.display = loseSel.value === "__CUSTOM__" ? "inline-block" : "none";
+      }
+    }
+
     function createPawnsForSeat(seatNum) {
       return Array.from({ length: PAWNS_PER_PLAYER }, (_, idx) => ({
         id: `p${seatNum}_${idx + 1}`,
@@ -563,6 +805,7 @@
     }
 
     function freshState(keepSeats = false, existingPlayers = null) {
+      const matchId = `sorry_match_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       const players = keepSeats && Array.isArray(existingPlayers) && existingPlayers.length === 4
         ? existingPlayers.map((p, i) => ({
             ...p,
@@ -572,6 +815,8 @@
         : defaultPlayers();
       const firstIdx = Math.max(0, players.findIndex(p => p.enabled));
       return {
+        matchId,
+        winRecorded: false,
         players,
         deck: buildDeck(),
         currentCard: null,
@@ -599,6 +844,8 @@
         pawns: Array.isArray(p.pawns) && p.pawns.length === PAWNS_PER_PLAYER ? p.pawns : createPawnsForSeat(p.seat || (i + 1))
       }));
     }
+
+    loadWlState();
 
     try {
       const saved = localStorage.getItem(`sorry_state_${roomCode || "local"}`);
@@ -667,6 +914,11 @@
     }
 
     function getBeltHolderSeat() {
+      const belt = getSorryBeltHolder();
+      if (belt) {
+        const matched = activePlayers().find(p => p.name.toLowerCase() === belt.name.toLowerCase());
+        if (matched) return matched.seat;
+      }
       const enabled = activePlayers();
       if (!enabled.length) return 0;
       let best = enabled[0];
@@ -856,8 +1108,6 @@
       const pNum = playerObj.seat;
       if (pawn.zone === "home" || pawn.zone === "start" || steps <= 0) return [];
 
-      // Pawn is already in its own 5-space safe lane (0..4): Home is at index SAFE_LEN (5).
-      // Overshooting SAFE_LEN is not allowed—pawn stays put in safe zone.
       if (pawn.zone === "safe") {
         const nextPos = pawn.pos + steps;
         if (nextPos === SAFE_LEN) {
@@ -872,9 +1122,6 @@
         return [];
       }
 
-      // Pawn is on the main track: check if it reaches or enters its safe lane.
-      // If it passes the safe entry and overshoots Home (intoSafe > SAFE_LEN), it cannot enter Home
-      // and does not wrap back onto the main track.
       const distToSafe = stepsToSafeEntry(pNum, pawn.pos);
       if (steps > distToSafe) {
         const intoSafe = steps - distToSafe - 1;
@@ -1049,6 +1296,12 @@
         state.splitPlan = null;
         state.status = `🏆 ${cur.name} got all 3 pawns Home and wins Sorry!`;
         pushLog(`🏆 ${cur.name} wins!`);
+
+        const opponents = state.players.filter(p => p.enabled && p.seat !== cur.seat).map(p => p.name);
+        if (!state.winRecorded && opponents.length > 0) {
+          state.winRecorded = true;
+          recordSorryMatch(cur.name, opponents, state.matchId);
+        }
         saveAndRender();
         return;
       }
@@ -1260,6 +1513,7 @@
         const isMine = Boolean(p.enabled && !p.isBot && p.claimedBy && p.claimedBy === deviceId);
         const homeCnt = p.pawns.filter(pw => pw.zone === "home").length;
         const hasBelt = p.enabled && p.seat === beltSeat;
+        const stat = wlState.records[p.name] || { wins: 0, losses: 0 };
         const label = !p.enabled
           ? "Seat OFF"
           : p.isBot
@@ -1273,8 +1527,9 @@
         card.innerHTML = `
           <div class="row">
             <strong style="color:${p.color}">${p.name}</strong>
-            <div style="display:flex;gap:4px;align-items:center;">
+            <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">
               ${hasBelt ? `<span class="belt-pill">🥋 Belt</span>` : ""}
+              <span class="pill">${stat.wins}W-${stat.losses}L</span>
               <span class="pill">Home: ${homeCnt}/3</span>
             </div>
           </div>
@@ -1329,6 +1584,8 @@
         };
         seatsGrid.appendChild(card);
       });
+
+      renderWlAndBelt();
 
       const cur = state.players[state.turnIdx] || state.players[0];
       document.getElementById("turn-banner").textContent = state.gameOver
@@ -1392,6 +1649,35 @@
       scheduleBot();
     }
 
+    document.getElementById("wl-winner-select").onchange = e => {
+      document.getElementById("wl-winner-custom").style.display = e.target.value === "__CUSTOM__" ? "inline-block" : "none";
+    };
+    document.getElementById("wl-loser-select").onchange = e => {
+      document.getElementById("wl-loser-custom").style.display = e.target.value === "__CUSTOM__" ? "inline-block" : "none";
+    };
+    document.getElementById("quick-wl-form").onsubmit = e => {
+      e.preventDefault();
+      const winSelVal = document.getElementById("wl-winner-select").value;
+      const loseSelVal = document.getElementById("wl-loser-select").value;
+      const winnerName = winSelVal === "__CUSTOM__"
+        ? normalizeName(document.getElementById("wl-winner-custom").value)
+        : normalizeName(winSelVal);
+      const loserName = loseSelVal === "__CUSTOM__"
+        ? normalizeName(document.getElementById("wl-loser-custom").value)
+        : normalizeName(loseSelVal);
+
+      if (!winnerName || !loserName || winnerName.toLowerCase() === loserName.toLowerCase()) {
+        state.status = "Pick two different player names for Winner and Loser.";
+        render();
+        return;
+      }
+
+      recordSorryMatch(winnerName, [loserName]);
+      document.getElementById("wl-winner-custom").value = "";
+      document.getElementById("wl-loser-custom").value = "";
+      saveAndRender();
+    };
+
     document.getElementById("draw-btn").onclick = drawCardAction;
     document.getElementById("pass-btn").onclick = passTurnAction;
     document.getElementById("reset-seats-btn").onclick = () => {
@@ -1421,6 +1707,21 @@
             const remote = snap.val();
             if (remote && Array.isArray(remote.players) && (Number(remote.updatedAt) || 0) > (Number(state.updatedAt) || 0)) {
               state = { ...freshState(false), ...remote, players: normalizePlayers(remote.players) };
+              render();
+            }
+          });
+          const wlRef = mod.ref(fbMod.db, `rooms/${roomCode}/games/sorry/wl`);
+          mod.onValue(wlRef, snap => {
+            const remoteWl = snap.val();
+            if (remoteWl && typeof remoteWl === "object" && (Number(remoteWl.updatedAt) || 0) > (Number(wlState.updatedAt) || 0)) {
+              wlState = {
+                records: remoteWl.records && typeof remoteWl.records === "object" ? remoteWl.records : {},
+                winsByPlayer: remoteWl.winsByPlayer && typeof remoteWl.winsByPlayer === "object" ? remoteWl.winsByPlayer : {},
+                lastChampion: typeof remoteWl.lastChampion === "string" ? remoteWl.lastChampion : "",
+                recordedMatchIds: remoteWl.recordedMatchIds && typeof remoteWl.recordedMatchIds === "object" ? remoteWl.recordedMatchIds : {},
+                updatedAt: Number(remoteWl.updatedAt) || Date.now()
+              };
+              saveWlState(false);
               render();
             }
           });
