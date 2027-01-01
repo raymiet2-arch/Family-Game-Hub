@@ -1,1148 +1,1944 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>The Rivals for Catan — Principality Edition</title>
-<style>
-  :root {
-    --bg: #0f1419;
-    --panel: #17202a;
-    --panel-2: #1f2b38;
-    --border: #2e3f52;
-    --text: #eef3f8;
-    --muted: #9eb0c4;
-    --gold: #f0b429;
-    --gold-dim: rgba(240, 180, 41, 0.16);
-    --red: #e04848;
-    --red-dim: rgba(224, 72, 72, 0.16);
-    --green: #38b764;
-    --green-dim: rgba(56, 183, 100, 0.16);
-    --blue: #4ea8de;
-    --purple: #b47aea;
-  }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>The Rivals for Catan — Family Game Night Hub</title>
+  <style>
+    :root {
+      --bg-1: #0b1120;
+      --bg-2: #172238;
+      --card: rgba(15, 23, 42, 0.92);
+      --panel-inner: rgba(23, 34, 56, 0.75);
+      --border: rgba(251, 191, 36, 0.25);
+      --amber: #fbbf24;
+      --amber-dim: rgba(251, 191, 36, 0.16);
+      --cyan: #38bdf8;
+      --lime: #34d399;
+      --rose: #fb7185;
+      --red: #e04848;
+      --red-dim: rgba(224, 72, 72, 0.18);
 
-  * {
-    box-sizing: border-box;
-  }
+      --parchment-top: #f7eedc;
+      --parchment-bot: #ead9b7;
+      --parchment-border: #c9ae7a;
+      --ink-dark: #23190f;
+      --ink-muted: #5c4932;
 
-  body {
-    margin: 0;
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: radial-gradient(circle at top, #18222f 0%, var(--bg) 65%);
-    color: var(--text);
-    line-height: 1.45;
-  }
-
-  header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 14px 20px;
-    background: rgba(16, 23, 31, 0.92);
-    border-bottom: 1px solid var(--border);
-    position: sticky;
-    top: 0;
-    z-index: 20;
-  }
-
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .brand h1 {
-    margin: 0;
-    font-size: 1.2rem;
-    letter-spacing: 0.02em;
-    color: var(--gold);
-  }
-
-  .brand .sub {
-    font-size: 0.8rem;
-    color: var(--muted);
-  }
-
-  .header-controls {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-
-  button {
-    background: var(--panel-2);
-    color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 8px 13px;
-    font-size: 0.88rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
-  }
-
-  button:hover:not(:disabled) {
-    background: #28384a;
-    border-color: #48607a;
-  }
-
-  button:active:not(:disabled) {
-    transform: translateY(1px);
-  }
-
-  button:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-
-  button.primary {
-    background: linear-gradient(180deg, #f5c242, #d89b16);
-    color: #14181f;
-    border-color: #f7cf68;
-  }
-
-  button.primary:hover:not(:disabled) {
-    background: linear-gradient(180deg, #ffd05a, #e2a51d);
-  }
-
-  button.danger {
-    background: var(--red-dim);
-    border-color: var(--red);
-    color: #ff9c9c;
-  }
-
-  .layout {
-    display: grid;
-    grid-template-columns: 360px 1fr 310px;
-    gap: 14px;
-    padding: 14px;
-    max-width: 1680px;
-    margin: 0 auto;
-  }
-
-  @media (max-width: 1280px) {
-    .layout {
-      grid-template-columns: 1fr;
+      --res-brick: #dc4c3e;
+      --res-lumber: #2f7d46;
+      --res-wool: #84cc16;
+      --res-grain: #eab308;
+      --res-ore: #64748b;
     }
-  }
 
-  .card-panel {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 14px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-  }
+    * { box-sizing: border-box; }
 
-  .panel-title {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin: 0 0 12px 0;
-    font-size: 0.98rem;
-    font-weight: 700;
-    color: var(--gold);
-  }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #f8fafc;
+      background: linear-gradient(160deg, var(--bg-1), var(--bg-2));
+      line-height: 1.45;
+    }
 
-  /* Large Dice & Plain-English Roll Box */
-  .dice-stage {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    margin-bottom: 12px;
-  }
+    .wrap {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
 
-  .die-box {
-    background: var(--panel-2);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 12px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    min-height: 175px;
-    justify-content: center;
-  }
+    .top, .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 14px;
+    }
 
-  .die-box.brigand-alert {
-    border-color: var(--red);
-    background: linear-gradient(180deg, rgba(224, 72, 72, 0.2), var(--panel-2));
-  }
+    .top, .row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
 
-  .die-label {
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--muted);
-    margin-bottom: 8px;
-    font-weight: 700;
-  }
+    .btn {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.12);
+      text-decoration: none;
+      touch-action: manipulation;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
 
-  .prod-die-face {
-    width: 92px;
-    height: 92px;
-    border-radius: 18px;
-    background: linear-gradient(145deg, #c92a2a, #8c1616);
-    border: 2px solid #ff7b7b;
-    box-shadow: inset 0 2px 4px rgba(255,255,255,0.25), 0 6px 14px rgba(0,0,0,0.45);
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: repeat(3, 1fr);
-    padding: 12px;
-    gap: 4px;
-    align-items: center;
-    justify-items: center;
-  }
+    .btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.22);
+      border-color: rgba(251, 191, 36, 0.5);
+    }
 
-  .pip {
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: #ffe066;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.6);
-  }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn.primary { background: linear-gradient(135deg, var(--amber), #f59e0b); color: #0f172a; border: none; }
+    .btn.alt { background: linear-gradient(135deg, var(--cyan), var(--lime)); color: #0f172a; border: none; }
+    .btn.bot-on { background: rgba(56, 189, 248, 0.25); border-color: var(--cyan); color: #bae6fd; }
+    .btn.seat-off-btn { background: rgba(244, 63, 94, 0.22); border-color: var(--rose); color: #fecdd3; }
 
-  .event-die-img {
-    width: 96px;
-    height: 112px;
-    object-fit: cover;
-    border-radius: 14px;
-    border: 2px solid #f5c242;
-    box-shadow: 0 6px 14px rgba(0,0,0,0.45);
-  }
+    .meta { font-size: 0.82rem; color: rgba(248, 250, 252, 0.84); }
 
-  .die-caption {
-    margin-top: 8px;
-    font-weight: 700;
-    font-size: 0.95rem;
-  }
+    .pill {
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
 
-  .roll-explanation {
-    background: rgba(12, 18, 25, 0.72);
-    border: 1px solid var(--border);
-    border-left: 4px solid var(--gold);
-    border-radius: 10px;
-    padding: 11px 13px;
-    margin-bottom: 12px;
-  }
+    .win-banner {
+      display: none;
+      background: rgba(16, 185, 129, 0.18);
+      border: 2px solid var(--lime);
+      border-radius: 16px;
+      padding: 12px 16px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .win-banner.show { display: flex; }
 
-  .roll-explanation.is-brigand {
-    border-left-color: var(--red);
-    background: rgba(90, 20, 20, 0.35);
-  }
+    /* Seat & Bot Controls */
+    .seats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
 
-  .roll-explanation-title {
-    font-weight: 700;
-    font-size: 0.94rem;
-    margin-bottom: 4px;
-    color: #fff3c4;
-  }
+    .seat-card {
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
 
-  .roll-explanation-body {
-    font-size: 0.88rem;
-    color: var(--text);
-  }
+    .seat-card.seat-off { opacity: 0.52; border-style: dashed; }
+    .seat-card.active-turn { border-color: var(--amber); box-shadow: 0 0 12px rgba(251, 191, 36, 0.35); }
+    .seat-card.winner { border-color: var(--lime); box-shadow: 0 0 16px rgba(52, 211, 153, 0.45); }
 
-  /* Icon Token Bar */
-  .tokens-row {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
-    margin-top: 10px;
-  }
+    .color-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.74rem;
+      color: rgba(248, 250, 252, 0.85);
+    }
 
-  .token-badge {
-    background: var(--panel-2);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 7px 6px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: 4px;
-  }
+    .color-picker {
+      width: 34px;
+      height: 22px;
+      padding: 0;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 6px;
+      background: transparent;
+      cursor: pointer;
+    }
+    .color-picker:disabled { opacity: 0.4; cursor: not-allowed; }
 
-  .token-badge img {
-    width: 44px;
-    height: 44px;
-    object-fit: contain;
-    border-radius: 50%;
-  }
+    /* Large Dice & Cheat-Sheet Stage */
+    .dice-command-grid {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 12px;
+      align-items: stretch;
+    }
 
-  .token-name {
-    font-size: 0.74rem;
-    font-weight: 700;
-  }
+    @media (max-width: 960px) {
+      .dice-command-grid { grid-template-columns: 1fr; }
+    }
 
-  .token-desc {
-    font-size: 0.68rem;
-    color: var(--muted);
-    line-height: 1.2;
-  }
+    .dice-stage {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
 
-  /* Principality Board */
-  .player-tabs {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 12px;
-  }
+    .die-box {
+      background: var(--panel-inner);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      min-height: 168px;
+      justify-content: center;
+    }
 
-  .player-tab {
-    flex: 1;
-    padding: 10px 12px;
-    border-radius: 10px;
-    background: var(--panel-2);
-    border: 1px solid var(--border);
-    text-align: left;
-  }
+    .die-box.brigand-alert {
+      border-color: var(--red);
+      background: linear-gradient(180deg, var(--red-dim), var(--panel-inner));
+    }
 
-  .player-tab.active {
-    border-color: var(--gold);
-    background: var(--gold-dim);
-  }
+    .die-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: rgba(248, 250, 252, 0.72);
+      margin-bottom: 7px;
+      font-weight: 800;
+    }
 
-  .player-tab .p-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-weight: 700;
-    font-size: 0.92rem;
-  }
+    .prod-die-face {
+      width: 86px;
+      height: 86px;
+      border-radius: 16px;
+      background: linear-gradient(145deg, #c92a2a, #8c1616);
+      border: 2px solid #ff7b7b;
+      box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.25), 0 6px 14px rgba(0, 0, 0, 0.45);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 11px;
+      gap: 4px;
+      align-items: center;
+      justify-items: center;
+    }
 
-  .player-tab .p-stats {
-    font-size: 0.78rem;
-    color: var(--muted);
-    margin-top: 2px;
-  }
+    .pip {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #ffe066;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+    }
 
-  .regions-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
-    margin-bottom: 14px;
-  }
+    .event-die-img {
+      width: 92px;
+      height: 106px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 2px solid var(--amber);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+    }
 
-  @media (max-width: 720px) {
+    .die-caption {
+      margin-top: 7px;
+      font-weight: 800;
+      font-size: 0.88rem;
+    }
+
+    .roll-explanation {
+      background: rgba(11, 17, 32, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-left: 4px solid var(--amber);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .roll-explanation.is-brigand {
+      border-left-color: var(--red);
+      background: rgba(90, 20, 20, 0.36);
+    }
+
+    .roll-explanation-title {
+      font-weight: 800;
+      font-size: 0.9rem;
+      margin-bottom: 4px;
+      color: #fde68a;
+    }
+
+    .roll-explanation-body {
+      font-size: 0.82rem;
+      color: #f8fafc;
+    }
+
+    .cheat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .cheat-item {
+      background: var(--panel-inner);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 7px 9px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cheat-item img {
+      width: 32px;
+      height: 38px;
+      object-fit: cover;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .cheat-item strong {
+      display: block;
+      color: var(--amber);
+      font-size: 0.78rem;
+    }
+
+    .cheat-item span {
+      display: block;
+      color: rgba(248, 250, 252, 0.78);
+      font-size: 0.7rem;
+      line-height: 1.25;
+    }
+
+    .tokens-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 560px) {
+      .tokens-row { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .token-badge {
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .token-badge img {
+      width: 34px;
+      height: 34px;
+      object-fit: contain;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .token-name { font-size: 0.74rem; font-weight: 800; color: #f8fafc; }
+    .token-desc { font-size: 0.67rem; color: rgba(248, 250, 252, 0.72); line-height: 1.2; }
+
+    /* Turn Strip & Decks */
+    .turn-strip {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(251, 191, 36, 0.32);
+      border-radius: 16px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .deck-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 700px) {
+      .deck-row { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .deck-tile {
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 6px 8px;
+      text-align: center;
+      font-size: 0.72rem;
+    }
+
+    .deck-tile strong {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--amber);
+      letter-spacing: 0.04em;
+    }
+
+    /* Principality & Duel Panels */
+    .duel-panel {
+      border-radius: 18px;
+      padding: 12px 14px;
+      background: var(--card);
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .duel-panel.active-duel {
+      border-color: var(--lime);
+      box-shadow: 0 0 18px rgba(52, 211, 153, 0.16);
+    }
+
+    .res-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .res-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      background: rgba(30, 41, 59, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .res-sym {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 17px;
+      height: 17px;
+      border-radius: 5px;
+      font-size: 0.72rem;
+      line-height: 1;
+      color: #ffffff;
+      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      flex-shrink: 0;
+    }
+
+    .res-sym.brick  { background: var(--res-brick); }
+    .res-sym.lumber { background: var(--res-lumber); }
+    .res-sym.wool   { background: var(--res-wool); color: #0f172a; text-shadow: none; }
+    .res-sym.grain  { background: var(--res-grain); color: #1e293b; text-shadow: none; }
+    .res-sym.ore    { background: var(--res-ore); }
+
+    /* 6 Starting Region Tiles (0-3 Cap + 90 deg rotation) */
     .regions-grid {
-      grid-template-columns: repeat(2, 1fr);
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
     }
-  }
 
-  .region-tile {
-    position: relative;
-    background: var(--panel-2);
-    border: 2px solid var(--border);
-    border-radius: 12px;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    transition: transform 0.22s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-  }
+    @media (max-width: 1080px) {
+      .regions-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 560px) {
+      .regions-grid { grid-template-columns: repeat(2, 1fr); }
+    }
 
-  .region-tile.matched-roll {
-    border-color: var(--gold);
-    box-shadow: 0 0 16px rgba(240, 180, 41, 0.35);
-  }
+    .region-tile {
+      background: var(--panel-inner);
+      border: 2px solid rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
 
-  .region-tile.full-cap {
-    border-color: #ff9f43;
-  }
+    .region-tile.matched-roll {
+      border-color: var(--amber);
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.35);
+    }
 
-  .region-art-wrap {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 1.12 / 1;
-    background: #101720;
-    overflow: hidden;
-  }
+    .region-tile.full-cap {
+      border-color: #fb923c;
+    }
 
-  .region-art-wrap img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-    transition: transform 0.28s ease;
-  }
+    .region-art-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1.12 / 1;
+      background: #0f172a;
+      overflow: hidden;
+    }
 
-  .region-art-wrap img.rot-90 {
-    transform: rotate(90deg) scale(1.12);
-  }
+    .region-art-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.25s ease;
+    }
 
-  .region-art-wrap img.rot-180 {
-    transform: rotate(180deg);
-  }
+    .region-art-wrap img.rot-90  { transform: rotate(90deg) scale(1.12); }
+    .region-art-wrap img.rot-180 { transform: rotate(180deg); }
+    .region-art-wrap img.rot-270 { transform: rotate(270deg) scale(1.12); }
 
-  .region-art-wrap img.rot-270 {
-    transform: rotate(270deg) scale(1.12);
-  }
+    .region-fallback {
+      display: none;
+      width: 100%;
+      height: 100%;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.74rem;
+      color: rgba(248, 250, 252, 0.7);
+      padding: 6px;
+      text-align: center;
+    }
 
-  .region-fallback {
-    display: none;
-    width: 100%;
-    height: 100%;
-    align-items: center;
-    justify-content: center;
-    font-weight: 700;
-    color: var(--muted);
-    padding: 8px;
-    text-align: center;
-    font-size: 0.85rem;
-  }
+    .region-art-wrap.img-missing img { display: none; }
+    .region-art-wrap.img-missing .region-fallback { display: flex; }
 
-  .region-art-wrap.img-missing img {
-    display: none;
-  }
+    .pip-badge, .cap-badge {
+      position: absolute;
+      top: 5px;
+      background: rgba(11, 17, 32, 0.88);
+      border-radius: 999px;
+      padding: 2px 7px;
+      font-size: 0.68rem;
+      font-weight: 800;
+    }
 
-  .region-art-wrap.img-missing .region-fallback {
-    display: flex;
-  }
+    .pip-badge { left: 5px; color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.6); }
+    .cap-badge { right: 5px; color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.25); }
 
-  .pip-badge {
-    position: absolute;
-    top: 8px;
-    left: 8px;
-    background: rgba(15, 20, 25, 0.88);
-    color: var(--gold);
-    border: 1px solid rgba(240, 180, 41, 0.65);
-    border-radius: 999px;
-    padding: 3px 9px;
-    font-size: 0.8rem;
-    font-weight: 800;
-  }
+    .region-foot {
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.72rem;
+    }
 
-  .cap-badge {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    background: rgba(15, 20, 25, 0.88);
-    color: #fff;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    padding: 3px 8px;
-    font-size: 0.76rem;
-    font-weight: 700;
-  }
+    .region-foot-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+    }
 
-  .region-footer {
-    padding: 9px 10px;
-    background: var(--panel-2);
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
+    .region-step-btns {
+      display: flex;
+      gap: 4px;
+    }
 
-  .region-meta {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 0.84rem;
-    font-weight: 700;
-  }
+    .region-step-btns button {
+      flex: 1;
+      padding: 3px 6px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.1);
+      color: #f8fafc;
+      font-weight: 800;
+      font-size: 0.7rem;
+      cursor: pointer;
+    }
 
-  .region-res-type {
-    font-size: 0.75rem;
-    color: var(--muted);
-    font-weight: 600;
-  }
+    .region-step-btns button:disabled { opacity: 0.35; cursor: not-allowed; }
 
-  .region-actions {
-    display: flex;
-    gap: 6px;
-  }
+    /* Card Slots & Hand */
+    .board-area {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 10px;
+      align-items: stretch;
+    }
 
-  .region-actions button {
-    flex: 1;
-    padding: 5px 8px;
-    font-size: 0.76rem;
-  }
+    @media (max-width: 780px) {
+      .board-area { grid-template-columns: 1fr; }
+    }
 
-  /* Cheat Sheet & Event Deck */
-  .cheat-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 8px;
-    font-size: 0.83rem;
-  }
+    .side-col {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 8px;
+      align-items: stretch;
+    }
 
-  .cheat-item {
-    background: var(--panel-2);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 8px 10px;
-    display: flex;
-    align-items: flex-start;
-    gap: 9px;
-  }
+    .slot-box {
+      border-radius: 12px;
+      border: 1px dashed rgba(255, 255, 255, 0.22);
+      background: rgba(15, 23, 42, 0.55);
+      min-height: 78px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      font-size: 0.74rem;
+      color: rgba(248, 250, 252, 0.55);
+      gap: 3px;
+    }
 
-  .cheat-item img {
-    width: 34px;
-    height: 40px;
-    object-fit: cover;
-    border-radius: 6px;
-    flex-shrink: 0;
-  }
+    .slot-box.filled {
+      border: 2px solid var(--parchment-border);
+      background: linear-gradient(180deg, var(--parchment-top), var(--parchment-bot));
+      color: var(--ink-dark);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.28);
+    }
 
-  .cheat-item strong {
-    display: block;
-    color: var(--gold);
-    font-size: 0.84rem;
-  }
+    .slot-box.filled .slot-desc { font-size: 0.68rem; color: var(--ink-muted); }
 
-  .cheat-item span {
-    color: var(--muted);
-    font-size: 0.78rem;
-  }
+    .slot-art-img {
+      width: 42px;
+      height: 42px;
+      border-radius: 7px;
+      object-fit: cover;
+      object-position: center 20%;
+      border: 1px solid rgba(92, 73, 50, 0.35);
+      flex-shrink: 0;
+    }
 
-  .log-box {
-    background: #0d1217;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 10px;
-    max-height: 260px;
-    overflow-y: auto;
-    font-size: 0.8rem;
-  }
+    .slot-header {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      text-align: left;
+      width: 100%;
+    }
 
-  .log-entry {
-    padding: 4px 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-  }
+    .slot-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
 
-  .log-entry:last-child {
-    border-bottom: none;
-  }
+    .road-box {
+      border-radius: 12px;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(30, 41, 59, 0.85);
+      padding: 8px 10px;
+      min-width: 72px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      text-align: center;
+      font-size: 0.74rem;
+      font-weight: 800;
+    }
 
-  .phase-pill {
-    display: inline-block;
-    padding: 3px 9px;
-    border-radius: 999px;
-    font-size: 0.76rem;
-    font-weight: 700;
-    background: var(--gold-dim);
-    color: var(--gold);
-    border: 1px solid rgba(240, 180, 41, 0.4);
-  }
+    .hand-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 10px;
+      margin-top: 6px;
+    }
 
-  .action-strip {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 8px;
-  }
-</style>
+    .card-item {
+      background: linear-gradient(180deg, var(--parchment-top) 0%, var(--parchment-bot) 100%);
+      border: 2px solid var(--parchment-border);
+      border-radius: 14px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 7px;
+      font-size: 0.75rem;
+      color: var(--ink-dark);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.32);
+    }
+
+    .card-item.playable {
+      border-color: #d97706;
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.45), 0 8px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid rgba(92, 73, 50, 0.22);
+    }
+
+    .card-tag {
+      font-size: 0.64rem;
+      font-weight: 900;
+      color: #7c2d12;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .card-vp-badge {
+      font-size: 0.66rem;
+      font-weight: 900;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #fef3c7;
+      border: 1px solid #b45309;
+      color: #78350f;
+    }
+
+    .card-art-strip {
+      border-radius: 8px;
+      padding: 7px 8px;
+      border: 1px solid rgba(92, 73, 50, 0.25);
+      background: rgba(255, 255, 255, 0.48);
+    }
+
+    .card-art-strip.region   { background: linear-gradient(135deg, rgba(217, 119, 6, 0.18), rgba(22, 163, 74, 0.18)); }
+    .card-art-strip.building { background: linear-gradient(135deg, rgba(37, 99, 235, 0.16), rgba(245, 158, 11, 0.18)); }
+    .card-art-strip.action   { background: linear-gradient(135deg, rgba(180, 83, 9, 0.16), rgba(100, 116, 139, 0.18)); }
+
+    .card-thumb {
+      width: 100%;
+      aspect-ratio: 240 / 170;
+      object-fit: cover;
+      object-position: center 20%;
+      border-radius: 6px;
+      margin-bottom: 5px;
+      border: 1px solid rgba(92, 73, 50, 0.28);
+      display: block;
+      cursor: pointer;
+    }
+
+    .card-thumb-fallback {
+      width: 100%;
+      aspect-ratio: 240 / 170;
+      border-radius: 6px;
+      margin-bottom: 5px;
+      border: 1px solid rgba(92, 73, 50, 0.22);
+      background: rgba(255, 255, 255, 0.4);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+      cursor: pointer;
+    }
+
+    .card-name { font-weight: 900; font-size: 0.88rem; color: var(--ink-dark); }
+    .card-story { font-size: 0.67rem; font-style: italic; color: #78350f; margin-top: 2px; line-height: 1.25; }
+    .card-desc { font-size: 0.71rem; color: var(--ink-muted); margin-top: 4px; line-height: 1.32; }
+
+    .card-cost-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 6px;
+      padding: 4px 6px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.55);
+      border: 1px solid rgba(92, 73, 50, 0.2);
+    }
+
+    .cost-label { font-size: 0.68rem; font-weight: 800; color: var(--ink-muted); margin-right: 2px; }
+
+    .sym-pip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      font-size: 0.72rem;
+      line-height: 1;
+      border: 1px solid rgba(0, 0, 0, 0.25);
+    }
+
+    .sym-pip.brick  { background: var(--res-brick); color: #fff; }
+    .sym-pip.lumber { background: var(--res-lumber); color: #fff; }
+    .sym-pip.wool   { background: var(--res-wool); color: #0f172a; }
+    .sym-pip.grain  { background: var(--res-grain); color: #1e293b; }
+    .sym-pip.ore    { background: var(--res-ore); color: #fff; }
+
+    .card-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.8);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+    }
+    .card-modal-backdrop.open { display: flex; }
+
+    .card-modal {
+      background: linear-gradient(180deg, var(--parchment-top), var(--parchment-bot));
+      color: var(--ink-dark);
+      border: 2px solid var(--parchment-border);
+      border-radius: 18px;
+      max-width: 390px;
+      width: 100%;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .card-modal img {
+      width: 100%;
+      max-height: 260px;
+      object-fit: cover;
+      object-position: center 20%;
+      border-radius: 10px;
+      border: 1px solid rgba(92, 73, 50, 0.35);
+    }
+  </style>
 </head>
 <body>
+  <div class="wrap">
+    <div class="top">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <a id="back-hub" class="btn" href="../index.html">← Hub</a>
+        <strong>🃏 The Rivals for Catan — Family Game Night Hub</strong>
+        <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="reset-seats-btn" class="btn" type="button">Reset Seats</button>
+        <button id="new-duel-btn" class="btn primary" type="button">New Duel</button>
+      </div>
+    </div>
 
-<header>
-  <div class="brand">
-    <div>
-      <h1>The Rivals for Catan</h1>
-      <div class="sub">Principality Edition • Production Die + Event Die + 3-Resource Region Cap</div>
+    <div id="win-banner" class="win-banner">
+      <div>
+        <div id="win-title" style="font-weight:900;font-size:1.05rem;color:var(--lime);"></div>
+        <div id="win-sub" class="meta"></div>
+      </div>
+      <button id="play-again-btn" class="btn primary" type="button">Play Again</button>
+    </div>
+
+    <div class="panel">
+      <div class="row">
+        <strong>2 Player Seats — Claim, Unclaim, Toggle Seat ON/OFF, Pick Color, or Bots</strong>
+        <span id="seat-status" class="meta" style="color:var(--amber);font-weight:800;"></span>
+      </div>
+      <div id="seats-grid" class="seats-grid"></div>
+    </div>
+
+    <!-- LARGE DICE + PLAIN-ENGLISH ROLL EXPLANATION + CHEAT SHEET + TOKENS -->
+    <div class="panel dice-command-grid">
+      <div>
+        <div class="dice-stage">
+          <div class="die-box" id="prodDieBox">
+            <div class="die-label">Production Die (1–6)</div>
+            <div class="prod-die-face" id="prodDieFace" aria-label="Production Die"></div>
+            <div class="die-caption" id="prodDieCaption">Roll: —</div>
+          </div>
+
+          <div class="die-box" id="eventDieBox">
+            <div class="die-label">Event Die</div>
+            <img
+              id="eventDieImg"
+              class="event-die-img"
+              src="./assets/catan/dice_out_dice-event-1.png"
+              alt="Event Die Face"
+              onerror="this.style.opacity='0.35'"
+            />
+            <div class="die-caption" id="eventDieCaption">Ready to Roll</div>
+          </div>
+        </div>
+
+        <div class="roll-explanation" id="rollExplanation">
+          <div class="roll-explanation-title" id="rollExpTitle">How a Roll Works</div>
+          <div class="roll-explanation-body" id="rollExpBody">
+            Click <strong>Roll Dice</strong> to roll both dice. <strong>Brigand Attack</strong> triggers before production if a player has &gt;7 total resources. Matching pip regions gain +1 (up to <strong>3/3</strong> max per region).
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="cheat-grid">
+          <div class="cheat-item">
+            <img src="./assets/catan/dice_out_dice-brigand.png" alt="Brigand Attack" onerror="this.style.display='none'" />
+            <div>
+              <strong>Brigand Attack (Red Club)</strong>
+              <span>Triggers BEFORE production. Over 7 total resources? Lose half (rounded down).</span>
+            </div>
+          </div>
+          <div class="cheat-item">
+            <img src="./assets/catan/dice_out_dice-event-1.png" alt="Event Card" onerror="this.style.display='none'" />
+            <div>
+              <strong>Event Card (? Face)</strong>
+              <span>Draws an Event Card. If Yule appears, the event stack rebuilds after production.</span>
+            </div>
+          </div>
+          <div class="cheat-item">
+            <img src="./assets/catan/dice_out_dice-trade.png" alt="Trade" onerror="this.style.display='none'" />
+            <div>
+              <strong>Trade (Scales)</strong>
+              <span>Favorable trading moment to balance resources or swap for building costs.</span>
+            </div>
+          </div>
+          <div class="cheat-item">
+            <img src="./assets/catan/dice_out_dice-celebration.png" alt="Celebration" onerror="this.style.display='none'" />
+            <div>
+              <strong>Celebration (Harp)</strong>
+              <span>Festival &amp; skill momentum—great time to play cards and push VP.</span>
+            </div>
+          </div>
+          <div class="cheat-item">
+            <img src="./assets/catan/dice_out_dice-harvest.png" alt="Plentiful Harvest" onerror="this.style.display='none'" />
+            <div>
+              <strong>Plentiful Harvest (Sun &amp; Wheat)</strong>
+              <span>Each active player gets +1 resource on an available region (up to 3/3).</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="tokens-row">
+          <div class="token-badge">
+            <img src="./assets/catan/icon-harp.png" alt="Celebration Token" onerror="this.style.display='none'" />
+            <div>
+              <div class="token-name">Celebration</div>
+              <div class="token-desc">Harp / Skill</div>
+            </div>
+          </div>
+          <div class="token-badge">
+            <img src="./assets/catan/icon-scales.png" alt="Trade Token" onerror="this.style.display='none'" />
+            <div>
+              <div class="token-name">Trade</div>
+              <div class="token-desc">Scales / Deals</div>
+            </div>
+          </div>
+          <div class="token-badge">
+            <img src="./assets/catan/icon-book.png" alt="Event & Lore Token" onerror="this.style.display='none'" />
+            <div>
+              <div class="token-name">Event &amp; Lore</div>
+              <div class="token-desc">Deck &amp; Cards</div>
+            </div>
+          </div>
+          <div class="token-badge">
+            <img src="./assets/catan/icon-axe.png" alt="Brigand & Strength Token" onerror="this.style.display='none'" />
+            <div>
+              <div class="token-name">Brigand / Str</div>
+              <div class="token-desc">Raiders &amp; Guard</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="turn-strip">
+      <div class="row">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong id="turn-label">Turn 1 • Seat 1</strong>
+          <span id="prod-pill" class="pill">Prod: —</span>
+          <span id="event-pill" class="pill">Event: —</span>
+          <span class="meta" style="font-weight:800;">Goal: 8 VP • Max 3/Region</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button id="roll-btn" class="btn primary" type="button">🎲 Roll Dice</button>
+          <button id="draw-card-btn" class="btn alt" type="button" disabled>🃏 Draw Card</button>
+          <button id="end-turn-btn" class="btn" type="button" disabled>End Turn</button>
+        </div>
+      </div>
+      <div class="deck-row">
+        <div class="deck-tile"><strong>DRAW DECK</strong><span id="deck-rem">0</span></div>
+        <div class="deck-tile"><strong>REGIONS</strong><span id="reg-rem">0</span></div>
+        <div class="deck-tile"><strong>BUILDINGS</strong><span id="bld-rem">0</span></div>
+        <div class="deck-tile"><strong>ACTIONS</strong><span id="act-rem">0</span></div>
+        <div class="deck-tile"><strong>EVENT DIE</strong><span id="ev-state">Ready</span></div>
+      </div>
+      <div id="duel-log" class="meta">Duel started! First to 8 VP wins.</div>
+    </div>
+
+    <div id="top-player-panel" class="duel-panel"></div>
+    <div id="bottom-player-panel" class="duel-panel active-duel"></div>
+  </div>
+
+  <div id="card-preview-modal" class="card-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-card-title">
+    <div class="card-modal">
+      <div class="row">
+        <strong id="modal-card-title" style="font-size:1rem;"></strong>
+        <button id="modal-close-btn" class="btn" type="button" style="padding:3px 10px;color:#0f172a;background:rgba(0,0,0,0.08);border-color:rgba(0,0,0,0.2);">✕</button>
+      </div>
+      <img id="modal-card-img" src="" alt="" />
+      <div id="modal-card-meta" class="card-vp-badge" style="align-self:flex-start;"></div>
+      <div id="modal-card-story" class="card-story"></div>
+      <div id="modal-card-desc" class="card-desc"></div>
+      <div id="modal-card-cost"></div>
     </div>
   </div>
-  <div class="header-controls">
-    <span class="phase-pill" id="turnIndicator">Turn 1 • Player 1 (You) • Roll Phase</span>
-    <button class="primary" id="btnRollDice">🎲 Roll Dice</button>
-    <button id="btnEndTurn" disabled>End Action Phase →</button>
-    <button class="danger" id="btnResetGame">Reset Match</button>
-  </div>
-</header>
 
-<main class="layout">
-  <!-- LEFT COLUMN: LARGE DICE + PLAIN-ENGLISH EXPLANATION + TOKENS -->
-  <section class="card-panel">
-    <h2 class="panel-title">
-      <span>Dice &amp; Roll Guide</span>
-      <span id="rollCountLabel" style="font-size:0.78rem;color:var(--muted);">No roll yet</span>
-    </h2>
+  <script type="module">
+    const BOT_NAMES = ["Rival Bot", "Trade Bot"];
+    const DEFAULT_COLORS = ["#fb7185", "#38bdf8"];
 
-    <div class="dice-stage">
-      <div class="die-box" id="prodDieBox">
-        <div class="die-label">Production Die (1–6)</div>
-        <div class="prod-die-face" id="prodDieFace" aria-label="Production Die"></div>
-        <div class="die-caption" id="prodDieCaption">Roll: —</div>
-      </div>
-
-      <div class="die-box" id="eventDieBox">
-        <div class="die-label">Event Die</div>
-        <img
-          id="eventDieImg"
-          class="event-die-img"
-          src="./assets/catan/dice_out_dice-event-1.png"
-          alt="Event Die Face"
-          onerror="this.style.opacity='0.35'"
-        >
-        <div class="die-caption" id="eventDieCaption">Ready to Roll</div>
-      </div>
-    </div>
-
-    <div class="roll-explanation" id="rollExplanation">
-      <div class="roll-explanation-title" id="rollExpTitle">How a Roll Works</div>
-      <div class="roll-explanation-body" id="rollExpBody">
-        Click <strong>Roll Dice</strong> to roll both dice. First, any <strong>Brigand Attack</strong> triggers before production. Next, matching <strong>Production Die</strong> regions gain +1 resource (up to 3 max per region).
-      </div>
-    </div>
-
-    <div class="action-strip">
-      <button id="btnDrawEventCard" disabled>🃏 Draw Event Card</button>
-      <button id="btnQuickTrade">⚖️ Bank Trade (3:1)</button>
-      <button id="btnBuildSettlement">🏠 Build Settlement (1 Brick, 1 Lumber, 1 Grain, 1 Wool)</button>
-    </div>
-
-    <div class="tokens-row" style="margin-top:14px;">
-      <div class="token-badge">
-        <img src="./assets/catan/icon-harp.png" alt="Harp / Celebration" onerror="this.style.display='none'">
-        <div class="token-name">Celebration</div>
-        <div class="token-desc">Harp / Skill bonus</div>
-      </div>
-      <div class="token-badge">
-        <img src="./assets/catan/icon-scales.png" alt="Scales / Trade" onerror="this.style.display='none'">
-        <div class="token-name">Trade</div>
-        <div class="token-desc">Scales / Exchange</div>
-      </div>
-      <div class="token-badge">
-        <img src="./assets/catan/icon-book.png" alt="Book / Lore" onerror="this.style.display='none'">
-        <div class="token-name">Event / Lore</div>
-        <div class="token-desc">Event deck &amp; cards</div>
-      </div>
-      <div class="token-badge">
-        <img src="./assets/catan/icon-axe.png" alt="Axe / Strength" onerror="this.style.display='none'">
-        <div class="token-name">Brigand / Strength</div>
-        <div class="token-desc">Raiders &amp; defense</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- CENTER COLUMN: PRINCIPALITY REGION CARDS -->
-  <section class="card-panel">
-    <div class="panel-title">
-      <span>Principality Regions (Max 3 Resources Per Region)</span>
-      <span style="font-size:0.78rem;color:var(--muted);">90° rotation = +1 resource stored</span>
-    </div>
-
-    <div class="player-tabs" id="playerTabs"></div>
-
-    <div class="regions-grid" id="regionsGrid"></div>
-
-    <div style="font-size:0.82rem;color:var(--muted);">
-      <strong>Resource Cap Rule:</strong> Each region holds up to <strong>3</strong> of its resource (0, 1, 2, or 3). As resources are added, the card rotates 90° per unit. Any production beyond 3 on that region is lost unless moved/spent.
-    </div>
-  </section>
-
-  <!-- RIGHT COLUMN: NO-FORGET CHEAT SHEET + EVENT DECK + TURN LOG -->
-  <section class="card-panel">
-    <h2 class="panel-title">
-      <span>Plain-English Die Cheat Sheet</span>
-      <span id="eventDeckCount" style="font-size:0.78rem;color:var(--muted);">Event Deck: 12</span>
-    </h2>
-
-    <div class="cheat-grid" style="margin-bottom:14px;">
-      <div class="cheat-item">
-        <img src="./assets/catan/dice_out_dice-brigand.png" alt="Brigand Attack" onerror="this.style.display='none'">
-        <div>
-          <strong>Brigand Attack (Red Club)</strong>
-          <span>Happens BEFORE production. If you have more than 7 total resources across regions, raiders take half (rounded down).</span>
-        </div>
-      </div>
-      <div class="cheat-item">
-        <img src="./assets/catan/dice_out_dice-event-1.png" alt="Event Card" onerror="this.style.display='none'">
-        <div>
-          <strong>Event Card (? Face)</strong>
-          <span>Draw the top card from the Event Deck and resolve its effect. If Yule appears, rebuild the event stack after production.</span>
-        </div>
-      </div>
-      <div class="cheat-item">
-        <img src="./assets/catan/dice_out_dice-trade.png" alt="Trade" onerror="this.style.display='none'">
-        <div>
-          <strong>Trade (Scales)</strong>
-          <span>Active player may trade 2-for-1 or bank/rival deals more freely during this turn's trade window.</span>
-        </div>
-      </div>
-      <div class="cheat-item">
-        <img src="./assets/catan/dice_out_dice-celebration.png" alt="Celebration" onerror="this.style.display='none'">
-        <div>
-          <strong>Celebration (Harp)</strong>
-          <span>Boosts celebratory/skill actions and rewards players with festival/skill synergies this turn.</span>
-        </div>
-      </div>
-      <div class="cheat-item">
-        <img src="./assets/catan/dice_out_dice-harvest.png" alt="Plentiful Harvest" onerror="this.style.display='none'">
-        <div>
-          <strong>Plentiful Harvest (Sun &amp; Wheat)</strong>
-          <span>Every player may pick one of their regions and add +1 resource (up to the 3-resource cap).</span>
-        </div>
-      </div>
-    </div>
-
-    <h3 class="panel-title" style="font-size:0.9rem;margin-bottom:8px;">Turn Log</h3>
-    <div class="log-box" id="turnLog"></div>
-  </section>
-</main>
-
-<script>
-const ASSET_BASE = "./assets/catan";
-
-const STARTING_REGIONS_TEMPLATE = [
-  { id: "forest",     name: "Forest",     pip: 2, resource: "Lumber", file: "forest.png" },
-  { id: "gold-field", name: "Gold Field", pip: 1, resource: "Gold",   file: "gold-field.png" },
-  { id: "fields",     name: "Fields",     pip: 3, resource: "Grain",  file: "fields.png" },
-  { id: "hills",      name: "Hills",      pip: 3, resource: "Brick",  file: "hills.png" },
-  { id: "pasture",    name: "Pasture",    pip: 4, resource: "Wool",   file: "pasture.png" },
-  { id: "mountains",  name: "Mountains",  pip: 6, resource: "Ore",    file: "mountains.png" }
-];
-
-const EVENT_DIE_FACES = [
-  {
-    id: "brigand",
-    name: "Brigand Attack",
-    img: `${ASSET_BASE}/dice_out_dice-brigand.png`,
-    isBrigand: true,
-    shortDesc: "Raiders strike before production!",
-    plainEnglish: "Brigands attack BEFORE regions produce! If a player holds more than 7 total resources across their regions, they lose half (rounded down)."
-  },
-  {
-    id: "event-1",
-    name: "Event Card (?)",
-    img: `${ASSET_BASE}/dice_out_dice-event-1.png`,
-    drawsEvent: true,
-    shortDesc: "Draw an Event Card from the deck.",
-    plainEnglish: "An Event Card is drawn and resolved. Watch out for Yule cards—if drawn, the event stack is rebuilt after production."
-  },
-  {
-    id: "event-2",
-    name: "Event Card (?)",
-    img: `${ASSET_BASE}/dice_out_dice-event-2.png`,
-    drawsEvent: true,
-    shortDesc: "Draw an Event Card from the deck.",
-    plainEnglish: "An Event Card is drawn and resolved. Watch out for Yule cards—if drawn, the event stack is rebuilt after production."
-  },
-  {
-    id: "trade",
-    name: "Trade",
-    img: `${ASSET_BASE}/dice_out_dice-trade.png`,
-    shortDesc: "Favorable trading window open.",
-    plainEnglish: "Trade face: great moment to swap surplus resources (up to 3 per region) for what you need to build."
-  },
-  {
-    id: "celebration",
-    name: "Celebration",
-    img: `${ASSET_BASE}/dice_out_dice-celebration.png`,
-    shortDesc: "Festivities & skill bonus active.",
-    plainEnglish: "Celebration face: festival & skill effects shine this turn—great time to push toward victory points and buildings."
-  },
-  {
-    id: "harvest",
-    name: "Plentiful Harvest",
-    img: `${ASSET_BASE}/dice_out_dice-harvest.png`,
-    isHarvest: true,
-    shortDesc: "Each player gains +1 on a chosen region.",
-    plainEnglish: "Plentiful Harvest: each player gets +1 resource on one of their regions (respecting the 3-resource cap per region)."
-  }
-];
-
-const INITIAL_EVENT_CARDS = [
-  { title: "Good Fortune", text: "Active player gains +1 Gold on Gold Field (if under cap of 3)." },
-  { title: "Brotherhood", text: "Each player gains +1 Wool on Pasture (if under cap of 3)." },
-  { title: "Merchant Caravan", text: "Active player gains +1 Grain on Fields (if under cap of 3)." },
-  { title: " Quarry Boom", text: "Active player gains +1 Brick on Hills and +1 Ore on Mountains (up to 3 each)." },
-  { title: "Timber Drive", text: "Active player gains +1 Lumber on Forest (if under cap of 3)." },
-  { title: "Yule", text: "Festive Yule! Event stack will be reshuffled/rebuilt after production." }
-];
-
-const PIP_POSITIONS = {
-  1: [4],
-  2: [2, 6],
-  3: [2, 4, 6],
-  4: [0, 2, 6, 8],
-  5: [0, 2, 4, 6, 8],
-  6: [0, 2, 3, 5, 6, 8]
-};
-
-function makeRegions() {
-  return STARTING_REGIONS_TEMPLATE.map(r => ({
-    ...r,
-    count: 1
-  }));
-}
-
-let state = {
-  turn: 1,
-  activePlayer: 0,
-  viewedPlayer: 0,
-  phase: "ROLL", // ROLL | ACTION
-  lastProdRoll: null,
-  lastEventFace: null,
-  pendingEventDraw: false,
-  yuleTriggeredThisTurn: false,
-  eventDeck: [...INITIAL_EVENT_CARDS],
-  eventDiscard: [],
-  players: [
-    { name: "Player 1 (You)", vp: 3, settlements: 2, regions: makeRegions() },
-    { name: "Player 2 (Rival)", vp: 3, settlements: 2, regions: makeRegions() }
-  ],
-  logs: []
-};
-
-function addLog(msg) {
-  state.logs.unshift({ turn: state.turn, msg });
-  if (state.logs.length > 60) state.logs.pop();
-}
-
-function totalResources(player) {
-  return player.regions.reduce((sum, r) => sum + r.count, 0);
-}
-
-function addResourceToRegion(region, amount = 1) {
-  const before = region.count;
-  region.count = Math.min(3, Math.max(0, region.count + amount));
-  return region.count - before;
-}
-
-function renderProdDie(val) {
-  const face = document.getElementById("prodDieFace");
-  face.innerHTML = "";
-  const activeIndices = val ? PIP_POSITIONS[val] : [];
-  for (let i = 0; i < 9; i++) {
-    const cell = document.createElement("div");
-    if (activeIndices.includes(i)) {
-      const pip = document.createElement("div");
-      pip.className = "pip";
-      cell.appendChild(pip);
-    }
-    face.appendChild(cell);
-  }
-  document.getElementById("prodDieCaption").textContent = val ? `Rolled ${val}` : "Roll: —";
-}
-
-function rollDice() {
-  if (state.phase !== "ROLL") return;
-
-  const prodRoll = Math.floor(Math.random() * 6) + 1;
-  const eventFace = EVENT_DIE_FACES[Math.floor(Math.random() * EVENT_DIE_FACES.length)];
-
-  state.lastProdRoll = prodRoll;
-  state.lastEventFace = eventFace;
-  state.pendingEventDraw = Boolean(eventFace.drawsEvent);
-  state.yuleTriggeredThisTurn = false;
-
-  const expBox = document.getElementById("rollExplanation");
-  const eventBox = document.getElementById("eventDieBox");
-  const eventImg = document.getElementById("eventDieImg");
-
-  eventImg.src = eventFace.img;
-  eventImg.alt = eventFace.name;
-  document.getElementById("eventDieCaption").textContent = eventFace.name;
-
-  expBox.classList.toggle("is-brigand", Boolean(eventFace.isBrigand));
-  eventBox.classList.toggle("brigand-alert", Boolean(eventFace.isBrigand));
-
-  addLog(`Rolled Production [${prodRoll}] + Event [${eventFace.name}].`);
-
-  // Step 1: Brigand Attack BEFORE production
-  let brigandSummary = "";
-  if (eventFace.isBrigand) {
-    const losses = [];
-    state.players.forEach(p => {
-      const tot = totalResources(p);
-      if (tot > 7) {
-        let toLose = Math.floor(tot / 2);
-        let lostCount = 0;
-        // Remove resources starting from highest count regions
-        while (toLose > 0) {
-          const candidates = p.regions.filter(r => r.count > 0).sort((a, b) => b.count - a.count);
-          if (!candidates.length) break;
-          candidates[0].count -= 1;
-          toLose -= 1;
-          lostCount += 1;
-        }
-        losses.push(`${p.name} lost ${lostCount} resource(s) (had ${tot})`);
-      }
-    });
-    brigandSummary = losses.length
-      ? `Brigands struck first: ${losses.join("; ")}. `
-      : "Brigands struck first, but no player had more than 7 total resources. ";
-    addLog(brigandSummary.trim());
-  }
-
-  // Step 2: Production Die matching regions (+1 up to 3)
-  const prodNotes = [];
-  state.players.forEach(p => {
-    p.regions.forEach(reg => {
-      if (reg.pip === prodRoll) {
-        const added = addResourceToRegion(reg, 1);
-        if (added > 0) {
-          prodNotes.push(`${p.name} +1 ${reg.resource} (${reg.name} → ${reg.count}/3)`);
-        } else {
-          prodNotes.push(`${p.name} ${reg.name} at max 3/3 (overflow skipped)`);
-        }
-      }
-    });
-  });
-
-  // Step 3: Plentiful Harvest face (+1 on each player's highest/first available region)
-  let harvestSummary = "";
-  if (eventFace.isHarvest) {
-    const hNotes = [];
-    state.players.forEach(p => {
-      const target = p.regions.find(r => r.count < 3) || p.regions[0];
-      const added = addResourceToRegion(target, 1);
-      hNotes.push(`${p.name}: ${added ? `+1 ${target.resource} on ${target.name} (${target.count}/3)` : `${target.name} full at 3/3`}`);
-    });
-    harvestSummary = ` Plentiful Harvest: ${hNotes.join(" • ")}.`;
-    addLog(`Plentiful Harvest resolved: ${hNotes.join("; ")}.`);
-  }
-
-  const prodText = prodNotes.length
-    ? `Production [${prodRoll}]: ${prodNotes.join(" • ")}.`
-    : `Production [${prodRoll}]: No regions have pip ${prodRoll}.`;
-  addLog(prodText);
-
-  document.getElementById("rollExpTitle").textContent =
-    `${eventFace.name} + Die #${prodRoll} — ${eventFace.shortDesc}`;
-  document.getElementById("rollExpBody").textContent =
-    `${brigandSummary}${prodText}${harvestSummary} ${eventFace.plainEnglish}`;
-
-  state.phase = "ACTION";
-  state.viewedPlayer = state.activePlayer;
-  renderAll();
-}
-
-function drawEventCard() {
-  if (!state.pendingEventDraw) return;
-  if (state.eventDeck.length === 0) {
-    state.eventDeck = [...state.eventDiscard, ...INITIAL_EVENT_CARDS];
-    state.eventDiscard = [];
-  }
-  const card = state.eventDeck.pop();
-  state.eventDiscard.push(card);
-  state.pendingEventDraw = false;
-
-  const active = state.players[state.activePlayer];
-  if (card.title === "Good Fortune") {
-    const gf = active.regions.find(r => r.id === "gold-field");
-    if (gf) addResourceToRegion(gf, 1);
-  } else if (card.title === "Brotherhood") {
-    state.players.forEach(p => {
-      const pa = p.regions.find(r => r.id === "pasture");
-      if (pa) addResourceToRegion(pa, 1);
-    });
-  } else if (card.title === "Merchant Caravan") {
-    const fi = active.regions.find(r => r.id === "fields");
-    if (fi) addResourceToRegion(fi, 1);
-  } else if (card.title === " Quarry Boom") {
-    const hi = active.regions.find(r => r.id === "hills");
-    const mo = active.regions.find(r => r.id === "mountains");
-    if (hi) addResourceToRegion(hi, 1);
-    if (mo) addResourceToRegion(mo, 1);
-  } else if (card.title === "Timber Drive") {
-    const fo = active.regions.find(r => r.id === "forest");
-    if (fo) addResourceToRegion(fo, 1);
-  } else if (card.title === "Yule") {
-    state.yuleTriggeredThisTurn = true;
-  }
-
-  addLog(`Drew Event Card "${card.title}": ${card.text}`);
-  document.getElementById("rollExpBody").textContent += ` Event Card Drawn: ${card.title} — ${card.text}`;
-  renderAll();
-}
-
-function quickBankTrade() {
-  const p = state.players[state.activePlayer];
-  const donor = p.regions.find(r => r.count >= 3);
-  const receiver = p.regions.find(r => r.count < 3 && r.id !== (donor && donor.id));
-  if (!donor || !receiver) {
-    addLog(`${p.name} needs a region at 3 resources and another below 3 for a quick 3:1 bank trade.`);
-    renderLog();
-    return;
-  }
-  donor.count -= 3;
-  receiver.count += 1;
-  addLog(`${p.name} traded 3 ${donor.resource} from ${donor.name} for +1 ${receiver.resource} on ${receiver.name}.`);
-  renderAll();
-}
-
-function buildSettlement() {
-  const p = state.players[state.activePlayer];
-  const reqIds = ["hills", "forest", "fields", "pasture"];
-  const reqRegions = reqIds.map(id => p.regions.find(r => r.id === id));
-  if (reqRegions.some(r => !r || r.count < 1)) {
-    addLog(`${p.name} needs 1 Brick (Hills), 1 Lumber (Forest), 1 Grain (Fields), and 1 Wool (Pasture) to build a Settlement.`);
-    renderLog();
-    return;
-  }
-  reqRegions.forEach(r => { r.count -= 1; });
-  p.settlements += 1;
-  p.vp += 1;
-  addLog(`${p.name} built a Settlement (+1 VP, now ${p.vp} VP)!`);
-  renderAll();
-}
-
-function endActionPhase() {
-  if (state.phase !== "ACTION") return;
-  if (state.yuleTriggeredThisTurn) {
-    state.eventDeck = [...state.eventDeck, ...state.eventDiscard];
-    state.eventDiscard = [];
-    for (let i = state.eventDeck.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [state.eventDeck[i], state.eventDeck[j]] = [state.eventDeck[j], state.eventDeck[i]];
-    }
-    state.yuleTriggeredThisTurn = false;
-    addLog("Yule rule resolved: Event stack rebuilt and shuffled.");
-  }
-
-  state.activePlayer = state.activePlayer === 0 ? 1 : 0;
-  state.viewedPlayer = state.activePlayer;
-  if (state.activePlayer === 0) state.turn += 1;
-  state.phase = "ROLL";
-  state.pendingEventDraw = false;
-  addLog(`Started Turn ${state.turn} for ${state.players[state.activePlayer].name}.`);
-  renderAll();
-}
-
-function adjustRegion(regionId, delta) {
-  const p = state.players[state.viewedPlayer];
-  const reg = p.regions.find(r => r.id === regionId);
-  if (!reg) return;
-  const changed = addResourceToRegion(reg, delta);
-  if (changed !== 0) {
-    addLog(`${p.name} ${changed > 0 ? "+" : ""}${changed} ${reg.resource} on ${reg.name} (${reg.count}/3).`);
-    renderAll();
-  }
-}
-
-function renderPlayerTabs() {
-  const container = document.getElementById("playerTabs");
-  container.innerHTML = "";
-  state.players.forEach((p, idx) => {
-    const btn = document.createElement("button");
-    btn.className = `player-tab ${idx === state.viewedPlayer ? "active" : ""}`;
-    btn.onclick = () => {
-      state.viewedPlayer = idx;
-      renderAll();
+    const RESOURCE_META = {
+      brick:  { label: "Brick",  sym: "🧱", resKey: "brick" },
+      lumber: { label: "Lumber", sym: "🌲", resKey: "lumber" },
+      wool:   { label: "Wool",   sym: "🐑", resKey: "wool" },
+      grain:  { label: "Grain",  sym: "🌾", resKey: "grain" },
+      ore:    { label: "Ore",    sym: "⛏️", resKey: "ore" },
+      gold:   { label: "Gold",   sym: "🪙", resKey: "ore" }
     };
-    const isActive = idx === state.activePlayer;
-    btn.innerHTML = `
-      <div class="p-top">
-        <span>${p.name} ${isActive ? "• ACTIVE" : ""}</span>
-        <span>${p.vp} VP</span>
-      </div>
-      <div class="p-stats">Resources: ${totalResources(p)} • Settlements: ${p.settlements}</div>
-    `;
-    container.appendChild(btn);
-  });
-}
 
-function renderRegions() {
-  const grid = document.getElementById("regionsGrid");
-  grid.innerHTML = "";
-  const p = state.players[state.viewedPlayer];
+    const STARTING_REGIONS_TEMPLATE = [
+      { id: "forest",     name: "Forest",     pip: 2, resource: "Lumber", resKey: "lumber", file: "forest.png" },
+      { id: "gold-field", name: "Gold Field", pip: 1, resource: "Gold",   resKey: "ore",    file: "gold-field.png" },
+      { id: "fields",     name: "Fields",     pip: 3, resource: "Grain",  resKey: "grain",  file: "fields.png" },
+      { id: "hills",      name: "Hills",      pip: 3, resource: "Brick",  resKey: "brick",  file: "hills.png" },
+      { id: "pasture",    name: "Pasture",    pip: 4, resource: "Wool",   resKey: "wool",   file: "pasture.png" },
+      { id: "mountains",  name: "Mountains",  pip: 6, resource: "Ore",    resKey: "ore",    file: "mountains.png" }
+    ];
 
-  p.regions.forEach(reg => {
-    const tile = document.createElement("div");
-    const isMatch = state.lastProdRoll === reg.pip;
-    const isFull = reg.count >= 3;
-    tile.className = `region-tile ${isMatch ? "matched-roll" : ""} ${isFull ? "full-cap" : ""}`;
+    const EVENT_DIE_FACES = [
+      {
+        id: "brigand",
+        name: "Brigand Attack",
+        img: "./assets/catan/dice_out_dice-brigand.png",
+        isBrigand: true,
+        shortDesc: "Raiders strike before production!",
+        plainEnglish: "Brigands strike BEFORE production: any player with >7 total resources loses half (rounded down)."
+      },
+      {
+        id: "event-1",
+        name: "Event Card (?)",
+        img: "./assets/catan/dice_out_dice-event-1.png",
+        drawsEvent: true,
+        shortDesc: "Draws an Event Card from the deck.",
+        plainEnglish: "Event Card face: draws a card from the deck. If Yule appears, the event stack rebuilds after production."
+      },
+      {
+        id: "event-2",
+        name: "Event Card (?)",
+        img: "./assets/catan/dice_out_dice-event-2.png",
+        drawsEvent: true,
+        shortDesc: "Draws an Event Card from the deck.",
+        plainEnglish: "Event Card face: draws a card from the deck. If Yule appears, the event stack rebuilds after production."
+      },
+      {
+        id: "trade",
+        name: "Trade",
+        img: "./assets/catan/dice_out_dice-trade.png",
+        shortDesc: "Favorable trading window open.",
+        plainEnglish: "Trade face: great moment to balance resources and play cards that need specific costs."
+      },
+      {
+        id: "celebration",
+        name: "Celebration",
+        img: "./assets/catan/dice_out_dice-celebration.png",
+        shortDesc: "Festivities & skill bonus active.",
+        plainEnglish: "Celebration face: festival & skill momentum is high—great turn to play buildings and push VP."
+      },
+      {
+        id: "harvest",
+        name: "Plentiful Harvest",
+        img: "./assets/catan/dice_out_dice-harvest.png",
+        isHarvest: true,
+        shortDesc: "Each active player gains +1 on a region.",
+        plainEnglish: "Plentiful Harvest: each active player gains +1 resource on a region under its 3-resource cap."
+      }
+    ];
 
-    const rotDeg = (reg.count % 4) * 90;
-    const imgSrc = `${ASSET_BASE}/${reg.file}`;
+    const PIP_POSITIONS = {
+      1: [4],
+      2: [2, 6],
+      3: [2, 4, 6],
+      4: [0, 2, 6, 8],
+      5: [0, 2, 4, 6, 8],
+      6: [0, 2, 3, 5, 6, 8]
+    };
 
-    tile.innerHTML = `
-      <div class="region-art-wrap" id="wrap-${p.name.replace(/\W+/g,'')}-${reg.id}">
-        <img
-          src="${imgSrc}"
-          alt="${reg.name}"
-          class="rot-${rotDeg}"
-          onerror="this.parentElement.classList.add('img-missing')"
-        >
-        <div class="region-fallback">${reg.name}<br>(${reg.file})</div>
-        <span class="pip-badge">Pip #${reg.pip}</span>
-        <span class="cap-badge">${reg.count} / 3</span>
-      </div>
-      <div class="region-footer">
-        <div class="region-meta">
-          <span>${reg.name}</span>
-          <span class="region-res-type">${reg.resource} (${rotDeg}°)</span>
+    const CARD_CATALOG = [
+      // 1. Settlement & City Buildings (1–18)
+      { id: "alchemists-lab",        slug: "alchemists-lab",        artEmoji: "🧪", type: "BUILDING", vp: 1, name: "Alchemist's Lab",        story: "Bubbling glass flasks and brass scales hum late into the night.",            desc: "1x • Convert 1 resource on a region into 1 Ore or 1 Brick.",              cost: { ore: 1, grain: 1 }, gain: { ore: 1 } },
+      { id: "watchtower",            slug: "watchtower",            artEmoji: "🏰", type: "BUILDING", vp: 1, name: "Watchtower",            story: "Sentries scan the horizon from high stone battlements.",                   desc: "Adjacent regions resist raids and surprise attacks.",                     cost: { brick: 1, lumber: 1 } },
+      { id: "granary",               slug: "granary",               artEmoji: "🌾", type: "BUILDING", vp: 1, name: "Granary",               story: "Golden sheaves stack high inside timber barns after harvest.",             desc: "1x • Expands grain storage and grants +1 Grain.",                         cost: { grain: 2, lumber: 1 }, gain: { grain: 1 } },
+      { id: "smugglers-cove",        slug: "smugglers-cove",        artEmoji: "🏴‍☠️", type: "BUILDING", vp: 1, name: "Smuggler's Cove",        story: "Lanterns flicker inside hidden sea caves where contraband slips ashore.",    desc: "1x • Steal 1 random resource from your rival on play.",                   cost: { lumber: 1, wool: 1 }, steal: 1 },
+      { id: "clocktower",            slug: "clocktower",            artEmoji: "🕰️", type: "BUILDING", vp: 1, name: "Clocktower",            story: "Interlocking gears chime the hour above crowded rooftops.",                 desc: "1x • Triggers a bonus resource roll on play.",                            cost: { ore: 2, brick: 1 }, bonusRoll: true },
+      { id: "cartographers-guild",   slug: "cartographers-guild",   artEmoji: "🗺️", type: "BUILDING", vp: 1, name: "Cartographer's Guild",   story: "Ink-stained parchment maps chart every cove, ridge, and river bend.",       desc: "1x • Draw 1 extra card on play.",                                         cost: { lumber: 1, grain: 1, wool: 1 }, draw: 1 },
+      { id: "tax-collectors-office", slug: "tax-collectors-office", artEmoji: "📜", type: "BUILDING", vp: 1, name: "Tax Collector's Office", story: "Ledgers balance beneath heavy oak doors as dues are tallied.",             desc: "1x • Collect +1 Grain and +1 Wool on play.",                              cost: { brick: 2, grain: 1 }, gain: { grain: 1, wool: 1 } },
+      { id: "stonecutters-yard",     slug: "stonecutters-yard",     artEmoji: "🧱", type: "REGION",   vp: 1, name: "Stonecutter's Yard",     story: "Wooden cranes hoist dressed blocks along the quarry wall.",               desc: "Boosts Brick output and stores Brick on the card.",                       cost: { brick: 1, ore: 1 }, store: "brick", cap: 3 },
+      { id: "foresters-lodge",       slug: "foresters-lodge",       artEmoji: "🌲", type: "REGION",   vp: 1, name: "Forester's Lodge",       story: "Smoke curls from a woodland cabin surrounded by stacked timber.",         desc: "Boosts Lumber output and stores Lumber on the card.",                     cost: { lumber: 1, grain: 1 }, store: "lumber", cap: 3 },
+      { id: "shepherds-fold",        slug: "shepherds-fold",        artEmoji: "🐑", type: "REGION",   vp: 1, name: "Shepherd's Fold",        story: "Woolly flocks graze peacefully inside stone-walled pastures.",             desc: "Boosts Wool output and stores Wool on the card.",                       cost: { wool: 1, lumber: 1 }, store: "wool", cap: 3 },
+      { id: "royal-mint",            slug: "royal-mint",            artEmoji: "🪙", type: "BUILDING", vp: 2, name: "Royal Mint",            story: "Heavy iron dies stamp gleaming coins in the vaulted hall.",               desc: "2 VP • Generates +1 Grain and +1 Ore on play.",                           cost: { ore: 2, grain: 2 }, gain: { grain: 1, ore: 1 } },
+      { id: "apothecary",            slug: "apothecary",            artEmoji: "🌿", type: "BUILDING", vp: 1, name: "Apothecary",            story: "Dried herbs hang from rafters above mortars and glass jars.",             desc: "Softens harsh event losses and grants +1 Wool.",                          cost: { grain: 1, wool: 1 }, gain: { wool: 1 } },
+      { id: "armory",                slug: "armory",                artEmoji: "🛡️", type: "BUILDING", vp: 2, name: "Armory",                story: "Polished blades, shields, and plate armor line the stone wall.",           desc: "2 VP • Fortifies your principality.",                                     cost: { ore: 2, lumber: 1 } },
+      { id: "grand-bazaar",          slug: "grand-bazaar",          artEmoji: "🏪", type: "BUILDING", vp: 1, name: "Grand Bazaar",          story: "Colorful canopies stretch down a bustling market lane.",                  desc: "1 VP • +1 Grain and draw 1 card on play.",                                cost: { brick: 1, grain: 1, wool: 1 }, gain: { grain: 1 }, draw: 1 },
+      { id: "lighthouse",            slug: "lighthouse",            artEmoji: "🚨", type: "BUILDING", vp: 1, name: "Lighthouse",            story: "A guiding beam cuts through coastal mist for incoming ships.",             desc: "1 VP • Improves trade efficiency (+1 Lumber).",                           cost: { brick: 2, ore: 1, lumber: 1 }, gain: { lumber: 1 } },
+      { id: "diplomats-villa",       slug: "diplomats-villa",       artEmoji: "🏛️", type: "BUILDING", vp: 1, name: "Diplomat's Villa",       story: "Courtyard fountains and banners host delicate truces and pacts.",          desc: "1 VP • Raises rival costs and draws 1 card.",                             cost: { brick: 1, wool: 1, grain: 2 }, draw: 1 },
+      { id: "foundry-district",      slug: "foundry-district",      artEmoji: "🔥", type: "BUILDING", vp: 2, name: "Foundry District",      story: "Molten metal pours from twin blast furnaces into casting troughs.",       desc: "2 VP • Grants +1 Ore on play.",                                           cost: { ore: 3, brick: 1 }, onPlayOre: 1 },
+      { id: "cathedral-of-catan",    slug: "cathedral-of-catan",    artEmoji: "⛪", type: "BUILDING", vp: 3, name: "Cathedral of Catan",    story: "Twin spires rise above the city square in sunlit stone.",                desc: "3 VP • Landmark building worth massive VP.",                              cost: { brick: 2, ore: 2, grain: 2 } },
+
+      // 2. Units: Heroes & Trade Ships (19–32)
+      { id: "roderick-the-bold",     slug: "roderick-the-bold",     artEmoji: "⚔️", type: "BUILDING", vp: 2, name: "Roderick the Bold",     story: "Dressed in crimson surcoat and steel, Roderick rallies the camp.",        desc: "2 VP Hero • Steals 1 rival resource on play.",                            cost: { ore: 1, grain: 1 }, steal: 1 },
+      { id: "elena-the-negotiator",  slug: "elena-the-negotiator",  artEmoji: "📜", type: "BUILDING", vp: 1, name: "Elena the Negotiator",  story: "With a sealed scroll in hand, Elena brokers deals across the square.",    desc: "1 VP Hero • Draw 1 extra card on play.",                                  cost: { wool: 1, grain: 1 }, draw: 1 },
+      { id: "garrick-stonefist",     slug: "garrick-stonefist",     artEmoji: "🔨", type: "BUILDING", vp: 3, name: "Garrick Stonefist",     story: "A colossal warhammer rests on Garrick's shoulder before the fortress.",    desc: "3 VP Hero • +1 Ore on play.",                                             cost: { ore: 2, brick: 1 }, onPlayOre: 1 },
+      { id: "lyra-swiftwind",        slug: "lyra-swiftwind",        artEmoji: "🏹", type: "BUILDING", vp: 1, name: "Lyra Swiftwind",        story: "Cloaked in forest green, Lyra moves silently beneath the canopy.",        desc: "1 VP Hero • Bonus resource roll on play.",                                cost: { lumber: 1, wool: 1 }, bonusRoll: true },
+      { id: "master-builder-orin",   slug: "master-builder-orin",   artEmoji: "📐", type: "BUILDING", vp: 1, name: "Master Builder Orin",   story: "Rolled blueprints and a mason's hammer guide every new wall.",           desc: "1 VP Hero • Builds +1 Road on play.",                                     cost: { brick: 1, lumber: 1, grain: 1 }, addRoad: 1 },
+      { id: "sister-theresa",        slug: "sister-theresa",        artEmoji: "🧺", type: "BUILDING", vp: 1, name: "Sister Theresa",        story: "Fresh loaves and garden greens fill her woven basket by the chapel.",      desc: "1 VP Hero • Grants +1 Grain and +1 Wool.",                                cost: { grain: 1, wool: 1 }, gain: { grain: 1, wool: 1 } },
+      { id: "vane-the-privateer",    slug: "vane-the-privateer",    artEmoji: "🏴", type: "BUILDING", vp: 1, name: "Vane the Privateer",    story: "Spyglass in hand on the quarterdeck, Vane eyes a glinting coin.",         desc: "1 VP Hero • Steals 1 resource from your rival.",                          cost: { ore: 1, lumber: 1 }, steal: 1 },
+      { id: "archmage-solon",        slug: "archmage-solon",        artEmoji: "🧙", type: "BUILDING", vp: 2, name: "Archmage Solon",        story: "Ancient tomes and a crystal staff guard arcane lore in the tower.",      desc: "2 VP Hero • Draws 1 card on play.",                                       cost: { ore: 1, grain: 2 }, draw: 1 },
+      { id: "swift-schooner",        slug: "swift-schooner",        artEmoji: "⛵", type: "BUILDING", vp: 1, name: "Swift Schooner",        story: "Billowing sails catch the sea breeze across open blue water.",            desc: "1 VP Ship • Grants +1 Wool and draws 1 card.",                            cost: { lumber: 1, wool: 1 }, gain: { wool: 1 }, draw: 1 },
+      { id: "ironclad-galleon",      slug: "ironclad-galleon",      artEmoji: "🚢", type: "BUILDING", vp: 1, name: "Ironclad Galleon",      story: "Dark sails and reinforced hull brave storm and cannon alike.",            desc: "1 VP Ship • Protected from rival action card removal.",                   cost: { lumber: 2, ore: 1 } },
+      { id: "treasure-brigantine",   slug: "treasure-brigantine",   artEmoji: "💰", type: "BUILDING", vp: 1, name: "Treasure Brigantine",   story: "Overflowing chests of gold wait along the sun-warmed pier.",             desc: "1 VP Ship • Triggers a bonus resource roll.",                             cost: { lumber: 1, grain: 1 }, bonusRoll: true },
+      { id: "spice-caravel",         slug: "spice-caravel",         artEmoji: "⚓", type: "BUILDING", vp: 1, name: "Spice Caravel",         story: "Striped sails arrive at the dock laden with crates and fragrant sacks.",  desc: "1 VP Ship • Grants +1 Grain and +1 Brick.",                               cost: { lumber: 1, grain: 1, wool: 1 }, gain: { grain: 1, brick: 1 } },
+      { id: "coastal-barge",         slug: "coastal-barge",         artEmoji: "🛶", type: "BUILDING", vp: 1, name: "Coastal Barge",         story: "A broad wooden barge ferries brick and grain along calm waterways.",      desc: "1 VP Ship • Grants +1 Brick and +1 Grain.",                               cost: { lumber: 1, brick: 1 }, gain: { brick: 1, grain: 1 } },
+      { id: "flagship-of-catan",     slug: "flagship-of-catan",     artEmoji: "👑", type: "BUILDING", vp: 2, name: "Flagship of Catan",     story: "Pennants fly high from the grandest vessel in the fleet.",                desc: "2 VP Ship • Draws 1 card and bonus resource roll.",                       cost: { lumber: 2, wool: 1, grain: 1 }, draw: 1, bonusRoll: true },
+
+      // 3. Action Cards (33–46)
+      { id: "sabotage",              slug: "sabotage",              artEmoji: "🔦", type: "ACTION",   vp: 0, name: "Sabotage",              story: "Under moonlit eaves, a hooded figure pries loose timber and beams.",      desc: "Steals 1 resource from your rival.",                                      cost: { ore: 1, lumber: 1 }, steal: 1 },
+      { id: "border-skirmish",       slug: "border-skirmish",       artEmoji: "⚔️", type: "ACTION",   vp: 0, name: "Border Skirmish",       story: "Spears and shields clash along the disputed frontier ridge.",             desc: "Steals up to 2 resources from your rival.",                               cost: { ore: 1, lumber: 1 }, steal: 2 },
+      { id: "trade-embargo",         slug: "trade-embargo",         artEmoji: "🚧", type: "ACTION",   vp: 0, name: "Trade Embargo",         story: "Harbor gates swing shut as a chain blocks the channel.",                  desc: "Disrupts rival trade and grants +1 Grain.",                               cost: { grain: 1, wool: 1 }, gain: { grain: 1 } },
+      { id: "forced-march",          slug: "forced-march",          artEmoji: "🐎", type: "ACTION",   vp: 0, name: "Forced March",          story: "Supply wagons and escorts push down the road at dawn.",                   desc: "Builds +1 Road immediately (+1 VP every 2 roads).",                      cost: { grain: 1, wool: 1 }, addRoad: 1 },
+      { id: "emergency-levy",        slug: "emergency-levy",        artEmoji: "🛒", type: "ACTION",   vp: 0, name: "Emergency Levy",        story: "Townspeople haul timber and sacks through the street to meet urgency.",   desc: "Grants +1 Grain and draws 1 card.",                                       cost: { lumber: 1 }, gain: { grain: 1 }, draw: 1 },
+      { id: "master-plan",           slug: "master-plan",           artEmoji: "📐", type: "ACTION",   vp: 0, name: "Master Plan",           story: "An architect unrolls detailed plans across the drafting table.",           desc: "Grants +1 Brick and draws 1 card.",                                       cost: { brick: 1, ore: 1 }, gain: { brick: 1 }, draw: 1 },
+      { id: "diplomatic-immunity",   slug: "diplomatic-immunity",   artEmoji: "🕊️", type: "ACTION",   vp: 0, name: "Diplomatic Immunity",   story: "A royal seal raised at the gate halts armed confrontation.",               desc: "Grants +1 Wool and draws 1 card.",                                        cost: { wool: 1, grain: 1 }, gain: { wool: 1 }, draw: 1 },
+      { id: "bumper-crop",           slug: "bumper-crop",           artEmoji: "🌾", type: "ACTION",   vp: 0, name: "Bountiful Crop",        story: "Ox carts roll through sunlit fields heavy with ripe grain.",              desc: "Adds +1 Grain and +1 Wool to your supplies.",                             cost: { grain: 1 }, gain: { grain: 1, wool: 1 } },
+      { id: "urban-renewal",         slug: "urban-renewal",         artEmoji: "🏗️", type: "ACTION",   vp: 0, name: "Urban Renewal",         story: "Scaffolding rises around old stone as a new hall takes shape.",           desc: "Grants +1 Brick and builds +1 Road.",                                     cost: { brick: 1, lumber: 1 }, gain: { brick: 1 }, addRoad: 1 },
+      { id: "golden-opportunity",    slug: "golden-opportunity",    artEmoji: "✨", type: "ACTION",   vp: 0, name: "Golden Opportunity",    story: "A gleaming vein of gold catches the traveler's eye beside the trail.",     desc: "Triggers a bonus resource roll and gains +1 Ore.",                        cost: { ore: 1, grain: 1 }, onPlayOre: 1, bonusRoll: true },
+      { id: "spy-network",           slug: "spy-network",           artEmoji: "🕯️", type: "ACTION",   vp: 0, name: "Spy Network",           story: "Cloaked informants whisper over a candlelit table of rumors.",            desc: "Draw 1 card and steal 1 resource from your rival.",                       cost: { wool: 1, lumber: 1 }, draw: 1, steal: 1 },
+      { id: "mercenary-contract",    slug: "mercenary-contract",    artEmoji: "🗡️", type: "ACTION",   vp: 0, name: "Mercenary Contract",    story: "Soldiers sign parchment beside a heavy pouch of coin by the tents.",     desc: "Steals 1 rival resource and adds +1 Road.",                               cost: { ore: 2 }, steal: 1, addRoad: 1 },
+      { id: "guild-charter",         slug: "guild-charter",         artEmoji: "🤝", type: "ACTION",   vp: 0, name: "Guild Charter",         story: "Civic leaders clasp hands beneath guild banners before the hall.",         desc: "Boosts trade standing and grants +1 Lumber.",                             cost: { lumber: 1, wool: 1 }, gain: { lumber: 1 }, draw: 1 },
+      { id: "reclamation",           slug: "reclamation",           artEmoji: "♻️", type: "ACTION",   vp: 0, name: "Reclamation",           story: "Workers salvage cut stone and planks from overgrown ruins.",               desc: "Grants +1 Brick and draws 1 card.",                                       cost: { brick: 1 }, gain: { brick: 1 }, draw: 1 },
+
+      // 4. Event Cards (47–54)
+      { id: "royal-tournament",      slug: "royal-tournament",      artEmoji: "🏇", type: "ACTION",   vp: 1, name: "Royal Tournament",      story: "Knights charge down the tournament list before cheering pavilions.",       desc: "Event • Bonus resource roll on play.",                                    cost: { ore: 1 }, bonusRoll: true },
+      { id: "merchant-fair",         slug: "merchant-fair",         artEmoji: "🎪", type: "ACTION",   vp: 0, name: "Merchant Fair",         story: "Bunting flutters above harbor stalls as merchants barter lively goods.",   desc: "Event • Grants +1 Grain and +1 Wool.",                                    cost: { wool: 1 }, gain: { grain: 1, wool: 1 } },
+      { id: "earthquake",            slug: "earthquake",            artEmoji: "🌋", type: "ACTION",   vp: 0, name: "Earthquake",            story: "Fissures split the roadway as fences and stone walls tremble.",          desc: "Event • Steals 1 resource from your rival.",                              cost: { brick: 1 }, steal: 1 },
+      { id: "gold-rush",             slug: "gold-rush",             artEmoji: "🪙", type: "ACTION",   vp: 0, name: "Gold Rush",             story: "Prospectors pan glittering nuggets from a rushing mountain stream.",       desc: "Event • +1 Ore and bonus resource roll.",                                 cost: { grain: 1 }, onPlayOre: 1, bonusRoll: true },
+      { id: "peasant-revolt",        slug: "peasant-revolt",        artEmoji: "🔥", type: "ACTION",   vp: 0, name: "Peasant Revolt",        story: "Torches and pitchforks rise beneath storm clouds outside the gate.",     desc: "Event • Steals 1 resource from your rival.",                              cost: { lumber: 1 }, steal: 1 },
+      { id: "traveling-tinker",      slug: "traveling-tinker",      artEmoji: "🛒", type: "ACTION",   vp: 0, name: "Traveling Tinker",      story: "A lantern-hung wagon rolls down the lane packed with curiosities.",        desc: "Event • Grants +1 Wool and draws 1 card.",                                cost: { wool: 1 }, gain: { wool: 1 }, draw: 1 },
+      { id: "bountiful-seas",        slug: "bountiful-seas",        artEmoji: "🌊", type: "ACTION",   vp: 0, name: "Bountiful Seas",        story: "Dolphins leap beside full sails under bright coastal skies.",             desc: "Event • Grants +1 Lumber and draws 1 card.",                              cost: { lumber: 1 }, gain: { lumber: 1 }, draw: 1 },
+      { id: "council-of-princes",    slug: "council-of-princes",    artEmoji: "👑", type: "ACTION",   vp: 1, name: "Council of Princes",    story: "Rulers gather around a grand round table to weigh shared decrees.",       desc: "Event • Grants +1 Grain and bonus roll.",                                 cost: { grain: 1 }, gain: { grain: 1 }, bonusRoll: true }
+    ];
+
+    function makeRegions() {
+      return STARTING_REGIONS_TEMPLATE.map(r => ({ ...r, count: 1 }));
+    }
+
+    function syncResFromRegions(pl) {
+      const totals = { brick: 0, lumber: 0, wool: 0, grain: 0, ore: 0 };
+      (pl.regions || []).forEach(reg => {
+        const key = reg.resKey || RESOURCE_META[reg.resource.toLowerCase()]?.resKey || "grain";
+        totals[key] = (totals[key] || 0) + (reg.count || 0);
+      });
+      pl.res = totals;
+    }
+
+    function addToRegion(pl, regionObj, delta) {
+      if (!regionObj) return 0;
+      const before = regionObj.count || 0;
+      regionObj.count = Math.min(3, Math.max(0, before + delta));
+      syncResFromRegions(pl);
+      return regionObj.count - before;
+    }
+
+    function addResourceToPlayer(pl, resKey, amount) {
+      let rem = amount;
+      const matching = (pl.regions || []).filter(r => r.resKey === resKey);
+      for (const reg of matching) {
+        if (rem <= 0) break;
+        const added = addToRegion(pl, reg, rem);
+        rem -= added;
+      }
+      if (rem > 0) {
+        pl.res[resKey] = (pl.res[resKey] || 0) + rem;
+      }
+    }
+
+    function spendResourceFromPlayer(pl, resKey, amount) {
+      let rem = amount;
+      const matching = (pl.regions || []).filter(r => r.resKey === resKey).sort((a, b) => b.count - a.count);
+      for (const reg of matching) {
+        if (rem <= 0) break;
+        const take = Math.min(reg.count, rem);
+        reg.count -= take;
+        rem -= take;
+      }
+      syncResFromRegions(pl);
+      if (rem > 0) {
+        pl.res[resKey] = Math.max(0, (pl.res[resKey] || 0) - rem);
+      }
+    }
+
+    function renderResourceChip(key, count) {
+      const meta = RESOURCE_META[key] || { label: key, sym: "•" };
+      return `<span class="res-chip"><span class="res-sym ${key}" title="${meta.label}">${meta.sym}</span>${meta.label}: ${count || 0}</span>`;
+    }
+
+    function renderCostSymbols(cost) {
+      const entries = Object.entries(cost || {}).filter(([, v]) => Number(v) > 0);
+      if (!entries.length) {
+        return `<div class="card-cost-row"><span class="cost-label">Cost: Free</span></div>`;
+      }
+      const pips = [];
+      for (const [key, qty] of entries) {
+        const meta = RESOURCE_META[key] || { label: key, sym: "•" };
+        for (let i = 0; i < Number(qty); i++) {
+          pips.push(`<span class="sym-pip ${key}" title="${meta.label}" aria-label="${meta.label}">${meta.sym}</span>`);
+        }
+      }
+      return `<div class="card-cost-row"><span class="cost-label">Cost:</span>${pips.join("")}</div>`;
+    }
+
+    function renderArtThumb(card) {
+      const fallback = card.artEmoji || "🃏";
+      if (!card.slug) {
+        return `<div class="card-thumb-fallback" style="display:flex;" data-preview-id="${card.id || ""}">${fallback}</div>`;
+      }
+      return `
+        <img class="card-thumb" src="./assets/catan/${card.slug}.png" alt="${card.name}" loading="lazy"
+             data-preview-id="${card.id || ""}"
+             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+        <div class="card-thumb-fallback" data-preview-id="${card.id || ""}">${fallback}</div>
+      `;
+    }
+
+    function openCardModal(cardId) {
+      const card = CARD_CATALOG.find(c => c.id === cardId);
+      if (!card) return;
+      document.getElementById("modal-card-title").textContent = card.name;
+      const img = document.getElementById("modal-card-img");
+      if (card.slug) {
+        img.src = `./assets/catan/${card.slug}.png`;
+        img.style.display = "block";
+        img.onerror = () => { img.style.display = "none"; };
+      } else {
+        img.style.display = "none";
+      }
+      document.getElementById("modal-card-meta").textContent = `${card.type} • +${card.vp || 0} VP`;
+      document.getElementById("modal-card-story").textContent = card.story || "";
+      document.getElementById("modal-card-desc").textContent = card.desc || "";
+      document.getElementById("modal-card-cost").innerHTML = renderCostSymbols(card.cost);
+      document.getElementById("card-preview-modal").classList.add("open");
+    }
+
+    document.getElementById("modal-close-btn").onclick = () => {
+      document.getElementById("card-preview-modal").classList.remove("open");
+    };
+    document.getElementById("card-preview-modal").onclick = e => {
+      if (e.target.id === "card-preview-modal") {
+        document.getElementById("card-preview-modal").classList.remove("open");
+      }
+    };
+
+    function makeDeck() {
+      const d = CARD_CATALOG.map((c, idx) => ({ ...c, uid: `${c.id}_${idx}` }));
+      for (let i = d.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [d[i], d[j]] = [d[j], d[i]];
+      }
+      return d;
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const urlRoom = (params.get("room") || "").trim().toUpperCase();
+    let roomCode = urlRoom;
+    let playerName = (params.get("name") || "").trim();
+    if (!playerName) {
+      try { playerName = (localStorage.getItem("family_hub_player_name") || "").trim(); } catch (_) {}
+    }
+
+    let deviceId = "dev_local";
+    try {
+      deviceId = localStorage.getItem("family_hub_device_id") || ("dev_" + Math.random().toString(36).slice(2, 9));
+      localStorage.setItem("family_hub_device_id", deviceId);
+    } catch (_) {}
+
+    function applyHeader() {
+      const badge = document.getElementById("room-badge");
+      const hub = document.getElementById("back-hub");
+      if (badge) badge.textContent = roomCode ? (playerName ? `Room ${roomCode} • ${playerName}` : `Room ${roomCode}`) : (playerName ? `Local • ${playerName}` : "Local Mode");
+      if (hub) hub.href = roomCode
+        ? `../index.html?room=${encodeURIComponent(roomCode)}${playerName ? `&name=${encodeURIComponent(playerName)}` : ""}`
+        : "../index.html";
+    }
+    applyHeader();
+
+    function createPlayerState(seatNum, color, name = "", claimedBy = "", isBot = false, enabled = true) {
+      const regions = makeRegions();
+      const pl = {
+        seat: seatNum,
+        enabled,
+        claimedBy,
+        isBot,
+        name: name || `Seat ${seatNum}`,
+        color,
+        regions,
+        res: { brick: 1, lumber: 1, wool: 1, grain: 1, ore: 2 },
+        roads: 1,
+        settlementVp: 2,
+        slots: {
+          westRegion: null,
+          eastRegion: null,
+          westBot: null,
+          eastTop: { type: "BUILDING", vp: 2, name: "West Settlement", desc: "Starting settlement (+2 VP)." },
+          eastBot: null
+        },
+        hand: []
+      };
+      syncResFromRegions(pl);
+      return pl;
+    }
+
+    function freshState(keepSeats = false, existingPlayers = null) {
+      const deck = makeDeck();
+      const players = [1, 2].map((seatNum, idx) => {
+        const prev = keepSeats && Array.isArray(existingPlayers) ? existingPlayers[idx] : null;
+        const base = createPlayerState(
+          seatNum,
+          (prev && prev.color) || DEFAULT_COLORS[idx],
+          (prev && prev.name) || `Seat ${seatNum}`,
+          (prev && prev.claimedBy) || "",
+          Boolean(prev && prev.isBot),
+          prev ? Boolean(prev.enabled) : true
+        );
+        base.hand = [deck.pop(), deck.pop(), deck.pop(), deck.pop()].filter(Boolean);
+        return base;
+      });
+      const firstIdx = Math.max(0, players.findIndex(p => p.enabled));
+      return {
+        players,
+        deck,
+        turnNum: 1,
+        turnIdx: firstIdx,
+        phase: "ROLL", // ROLL | PLAY | END
+        lastProdRoll: null,
+        lastProd: "—",
+        lastEvent: "—",
+        lastEventImg: "./assets/catan/dice_out_dice-event-1.png",
+        lastEventIsBrigand: false,
+        expTitle: "How a Roll Works",
+        expBody: "Click Roll Dice to roll both dice. Brigand Attack triggers before production if a player has >7 total resources. Matching pip regions gain +1 (up to 3/3 max per region).",
+        log: "Duel started! First to 8 VP wins.",
+        gameOver: false,
+        winnerSeat: 0,
+        updatedAt: Date.now()
+      };
+    }
+
+    let state = freshState(false);
+    let fbMod = null;
+    let useRoomSync = false;
+    let botTimer = null;
+
+    function normalizePlayers(list) {
+      if (!Array.isArray(list) || list.length !== 2) return freshState(false).players;
+      return list.map((p, idx) => {
+        const base = createPlayerState(idx + 1, DEFAULT_COLORS[idx]);
+        const regions = Array.isArray(p && p.regions) && p.regions.length === 6
+          ? p.regions.map((r, rIdx) => ({ ...base.regions[rIdx], ...r, count: Math.min(3, Math.max(0, Number(r.count) || 0)) }))
+          : base.regions;
+        const merged = {
+          ...base,
+          ...p,
+          seat: idx + 1,
+          color: (p && p.color) || DEFAULT_COLORS[idx],
+          regions,
+          slots: { ...base.slots, ...(p && p.slots ? p.slots : {}) },
+          hand: Array.isArray(p && p.hand) ? p.hand : base.hand
+        };
+        syncResFromRegions(merged);
+        return merged;
+      });
+    }
+
+    try {
+      const saved = localStorage.getItem(`catan_duel_${roomCode || "local"}`);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && Array.isArray(parsed.players) && parsed.players.length === 2) {
+          state = { ...freshState(false), ...parsed, players: normalizePlayers(parsed.players) };
+        }
+      }
+    } catch (_) {}
+
+    function computeVp(pl) {
+      let vp = pl.settlementVp || 0;
+      for (const sl of Object.values(pl.slots || {})) {
+        if (sl && sl.vp) vp += sl.vp;
+      }
+      vp += Math.floor((pl.roads || 0) / 2);
+      return vp;
+    }
+
+    function canControlSeat(pl) {
+      if (!pl || !pl.enabled || pl.isBot || state.gameOver) return false;
+      if (roomCode && pl.claimedBy && pl.claimedBy !== deviceId) return false;
+      return true;
+    }
+
+    function canAfford(pl, cost) {
+      if (!cost) return true;
+      for (const [k, v] of Object.entries(cost)) {
+        if ((pl.res[k] || 0) < v) return false;
+      }
+      return true;
+    }
+
+    function spendCost(pl, cost) {
+      if (!cost) return;
+      for (const [k, v] of Object.entries(cost)) {
+        spendResourceFromPlayer(pl, k, Number(v) || 0);
+      }
+    }
+
+    function saveAndRender() {
+      state.updatedAt = Date.now();
+      try { localStorage.setItem(`catan_duel_${roomCode || "local"}`, JSON.stringify(state)); } catch (_) {}
+      render();
+      if (useRoomSync && fbMod && typeof fbMod.set === "function" && typeof fbMod.ref === "function") {
+        fbMod.set(fbMod.ref(fbMod.db, `rooms/${roomCode}/games/rivals-catan/state`), state).catch(() => {});
+      }
+    }
+
+    function nextEnabledTurnIdx() {
+      let next = (state.turnIdx + 1) % 2;
+      if (!state.players[next].enabled) next = state.turnIdx;
+      return next;
+    }
+
+    function checkWin(pl) {
+      if (computeVp(pl) >= 8) {
+        state.gameOver = true;
+        state.winnerSeat = pl.seat;
+        state.phase = "END";
+        state.log = `🏆 ${pl.name} reached ${computeVp(pl)} VP and won the duel!`;
+      }
+    }
+
+    function rollDiceAction() {
+      const cur = state.players[state.turnIdx];
+      if (!cur || !cur.enabled || state.phase !== "ROLL" || state.gameOver) return;
+
+      const prodRoll = Math.floor(Math.random() * 6) + 1;
+      const eventFace = EVENT_DIE_FACES[Math.floor(Math.random() * EVENT_DIE_FACES.length)];
+
+      state.lastProdRoll = prodRoll;
+      state.lastProd = `Die #${prodRoll}`;
+      state.lastEvent = eventFace.name;
+      state.lastEventImg = eventFace.img;
+      state.lastEventIsBrigand = Boolean(eventFace.isBrigand);
+
+      let brigandSummary = "";
+      if (eventFace.isBrigand) {
+        const losses = [];
+        state.players.forEach(p => {
+          if (!p.enabled) return;
+          const tot = (p.regions || []).reduce((s, r) => s + (r.count || 0), 0);
+          if (tot > 7) {
+            let toLose = Math.floor(tot / 2);
+            let lost = 0;
+            while (toLose > 0) {
+              const cand = (p.regions || []).filter(r => r.count > 0).sort((a, b) => b.count - a.count);
+              if (!cand.length) break;
+              cand[0].count -= 1;
+              toLose -= 1;
+              lost += 1;
+            }
+            syncResFromRegions(p);
+            losses.push(`${p.name} lost ${lost} (had ${tot})`);
+          }
+        });
+        brigandSummary = losses.length
+          ? `Brigands first: ${losses.join("; ")}. `
+          : "Brigands first: nobody over 7 total resources. ";
+      }
+
+      const prodNotes = [];
+      state.players.forEach(p => {
+        if (!p.enabled) return;
+        (p.regions || []).forEach(reg => {
+          if (reg.pip === prodRoll) {
+            const added = addToRegion(p, reg, 1);
+            prodNotes.push(added > 0 ? `${p.name} +1 ${reg.resource} (${reg.count}/3)` : `${p.name} ${reg.name} full (3/3)`);
+          }
+        });
+      });
+
+      let harvestSummary = "";
+      if (eventFace.isHarvest) {
+        const hNotes = [];
+        state.players.forEach(p => {
+          if (!p.enabled) return;
+          const target = (p.regions || []).find(r => r.count < 3) || p.regions[0];
+          const added = addToRegion(p, target, 1);
+          hNotes.push(`${p.name}: ${added ? `+1 ${target.resource} (${target.count}/3)` : `${target.name} 3/3`}`);
+        });
+        harvestSummary = ` Harvest: ${hNotes.join(" • ")}.`;
+      }
+
+      let drewCardMsg = "";
+      if (eventFace.drawsEvent) {
+        if (!state.deck || state.deck.length === 0) state.deck = makeDeck();
+        const drawn = state.deck.pop();
+        if (drawn) {
+          cur.hand = [...(cur.hand || []), drawn];
+          drewCardMsg = ` Drew Event Card: ${drawn.name}.`;
+        }
+      }
+
+      const prodText = prodNotes.length
+        ? `Prod #${prodRoll}: ${prodNotes.join(" • ")}.`
+        : `Prod #${prodRoll}: No matching regions.`;
+
+      state.expTitle = `${eventFace.name} + Die #${prodRoll} — ${eventFace.shortDesc}`;
+      state.expBody = `${brigandSummary}${prodText}${harvestSummary}${drewCardMsg} ${eventFace.plainEnglish}`;
+      state.phase = "PLAY";
+      state.log = `${cur.name} rolled Die #${prodRoll} + ${eventFace.name}.`;
+      saveAndRender();
+    }
+
+    function drawCardAction() {
+      const cur = state.players[state.turnIdx];
+      if (!cur || !cur.enabled || state.phase !== "PLAY" || state.gameOver) return;
+      if (!state.deck || state.deck.length === 0) state.deck = makeDeck();
+      const card = state.deck.pop();
+      if (card) {
+        cur.hand = [...(cur.hand || []), card];
+        state.log = `${cur.name} drew ${card.name}.`;
+      }
+      saveAndRender();
+    }
+
+    function playCardAction(cardUid) {
+      const cur = state.players[state.turnIdx];
+      if (!cur || !cur.enabled || state.phase !== "PLAY" || state.gameOver) return;
+      const idx = (cur.hand || []).findIndex(c => c.uid === cardUid);
+      if (idx < 0) return;
+      const card = cur.hand[idx];
+      if (!canAfford(cur, card.cost)) return;
+
+      if (card.type === "REGION") {
+        if (!cur.slots.westRegion) cur.slots.westRegion = { ...card };
+        else cur.slots.eastRegion = { ...card };
+      } else if (card.type === "BUILDING") {
+        if (!cur.slots.westBot) cur.slots.westBot = { ...card };
+        else if (!cur.slots.eastBot) cur.slots.eastBot = { ...card };
+        else {
+          if ((cur.slots.westBot.vp || 0) <= (cur.slots.eastBot.vp || 0)) cur.slots.westBot = { ...card };
+          else cur.slots.eastBot = { ...card };
+        }
+      }
+
+      spendCost(cur, card.cost);
+      if (card.addRoad) cur.roads = (cur.roads || 0) + card.addRoad;
+      if (card.gain) {
+        for (const [k, v] of Object.entries(card.gain)) {
+          addResourceToPlayer(cur, k, Number(v) || 0);
+        }
+      }
+      if (card.onPlayOre) {
+        addResourceToPlayer(cur, "ore", Number(card.onPlayOre) || 0);
+      }
+      if (card.draw) {
+        for (let i = 0; i < card.draw; i++) {
+          if (!state.deck || state.deck.length === 0) state.deck = makeDeck();
+          const drawn = state.deck.pop();
+          if (drawn) cur.hand.push(drawn);
+        }
+      }
+      if (card.steal) {
+        const opp = state.players.find(p => p.seat !== cur.seat && p.enabled);
+        if (opp) {
+          for (let i = 0; i < card.steal; i++) {
+            const avail = Object.keys(opp.res).filter(k => (opp.res[k] || 0) > 0);
+            if (!avail.length) break;
+            const k = avail[Math.floor(Math.random() * avail.length)];
+            spendResourceFromPlayer(opp, k, 1);
+            addResourceToPlayer(cur, k, 1);
+          }
+        }
+      }
+      if (card.bonusRoll) {
+        const resKeys = ["brick", "lumber", "wool", "grain", "ore"];
+        const rk = resKeys[Math.floor(Math.random() * resKeys.length)];
+        addResourceToPlayer(cur, rk, 1);
+      }
+
+      cur.hand.splice(idx, 1);
+      state.log = `${cur.name} played ${card.name}.`;
+      checkWin(cur);
+      saveAndRender();
+    }
+
+    function endTurnAction() {
+      if (state.gameOver || state.phase === "ROLL") return;
+      const prev = state.players[state.turnIdx];
+      checkWin(prev);
+      if (state.gameOver) { saveAndRender(); return; }
+      state.turnIdx = nextEnabledTurnIdx();
+      state.turnNum += 1;
+      state.phase = "ROLL";
+      const nextP = state.players[state.turnIdx];
+      state.log = `${nextP.name}'s turn (Turn ${state.turnNum}) — roll dice!`;
+      saveAndRender();
+    }
+
+    function scheduleBot() {
+      if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+      if (state.gameOver) return;
+      const cur = state.players[state.turnIdx];
+      if (!cur || !cur.enabled || !cur.isBot) return;
+
+      botTimer = setTimeout(() => {
+        if (state.gameOver) return;
+        const p = state.players[state.turnIdx];
+        if (!p || !p.enabled || !p.isBot) return;
+        if (state.phase === "ROLL") {
+          rollDiceAction();
+          return;
+        }
+        const affordable = (p.hand || []).find(c => canAfford(p, c.cost));
+        if (affordable) {
+          playCardAction(affordable.uid);
+          return;
+        }
+        if ((p.hand || []).length < 4) {
+          drawCardAction();
+          return;
+        }
+        endTurnAction();
+      }, 650);
+    }
+
+    function renderProdDie(val) {
+      const face = document.getElementById("prodDieFace");
+      face.innerHTML = "";
+      const activeIndices = val ? PIP_POSITIONS[val] : [];
+      for (let i = 0; i < 9; i++) {
+        const cell = document.createElement("div");
+        if (activeIndices.includes(i)) {
+          const pip = document.createElement("div");
+          pip.className = "pip";
+          cell.appendChild(pip);
+        }
+        face.appendChild(cell);
+      }
+      document.getElementById("prodDieCaption").textContent = val ? `Rolled ${val}` : "Roll: —";
+    }
+
+    function renderPlayerPanel(el, pl, isBottom) {
+      const vp = computeVp(pl);
+      const isCurTurn = state.players[state.turnIdx]?.seat === pl.seat && !state.gameOver;
+      const canEditRegions = canControlSeat(pl);
+      const interactive = isBottom && canEditRegions && isCurTurn && state.phase === "PLAY";
+
+      const regionsHtml = `
+        <div class="regions-grid">
+          ${(pl.regions || []).map(reg => {
+            const isMatch = state.lastProdRoll === reg.pip;
+            const isFull = (reg.count || 0) >= 3;
+            const rotDeg = ((reg.count || 0) % 4) * 90;
+            return `
+              <div class="region-tile${isMatch ? " matched-roll" : ""}${isFull ? " full-cap" : ""}">
+                <div class="region-art-wrap">
+                  <img src="./assets/catan/${reg.file}" alt="${reg.name}" class="rot-${rotDeg}"
+                       onerror="this.parentElement.classList.add('img-missing')" />
+                  <div class="region-fallback">${reg.name}<br>(${reg.file})</div>
+                  <span class="pip-badge">#${reg.pip}</span>
+                  <span class="cap-badge">${reg.count}/3</span>
+                </div>
+                <div class="region-foot">
+                  <div class="region-foot-top">
+                    <span>${reg.name}</span>
+                    <span class="meta">${reg.resource} (${rotDeg}°)</span>
+                  </div>
+                  <div class="region-step-btns">
+                    <button type="button" data-reg-seat="${pl.seat}" data-reg-id="${reg.id}" data-delta="-1" ${!canEditRegions || reg.count <= 0 ? "disabled" : ""}>-1</button>
+                    <button type="button" data-reg-seat="${pl.seat}" data-reg-id="${reg.id}" data-delta="1" ${!canEditRegions || reg.count >= 3 ? "disabled" : ""}>+1</button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join("")}
         </div>
-        <div class="region-actions">
-          <button onclick="adjustRegion('${reg.id}', -1)" ${reg.count <= 0 ? "disabled" : ""}>-1</button>
-          <button onclick="adjustRegion('${reg.id}', 1)" ${reg.count >= 3 ? "disabled" : ""}>+1</button>
+      `;
+
+      const renderSlot = (slotObj, label) => {
+        if (!slotObj) {
+          return `<div class="slot-box"><div>${label}</div></div>`;
+        }
+        const storeSym = slotObj.store && RESOURCE_META[slotObj.store]
+          ? ` <span class="sym-pip ${slotObj.store}">${RESOURCE_META[slotObj.store].sym}</span>`
+          : "";
+        const thumb = slotObj.slug
+          ? `<img class="slot-art-img" src="./assets/catan/${slotObj.slug}.png" alt="${slotObj.name}" loading="lazy" onerror="this.style.display='none';" />`
+          : "";
+        return `
+          <div class="slot-box filled">
+            <div class="slot-header">
+              ${thumb}
+              <div>
+                <div class="card-tag">${slotObj.type} • +${slotObj.vp || 0} VP${storeSym}</div>
+                <div style="font-weight:900;">${slotObj.name}</div>
+                <div class="slot-desc">${slotObj.desc || ""}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      };
+
+      const handHtml = isBottom ? `
+        <div>
+          <div class="meta" style="font-weight:800;">Your Hand (${(pl.hand || []).length}) — tap art to inspect</div>
+          <div class="hand-grid">
+            ${(pl.hand || []).map(c => {
+              const ok = interactive && canAfford(pl, c.cost);
+              const typeClass = String(c.type || "ACTION").toLowerCase();
+              return `
+                <div class="card-item${ok ? " playable" : ""}">
+                  <div>
+                    <div class="card-head">
+                      <span class="card-tag">${c.type}</span>
+                      <span class="card-vp-badge">+${c.vp || 0} VP</span>
+                    </div>
+                    <div class="card-art-strip ${typeClass}" style="margin-top:6px;">
+                      ${renderArtThumb(c)}
+                      <div class="card-name">${c.name}</div>
+                      ${c.story ? `<div class="card-story">${c.story}</div>` : ""}
+                      <div class="card-desc">${c.desc}</div>
+                    </div>
+                  </div>
+                  <div>
+                    ${renderCostSymbols(c.cost)}
+                    <button class="btn ${ok ? "primary" : ""}" style="width:100%;padding:5px 8px;font-size:0.72rem;" ${ok ? "" : "disabled"} data-uid="${c.uid}">Play Card</button>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
         </div>
-      </div>
-    `;
-    grid.appendChild(tile);
-  });
-}
+      ` : "";
 
-function renderLog() {
-  const box = document.getElementById("turnLog");
-  box.innerHTML = state.logs
-    .map(item => `<div class="log-entry"><strong>T${item.turn}:</strong> ${item.msg}</div>`)
-    .join("");
-}
+      el.className = `duel-panel${isCurTurn ? " active-duel" : ""}`;
+      el.style.borderColor = isCurTurn ? (pl.color || "var(--lime)") : "rgba(255,255,255,0.16)";
+      el.innerHTML = `
+        <div class="row">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong style="color:${pl.color || "#f8fafc"};">${pl.name}${pl.isBot ? " 🤖" : ""}</strong>
+            <span class="pill">${vp} VP</span>
+            ${!isBottom ? `<span class="meta">Hand: ${(pl.hand || []).length}</span>` : ""}
+          </div>
+          <div class="res-bar">
+            ${renderResourceChip("brick", pl.res.brick)}
+            ${renderResourceChip("lumber", pl.res.lumber)}
+            ${renderResourceChip("wool", pl.res.wool)}
+            ${renderResourceChip("grain", pl.res.grain)}
+            ${renderResourceChip("ore", pl.res.ore)}
+          </div>
+        </div>
+        ${regionsHtml}
+        <div class="board-area">
+          <div class="side-col">
+            ${renderSlot(pl.slots.westRegion, "West Region")}
+            <div class="slot-stack">
+              ${renderSlot(pl.slots.westBot, "West Bot Slot")}
+            </div>
+          </div>
+          <div class="road-box">
+            <div>🛣️ Road</div>
+            <div>+${pl.roads || 0}</div>
+          </div>
+          <div class="side-col">
+            <div class="slot-stack">
+              ${renderSlot(pl.slots.eastTop, "East Top Slot")}
+              ${renderSlot(pl.slots.eastBot, "East Bot Slot")}
+            </div>
+            ${renderSlot(pl.slots.eastRegion, "East Region")}
+          </div>
+        </div>
+        ${handHtml}
+      `;
 
-function renderAll() {
-  const activeP = state.players[state.activePlayer];
-  document.getElementById("turnIndicator").textContent =
-    `Turn ${state.turn} • ${activeP.name} • ${state.phase} Phase`;
-  document.getElementById("rollCountLabel").textContent =
-    state.lastProdRoll ? `Last Die: ${state.lastProdRoll}` : "No roll yet";
-  document.getElementById("eventDeckCount").textContent =
-    `Event Deck: ${state.eventDeck.length}`;
+      el.querySelectorAll("button[data-reg-id]").forEach(btn => {
+        btn.onclick = () => {
+          const seatNum = Number(btn.getAttribute("data-reg-seat"));
+          const regId = btn.getAttribute("data-reg-id");
+          const delta = Number(btn.getAttribute("data-delta"));
+          const targetPlayer = state.players.find(p => p.seat === seatNum);
+          if (!targetPlayer || !canControlSeat(targetPlayer)) return;
+          const reg = (targetPlayer.regions || []).find(r => r.id === regId);
+          if (!reg) return;
+          const changed = addToRegion(targetPlayer, reg, delta);
+          if (changed !== 0) {
+            state.log = `${targetPlayer.name} adjusted ${reg.name} (${reg.count}/3).`;
+            saveAndRender();
+          }
+        };
+      });
 
-  document.getElementById("btnRollDice").disabled = state.phase !== "ROLL";
-  document.getElementById("btnEndTurn").disabled = state.phase !== "ACTION";
-  document.getElementById("btnDrawEventCard").disabled = !state.pendingEventDraw;
+      if (isBottom) {
+        el.querySelectorAll("button[data-uid]").forEach(btn => {
+          btn.onclick = () => playCardAction(btn.getAttribute("data-uid"));
+        });
+        el.querySelectorAll("[data-preview-id]").forEach(node => {
+          node.onclick = () => openCardModal(node.getAttribute("data-preview-id"));
+        });
+      }
+    }
 
-  renderProdDie(state.lastProdRoll);
-  renderPlayerTabs();
-  renderRegions();
-  renderLog();
-}
+    function render() {
+      const seatsGrid = document.getElementById("seats-grid");
+      seatsGrid.innerHTML = "";
+      const enabledCount = state.players.filter(p => p.enabled).length;
 
-function resetGame() {
-  state = {
-    turn: 1,
-    activePlayer: 0,
-    viewedPlayer: 0,
-    phase: "ROLL",
-    lastProdRoll: null,
-    lastEventFace: null,
-    pendingEventDraw: false,
-    yuleTriggeredThisTurn: false,
-    eventDeck: [...INITIAL_EVENT_CARDS],
-    eventDiscard: [],
-    players: [
-      { name: "Player 1 (You)", vp: 3, settlements: 2, regions: makeRegions() },
-      { name: "Player 2 (Rival)", vp: 3, settlements: 2, regions: makeRegions() }
-    ],
-    logs: []
-  };
-  document.getElementById("eventDieImg").src = `${ASSET_BASE}/dice_out_dice-event-1.png`;
-  document.getElementById("eventDieCaption").textContent = "Ready to Roll";
-  document.getElementById("rollExplanation").classList.remove("is-brigand");
-  document.getElementById("eventDieBox").classList.remove("brigand-alert");
-  document.getElementById("rollExpTitle").textContent = "How a Roll Works";
-  document.getElementById("rollExpBody").innerHTML =
-    "Click <strong>Roll Dice</strong> to roll both dice. First, any <strong>Brigand Attack</strong> triggers before production. Next, matching <strong>Production Die</strong> regions gain +1 resource (up to 3 max per region).";
-  addLog("Match started. Roll both dice to begin Turn 1.");
-  renderAll();
-}
+      state.players.forEach((p, idx) => {
+        const isMine = Boolean(p.enabled && !p.isBot && p.claimedBy && p.claimedBy === deviceId);
+        const vp = computeVp(p);
+        const label = !p.enabled
+          ? "Seat OFF"
+          : p.isBot
+            ? `Bot: ${p.name}`
+            : p.claimedBy
+              ? `Taken by ${p.name}`
+              : "Open Seat";
 
-document.getElementById("btnRollDice").addEventListener("click", rollDice);
-document.getElementById("btnDrawEventCard").addEventListener("click", drawEventCard);
-document.getElementById("btnQuickTrade").addEventListener("click", quickBankTrade);
-document.getElementById("btnBuildSettlement").addEventListener("click", buildSettlement);
-document.getElementById("btnEndTurn").addEventListener("click", endActionPhase);
-document.getElementById("btnResetGame").addEventListener("click", resetGame);
+        const card = document.createElement("div");
+        card.className = `seat-card${!p.enabled ? " seat-off" : ""}${p.enabled && idx === state.turnIdx && !state.gameOver ? " active-turn" : ""}${state.gameOver && p.seat === state.winnerSeat ? " winner" : ""}`;
+        card.innerHTML = `
+          <div class="row">
+            <strong style="color:${p.color}">${p.name}</strong>
+            <span class="pill">${vp}/8 VP</span>
+          </div>
+          <div class="row">
+            <span class="pill">${label}</span>
+          </div>
+          <div class="color-row">
+            <span>Color</span>
+            <input class="color-picker" type="color" value="${p.color || DEFAULT_COLORS[idx]}" aria-label="${p.name} color" ${!p.enabled ? "disabled" : ""} />
+          </div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button class="btn seat-btn${!p.enabled ? " seat-off-btn" : ""}" style="padding:3px 8px;font-size:0.72rem;" ${p.enabled && enabledCount <= 1 ? "disabled" : ""}>${p.enabled ? "Seat: ON" : "Seat: OFF"}</button>
+            <button class="btn claim-btn" style="padding:3px 8px;font-size:0.72rem;" ${!p.enabled || isMine ? "disabled" : ""}>Claim</button>
+            <button class="btn unclaim-btn" style="padding:3px 8px;font-size:0.72rem;" ${!isMine ? "disabled" : ""}>Unclaim</button>
+            <button class="btn bot-btn${p.isBot ? " bot-on" : ""}" style="padding:3px 8px;font-size:0.72rem;" ${!p.enabled ? "disabled" : ""}>${p.isBot ? "Bot: ON" : "Bot: OFF"}</button>
+          </div>
+        `;
 
-resetGame();
-</script>
+        card.querySelector(".color-picker").oninput = e => {
+          if (!p.enabled) return;
+          p.color = e.target.value;
+          saveAndRender();
+        };
+        card.querySelector(".seat-btn").onclick = () => {
+          p.enabled = !p.enabled;
+          if (!p.enabled) p.isBot = false;
+          if (state.turnIdx === idx) state.turnIdx = idx === 0 ? 1 : 0;
+          saveAndRender();
+        };
+        card.querySelector(".claim-btn").onclick = () => {
+          const nm = playerName || prompt("Enter your name:", `Player ${p.seat}`) || `Player ${p.seat}`;
+          playerName = nm.trim();
+          try { localStorage.setItem("family_hub_player_name", playerName); } catch (_) {}
+          applyHeader();
+          p.isBot = false;
+          p.claimedBy = deviceId;
+          p.name = playerName;
+          saveAndRender();
+        };
+        card.querySelector(".unclaim-btn").onclick = () => {
+          if (!isMine) return;
+          p.claimedBy = "";
+          p.isBot = false;
+          p.name = `Seat ${p.seat}`;
+          saveAndRender();
+        };
+        card.querySelector(".bot-btn").onclick = () => {
+          p.isBot = !p.isBot;
+          p.claimedBy = "";
+          p.name = p.isBot ? BOT_NAMES[idx % BOT_NAMES.length] : `Seat ${p.seat}`;
+          saveAndRender();
+        };
+        seatsGrid.appendChild(card);
+      });
+
+      const cur = state.players[state.turnIdx] || state.players[0];
+      const opp = state.players[state.turnIdx === 0 ? 1 : 0];
+      const humanTurn = !state.gameOver && canControlSeat(cur);
+
+      renderProdDie(state.lastProdRoll);
+      const eventImg = document.getElementById("eventDieImg");
+      eventImg.src = state.lastEventImg || "./assets/catan/dice_out_dice-event-1.png";
+      eventImg.alt = state.lastEvent || "Event Die";
+      document.getElementById("eventDieCaption").textContent = state.lastEvent && state.lastEvent !== "—" ? state.lastEvent : "Ready to Roll";
+      document.getElementById("eventDieBox").classList.toggle("brigand-alert", Boolean(state.lastEventIsBrigand));
+      document.getElementById("rollExplanation").classList.toggle("is-brigand", Boolean(state.lastEventIsBrigand));
+      document.getElementById("rollExpTitle").textContent = state.expTitle || "How a Roll Works";
+      document.getElementById("rollExpBody").textContent = state.expBody || "";
+
+      const d = state.deck || [];
+      document.getElementById("seat-status").textContent = state.log || "";
+      document.getElementById("turn-label").textContent = state.gameOver ? "Duel Over" : `Turn ${state.turnNum} • ${cur.name}`;
+      document.getElementById("prod-pill").textContent = `Prod: ${state.lastProd || "—"}`;
+      document.getElementById("event-pill").textContent = `Event: ${state.lastEvent || "—"}`;
+      document.getElementById("deck-rem").textContent = String(d.length);
+      document.getElementById("reg-rem").textContent = String(d.filter(c => c.type === "REGION").length);
+      document.getElementById("bld-rem").textContent = String(d.filter(c => c.type === "BUILDING").length);
+      document.getElementById("act-rem").textContent = String(d.filter(c => c.type === "ACTION").length);
+      document.getElementById("ev-state").textContent = state.phase === "ROLL" ? "Ready" : "Rolled";
+      document.getElementById("duel-log").textContent = state.log || "";
+
+      document.getElementById("roll-btn").disabled = !humanTurn || state.phase !== "ROLL";
+      document.getElementById("draw-card-btn").disabled = !humanTurn || state.phase !== "PLAY";
+      document.getElementById("end-turn-btn").disabled = !humanTurn || state.phase === "ROLL";
+
+      const winBanner = document.getElementById("win-banner");
+      if (state.gameOver && state.winnerSeat) {
+        winBanner.classList.add("show");
+        const w = state.players.find(p => p.seat === state.winnerSeat);
+        document.getElementById("win-title").textContent = `🏆 Winner: ${w ? w.name : `Seat ${state.winnerSeat}`}`;
+        document.getElementById("win-sub").textContent = state.log || "Reached 8 VP!";
+      } else {
+        winBanner.classList.remove("show");
+      }
+
+      renderPlayerPanel(document.getElementById("top-player-panel"), opp, false);
+      renderPlayerPanel(document.getElementById("bottom-player-panel"), cur, true);
+      scheduleBot();
+    }
+
+    document.getElementById("roll-btn").onclick = rollDiceAction;
+    document.getElementById("draw-card-btn").onclick = drawCardAction;
+    document.getElementById("end-turn-btn").onclick = endTurnAction;
+    document.getElementById("reset-seats-btn").onclick = () => {
+      state = freshState(false);
+      state.log = "Seats reset to Open Seat.";
+      saveAndRender();
+    };
+    document.getElementById("new-duel-btn").onclick = () => {
+      state = freshState(true, state.players);
+      saveAndRender();
+    };
+    document.getElementById("play-again-btn").onclick = () => {
+      state = freshState(true, state.players);
+      saveAndRender();
+    };
+
+    render();
+
+    import("../firebase-config.js")
+      .then(mod => {
+        if (!mod || typeof mod.ref !== "function" || typeof mod.onValue !== "function") return;
+        fbMod = mod;
+        const parsedRoom = typeof mod.getRoomCodeFromURL === "function"
+          ? (mod.getRoomCodeFromURL() || "").toUpperCase()
+          : urlRoom;
+        if (parsedRoom) roomCode = parsedRoom;
+        applyHeader();
+        useRoomSync = Boolean(roomCode && mod.isFirebaseConfigured && mod.db);
+        if (useRoomSync) {
+          const gameRef = mod.ref(fbMod.db, `rooms/${roomCode}/games/rivals-catan/state`);
+          mod.onValue(gameRef, snap => {
+            const remote = snap.val();
+            if (remote && Array.isArray(remote.players) && (Number(remote.updatedAt) || 0) > (Number(state.updatedAt) || 0)) {
+              state = { ...freshState(false), ...remote, players: normalizePlayers(remote.players) };
+              render();
+            }
+          });
+        }
+      })
+      .catch(() => {});
+  </script>
 </body>
 </html>
