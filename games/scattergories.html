@@ -228,40 +228,110 @@
       const LETTERS = "ABCDEFGHIJKLMNOPRSTW".split("");
       const ROUND_SECONDS = 90;
 
-      const CATEGORIES = [
-        "A boy's name", "A girl's name", "An animal", "A food", "A city or town",
-        "Something in a kitchen", "A movie title", "A song or band", "A sport or game",
-        "A cartoon character", "Something cold", "A vegetable", "A fruit",
-        "Something you wear", "A job or occupation", "A school subject",
-        "Something at a beach", "A vacation spot", "A sweet or dessert",
-        "Something that flies", "A tool", "A type of drink", "A hobby",
-        "Something in a car", "A fictional creature", "A book title",
-        "Something found in a park", "A holiday item", "A board game or card game",
-        "Something shiny", "A household chore", "A reptile or amphibian"
-      ];
-
-      const BOT_WORD_BANK = {
-        A: ["Apple", "Austin", "Alligator", "Apron", "Avatar", "Almond", "Astronaut", "Archery"],
-        B: ["Banana", "Boston", "Bear", "Blender", "Batman", "Broccoli", "Baker", "Baseball"],
-        C: ["Cookie", "Chicago", "Cheetah", "Cup", "Cinderella", "Carrot", "Chef", "Chess"],
-        D: ["Donut", "Dallas", "Dolphin", "Dish", "Dumbo", "Date", "Doctor", "Darts"],
-        E: ["Egg", "El Paso", "Eagle", "Eraser", "Elf", "Eggplant", "Engineer", "Euchre"],
-        F: ["Fries", "Fargo", "Fox", "Fork", "Frozen", "Fig", "Firefighter", "Football"],
-        G: ["Grapes", "Grinnell", "Giraffe", "Glass", "Garfield", "Garlic", "Gardener", "Golf"],
-        H: ["Honey", "Houston", "Horse", "Hammer", "Hulk", "Hazelnut", "Healer", "Hockey"],
-        I: ["Ice cream", "Iowa City", "Iguana", "Iron", "Inception", "Iceberg", "Illustrator", "Ice skate"],
-        J: ["Jam", "Juneau", "Jaguar", "Jar", "Jumanji", "Jalapeno", "Judge", "Jenga"],
-        K: ["Kiwi", "Kansas City", "Kangaroo", "Kettle", "Kirby", "Kale", "King", "Karate"],
-        L: ["Lemon", "Lincoln", "Lion", "Ladle", "Lilo", "Lettuce", "Lawyer", "Lacrosse"],
-        M: ["Mango", "Miami", "Monkey", "Mug", "Mulan", "Mushroom", "Mechanic", "Monopoly"],
-        N: ["Nachos", "Newton", "Narwhal", "Napkin", "Nemo", "Nutmeg", "Nurse", "Netball"],
-        O: ["Orange", "Omaha", "Otter", "Oven", "Olaf", "Onion", "Optometrist", "Orienteering"],
-        P: ["Pizza", "Phoenix", "Penguin", "Pan", "Pikachu", "Pepper", "Pilot", "Pickleball"],
-        R: ["Ramen", "Reno", "Raccoon", "Rolling pin", "Robin", "Radish", "Ranger", "Rugby"],
-        S: ["Strawberry", "Seattle", "Shark", "Spoon", "Shrek", "Spinach", "Sailor", "Soccer"],
-        T: ["Tacos", "Tampa", "Tiger", "Toaster", "Tarzan", "Tomato", "Teacher", "Tennis"],
-        W: ["Waffles", "Wichita", "Wolf", "Whisk", "Wall-E", "Walnut", "Writer", "Wrestling"]
+      const CATEGORY_BANK = {
+        "A boy's name": {
+          A: ["Aaron", "Adam", "Alex"], B: ["Ben", "Brandon", "Brian"], C: ["Caleb", "Connor", "Cody"],
+          D: ["Daniel", "David", "Dylan"], E: ["Eli", "Ethan", "Evan"], F: ["Felix", "Finn", "Frank"],
+          G: ["Gavin", "George", "Grant"], H: ["Henry", "Hunter", "Hank"], I: ["Ian", "Isaac", "Ivan"],
+          J: ["Jack", "Jacob", "James"], K: ["Kevin", "Kyle", "Keith"], L: ["Liam", "Logan", "Lucas"],
+          M: ["Mason", "Max", "Miles"], N: ["Nathan", "Noah", "Nicholas"], O: ["Oliver", "Owen", "Oscar"],
+          P: ["Patrick", "Paul", "Peter"], R: ["Ryan", "Robert", "Raymie"], S: ["Sam", "Scott", "Sean"],
+          T: ["Thomas", "Tyler", "Trevor"], W: ["Wyatt", "William", "Wesley"]
+        },
+        "A girl's name": {
+          A: ["Abigail", "Amy", "Audrey"], B: ["Bella", "Brooke", "Bailey"], C: ["Chloe", "Claire", "Clara"],
+          D: ["Daisy", "Diana", "Danielle"], E: ["Elena", "Ella", "Emma"], F: ["Faith", "Fiona", "Freya"],
+          G: ["Grace", "Gemma", "Gina"], H: ["Hannah", "Hazel", "Holly"], I: ["Iris", "Ivy", "Isabel"],
+          J: ["Jade", "Jane", "Jasmine"], K: ["Kate", "Kayla", "Kristi"], L: ["Lily", "Lucy", "Luna"],
+          M: ["Maya", "Mia", "Molly"], N: ["Nadia", "Nina", "Nora"], O: ["Olive", "Olivia", "Opal"],
+          P: ["Paige", "Penny", "Piper"], R: ["Rachel", "Rose", "Ruby"], S: ["Sidney", "Sophia", "Stella"],
+          T: ["Tara", "Tessa", "Tina"], W: ["Wendy", "Willow", "Wren"]
+        },
+        "An animal": {
+          A: ["Alligator", "Antelope", "Alpaca"], B: ["Bear", "Bobcat", "Badger"], C: ["Cheetah", "Cougar", "Camel"],
+          D: ["Dolphin", "Deer", "Dingo"], E: ["Eagle", "Elephant", "Elk"], F: ["Fox", "Falcon", "Ferret"],
+          G: ["Giraffe", "Gorilla", "Gazelle"], H: ["Horse", "Hawk", "Hyena"], I: ["Iguana", "Impala", "Ibex"],
+          J: ["Jaguar", "Jackal", "Jay"], K: ["Kangaroo", "Koala", "Komodo dragon"], L: ["Lion", "Leopard", "Lynx"],
+          M: ["Moose", "Monkey", "Manatee"], N: ["Narwhal", "Newt", "Nighthawk"], O: ["Otter", "Owl", "Ocelot"],
+          P: ["Penguin", "Panda", "Panther"], R: ["Raccoon", "Rabbit", "Reindeer"], S: ["Shark", "Squirrel", "Swan"],
+          T: ["Tiger", "Toucan", "Tapir"], W: ["Wolf", "Walrus", "Wolverine"]
+        },
+        "A food": {
+          A: ["Apple pie", "Artichoke", "Avocado"], B: ["Burrito", "Bagel", "Bacon"], C: ["Cheeseburger", "Croissant", "Chili"],
+          D: ["Dumpling", "Donut", "Dip"], E: ["Enchilada", "Eggroll", "Eclair"], F: ["Fajitas", "Falafel", "French toast"],
+          G: ["Gumbo", "Guacamole", "Grilled cheese"], H: ["Hamburger", "Hummus", "Hashbrowns"], I: ["Ice cream", "Italian sub", "Iced donut"],
+          J: ["Jambalaya", "Jalapeno popper", "Jellyroll"], K: ["Kebab", "Kimchi", "Kale salad"], L: ["Lasagna", "Lentil soup", "Lobster roll"],
+          M: ["Meatloaf", "Macaroni", "Muffin"], N: ["Nachos", "Noodles", "Nuggets"], O: ["Omelet", "Onion rings", "Oatmeal"],
+          P: ["Pizza", "Pancakes", "Pretzel"], R: ["Ravioli", "Ribs", "Risotto"], S: ["Spaghetti", "Sushi", "Steak"],
+          T: ["Tacos", "Tamales", "Tuna melt"], W: ["Waffles", "Wings", "Wrap"]
+        },
+        "A city or town": {
+          A: ["Austin", "Atlanta", "Anchorage"], B: ["Boston", "Boise", "Billings"], C: ["Chicago", "Columbus", "Charlotte"],
+          D: ["Denver", "Dallas", "Des Moines"], E: ["Eugene", "El Paso", "Erie"], F: ["Fargo", "Fresno", "Flagstaff"],
+          G: ["Grand Rapids", "Green Bay", "Galveston"], H: ["Houston", "Helena", "Honolulu"], I: ["Indianapolis", "Iowa City", "Ithaca"],
+          J: ["Jackson", "Juneau", "Joplin"], K: ["Kansas City", "Knoxville", "Kalamazoo"], L: ["Lincoln", "Louisville", "Laramie"],
+          M: ["Moline", "Minneapolis", "Madison"], N: ["Newton", "Nashville", "Norfolk"], O: ["Omaha", "Orlando", "Oakland"],
+          P: ["Phoenix", "Portland", "Pittsburgh"], R: ["Raleigh", "Reno", "Richmond"], S: ["Seattle", "Savannah", "Sedona"],
+          T: ["Tampa", "Tucson", "Tulsa"], W: ["Wichita", "Waterloo", "Winston-Salem"]
+        },
+        "Something in a kitchen": {
+          A: ["Apron", "Air fryer", "Aluminum foil"], B: ["Blender", "Bowl", "Baking sheet"], C: ["Colander", "Cutting board", "Can opener"],
+          D: ["Dish towel", "Dish rack", "Dinner plate"], E: ["Egg beater", "Espresso maker", "Electric kettle"], F: ["Frying pan", "Fork", "Food scale"],
+          G: ["Grater", "Garlic press", "Glass jar"], H: ["Hot pad", "Hand mixer", "Honey pot"], I: ["Ice tray", "Ice scoop", "Immersion blender"],
+          J: ["Juicer", "Jar opener", "Jelly spoon"], K: ["Kettle", "Kitchen knife", "Kitchen timer"], L: ["Ladle", "Lemon squeezer", "Lunchbox"],
+          M: ["Measuring cup", "Microwave", "Mixing bowl"], N: ["Napkin holder", "Nutmeg grater", "Noodle strainer"], O: ["Oven mitt", "Oil cruet", "Opener"],
+          P: ["Peeler", "Pot holder", "Pitcher"], R: ["Rolling pin", "Recipe box", "Rice cooker"], S: ["Spatula", "Strainer", "Salt shaker"],
+          T: ["Toaster", "Tongs", "Teapot"], W: ["Whisk", "Wooden spoon", "Waffle iron"]
+        },
+        "A movie title": {
+          A: ["Avatar", "Aladdin", "Amadeus"], B: ["Beetlejuice", "Bambi", "Braveheart"], C: ["Coco", "Cars", "Casablanca"],
+          D: ["Dune", "Dumbo", "Dracula"], E: ["Encanto", "E.T.", "Elf"], F: ["Frozen", "Finding Nemo", "Forrest Gump"],
+          G: ["Gladiator", "Ghostbusters", "Gravity"], H: ["Hook", "Home Alone", "Hercules"], I: ["Inception", "Incredibles", "Interstellar"],
+          J: ["Jurassic Park", "Jumanji", "Jaws"], K: ["King Kong", "Kung Fu Panda", "Knives Out"], L: ["Labyrinth", "Lion King", "Logan"],
+          M: ["Moana", "Matrix", "Memento"], N: ["Narnia", "Nosferatu", "Nope"], O: ["Oppenheimer", "Onward", "Ocean's Eleven"],
+          P: ["Psycho", "Pinocchio", "Parasite"], R: ["Ratatouille", "Rocky", "Rango"], S: ["Shrek", "Star Wars", "Speed"],
+          T: ["Toy Story", "Titanic", "Twister"], W: ["WALL-E", "Whiplash", "Willy Wonka"]
+        },
+        "A song or band": {
+          A: ["ABBA", "Aerosmith", "Alien Ant Farm"], B: ["Blink-182", "Blondie", "Boston"], C: ["Coldplay", "Creed", "Carly Rae Jepsen"],
+          D: ["DNCE", "Daft Punk", "Def Leppard"], E: ["Eagles", "Ellie Goulding", "Elvis"], F: ["Fleetwood Mac", "Foo Fighters", "Fun."],
+          G: ["Gorillaz", "Green Day", "Genesis"], H: ["Heart", "Hoobastank", "Hall & Oates"], I: ["INXS", " Incubus", "Imagine Dragons"],
+          J: ["Journey", "Joan Jett", "Jamiroquai"], K: ["Kansas", "Korn", "Killers"], L: ["Led Zeppelin", "Lorde", "Lit"],
+          M: ["Muse", "Maroon 5", "Missy Elliott"], N: ["Nickelback", "Nirvana", "No Doubt"], O: ["Oasis", "Outkast", "Offspring"],
+          P: ["Paramore", "Prince", "Pearl Jam"], R: ["Radiohead", "R.E.M.", "Rush"], S: ["Sublime", "Sting", "Smash Mouth"],
+          T: ["Talking Heads", "Toto", "Train"], W: ["Weezer", "Wham!", "War"]
+        },
+        "A sport or game": {
+          A: ["Archery", "Air hockey", "Arm wrestling"], B: ["Baseball", "Basketball", "Badminton"], C: ["Chess", "Cricket", "Curling"],
+          D: ["Darts", "Dodgeball", "Disc golf"], E: ["Equestrian", "Esports", "Enduro"], F: ["Football", "Fencing", "Foosball"],
+          G: ["Golf", "Gymnastics", "Go"], H: ["Hockey", "Handball", "Horseshoes"], I: ["Ice skating", "Indoor soccer", "Ironman"],
+          J: ["Jenga", "Judo", "Jai alai"], K: ["Karate", "Kayaking", "Kickball"], L: ["Lacrosse", "Lawn bowls", "Luge"],
+          M: ["Mancala", "Marathon", "Motocross"], N: ["Netball", "Nine-ball", "Nordic skiing"], O: ["Orienteering", "Obstacle course", "Othello"],
+          P: ["Pickleball", "Polo", "Ping pong"], R: ["Rugby", "Rowing", "Racquetball"], S: ["Soccer", "Softball", "Swimming"],
+          T: ["Tennis", "Track", "Table tennis"], W: ["Wrestling", "Water polo", "Wakeboarding"]
+        },
+        "A cartoon character": {
+          A: ["Aang", "Alvin", "Aqua Teen"], B: ["Bugs Bunny", "Bart Simpson", "Bob Belcher"], C: ["Charlie Brown", "Coyote", "CatDog"],
+          D: ["Daffy Duck", "Dexter", "Dipper Pines"], E: ["Elroy Jetson", "Ed", "Elmer Fudd"], F: ["Fred Flintstone", "Finn", "Ferb"],
+          G: ["Goofy", "Garfield", "Goku"], H: ["Homer Simpson", "He-Man", "Huckleberry Hound"], I: ["Invader Zim", "Iago", "Inspector Gadget"],
+          J: ["Johnny Bravo", "Jerry Mouse", "Judy Jetson"], K: ["Kirby", "Kim Possible", "Kronk"], L: ["Lisa Simpson", "Lilo", "Leela"],
+          M: ["Mickey Mouse", "Morty", "Marge Simpson"], N: ["Naruto", "Nemo", "Ned Flanders"], O: ["Olaf", "Optimus Prime", "Oggy"],
+          P: ["Pikachu", "Popeye", "Phineas"], R: ["Road Runner", "Scooby-Doo", "Rick Sanchez"], S: ["Scooby-Doo", "SpongeBob", "Shaggy"],
+          T: ["Tom Cat", "Tweety", "Tigger"], W: ["Wile E. Coyote", "Woody Woodpecker", "Wendy Corduroy"]
+        }
       };
+
+      const FALLBACK_BY_LETTER = {
+        A: ["Anchor", "Atlas", "Acorn"], B: ["Bell", "Bridge", "Boat"], C: ["Compass", "Crown", "Castle"],
+        D: ["Diamond", "Drum", "Dragon"], E: ["Emerald", "Echo", "Engine"], F: ["Feather", "Fountain", "Flag"],
+        G: ["Glacier", "Guitar", "Goblet"], H: ["Harbor", "Hourglass", "Helmet"], I: ["Island", "Ivory", "Icicle"],
+        J: ["Jewel", "Jester", "Jet"], K: ["Key", "Knight", " Kite"], L: ["Lantern", "Lighthouse", "Lute"],
+        M: ["Mirror", "Magnet", "Medal"], N: ["Nebula", "Needle", "Nomad"], O: ["Oasis", "Orbit", "Obsidian"],
+        P: ["Prism", "Pendulum", "Pavilion"], R: ["Riddle", "Relic", "River"], S: ["Shadow", "Shield", "Sundial"],
+        T: ["Torch", "Talisman", "Telescope"], W: ["Whistle", "Windmill", "Waterfall"]
+      };
+
+      const CATEGORIES = Object.keys(CATEGORY_BANK);
 
       const params = new URLSearchParams(window.location.search);
       const roomCode = (params.get("room") || "").trim().toUpperCase();
@@ -332,11 +402,16 @@
         if (window.__scattSync) window.__scattSync.push(state);
       }
 
+      function getBotAnswerForCategory(category, letter, seatIdx) {
+        const catMap = CATEGORY_BANK[category];
+        const choices = (catMap && catMap[letter]) || FALLBACK_BY_LETTER[letter] || ["Apple", "Ball", "Cat"];
+        return choices[seatIdx % choices.length].trim();
+      }
+
       function fillBotAnswers() {
-        const bank = BOT_WORD_BANK[state.letter] || ["Apple", "Ball", "Cat", "Dog", "Echo", "Fish", "Goat", "Hat"];
         state.players.forEach((p, sIdx) => {
           if (!p.enabled || !p.isBot) return;
-          p.answers = state.categories.map((_, cIdx) => bank[(cIdx + sIdx) % bank.length]);
+          p.answers = state.categories.map((cat) => getBotAnswerForCategory(cat, state.letter, sIdx));
         });
       }
 
