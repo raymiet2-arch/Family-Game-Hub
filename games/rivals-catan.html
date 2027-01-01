@@ -432,7 +432,7 @@
     .res-sym.grain  { background: var(--res-grain); color: #1e293b; text-shadow: none; }
     .res-sym.ore    { background: var(--res-ore); }
 
-    /* 6 Starting Region Tiles (0-3 Cap + Layered Rotating Outer & Fixed Center) */
+    /* 6 Starting Region Tiles (0-3 Cap, Upright Artwork) */
     .regions-grid {
       display: grid;
       grid-template-columns: repeat(6, 1fr);
@@ -447,10 +447,9 @@
     }
 
     @keyframes diceRollPulse {
-      0% { transform: scale(1) rotate(0deg); }
-      35% { transform: scale(1.04) rotate(-2deg); }
-      70% { transform: scale(1.02) rotate(2deg); }
-      100% { transform: scale(1) rotate(0deg); }
+      0% { transform: scale(1); }
+      40% { transform: scale(1.03); }
+      100% { transform: scale(1); }
     }
 
     .region-tile {
@@ -464,7 +463,7 @@
     }
 
     .region-tile.roll-changed {
-      animation: diceRollPulse 0.55s ease;
+      animation: diceRollPulse 0.45s ease;
       border-color: var(--cyan);
       box-shadow: 0 0 16px rgba(56, 189, 248, 0.45);
     }
@@ -489,40 +488,11 @@
       justify-content: center;
     }
 
-    .region-rot-layer {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: transform;
-    }
-
-    .region-rot-layer img {
+    .region-art-wrap img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
-    }
-
-    .region-center-lock {
-      position: relative;
-      z-index: 2;
-      width: 42px;
-      height: 42px;
-      border-radius: 11px;
-      background: rgba(15, 23, 42, 0.84);
-      border: 2px solid rgba(251, 191, 36, 0.78);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 900;
-      pointer-events: none;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
-    }
-
-    .region-center-lock .center-amt {
-      font-size: 1rem;
-      color: #fde68a;
     }
 
     .region-fallback {
@@ -538,7 +508,7 @@
       text-align: center;
     }
 
-    .region-art-wrap.img-missing .region-rot-layer { display: none; }
+    .region-art-wrap.img-missing img { display: none; }
     .region-art-wrap.img-missing .region-fallback { display: flex; }
 
     .pip-badge, .cap-badge {
@@ -1176,11 +1146,6 @@
       return reg.count || 0;
     }
 
-    function getRegionRotationDeg(pl, reg) {
-      const amt = getResourceAmount(pl, reg);
-      return (Math.max(0, Number(amt) || 0) % 4) * 90;
-    }
-
     function addToRegion(pl, regionObj, delta) {
       if (!regionObj) return 0;
       const before = regionObj.count || 0;
@@ -1383,7 +1348,7 @@
         deck,
         turnNum: 1,
         turnIdx: firstIdx,
-        phase: "ROLL", // ROLL | PLAY | END
+        phase: "ROLL",
         lastProdRoll: null,
         lastProd: "—",
         lastEvent: "—",
@@ -1726,18 +1691,12 @@
             const isMatch = state.lastProdRoll === reg.pip;
             const isFull = (reg.count || 0) >= 3;
             const resAmt = getResourceAmount(pl, reg);
-            const rotDeg = getRegionRotationDeg(pl, reg);
             const wasChanged = changedSet.has(`${pl.seat}:${reg.id}`);
             return `
-              <div class="region-tile${isMatch ? " matched-roll" : ""}${isFull ? " full-cap" : ""}${wasChanged ? " roll-changed" : ""}" data-anim-key="${state.rollSeq || 0}-${resAmt}-${rotDeg}">
+              <div class="region-tile${isMatch ? " matched-roll" : ""}${isFull ? " full-cap" : ""}${wasChanged ? " roll-changed" : ""}" data-anim-key="${state.rollSeq || 0}-${resAmt}">
                 <div class="region-art-wrap">
-                  <div class="region-rot-layer" style="transform: rotate(${rotDeg}deg);" data-rot-deg="${rotDeg}">
-                    <img src="./assets/catan/${reg.file}" alt="${reg.name}"
-                         onerror="this.parentElement.parentElement.classList.add('img-missing')" />
-                  </div>
-                  <div class="region-center-lock">
-                    <span class="center-amt">${resAmt}</span>
-                  </div>
+                  <img src="./assets/catan/${reg.file}" alt="${reg.name}"
+                       onerror="this.parentElement.classList.add('img-missing')" />
                   <div class="region-fallback">${reg.name}<br>(${reg.file})</div>
                   <span class="pip-badge">#${reg.pip}</span>
                   <span class="cap-badge">${reg.count}/3</span>
