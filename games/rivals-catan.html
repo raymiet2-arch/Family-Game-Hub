@@ -504,19 +504,6 @@
       display: block;
     }
 
-    .region-north-tick {
-      position: absolute;
-      top: 0;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 24px;
-      height: 6px;
-      border-radius: 0 0 6px 6px;
-      background: var(--amber);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
-      pointer-events: none;
-    }
-
     .region-center-lock {
       position: relative;
       z-index: 2;
@@ -905,7 +892,7 @@
         <div class="roll-explanation" id="rollExplanation">
           <div class="roll-explanation-title" id="rollExpTitle">How a Roll Works</div>
           <div class="roll-explanation-body" id="rollExpBody">
-            Click <strong>Roll Dice</strong> to roll both dice. Region cards rotate 90° per resource held and update whenever dice rolls or cards change your resources.
+            Click <strong>Roll Dice</strong> to roll both dice. Region counters update whenever dice rolls or cards change your resources.
           </div>
         </div>
       </div>
@@ -1405,7 +1392,7 @@
         changedRegionKeys: [],
         rollSeq: 0,
         expTitle: "How a Roll Works",
-        expBody: "Click Roll Dice to roll both dice. Region cards rotate 90° per resource held and update whenever dice rolls or cards change your resources.",
+        expBody: "Click Roll Dice to roll both dice. Region counters update whenever dice rolls or cards change your resources.",
         log: "Duel started! First to 8 VP wins.",
         gameOver: false,
         winnerSeat: 0,
@@ -1747,7 +1734,6 @@
                   <div class="region-rot-layer" style="transform: rotate(${rotDeg}deg);" data-rot-deg="${rotDeg}">
                     <img src="./assets/catan/${reg.file}" alt="${reg.name}"
                          onerror="this.parentElement.parentElement.classList.add('img-missing')" />
-                    <span class="region-north-tick"></span>
                   </div>
                   <div class="region-center-lock">
                     <span class="center-amt">${resAmt}</span>
