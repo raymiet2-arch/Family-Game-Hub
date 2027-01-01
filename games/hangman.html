@@ -36,6 +36,7 @@
       cursor: pointer; color: #f8fafc; background: rgba(255, 255, 255, 0.14); text-decoration: none;
       touch-action: manipulation;
     }
+    .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.22); }
     .btn.primary { background: linear-gradient(135deg, var(--cyan), var(--lime)); color: #0f172a; border: none; }
     .btn.claimed { background: rgba(52, 211, 153, 0.24); border-color: var(--lime); }
     .btn.bot-on { background: rgba(251, 191, 36, 0.24); border-color: var(--amber); color: var(--amber); }
@@ -49,7 +50,7 @@
       border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px;
     }
     .score-card.lead { border-color: var(--lime); }
-    .score-card.active-role { box-shadow: 0 0 10px rgba(251, 191, 36, 0.3); }
+    .score-card.active-role { box-shadow: 0 0 10px rgba(251, 191, 36, 0.3); border-color: var(--amber); }
     .score-num { font-size: 1.25rem; font-weight: 950; color: var(--lime); }
     .spot-controls { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
     .stage { display: grid; grid-template-columns: 220px 1fr; gap: 16px; align-items: center; }
@@ -190,12 +191,11 @@
   </div>
 
   <script type="module">
-    import { createMatchId, reportVerifiedGameWin } from "./fgh-match-reporter.js";
-
     const GAME_KEY = "hangman";
     const MAX_WRONG = 6;
     const WINS_NEEDED = 2;
     const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+    const BOT_NAMES = { 1: "Word Bot", 2: "Guess Bot" };
     const BOT_WORD_BANK = [
       { word: "GALAXY", hint: "Space • Millions of stars" },
       { word: "CAMPFIRE", hint: "Outdoors • Marshmallows & sparks" },
@@ -204,6 +204,20 @@
       { word: "MARATHON", hint: "Running • Long distance race" },
       { word: "VOLCANO", hint: "Earth • Molten rock & ash" }
     ];
+
+    let reportVerifiedGameWin = null;
+    let createMatchId = (prefix = GAME_KEY) => `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+    import("./fgh-match-reporter.js")
+      .then(mod => {
+        if (mod && typeof mod.reportVerifiedGameWin === "function") {
+          reportVerifiedGameWin = mod.reportVerifiedGameWin;
+        }
+        if (mod && typeof mod.createMatchId === "function") {
+          createMatchId = mod.createMatchId;
+        }
+      })
+      .catch(() => {});
 
     const urlParams = new URLSearchParams(window.location.search);
     const urlRoom = (urlParams.get("room") || "").trim().toUpperCase();
@@ -222,11 +236,6 @@
       localStorage.setItem("family_hub_device_id", deviceId);
     } catch (_) {}
 
-    let seats = { 1: null, 2: null };
-    let botSeats = { 1: false, 2: false };
-    let hideSecretInput = true;
-    let botTimer = null;
-
     function applyRoomHeader() {
       const badge = document.getElementById("room-badge");
       const hubLink = document.getElementById("back-hub");
@@ -244,34 +253,80 @@
     }
     applyRoomHeader();
 
+    function defaultSeatList() {
+      return [
+        { seat: 1, enabled: true, claimedBy: "", isBot: false, name: "Player 1" },
+        { seat: 2, enabled: true, claimedBy: "", isBot: false, name: "Player 2" }
+      ];
+    }
+
+    function normalizeSeatList(list) {
+      const base = defaultSeatList();
+      if (!Array.isArray(list) || list.length === 0) return base;
+      return [1, 2].map((num, idx) => {
+        const found = list.find(item => Number(item && item.seat) === num) || list[idx] || {};
+        const isBot = Boolean(found.isBot);
+        const claimedBy = typeof found.claimedBy === "string" ? found.claimedBy : "";
+        const rawName = typeof found.name === "string" && found.name.trim() ? found.name.trim() : "";
+        const name = rawName || (isBot ? BOT_NAMES[num] : `Player ${num}`);
+        return {
+          seat: num,
+          enabled: found.enabled !== false,
+          claimedBy,
+          isBot,
+          name
+        };
+      });
+    }
+
+    let seatList = defaultSeatList();
+    let hideSecretInput = true;
+    let botTimer = null;
+    let rosterUpdatedAt = 0;
+
+    function getSeatObj(spot) {
+      return seatList.find(s => s.seat === spot) || defaultSeatList()[spot - 1];
+    }
+
     function spotDisplayName(spot) {
-      if (botSeats[spot]) return `Bot ${spot}`;
-      if (seats[spot] === deviceId && hubPlayerName) return hubPlayerName;
-      return `Player ${spot}`;
+      const obj = getSeatObj(spot);
+      if (obj.isBot) return obj.name || BOT_NAMES[spot];
+      if (obj.claimedBy === deviceId && hubPlayerName) return hubPlayerName;
+      return obj.name || `Player ${spot}`;
     }
 
     function mySpot() {
-      if (seats[1] === deviceId && !botSeats[1]) return 1;
-      if (seats[2] === deviceId && !botSeats[2]) return 2;
+      const s1 = getSeatObj(1);
+      const s2 = getSeatObj(2);
+      if (s1.claimedBy === deviceId && !s1.isBot) return 1;
+      if (s2.claimedBy === deviceId && !s2.isBot) return 2;
       return 0;
     }
 
     function anyHumanClaimed() {
-      return Boolean((seats[1] && !botSeats[1]) || (seats[2] && !botSeats[2]));
+      return [1, 2].some(num => {
+        const s = getSeatObj(num);
+        return Boolean(s.claimedBy) && !s.isBot;
+      });
     }
 
     function canActAsRole(roleSeat) {
-      if (botSeats[roleSeat]) return false;
+      const roleObj = getSeatObj(roleSeat);
+      if (!roleObj || !roleObj.enabled || roleObj.isBot) return false;
       const me = mySpot();
       if (me) return me === roleSeat;
       if (useRoomSync && anyHumanClaimed()) return false;
       return true;
     }
 
-    function freshRound(roundNum, setterSeat, scores, matchWinner = 0, existingMatchId = "") {
+    function freshRound(roundNum, setterSeat, scores, matchWinner = 0, existingMatchId = "", seatSnapshot = seatList) {
       const guesserSeat = setterSeat === 1 ? 2 : 1;
+      const names = seatSnapshot || defaultSeatList();
+      const setterName = names.find(s => s.seat === setterSeat)?.name || `Player ${setterSeat}`;
+      const guesserName = names.find(s => s.seat === guesserSeat)?.name || `Player ${guesserSeat}`;
       return {
         matchId: existingMatchId || createMatchId(GAME_KEY),
+        winReported: false,
         round: roundNum,
         setter: setterSeat,
         guesser: guesserSeat,
@@ -283,35 +338,116 @@
         scores: { 1: scores[1] || 0, 2: scores[2] || 0 },
         roundWinner: 0,
         matchWinner,
-        status: `Round ${roundNum} of 3: ${spotDisplayName(setterSeat)}, pick a secret word for ${spotDisplayName(guesserSeat)}!`,
+        status: `Round ${roundNum} of 3: ${setterName}, pick a secret word for ${guesserName}!`,
         updatedAt: Date.now()
       };
     }
 
     let state = freshRound(1, 1, { 1: 0, 2: 0 }, 0);
 
+    function loadLocalPersistence() {
+      const keySuffix = roomCode || "local";
+      try {
+        const rawRoster = localStorage.getItem(`hangman_roster_${keySuffix}`);
+        if (rawRoster) {
+          const parsedRoster = JSON.parse(rawRoster);
+          if (parsedRoster && Array.isArray(parsedRoster.seats)) {
+            seatList = normalizeSeatList(parsedRoster.seats);
+            rosterUpdatedAt = Number(parsedRoster.updatedAt) || 0;
+          }
+        }
+      } catch (_) {}
+
+      try {
+        const rawState = localStorage.getItem(`hangman_state_${keySuffix}`);
+        if (rawState) {
+          const parsedState = JSON.parse(rawState);
+          if (parsedState && parsedState.scores) {
+            state = {
+              ...freshRound(1, 1, { 1: 0, 2: 0 }, 0, parsedState.matchId || createMatchId(GAME_KEY), seatList),
+              ...parsedState,
+              scores: { 1: parsedState.scores[1] || 0, 2: parsedState.scores[2] || 0 },
+              guessed: Array.isArray(parsedState.guessed) ? parsedState.guessed : []
+            };
+          }
+        }
+      } catch (_) {}
+    }
+
+    function saveLocalPersistence() {
+      const keySuffix = roomCode || "local";
+      try {
+        localStorage.setItem(`hangman_roster_${keySuffix}`, JSON.stringify({
+          seats: seatList,
+          updatedAt: rosterUpdatedAt || Date.now()
+        }));
+      } catch (_) {}
+      try {
+        localStorage.setItem(`hangman_state_${keySuffix}`, JSON.stringify(state));
+      } catch (_) {}
+    }
+
+    function emitVerifiedMatchFallback(payload) {
+      try {
+        localStorage.setItem(`fgh_verified_match_${payload.matchId}`, JSON.stringify(payload));
+      } catch (_) {}
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: "FGH_VERIFIED_MATCH", payload }, "*");
+        }
+      } catch (_) {}
+      if (useRoomSync && fb && typeof fb.set === "function" && typeof fb.ref === "function") {
+        fb.set(fb.ref(fb.db, `rooms/${roomCode}/verifiedMatches/${payload.matchId}`), payload).catch(() => {});
+      }
+    }
+
     function maybeReportMatchWin(winnerSpot) {
-      if (!winnerSpot) return;
+      if (!winnerSpot || state.winReported) return;
+      state.winReported = true;
       const loserSpot = winnerSpot === 1 ? 2 : 1;
-      reportVerifiedGameWin({
+      const winnerName = spotDisplayName(winnerSpot);
+      const loserName = spotDisplayName(loserSpot);
+      const matchId = state.matchId || createMatchId(GAME_KEY);
+
+      if (typeof reportVerifiedGameWin === "function") {
+        reportVerifiedGameWin({
+          gameKey: GAME_KEY,
+          matchId,
+          winnerName,
+          loserNames: [loserName],
+          roomCode,
+          fbMod: fb,
+          useRoomSync
+        });
+      }
+
+      emitVerifiedMatchFallback({
+        matchId,
         gameKey: GAME_KEY,
-        matchId: state.matchId,
-        winnerName: spotDisplayName(winnerSpot),
-        loserNames: [spotDisplayName(loserSpot)],
-        roomCode,
-        fbMod: fb,
-        useRoomSync
+        winner: winnerName,
+        losers: [loserName],
+        recordedAt: Date.now()
       });
     }
 
     function syncRoster() {
+      rosterUpdatedAt = Date.now();
+      saveLocalPersistence();
       if (useRoomSync && fb && typeof fb.set === "function" && typeof fb.ref === "function") {
-        fb.set(fb.ref(fb.db, "rooms/" + roomCode + "/games/hangman/seats"), seats).catch(() => {});
-        fb.set(fb.ref(fb.db, "rooms/" + roomCode + "/games/hangman/bots"), botSeats).catch(() => {});
+        const legacySeats = { 1: getSeatObj(1).claimedBy || null, 2: getSeatObj(2).claimedBy || null };
+        const legacyBots = { 1: Boolean(getSeatObj(1).isBot), 2: Boolean(getSeatObj(2).isBot) };
+        fb.set(fb.ref(fb.db, "rooms/" + roomCode + "/games/hangman/roster"), {
+          seats: seatList,
+          updatedAt: rosterUpdatedAt
+        }).catch(() => {});
+        fb.set(fb.ref(fb.db, "rooms/" + roomCode + "/games/hangman/seats"), legacySeats).catch(() => {});
+        fb.set(fb.ref(fb.db, "rooms/" + roomCode + "/games/hangman/bots"), legacyBots).catch(() => {});
       }
     }
 
     function syncState() {
+      state.updatedAt = Date.now();
+      saveLocalPersistence();
       render();
       if (useRoomSync && fb && typeof fb.set === "function" && typeof fb.ref === "function") {
         fb.set(fb.ref(fb.db, "rooms/" + roomCode + "/games/hangman/state"), state).catch(() => {});
@@ -323,8 +459,7 @@
         clearTimeout(botTimer);
         botTimer = null;
       }
-      seats = { 1: null, 2: null };
-      botSeats = { 1: false, 2: false };
+      seatList = defaultSeatList();
       syncRoster();
       render();
     }
@@ -445,52 +580,81 @@
       if (state.phase !== "roundOver" || state.matchWinner) return;
       const nextRoundNum = Math.min(3, (state.round || 1) + 1);
       const nextSetter = state.setter === 1 ? 2 : 1;
-      state = freshRound(nextRoundNum, nextSetter, state.scores, 0, state.matchId || createMatchId(GAME_KEY));
+      state = freshRound(nextRoundNum, nextSetter, state.scores, 0, state.matchId || createMatchId(GAME_KEY), seatList);
       syncState();
     }
 
     function swapRolesCurrentRound() {
       if (state.matchWinner) return;
       const nextSetter = state.setter === 1 ? 2 : 1;
-      state = freshRound(state.round || 1, nextSetter, state.scores, 0, state.matchId || createMatchId(GAME_KEY));
+      state = freshRound(state.round || 1, nextSetter, state.scores, 0, state.matchId || createMatchId(GAME_KEY), seatList);
       syncState();
     }
 
     function startNewMatch() {
-      state = freshRound(1, 1, { 1: 0, 2: 0 }, 0, createMatchId(GAME_KEY));
+      state = freshRound(1, 1, { 1: 0, 2: 0 }, 0, createMatchId(GAME_KEY), seatList);
       syncState();
     }
 
     function toggleClaimSpot(spot) {
-      const owner = seats[spot];
+      const target = getSeatObj(spot);
+      const owner = target.claimedBy;
       if (owner && owner !== deviceId) return;
-      const other = spot === 1 ? 2 : 1;
-      const nextSeats = { ...seats };
-      const nextBots = { ...botSeats };
 
-      if (owner === deviceId) {
-        nextSeats[spot] = null;
-      } else {
-        if (nextSeats[other] === deviceId) nextSeats[other] = null;
-        nextSeats[spot] = deviceId;
-        nextBots[spot] = false;
-      }
+      const otherSpot = spot === 1 ? 2 : 1;
+      const otherObj = getSeatObj(otherSpot);
 
-      seats = nextSeats;
-      botSeats = nextBots;
+      seatList = seatList.map(item => {
+        if (item.seat === spot) {
+          if (owner === deviceId) {
+            return {
+              ...item,
+              claimedBy: "",
+              isBot: false,
+              name: `Player ${spot}`
+            };
+          }
+          const customName = (hubPlayerName || "").trim() || `Player ${spot}`;
+          try { localStorage.setItem("family_hub_player_name", customName); } catch (_) {}
+          applyRoomHeader();
+          return {
+            ...item,
+            enabled: true,
+            claimedBy: deviceId,
+            isBot: false,
+            name: customName
+          };
+        }
+        if (owner !== deviceId && item.seat === otherSpot && otherObj.claimedBy === deviceId) {
+          return {
+            ...item,
+            claimedBy: "",
+            name: item.isBot ? BOT_NAMES[otherSpot] : `Player ${otherSpot}`
+          };
+        }
+        return item;
+      });
+
       syncRoster();
       render();
     }
 
     function toggleBotSpot(spot) {
-      const owner = seats[spot];
-      if (owner && owner !== deviceId) return;
-      const nextBotOn = !botSeats[spot];
-      const nextBots = { ...botSeats, [spot]: nextBotOn };
-      const nextSeats = { ...seats };
-      if (nextBotOn && nextSeats[spot] === deviceId) nextSeats[spot] = null;
-      botSeats = nextBots;
-      seats = nextSeats;
+      const target = getSeatObj(spot);
+      if (target.claimedBy && target.claimedBy !== deviceId) return;
+      const nextBotOn = !target.isBot;
+
+      seatList = seatList.map(item => {
+        if (item.seat !== spot) return item;
+        return {
+          ...item,
+          enabled: true,
+          isBot: nextBotOn,
+          claimedBy: nextBotOn ? "" : item.claimedBy,
+          name: nextBotOn ? BOT_NAMES[spot] : `Player ${spot}`
+        };
+      });
+
       syncRoster();
       render();
     }
@@ -506,9 +670,9 @@
 
     function amBotDriver() {
       if (!useRoomSync) return true;
-      const candidates = [1, 2]
-        .filter(s => Boolean(botSeats[s]) && typeof seats[s] === "string" && seats[s].startsWith("dev_"))
-        .map(s => seats[s])
+      const candidates = seatList
+        .filter(s => Boolean(s.isBot) && typeof s.claimedBy === "string" && s.claimedBy.startsWith("dev_"))
+        .map(s => s.claimedBy)
         .sort();
       return candidates.length > 0 && candidates[0] === deviceId;
     }
@@ -521,15 +685,18 @@
       if (state.matchWinner) return;
       if (useRoomSync && !amBotDriver()) return;
 
-      if (state.phase === "setting" && botSeats[state.setter]) {
+      const setterObj = getSeatObj(state.setter);
+      const guesserObj = getSeatObj(state.guesser);
+
+      if (state.phase === "setting" && setterObj && setterObj.isBot) {
         botTimer = setTimeout(() => {
-          if (state.matchWinner || state.phase !== "setting" || !botSeats[state.setter]) return;
+          if (state.matchWinner || state.phase !== "setting" || !getSeatObj(state.setter)?.isBot) return;
           const pick = BOT_WORD_BANK[Math.floor(Math.random() * BOT_WORD_BANK.length)];
           startRoundWithWord(pick.word, pick.hint, true);
         }, 550);
-      } else if (state.phase === "guessing" && botSeats[state.guesser]) {
+      } else if (state.phase === "guessing" && guesserObj && guesserObj.isBot) {
         botTimer = setTimeout(() => {
-          if (state.matchWinner || state.phase !== "guessing" || !botSeats[state.guesser]) return;
+          if (state.matchWinner || state.phase !== "guessing" || !getSeatObj(state.guesser)?.isBot) return;
           const letter = pickBotLetter(state.guessed);
           guessLetter(letter, true);
         }, 620);
@@ -586,20 +753,21 @@
       if (!container || !ownerLabel) return;
       container.innerHTML = "";
 
-      const owner = seats[spot];
-      const isMe = owner === deviceId;
-      const takenByOther = Boolean(owner) && !isMe;
-      const botOn = Boolean(botSeats[spot]);
+      const spotObj = getSeatObj(spot);
+      const owner = spotObj.claimedBy;
+      const isMe = owner === deviceId && !spotObj.isBot;
+      const takenByOther = Boolean(owner) && owner !== deviceId;
+      const botOn = Boolean(spotObj.isBot);
 
       if (botOn) ownerLabel.textContent = "Bot";
       else if (isMe) ownerLabel.textContent = "You";
-      else if (takenByOther) ownerLabel.textContent = "Claimed";
+      else if (takenByOther) ownerLabel.textContent = `Taken by ${spotObj.name}`;
       else ownerLabel.textContent = "Open Spot";
 
       const claimBtn = document.createElement("button");
       claimBtn.type = "button";
       claimBtn.className = "btn" + (isMe ? " claimed" : "");
-      claimBtn.textContent = isMe ? "Release Spot" : (takenByOther ? "Claimed" : "Claim Spot");
+      claimBtn.textContent = isMe ? "Unclaim" : (takenByOther ? "Claimed" : "Claim");
       claimBtn.disabled = takenByOther;
       claimBtn.onclick = () => toggleClaimSpot(spot);
 
@@ -719,6 +887,7 @@
       scheduleBotTurn();
     }
 
+    loadLocalPersistence();
     render();
 
     import("../firebase-config.js")
@@ -728,29 +897,56 @@
         const parsedRoom = typeof mod.getRoomCodeFromURL === "function"
           ? (mod.getRoomCodeFromURL() || "").toUpperCase()
           : urlRoom;
-        if (parsedRoom) roomCode = parsedRoom;
+        if (parsedRoom && parsedRoom !== roomCode) {
+          roomCode = parsedRoom;
+          loadLocalPersistence();
+        }
         applyRoomHeader();
         useRoomSync = Boolean(roomCode && mod.isFirebaseConfigured && mod.db);
         render();
 
         if (useRoomSync) {
+          mod.onValue(mod.ref(mod.db, "rooms/" + roomCode + "/games/hangman/roster"), snap => {
+            const remoteRoster = snap.val();
+            if (remoteRoster && Array.isArray(remoteRoster.seats) && (Number(remoteRoster.updatedAt) || 0) >= rosterUpdatedAt) {
+              rosterUpdatedAt = Number(remoteRoster.updatedAt) || Date.now();
+              seatList = normalizeSeatList(remoteRoster.seats);
+              saveLocalPersistence();
+              render();
+            }
+          });
           mod.onValue(mod.ref(mod.db, "rooms/" + roomCode + "/games/hangman/seats"), snap => {
-            seats = { 1: null, 2: null, ...(snap.val() || {}) };
+            const legacySeats = snap.val() || {};
+            if (rosterUpdatedAt > 0) return;
+            seatList = seatList.map(item => ({
+              ...item,
+              claimedBy: typeof legacySeats[item.seat] === "string" ? legacySeats[item.seat] : item.claimedBy
+            }));
             render();
           });
           mod.onValue(mod.ref(mod.db, "rooms/" + roomCode + "/games/hangman/bots"), snap => {
-            botSeats = { 1: false, 2: false, ...(snap.val() || {}) };
+            const legacyBots = snap.val() || {};
+            if (rosterUpdatedAt > 0) return;
+            seatList = seatList.map(item => {
+              const isBot = Boolean(legacyBots[item.seat]);
+              return {
+                ...item,
+                isBot,
+                name: isBot ? BOT_NAMES[item.seat] : `Player ${item.seat}`
+              };
+            });
             render();
           });
           mod.onValue(mod.ref(mod.db, "rooms/" + roomCode + "/games/hangman/state"), snap => {
             const remote = snap.val();
-            if (remote && remote.scores) {
+            if (remote && remote.scores && (Number(remote.updatedAt) || 0) > (Number(state.updatedAt) || 0)) {
               state = {
-                ...freshRound(1, 1, { 1: 0, 2: 0 }, 0, remote.matchId || state.matchId || createMatchId(GAME_KEY)),
+                ...freshRound(1, 1, { 1: 0, 2: 0 }, 0, remote.matchId || state.matchId || createMatchId(GAME_KEY), seatList),
                 ...remote,
                 scores: { 1: remote.scores[1] || 0, 2: remote.scores[2] || 0 },
                 guessed: Array.isArray(remote.guessed) ? remote.guessed : []
               };
+              saveLocalPersistence();
               render();
             }
           });
