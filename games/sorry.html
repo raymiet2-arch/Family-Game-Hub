@@ -109,7 +109,7 @@
 
     .game-layout {
       display: grid;
-      grid-template-columns: minmax(310px, 560px) minmax(250px, 1fr);
+      grid-template-columns: minmax(310px, 560px) minmax(260px, 1fr);
       gap: 12px;
       align-items: start;
     }
@@ -144,7 +144,7 @@
       align-items: center;
       justify-content: center;
       position: relative;
-      font-size: 0.62rem;
+      font-size: 0.56rem;
       font-weight: 900;
       cursor: default;
     }
@@ -156,6 +156,12 @@
     .cell.track:hover {
       border-color: rgba(251, 191, 36, 0.75);
     }
+    .cell.slide-1 { background: rgba(251, 113, 133, 0.22); border-bottom: 3px solid var(--p1); cursor: pointer; }
+    .cell.slide-2 { background: rgba(56, 189, 248, 0.22); border-right: 3px solid var(--p2); cursor: pointer; }
+    .cell.slide-3 { background: rgba(251, 191, 36, 0.22); border-top: 3px solid var(--p3); cursor: pointer; }
+    .cell.slide-4 { background: rgba(52, 211, 153, 0.22); border-left: 3px solid var(--p4); cursor: pointer; }
+    .cell.slide-tip { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45); }
+
     .cell.safe-1 { background: rgba(251, 113, 133, 0.28); border: 1px solid var(--p1); cursor: pointer; }
     .cell.safe-2 { background: rgba(56, 189, 248, 0.28); border: 1px solid var(--p2); cursor: pointer; }
     .cell.safe-3 { background: rgba(251, 191, 36, 0.28); border: 1px solid var(--p3); cursor: pointer; }
@@ -235,6 +241,37 @@
       flex-direction: column;
       gap: 10px;
     }
+    .split-box {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: rgba(30, 41, 59, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .split-box.show { display: flex; }
+    .split-chips {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .split-chip {
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(15, 23, 42, 0.85);
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .split-chip.active {
+      background: rgba(56, 189, 248, 0.28);
+      border-color: var(--cyan);
+      color: #bae6fd;
+    }
+
     .pawn-list {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -307,7 +344,7 @@
       <div class="panel board-stage">
         <div class="row" style="width:100%;max-width:520px;">
           <strong id="turn-banner">Seat 1's turn</strong>
-          <span id="goal-banner" class="meta" style="font-weight:800;">Get all 3 pawns Home</span>
+          <span id="goal-banner" class="meta" style="font-weight:800;">Get all 3 pawns Home • Slides &amp; Split-7 enabled</span>
         </div>
         <div id="sorry-grid" class="sorry-grid"></div>
       </div>
@@ -328,6 +365,12 @@
           <button id="pass-btn" class="btn alt" type="button" disabled>Pass Turn</button>
         </div>
 
+        <div id="split-box" class="split-box">
+          <div class="meta" style="font-weight:800;color:#bae6fd;">Card 7 Split (pick a split, then move pawns):</div>
+          <div id="split-chips" class="split-chips"></div>
+          <div id="split-progress" class="meta"></div>
+        </div>
+
         <div>
           <div class="meta" style="font-weight:800;">Your 3 Pawns (tap a pawn or highlighted square):</div>
           <div id="pawn-list" class="pawn-list"></div>
@@ -344,7 +387,7 @@
   <script type="module">
     const SEAT_COUNT = 4;
     const PAWNS_PER_PLAYER = 3;
-    const TRACK_LEN = 60; // 15 per side on a 16x16 grid
+    const TRACK_LEN = 60;
     const SAFE_LEN = 5;
     const BOT_NAMES = ["Card Bot", "Pawn Bot", "Slide Bot", "Home Bot"];
     const PLAYER_COLORS = { 1: "#fb7185", 2: "#38bdf8", 3: "#fbbf24", 4: "#34d399" };
@@ -358,6 +401,25 @@
 
     const START_TRACK_IDX = { 1: 4, 2: 19, 3: 34, 4: 49 };
     const SAFE_ENTRY_TRACK_IDX = { 1: 2, 2: 17, 3: 32, 4: 47 };
+
+    // Slide spans on the 60-space perimeter track
+    const SLIDE_SPANS = [
+      { owner: 1, start: 1,  end: 4  },
+      { owner: 1, start: 9,  end: 13 },
+      { owner: 2, start: 16, end: 19 },
+      { owner: 2, start: 24, end: 28 },
+      { owner: 3, start: 31, end: 34 },
+      { owner: 3, start: 39, end: 43 },
+      { owner: 4, start: 46, end: 49 },
+      { owner: 4, start: 54, end: 58 }
+    ];
+
+    const SLIDE_BY_POS = new Map();
+    for (const sp of SLIDE_SPANS) {
+      for (let idx = sp.start; idx <= sp.end; idx++) {
+        SLIDE_BY_POS.set(idx, { owner: sp.owner, end: sp.end, isTip: idx === sp.end });
+      }
+    }
 
     const SAFE_COORDS = {
       1: [[1,2],[2,2],[3,2],[4,2],[5,2]],
@@ -382,14 +444,14 @@
 
     const CARD_META = {
       1:  { label: "1",     desc: "Move a pawn forward 1, or leave Start." },
-      2:  { label: "2",     desc: "Move a pawn forward 2, or leave Start." },
+      2:  { label: "2",     desc: "Move a pawn forward 2, or leave Start. (+1 turn)" },
       3:  { label: "3",     desc: "Move a pawn forward 3." },
       4:  { label: "4",     desc: "Move a pawn backward 4." },
       5:  { label: "5",     desc: "Move a pawn forward 5." },
-      7:  { label: "7",     desc: "Move a pawn forward 7." },
+      7:  { label: "7",     desc: "Move forward 7 or split 7 across two pawns." },
       8:  { label: "8",     desc: "Move a pawn forward 8." },
       10: { label: "10",    desc: "Move forward 10 (or back 1)." },
-      11: { label: "11",    desc: "Move forward 11 or swap with an opponent." },
+      11: { label: "11",    desc: "Move forward 11." },
       12: { label: "12",    desc: "Move a pawn forward 12." },
       "S":{ label: "SORRY!",desc: "Take a pawn from Start and bump an opponent!" }
     };
@@ -437,8 +499,8 @@
         id: `p${seatNum}_${idx + 1}`,
         player: seatNum,
         slot: idx,
-        zone: "start", // "start" | "track" | "safe" | "home"
-        pos: -1 // track index (0..59) or safe index (0..4)
+        zone: "start",
+        pos: -1
       }));
     }
 
@@ -459,8 +521,8 @@
       return {
         players,
         deck: buildDeck(),
-        discard: [],
         currentCard: null,
+        splitPlan: null, // { parts: [a, b], stepIdx: 0, usedPawnIds: [] }
         turnIdx: firstIdx,
         gameOver: false,
         winnerSeat: 0,
@@ -522,33 +584,92 @@
       return HOME_COORDS[pawn.player];
     }
 
-    function isSameSquare(a, b) {
-      return a.zone === b.zone && a.pos === b.pos && (a.zone !== "safe" || a.player === b.player);
-    }
-
     function stepsToSafeEntry(playerNum, trackPos) {
       const entry = SAFE_ENTRY_TRACK_IDX[playerNum];
       return ((entry - trackPos) % TRACK_LEN + TRACK_LEN) % TRACK_LEN;
     }
 
-    function getLegalMovesForPawn(playerObj, pawn, card) {
+    function resolveTrackDestination(playerObj, pawn, destPos) {
+      const pNum = playerObj.seat;
+      const bumpedPawns = [];
+      const slide = SLIDE_BY_POS.get(destPos);
+
+      // Own color slide sends pawn back to Start
+      if (slide && slide.owner === pNum) {
+        return {
+          targetZone: "start",
+          targetPos: -1,
+          bumpedPawns: [],
+          selfSlidToStart: true,
+          label: "Own slide → Start!"
+        };
+      }
+
+      const finalTrackPos = slide ? slide.end : destPos;
+
+      // If sliding across spaces, bump any opponent pawns along the slide span
+      if (slide && slide.end >= destPos) {
+        for (const otherP of state.players) {
+          if (!otherP.enabled || otherP.seat === pNum) continue;
+          for (const op of otherP.pawns) {
+            if (op.zone === "track" && op.pos >= destPos && op.pos <= slide.end) {
+              bumpedPawns.push(op);
+            }
+          }
+        }
+      } else {
+        for (const otherP of state.players) {
+          if (!otherP.enabled || otherP.seat === pNum) continue;
+          for (const op of otherP.pawns) {
+            if (op.zone === "track" && op.pos === finalTrackPos) {
+              bumpedPawns.push(op);
+            }
+          }
+        }
+      }
+
+      // Check if a friendly pawn already occupies finalTrackPos
+      const friendlyBlocked = playerObj.pawns.some(pk => pk !== pawn && pk.zone === "track" && pk.pos === finalTrackPos);
+      if (friendlyBlocked) return null;
+
+      return {
+        targetZone: "track",
+        targetPos: finalTrackPos,
+        bumpedPawns,
+        selfSlidToStart: false,
+        label: slide ? `Slide to ${finalTrackPos + 1}` : `Track ${finalTrackPos + 1}`
+      };
+    }
+
+    function getLegalMovesForStep(playerObj, pawn, card, splitPlan = null) {
       if (!card || state.gameOver) return [];
       const pNum = playerObj.seat;
-      const moves = [];
+
+      // Active split-7 step
+      if (splitPlan && Array.isArray(splitPlan.parts)) {
+        if (splitPlan.usedPawnIds && splitPlan.usedPawnIds.includes(pawn.id)) return [];
+        const stepSteps = splitPlan.parts[splitPlan.stepIdx];
+        if (!stepSteps) return [];
+        return getSingleStepForwardMoves(playerObj, pawn, stepSteps, `Split ${stepSteps}`);
+      }
 
       if (card === "S") {
+        const moves = [];
         if (pawn.zone === "start") {
           for (const otherP of state.players) {
             if (!otherP.enabled || otherP.seat === pNum) continue;
             for (const oppPawn of otherP.pawns) {
               if (oppPawn.zone === "track") {
+                const res = resolveTrackDestination(playerObj, pawn, oppPawn.pos);
+                if (!res) continue;
+                const allBumps = new Set([oppPawn, ...res.bumpedPawns]);
                 moves.push({
                   kind: "sorry",
                   pawn,
-                  targetZone: "track",
-                  targetPos: oppPawn.pos,
-                  targetPlayer: oppPawn.player,
-                  bumpPawn: oppPawn,
+                  targetZone: res.targetZone,
+                  targetPos: res.targetPos,
+                  bumpedPawns: Array.from(allBumps),
+                  selfSlidToStart: res.selfSlidToStart,
                   label: `Sorry! Bump ${otherP.name}`
                 });
               }
@@ -563,25 +684,19 @@
       if (pawn.zone === "start") {
         if (card === 1 || card === 2) {
           const startPos = START_TRACK_IDX[pNum];
-          const friendlyThere = playerObj.pawns.some(pk => pk !== pawn && pk.zone === "track" && pk.pos === startPos);
-          if (!friendlyThere) {
-            let bumpPawn = null;
-            for (const otherP of state.players) {
-              if (!otherP.enabled || otherP.seat === pNum) continue;
-              const hit = otherP.pawns.find(op => op.zone === "track" && op.pos === startPos);
-              if (hit) bumpPawn = hit;
-            }
-            moves.push({
-              kind: "leave_start",
-              pawn,
-              targetZone: "track",
-              targetPos: startPos,
-              bumpPawn,
-              label: `Leave Start`
-            });
-          }
+          const res = resolveTrackDestination(playerObj, pawn, startPos);
+          if (!res) return [];
+          return [{
+            kind: "leave_start",
+            pawn,
+            targetZone: res.targetZone,
+            targetPos: res.targetPos,
+            bumpedPawns: res.bumpedPawns,
+            selfSlidToStart: res.selfSlidToStart,
+            label: "Leave Start"
+          }];
         }
-        return moves;
+        return [];
       }
 
       if (pawn.zone === "safe") {
@@ -589,97 +704,144 @@
         if (steps <= 0) return [];
         const nextPos = pawn.pos + steps;
         if (nextPos === SAFE_LEN) {
-          moves.push({
-            kind: "enter_home",
-            pawn,
-            targetZone: "home",
-            targetPos: 0,
-            bumpPawn: null,
-            label: `Into Home!`
-          });
-        } else if (nextPos < SAFE_LEN) {
+          return [{ kind: "enter_home", pawn, targetZone: "home", targetPos: 0, bumpedPawns: [], label: "Into Home!" }];
+        }
+        if (nextPos < SAFE_LEN) {
           const occupied = playerObj.pawns.some(pk => pk !== pawn && pk.zone === "safe" && pk.pos === nextPos);
           if (!occupied) {
-            moves.push({
-              kind: "move_safe",
-              pawn,
-              targetZone: "safe",
-              targetPos: nextPos,
-              bumpPawn: null,
-              label: `Safe +${steps}`
-            });
+            return [{ kind: "move_safe", pawn, targetZone: "safe", targetPos: nextPos, bumpedPawns: [], label: `Safe +${steps}` }];
           }
         }
-        return moves;
+        return [];
       }
 
-      // Pawn is on main track
+      const moves = [];
       const deltas = card === 4 ? [-4] : card === 10 ? [10, -1] : [Number(card)];
       for (const delta of deltas) {
         if (delta > 0) {
-          const distToSafe = stepsToSafeEntry(pNum, pawn.pos);
-          if (delta > distToSafe) {
-            const intoSafe = delta - distToSafe - 1;
-            if (intoSafe === SAFE_LEN) {
-              moves.push({
-                kind: "enter_home",
-                pawn,
-                targetZone: "home",
-                targetPos: 0,
-                bumpPawn: null,
-                label: `Home (+${delta})`
-              });
-            } else if (intoSafe >= 0 && intoSafe < SAFE_LEN) {
-              const occupied = playerObj.pawns.some(pk => pk !== pawn && pk.zone === "safe" && pk.pos === intoSafe);
-              if (!occupied) {
-                moves.push({
-                  kind: "enter_safe",
-                  pawn,
-                  targetZone: "safe",
-                  targetPos: intoSafe,
-                  bumpPawn: null,
-                  label: `Safe +${delta}`
-                });
-              }
-            }
-            continue;
+          const fwdMoves = getSingleStepForwardMoves(playerObj, pawn, delta, `+${delta}`);
+          moves.push(...fwdMoves);
+        } else {
+          const destPos = ((pawn.pos + delta) % TRACK_LEN + TRACK_LEN) % TRACK_LEN;
+          const res = resolveTrackDestination(playerObj, pawn, destPos);
+          if (res) {
+            moves.push({
+              kind: "move_track",
+              pawn,
+              targetZone: res.targetZone,
+              targetPos: res.targetPos,
+              bumpedPawns: res.bumpedPawns,
+              selfSlidToStart: res.selfSlidToStart,
+              label: `${delta}`
+            });
           }
         }
-
-        const destPos = ((pawn.pos + delta) % TRACK_LEN + TRACK_LEN) % TRACK_LEN;
-        const friendlyThere = playerObj.pawns.some(pk => pk !== pawn && pk.zone === "track" && pk.pos === destPos);
-        if (friendlyThere) continue;
-
-        let bumpPawn = null;
-        for (const otherP of state.players) {
-          if (!otherP.enabled || otherP.seat === pNum) continue;
-          const hit = otherP.pawns.find(op => op.zone === "track" && op.pos === destPos);
-          if (hit) bumpPawn = hit;
-        }
-
-        moves.push({
-          kind: "move_track",
-          pawn,
-          targetZone: "track",
-          targetPos: destPos,
-          bumpPawn,
-          label: delta > 0 ? `+${delta}` : `${delta}`
-        });
       }
-
       return moves;
     }
 
-    function playerHasAnyLegalMove(playerObj, card) {
+    function getSingleStepForwardMoves(playerObj, pawn, steps, tagLabel) {
+      const pNum = playerObj.seat;
+      if (pawn.zone === "home" || pawn.zone === "start" || steps <= 0) return [];
+
+      if (pawn.zone === "safe") {
+        const nextPos = pawn.pos + steps;
+        if (nextPos === SAFE_LEN) {
+          return [{ kind: "enter_home", pawn, targetZone: "home", targetPos: 0, bumpedPawns: [], label: `Home (${tagLabel})` }];
+        }
+        if (nextPos < SAFE_LEN) {
+          const occupied = playerObj.pawns.some(pk => pk !== pawn && pk.zone === "safe" && pk.pos === nextPos);
+          if (!occupied) {
+            return [{ kind: "move_safe", pawn, targetZone: "safe", targetPos: nextPos, bumpedPawns: [], label: `Safe (${tagLabel})` }];
+          }
+        }
+        return [];
+      }
+
+      // Pawn is on main track
+      const distToSafe = stepsToSafeEntry(pNum, pawn.pos);
+      if (steps > distToSafe) {
+        const intoSafe = steps - distToSafe - 1;
+        if (intoSafe === SAFE_LEN) {
+          return [{ kind: "enter_home", pawn, targetZone: "home", targetPos: 0, bumpedPawns: [], label: `Home (${tagLabel})` }];
+        }
+        if (intoSafe >= 0 && intoSafe < SAFE_LEN) {
+          const occupied = playerObj.pawns.some(pk => pk !== pawn && pk.zone === "safe" && pk.pos === intoSafe);
+          if (!occupied) {
+            return [{ kind: "enter_safe", pawn, targetZone: "safe", targetPos: intoSafe, bumpedPawns: [], label: `Safe (${tagLabel})` }];
+          }
+        }
+        return [];
+      }
+
+      const destPos = ((pawn.pos + steps) % TRACK_LEN + TRACK_LEN) % TRACK_LEN;
+      const res = resolveTrackDestination(playerObj, pawn, destPos);
+      if (!res) return [];
+      return [{
+        kind: "move_track",
+        pawn,
+        targetZone: res.targetZone,
+        targetPos: res.targetPos,
+        bumpedPawns: res.bumpedPawns,
+        selfSlidToStart: res.selfSlidToStart,
+        label: `${tagLabel}`
+      }];
+    }
+
+    function canExecuteSplitPair(playerObj, a, b) {
+      // Simulate step A on one pawn, then step B on a different pawn
+      for (let i = 0; i < playerObj.pawns.length; i++) {
+        const pwA = playerObj.pawns[i];
+        const movesA = getSingleStepForwardMoves(playerObj, pwA, a, `+${a}`);
+        for (const mA of movesA) {
+          const origZoneA = pwA.zone, origPosA = pwA.pos;
+          const origBumpsA = (mA.bumpedPawns || []).map(bp => ({ bp, zone: bp.zone, pos: bp.pos }));
+          pwA.zone = mA.targetZone;
+          pwA.pos = mA.targetPos;
+          (mA.bumpedPawns || []).forEach(bp => { bp.zone = "start"; bp.pos = -1; });
+
+          let hasSecondMove = false;
+          for (let j = 0; j < playerObj.pawns.length; j++) {
+            if (i === j) continue;
+            const pwB = playerObj.pawns[j];
+            if (getSingleStepForwardMoves(playerObj, pwB, b, `+${b}`).length > 0) {
+              hasSecondMove = true;
+              break;
+            }
+          }
+
+          // Revert simulation
+          pwA.zone = origZoneA;
+          pwA.pos = origPosA;
+          origBumpsA.forEach(({ bp, zone, pos }) => { bp.zone = zone; bp.pos = pos; });
+
+          if (hasSecondMove) return true;
+        }
+      }
+      return false;
+    }
+
+    function playerHasAnyLegalMove(playerObj, card, splitPlan = null) {
       if (!card) return false;
-      return playerObj.pawns.some(pw => getLegalMovesForPawn(playerObj, pw, card).length > 0);
+      if (splitPlan) {
+        return playerObj.pawns.some(pw => getLegalMovesForStep(playerObj, pw, card, splitPlan).length > 0);
+      }
+      if (playerObj.pawns.some(pw => getLegalMovesForStep(playerObj, pw, card, null).length > 0)) {
+        return true;
+      }
+      if (card === 7) {
+        for (const [a, b] of [[1,6],[2,5],[3,4],[4,3],[5,2],[6,1]]) {
+          if (canExecuteSplitPair(playerObj, a, b)) return true;
+        }
+      }
+      return false;
     }
 
     function advanceTurn(extraTurn = false) {
       state.currentCard = null;
+      state.splitPlan = null;
       selectedPawnIdx = 0;
-      if (state.gameOver) return;
-      if (extraTurn) return;
+      if (state.gameOver || extraTurn) return;
 
       let next = (state.turnIdx + 1) % SEAT_COUNT;
       let guard = 0;
@@ -700,9 +862,10 @@
       }
       const card = state.deck.pop();
       state.currentCard = card;
+      state.splitPlan = null;
 
       const label = CARD_META[card]?.label || String(card);
-      if (!playerHasAnyLegalMove(cur, card)) {
+      if (!playerHasAnyLegalMove(cur, card, null)) {
         state.status = `${cur.name} drew ${label} — no legal moves!`;
         pushLog(`${cur.name} drew ${label} (no moves).`);
       } else {
@@ -712,16 +875,29 @@
       saveAndRender();
     }
 
+    function chooseSplitPair(a, b) {
+      const cur = state.players[state.turnIdx];
+      if (state.gameOver || state.currentCard !== 7 || !canDeviceControl(cur)) return;
+      if (!canExecuteSplitPair(cur, a, b)) {
+        state.status = `Split ${a} + ${b} isn't legal with your current pawns.`;
+        render();
+        return;
+      }
+      state.splitPlan = { parts: [a, b], stepIdx: 0, usedPawnIds: [] };
+      state.status = `${cur.name} splitting 7 into ${a} + ${b}: move a pawn ${a} spaces first.`;
+      saveAndRender();
+    }
+
     function executeMove(move) {
       if (!move || state.gameOver) return;
       const cur = state.players[state.turnIdx];
       const pw = move.pawn;
       const card = state.currentCard;
 
-      if (move.bumpPawn) {
-        move.bumpPawn.zone = "start";
-        move.bumpPawn.pos = -1;
-      }
+      (move.bumpedPawns || []).forEach(bp => {
+        bp.zone = "start";
+        bp.pos = -1;
+      });
 
       pw.zone = move.targetZone;
       pw.pos = move.targetPos;
@@ -734,8 +910,24 @@
         state.gameOver = true;
         state.winnerSeat = cur.seat;
         state.currentCard = null;
+        state.splitPlan = null;
         state.status = `🏆 ${cur.name} got all 3 pawns Home and wins Sorry!`;
         pushLog(`🏆 ${cur.name} wins!`);
+        saveAndRender();
+        return;
+      }
+
+      // If mid-split-7, advance to the second half of the split
+      if (state.splitPlan && state.splitPlan.stepIdx === 0) {
+        state.splitPlan.stepIdx = 1;
+        state.splitPlan.usedPawnIds = [...(state.splitPlan.usedPawnIds || []), pw.id];
+        const secondSteps = state.splitPlan.parts[1];
+        if (!playerHasAnyLegalMove(cur, card, state.splitPlan)) {
+          state.status = `${cur.name} moved ${state.splitPlan.parts[0]}, no valid ${secondSteps}-space move left.`;
+          advanceTurn(false);
+        } else {
+          state.status = `${cur.name} moved ${state.splitPlan.parts[0]} — now move another pawn ${secondSteps} spaces!`;
+        }
         saveAndRender();
         return;
       }
@@ -768,14 +960,14 @@
         const p = state.players[state.turnIdx];
         if (!p || !p.enabled || !p.isBot) return;
 
-        if (p.currentCard === null && state.currentCard === null) {
+        if (state.currentCard === null) {
           drawCardAction();
           return;
         }
 
         const allMoves = [];
         p.pawns.forEach(pw => {
-          getLegalMovesForPawn(p, pw, state.currentCard).forEach(m => allMoves.push(m));
+          getLegalMovesForStep(p, pw, state.currentCard, state.splitPlan).forEach(m => allMoves.push(m));
         });
 
         if (allMoves.length === 0) {
@@ -783,8 +975,7 @@
           return;
         }
 
-        // Prefer bumping or entering home when available
-        const priority = allMoves.find(m => m.kind === "enter_home" || m.bumpPawn);
+        const priority = allMoves.find(m => m.kind === "enter_home" || (m.bumpedPawns && m.bumpedPawns.length > 0));
         executeMove(priority || allMoves[Math.floor(Math.random() * allMoves.length)]);
       }, 550);
     }
@@ -796,10 +987,18 @@
       const cur = state.players[state.turnIdx] || state.players[0];
       const humanCanAct = !state.gameOver && canDeviceControl(cur) && state.currentCard !== null;
       const activePawn = humanCanAct && cur.pawns[selectedPawnIdx] ? cur.pawns[selectedPawnIdx] : null;
-      const legalMovesForSelected = activePawn ? getLegalMovesForPawn(cur, activePawn, state.currentCard) : [];
+      const legalMovesForSelected = activePawn ? getLegalMovesForStep(cur, activePawn, state.currentCard, state.splitPlan) : [];
 
       const coordClassMap = new Map();
-      PERIMETER.forEach(([r, c]) => coordClassMap.set(`${r},${c}`, "cell track"));
+      PERIMETER.forEach(([r, c], idx) => {
+        const sl = SLIDE_BY_POS.get(idx);
+        if (sl) {
+          coordClassMap.set(`${r},${c}`, `cell track slide-${sl.owner}${sl.isTip ? " slide-tip" : ""}`);
+        } else {
+          coordClassMap.set(`${r},${c}`, "cell track");
+        }
+      });
+
       for (const s of [1, 2, 3, 4]) {
         SAFE_COORDS[s].forEach(([r, c]) => coordClassMap.set(`${r},${c}`, `cell safe-${s}`));
         const [hr, hc] = HOME_COORDS[s];
@@ -823,6 +1022,7 @@
         if (mv.targetZone === "track") [tr, tc] = PERIMETER[mv.targetPos];
         else if (mv.targetZone === "safe") [tr, tc] = SAFE_COORDS[cur.seat][mv.targetPos];
         else if (mv.targetZone === "home") [tr, tc] = HOME_COORDS[cur.seat];
+        else if (mv.targetZone === "start") [tr, tc] = START_BOX_COORDS[cur.seat][mv.pawn.slot];
         if (tr >= 0 && tc >= 0) targetMoveByCoord.set(`${tr},${tc}`, mv);
       });
 
@@ -835,7 +1035,7 @@
               hub.className = "center-hub";
               hub.innerHTML = `
                 <div style="font-size:0.74rem;font-weight:900;color:var(--amber);letter-spacing:0.06em;">SORRY!</div>
-                <div class="meta" style="font-size:0.7rem;">1–12 &amp; SORRY cards</div>
+                <div class="meta" style="font-size:0.7rem;">1–12 &amp; SORRY • Slides • Split 7</div>
               `;
               frag.appendChild(hub);
             }
@@ -969,10 +1169,35 @@
       document.getElementById("draw-btn").disabled = !humanTurn || state.currentCard !== null;
       document.getElementById("pass-btn").disabled = !humanTurn || state.currentCard === null;
 
+      const splitBox = document.getElementById("split-box");
+      const splitChips = document.getElementById("split-chips");
+      const splitProgress = document.getElementById("split-progress");
+      if (humanTurn && state.currentCard === 7) {
+        splitBox.classList.add("show");
+        splitChips.innerHTML = "";
+        [[1,6],[2,5],[3,4],[4,3],[5,2],[6,1]].forEach(([a, b]) => {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          const isChosen = Boolean(state.splitPlan && state.splitPlan.parts[0] === a && state.splitPlan.parts[1] === b);
+          chip.className = `split-chip${isChosen ? " active" : ""}`;
+          chip.textContent = `${a} + ${b}`;
+          chip.disabled = !canExecuteSplitPair(cur, a, b) && !isChosen;
+          chip.onclick = () => chooseSplitPair(a, b);
+          splitChips.appendChild(chip);
+        });
+        splitProgress.textContent = state.splitPlan
+          ? `Active split: ${state.splitPlan.parts[0]} + ${state.splitPlan.parts[1]} (Step ${state.splitPlan.stepIdx + 1} of 2: move ${state.splitPlan.parts[state.splitPlan.stepIdx]})`
+          : "Full 7 active unless you pick a split pair.";
+      } else {
+        splitBox.classList.remove("show");
+        splitChips.innerHTML = "";
+        splitProgress.textContent = "";
+      }
+
       const pawnListEl = document.getElementById("pawn-list");
       pawnListEl.innerHTML = "";
       cur.pawns.forEach((pw, idx) => {
-        const moves = state.currentCard !== null ? getLegalMovesForPawn(cur, pw, state.currentCard) : [];
+        const moves = state.currentCard !== null ? getLegalMovesForStep(cur, pw, state.currentCard, state.splitPlan) : [];
         const chip = document.createElement("button");
         chip.type = "button";
         chip.className = `pawn-chip${idx === selectedPawnIdx ? " active" : ""}`;
