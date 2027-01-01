@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Catan 2P Card Duel &amp; Custom Cards — Family Game Night Hub</title>
+  <style>
+    :root {
+      --bg-1: #172033;
+      --bg-2: #283655;
+      --card: rgba(15, 23, 42, 0.88);
+      --border: rgba(251, 191, 36, 0.3);
+      --amber: #fbbf24;
+      --cyan: #38bdf8;
+      --lime: #34d399;
+      --rose: #fb7185;
+      --brick: #d97706;
+      --lumber: #15803d;
+      --wool: #65a30d;
+      --grain: #eab308;
+      --ore: #64748b;
+      --gold: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #f8fafc;
+      background: linear-gradient(160deg, var(--bg-1), var(--bg-2));
+    }
+    .wrap {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .top, .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 14px;
+    }
+    .top, .row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.12);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.22); }
+    .btn.primary { background: linear-gradient(135deg, var(--amber), #f59e0b); color: #0f172a; border: none; }
+    .btn.alt { background: linear-gradient(135deg, var(--cyan), var(--lime)); color: #0f172a; border: none; }
+    .btn.danger { background: rgba(244, 63, 94, 0.22); border-color: var(--rose); color: #fecdd3; }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .meta { font-size: 0.82rem; color: rgba(248, 250, 252, 0.82); }
+    .pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+    .board-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      align-items: start;
+    }
+    @media (max-width: 920px) {
+      .board-grid { grid-template-columns: 1fr; }
+    }
+    .player-zone {
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      padding: 12px;
+      background: rgba(15, 23, 42, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .player-zone.active-turn {
+      border-color: var(--lime);
+      box-shadow: 0 0 18px rgba(52, 211, 153, 0.2);
+    }
+    .res-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .res-chip {
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .principality-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .slot-card {
+      min-height: 98px;
+      border-radius: 12px;
+      padding: 8px;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .slot-card.empty {
+      border-style: dashed;
+      background: rgba(15, 23, 42, 0.45);
+      align-items: center;
+      justify-content: center;
+      color: rgba(248, 250, 252, 0.45);
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .card-type-tag {
+      font-size: 0.68rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--cyan);
+    }
+    .card-title {
+      font-size: 0.84rem;
+      font-weight: 900;
+      line-height: 1.2;
+    }
+    .card-effect {
+      font-size: 0.74rem;
+      color: rgba(248, 250, 252, 0.82);
+      line-height: 1.25;
+    }
+    .hand-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .hand-card {
+      width: calc(50% - 4px);
+      min-width: 150px;
+      border-radius: 12px;
+      padding: 9px;
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .dice-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .die-badge {
+      padding: 6px 12px;
+      border-radius: 12px;
+      font-weight: 900;
+      font-size: 0.86rem;
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      color: var(--amber);
+    }
+    .log-box {
+      max-height: 130px;
+      overflow-y: auto;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-size: 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 60;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .field-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field-row label {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--amber);
+    }
+    .field-row input, .field-row select, .field-row textarea {
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(15, 23, 42, 0.75);
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 0.86rem;
+    }
+    .custom-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .custom-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <a id="back-hub" class="btn" href="../index.html">← Hub</a>
+        <strong>🃏 Catan 2P Card Duel</strong>
+        <span id="room-badge" class="pill">Local Mode</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <button id="open-custom-btn" class="btn alt" type="button">🛠️ Custom Card Creator</button>
+        <button id="toggle-bot-btn" class="btn" type="button">🤖 Seat 2: Bot</button>
+        <button id="new-duel-btn" class="btn danger" type="button">New Duel</button>
+      </div>
+    </header>
+
+    <section class="panel">
+      <div class="row">
+        <div class="dice-box">
+          <strong id="turn-banner">Turn 1 • Player 1</strong>
+          <span id="prod-die" class="die-badge">🎲 Prod: —</span>
+          <span id="event-die" class="die-badge">⚡ Event: —</span>
+          <span class="pill" id="vp-goal-pill">Goal: 8 VP</span>
+        </div>
+        <div class="row">
+          <button id="roll-dice-btn" class="btn primary" type="button">Roll Dice</button>
+          <button id="draw-card-btn" class="btn" type="button" disabled>Draw Card</button>
+          <button id="end-turn-btn" class="btn alt" type="button" disabled>End Turn</button>
+        </div>
+      </div>
+      <div id="duel-log" class="log-box" style="margin-top:10px;" aria-live="polite"></div>
+    </section>
+
+    <main class="board-grid">
+      <section id="p0-zone" class="player-zone">
+        <div class="row">
+          <strong id="p0-name">Player 1</strong>
+          <span class="pill" id="p0-vp">2 VP</span>
+        </div>
+        <div id="p0-res" class="res-strip"></div>
+        <div class="meta" style="font-weight:800;">Principality (Up to 6 Cards)</div>
+        <div id="p0-board" class="principality-grid"></div>
+        <div class="meta" style="font-weight:800;">Hand</div>
+        <div id="p0-hand" class="hand-row"></div>
+      </section>
+
+      <section id="p1-zone" class="player-zone">
+        <div class="row">
+          <strong id="p1-name">Rival Bot</strong>
+          <span class="pill" id="p1-vp">2 VP</span>
+        </div>
+        <div id="p1-res" class="res-strip"></div>
+        <div class="meta" style="font-weight:800;">Principality (Up to 6 Cards)</div>
+        <div id="p1-board" class="principality-grid"></div>
+        <div class="meta" style="font-weight:800;">Hand</div>
+        <div id="p1-hand" class="hand-row"></div>
+      </section>
+    </main>
+  </div>
+
+  <div id="custom-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="custom-modal-title">
+    <div class="modal-card">
+      <div class="row">
+        <h2 id="custom-modal-title" style="margin:0;font-size:1.15rem;">🛠️ Custom Catan Cards</h2>
+        <button id="close-custom-btn" class="btn" type="button">✕</button>
+      </div>
+      <p class="meta" style="margin:0;">Create custom Regions, Buildings, or Action cards saved on this device and shuffled into your duel deck.</p>
+
+      <form id="custom-card-form" style="display:flex;flex-direction:column;gap:8px;">
+        <div class="field-row">
+          <label for="cc-title">Card Title</label>
+          <input id="cc-title" type="text" maxlength="32" placeholder="e.g. Emerald Quarry or Trade Caravan" required />
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="field-row">
+            <label for="cc-type">Card Type</label>
+            <select id="cc-type">
+              <option value="Region">Region</option>
+              <option value="Building">Building</option>
+              <option value="Action">Action</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <label for="cc-vp">Victory Points (VP)</label>
+            <input id="cc-vp" type="number" min="0" max="5" value="1" />
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="field-row">
+            <label for="cc-cost-res">Cost Resource</label>
+            <select id="cc-cost-res">
+              <option value="brick">Brick</option>
+              <option value="lumber">Lumber</option>
+              <option value="wool">Wool</option>
+              <option value="grain">Grain</option>
+              <option value="ore">Ore</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <label for="cc-cost-amt">Cost Amount</label>
+            <input id="cc-cost-amt" type="number" min="0" max="5" value="1" />
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="field-row">
+            <label for="cc-gain-res">Bonus / Yield Resource</label>
+            <select id="cc-gain-res">
+              <option value="none">None / Effect Only</option>
+              <option value="brick">Brick</option>
+              <option value="lumber">Lumber</option>
+              <option value="wool">Wool</option>
+              <option value="grain">Grain</option>
+              <option value="ore">Ore</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <label for="cc-gain-amt">Yield Amount</label>
+            <input id="cc-gain-amt" type="number" min="0" max="4" value="1" />
+          </div>
+        </div>
+        <div class="field-row">
+          <label for="cc-effect">Effect / Flavor Text</label>
+          <textarea id="cc-effect" rows="2" maxlength="110" placeholder="e.g. Grants +1 Ore on play and adds 1 VP to your principality."></textarea>
+        </div>
+        <button class="btn primary" type="submit">Save &amp; Add Custom Card</button>
+      </form>
+
+      <div style="margin-top:6px;">
+        <strong class="meta" style="font-weight:800;">Your Saved Custom Cards</strong>
+        <div id="custom-cards-list" class="custom-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const VP_GOAL = 8;
+      const CUSTOM_CARDS_KEY = "family_hub_catan_2p_custom_cards_v1";
+      const RES_LABELS = {
+        brick: "🧱 Brick",
+        lumber: "🌲 Lumber",
+        wool: "🐑 Wool",
+        grain: "🌾 Grain",
+        ore: "⛰️ Ore"
+      };
+      const PROD_FACES = ["🧱 Brick", "🌲 Lumber", "🐑 Wool", "🌾 Grain", "⛰️ Ore", "✨ Abundance"];
+      const EVENT_FACES = ["🕊️ Peaceful Era", "⚔️ Brigand Raid", "🎉 Harvest Boon", "🔁 Merchant Wind"];
+
+      const params = new URLSearchParams(window.location.search);
+      const roomCode = (params.get("room") || "").trim().toUpperCase();
+      let playerName = (params.get("name") || "").trim();
+      if (!playerName) {
+        try { playerName = (localStorage.getItem("family_hub_player_name") || "").trim(); } catch (_) {}
+      }
+      if (!playerName) playerName = "Player 1";
+
+      const badge = document.getElementById("room-badge");
+      if (badge) badge.textContent = roomCode ? `Room ${roomCode} • ${playerName}` : `Local • ${playerName}`;
+      const hub = document.getElementById("back-hub");
+      if (hub && roomCode) {
+        hub.href = `../index.html?room=${encodeURIComponent(roomCode)}&name=${encodeURIComponent(playerName)}`;
+      }
+
+      const BASE_DECK = [
+        { id: "b1", title: "Clay Pit", type: "Region", vp: 1, cost: { brick: 1, lumber: 1 }, gain: { brick: 1 }, effect: "Produces +1 Brick when played and on Brick rolls.", isCustom: false },
+        { id: "b2", title: "Timber Grove", type: "Region", vp: 1, cost: { wool: 1, grain: 1 }, gain: { lumber: 1 }, effect: "Produces +1 Lumber when played and on Lumber rolls.", isCustom: false },
+        { id: "b3", title: "Highland Pasture", type: "Region", vp: 1, cost: { grain: 1, brick: 1 }, gain: { wool: 1 }, effect: "Produces +1 Wool when played and on Wool rolls.", isCustom: false },
+        { id: "b4", title: "Sunlit Farmland", type: "Region", vp: 1, cost: { lumber: 1, wool: 1 }, gain: { grain: 1 }, effect: "Produces +1 Grain when played and on Grain rolls.", isCustom: false },
+        { id: "b5", title: "Iron Ridge", type: "Region", vp: 1, cost: { brick: 1, grain: 1 }, gain: { ore: 1 }, effect: "Produces +1 Ore when played and on Ore rolls.", isCustom: false },
+        { id: "b6", title: "Watchtower", type: "Building", vp: 1, cost: { brick: 1, ore: 1 }, gain: { ore: 1 }, effect: "Fortifies your principality; +1 VP and +1 Ore.", isCustom: false },
+        { id: "b7", title: "Marketplace", type: "Building", vp: 1, cost: { lumber: 1, wool: 1 }, gain: { grain: 1 }, effect: "Boosts trade flow; +1 VP and +1 Grain.", isCustom: false },
+        { id: "b8", title: "Guild Hall", type: "Building", vp: 2, cost: { brick: 1, lumber: 1, ore: 1 }, gain: { wool: 1 }, effect: "Prestigious hall worth +2 VP and +1 Wool.", isCustom: false },
+        { id: "b9", title: "Road Builder", type: "Action", vp: 0, cost: { brick: 1, lumber: 1 }, gain: { brick: 1, lumber: 1 }, effect: "Instant supply surge: +1 Brick and +1 Lumber.", isCustom: false },
+        { id: "b10", title: "Bountiful Year", type: "Action", vp: 1, cost: { grain: 1, wool: 1 }, gain: { grain: 1, wool: 1 }, effect: "Adds +1 VP plus +1 Grain and +1 Wool.", isCustom: false }
+      ];
+
+      let customCards = [];
+      try {
+        const raw = localStorage.getItem(CUSTOM_CARDS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) customCards = parsed;
+        }
+      } catch (_) {}
+
+      function saveCustomCards() {
+        try { localStorage.setItem(CUSTOM_CARDS_KEY, JSON.stringify(customCards)); } catch (_) {}
+      }
+
+      let useBot = true;
+      let state = null;
+
+      function shuffle(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function freshPlayer(name, isBot) {
+        return {
+          name,
+          isBot,
+          vp: 2,
+          res: { brick: 1, lumber: 1, wool: 1, grain: 1, ore: 1 },
+          board: [
+            { id: "start_set", title: "Starter Settlement", type: "Building", vp: 2, effect: "Anchor settlement (+2 VP).", isCustom: false }
+          ],
+          hand: []
+        };
+      }
+
+      function appendLog(msg) {
+        if (!state) return;
+        state.log.unshift(msg);
+        state.log = state.log.slice(0, 25);
+      }
+
+      function newDuel() {
+        const deckPool = shuffle([...BASE_DECK, ...customCards]);
+        const p0 = freshPlayer(playerName, false);
+        const p1 = freshPlayer(useBot ? "Rival Bot" : "Player 2", useBot);
+        p0.hand = deckPool.splice(0, 3);
+        p1.hand = deckPool.splice(0, 3);
+
+        state = {
+          turn: 1,
+          activeIdx: 0,
+          phase: "roll", // roll | play | done
+          prodRoll: "—",
+          eventRoll: "—",
+          deck: deckPool,
+          players: [p0, p1],
+          winner: null,
+          log: []
+        };
+        appendLog(`Duel started! First to ${VP_GOAL} VP wins.`);
+        renderAll();
+      }
+
+      function canAfford(player, cost) {
+        if (!cost) return true;
+        return Object.entries(cost).every(([k, amt]) => (player.res[k] || 0) >= (Number(amt) || 0));
+      }
+
+      function payCost(player, cost) {
+        if (!cost) return;
+        Object.entries(cost).forEach(([k, amt]) => {
+          const n = Number(amt) || 0;
+          if (n > 0) player.res[k] = Math.max(0, (player.res[k] || 0) - n);
+        });
+      }
+
+      function applyGain(player, gain) {
+        if (!gain) return;
+        Object.entries(gain).forEach(([k, amt]) => {
+          const n = Number(amt) || 0;
+          if (n > 0 && RES_LABELS[k]) {
+            player.res[k] = (player.res[k] || 0) + n;
+          }
+        });
+      }
+
+      function rollDice() {
+        if (!state || state.winner || state.phase !== "roll") return;
+        const pDie = PROD_FACES[Math.floor(Math.random() * PROD_FACES.length)];
+        const eDie = EVENT_FACES[Math.floor(Math.random() * EVENT_FACES.length)];
+        state.prodRoll = pDie;
+        state.eventRoll = eDie;
+
+        state.players.forEach((pl) => {
+          if (pDie.includes("Brick")) pl.res.brick += 1;
+          else if (pDie.includes("Lumber")) pl.res.lumber += 1;
+          else if (pDie.includes("Wool")) pl.res.wool += 1;
+          else if (pDie.includes("Grain")) pl.res.grain += 1;
+          else if (pDie.includes("Ore")) pl.res.ore += 1;
+          else if (pDie.includes("Abundance")) {
+            Object.keys(pl.res).forEach((k) => { pl.res[k] += 1; });
+          }
+
+          if (eDie.includes("Harvest Boon")) {
+            pl.res.grain += 1;
+          } else if (eDie.includes("Merchant Wind")) {
+            pl.res.wool += 1;
+          }
+        });
+
+        if (eDie.includes("Brigand Raid")) {
+          const otherIdx = state.activeIdx === 0 ? 1 : 0;
+          const target = state.players[otherIdx];
+          const keys = Object.keys(target.res).filter((k) => target.res[k] > 0);
+          if (keys.length) {
+            const stolen = keys[0];
+            target.res[stolen] -= 1;
+            state.players[state.activeIdx].res[stolen] += 1;
+            appendLog(`⚔️ Brigand Raid: ${state.players[state.activeIdx].name} took 1 ${RES_LABELS[stolen]} from ${target.name}.`);
+          }
+        }
+
+        state.phase = "play";
+        appendLog(`Turn ${state.turn}: Rolled ${pDie} & ${eDie}.`);
+        renderAll();
+      }
+
+      function drawCard() {
+        if (!state || state.winner || state.phase !== "play") return;
+        const pl = state.players[state.activeIdx];
+        if (!state.deck.length) {
+          state.deck = shuffle([...BASE_DECK, ...customCards]);
+        }
+        const drawn = state.deck.pop();
+        if (drawn) {
+          pl.hand.push({ ...drawn, uid: `${drawn.id}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}` });
+          appendLog(`${pl.name} drew "${drawn.title}".`);
+        }
+        renderAll();
+      }
+
+      function checkWinner() {
+        if (!state) return;
+        for (const pl of state.players) {
+          if (pl.vp >= VP_GOAL && !state.winner) {
+            state.winner = pl.name;
+            appendLog(`🏆 ${pl.name} reached ${pl.vp} VP and won the Catan 2P Card Duel!`);
+          }
+        }
+      }
+
+      function playHandCard(playerIdx, handIdx) {
+        if (!state || state.winner || state.activeIdx !== playerIdx || state.phase !== "play") return;
+        const pl = state.players[playerIdx];
+        const card = pl.hand[handIdx];
+        if (!card) return;
+        if (!canAfford(pl, card.cost)) return;
+
+        payCost(pl, card.cost);
+        applyGain(pl, card.gain);
+        pl.vp += Number(card.vp) || 0;
+        pl.hand.splice(handIdx, 1);
+
+        if (card.type !== "Action") {
+          if (pl.board.length < 6) {
+            pl.board.push(card);
+          } else {
+            pl.board[pl.board.length - 1] = card;
+          }
+        }
+
+        appendLog(`${pl.name} played "${card.title}" (${card.type}${card.vp ? `, +${card.vp} VP` : ""}).`);
+        checkWinner();
+        renderAll();
+      }
+
+      function runBotTurnIfNeeded() {
+        if (!state || state.winner || state.activeIdx !== 1 || !state.players[1].isBot) return;
+        setTimeout(() => {
+          if (!state || state.winner || state.activeIdx !== 1) return;
+          if (state.phase === "roll") {
+            rollDice();
+          }
+          if (state && !state.winner && state.activeIdx === 1 && state.phase === "play") {
+            const bot = state.players[1];
+            const affordableIdx = bot.hand.findIndex((c) => canAfford(bot, c.cost));
+            if (affordableIdx >= 0) {
+              playHandCard(1, affordableIdx);
+            } else {
+              drawCard();
+            }
+            if (state && !state.winner && state.activeIdx === 1) {
+              endTurn();
+            }
+          }
+        }, 420);
+      }
+
+      function endTurn() {
+        if (!state || state.winner) return;
+        state.activeIdx = state.activeIdx === 0 ? 1 : 0;
+        if (state.activeIdx === 0) state.turn += 1;
+        state.phase = "roll";
+        renderAll();
+        runBotTurnIfNeeded();
+      }
+
+      function formatCost(cost) {
+        if (!cost) return "Free";
+        const parts = Object.entries(cost)
+          .filter(([, v]) => Number(v) > 0)
+          .map(([k, v]) => `${v} ${RES_LABELS[k] || k}`);
+        return parts.length ? parts.join(", ") : "Free";
+      }
+
+      function renderPlayerZone(idx) {
+        const pl = state.players[idx];
+        const isTurn = state.activeIdx === idx && !state.winner;
+        const zone = document.getElementById(`p${idx}-zone`);
+        const nameEl = document.getElementById(`p${idx}-name`);
+        const vpEl = document.getElementById(`p${idx}-vp`);
+        const resEl = document.getElementById(`p${idx}-res`);
+        const boardEl = document.getElementById(`p${idx}-board`);
+        const handEl = document.getElementById(`p${idx}-hand`);
+
+        zone.classList.toggle("active-turn", isTurn);
+        nameEl.textContent = pl.name + (pl.isBot ? " 🤖" : "");
+        vpEl.textContent = `${pl.vp} VP`;
+
+        resEl.innerHTML = Object.entries(RES_LABELS)
+          .map(([k, label]) => `<span class="res-chip">${label}: ${pl.res[k] || 0}</span>`)
+          .join("");
+
+        boardEl.innerHTML = "";
+        for (let s = 0; s < 6; s++) {
+          const card = pl.board[s];
+          const div = document.createElement("div");
+          if (!card) {
+            div.className = "slot-card empty";
+            div.textContent = "Open Slot";
+          } else {
+            div.className = "slot-card";
+            div.innerHTML = `
+              <div>
+                <div class="card-type-tag">${card.type}${card.isCustom ? " • Custom" : ""}</div>
+                <div class="card-title">${card.title}</div>
+              </div>
+              <div class="card-effect">${card.effect || ""}</div>
+              <div class="meta" style="font-weight:800;color:var(--amber);">+${card.vp || 0} VP</div>
+            `;
+          }
+          boardEl.appendChild(div);
+        }
+
+        handEl.innerHTML = "";
+        if (!pl.hand.length) {
+          handEl.innerHTML = `<div class="meta">No cards in hand.</div>`;
+        } else {
+          pl.hand.forEach((card, hIdx) => {
+            const affordable = isTurn && state.phase === "play" && canAfford(pl, card.cost);
+            const hCard = document.createElement("div");
+            hCard.className = "hand-card";
+            hCard.innerHTML = `
+              <div>
+                <div class="card-type-tag">${card.type}${card.isCustom ? " • Custom" : ""} • +${card.vp || 0} VP</div>
+                <div class="card-title">${card.title}</div>
+                <div class="card-effect" style="margin-top:3px;">${card.effect || ""}</div>
+                <div class="meta" style="margin-top:4px;font-weight:700;">Cost: ${formatCost(card.cost)}</div>
+              </div>
+              <button type="button" class="btn alt" style="padding:5px 10px;font-size:0.74rem;justify-content:center;" ${affordable ? "" : "disabled"}>Play Card</button>
+            `;
+            hCard.querySelector("button").onclick = () => playHandCard(idx, hIdx);
+            handEl.appendChild(hCard);
+          });
+        }
+      }
+
+      function renderAll() {
+        if (!state) return;
+        const activePl = state.players[state.activeIdx];
+        document.getElementById("turn-banner").textContent = state.winner
+          ? `🏆 Champion: ${state.winner}!`
+          : `Turn ${state.turn} • ${activePl.name}`;
+        document.getElementById("prod-die").textContent = `🎲 Prod: ${state.prodRoll}`;
+        document.getElementById("event-die").textContent = `⚡ Event: ${state.eventRoll}`;
+
+        const canActHuman = !state.winner && !activePl.isBot;
+        document.getElementById("roll-dice-btn").disabled = !(canActHuman && state.phase === "roll");
+        document.getElementById("draw-card-btn").disabled = !(canActHuman && state.phase === "play");
+        document.getElementById("end-turn-btn").disabled = !(canActHuman && state.phase === "play");
+
+        const logEl = document.getElementById("duel-log");
+        logEl.innerHTML = state.log.map((line) => `<div>${line}</div>`).join("");
+
+        renderPlayerZone(0);
+        renderPlayerZone(1);
+      }
+
+      function renderCustomCardsList() {
+        const listEl = document.getElementById("custom-cards-list");
+        if (!listEl) return;
+        if (!customCards.length) {
+          listEl.innerHTML = `<div class="meta">No custom cards created yet.</div>`;
+          return;
+        }
+        listEl.innerHTML = "";
+        customCards.forEach((c, idx) => {
+          const row = document.createElement("div");
+          row.className = "custom-item";
+          row.innerHTML = `
+            <div>
+              <strong>${c.title}</strong> <span class="pill">${c.type}</span> <span class="pill">+${c.vp || 0} VP</span>
+              <div class="meta">Cost: ${formatCost(c.cost)} • ${c.effect || ""}</div>
+            </div>
+            <button type="button" class="btn danger" style="padding:4px 9px;font-size:0.72rem;">Delete</button>
+          `;
+          row.querySelector("button").onclick = () => {
+            customCards.splice(idx, 1);
+            saveCustomCards();
+            renderCustomCardsList();
+          };
+          listEl.appendChild(row);
+        });
+      }
+
+      const customModal = document.getElementById("custom-modal");
+      document.getElementById("open-custom-btn").addEventListener("click", () => {
+        renderCustomCardsList();
+        customModal.classList.add("open");
+      });
+      document.getElementById("close-custom-btn").addEventListener("click", () => {
+        customModal.classList.remove("open");
+      });
+
+      document.getElementById("custom-card-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const title = (document.getElementById("cc-title").value || "").trim();
+        if (!title) return;
+        const type = document.getElementById("cc-type").value;
+        const vp = Math.max(0, Math.min(5, Number(document.getElementById("cc-vp").value) || 0));
+        const costRes = document.getElementById("cc-cost-res").value;
+        const costAmt = Math.max(0, Math.min(5, Number(document.getElementById("cc-cost-amt").value) || 0));
+        const gainRes = document.getElementById("cc-gain-res").value;
+        const gainAmt = Math.max(0, Math.min(4, Number(document.getElementById("cc-gain-amt").value) || 0));
+        const effectText = (document.getElementById("cc-effect").value || "").trim()
+          || `Custom ${type} worth +${vp} VP.`;
+
+        const cost = {};
+        if (costAmt > 0 && costRes) cost[costRes] = costAmt;
+
+        const gain = {};
+        if (gainAmt > 0 && gainRes && gainRes !== "none") gain[gainRes] = gainAmt;
+
+        const newCard = {
+          id: `custom_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          title,
+          type,
+          vp,
+          cost,
+          gain,
+          effect: effectText,
+          isCustom: true
+        };
+
+        customCards.unshift(newCard);
+        saveCustomCards();
+        if (state && !state.winner) {
+          state.deck.push({ ...newCard, uid: `${newCard.id}_deck` });
+          appendLog(`🛠️ Custom card "${newCard.title}" added to the deck!`);
+          renderAll();
+        }
+        e.target.reset();
+        document.getElementById("cc-vp").value = "1";
+        document.getElementById("cc-cost-amt").value = "1";
+        document.getElementById("cc-gain-amt").value = "1";
+        renderCustomCardsList();
+      });
+
+      document.getElementById("toggle-bot-btn").addEventListener("click", (e) => {
+        useBot = !useBot;
+        e.target.textContent = useBot ? "🤖 Seat 2: Bot" : "👥 Seat 2: Pass & Play";
+        newDuel();
+      });
+
+      document.getElementById("new-duel-btn").addEventListener("click", newDuel);
+      document.getElementById("roll-dice-btn").addEventListener("click", rollDice);
+      document.getElementById("draw-card-btn").addEventListener("click", drawCard);
+      document.getElementById("end-turn-btn").addEventListener("click", () => {
+        endTurn();
+      });
+
+      newDuel();
+    })();
+  </script>
+</body>
+</html>
