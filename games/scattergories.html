@@ -63,6 +63,19 @@
     .btn:disabled { opacity: 0.42; cursor: not-allowed; }
     .meta { font-size: 0.82rem; color: rgba(248, 250, 252, 0.86); }
 
+    .win-banner {
+      display: none;
+      background: rgba(16, 185, 129, 0.18);
+      border: 2px solid var(--lime);
+      border-radius: 16px;
+      padding: 12px 16px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .win-banner.show { display: flex; }
+
     .seats-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
@@ -80,6 +93,7 @@
     }
     .seat-card.seat-off { opacity: 0.5; border-style: dashed; }
     .seat-card.active-view { border-color: var(--amber); box-shadow: 0 0 12px rgba(251, 191, 36, 0.35); }
+    .seat-card.winner { border-color: var(--lime); box-shadow: 0 0 16px rgba(52, 211, 153, 0.45); }
     .pill {
       padding: 2px 8px;
       border-radius: 999px;
@@ -187,8 +201,16 @@
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button id="reset-seats-btn" class="btn" type="button">Reset Seats</button>
-        <button id="new-round-btn" class="btn primary" type="button">New Round</button>
+        <button id="new-round-btn" class="btn primary" type="button">New 5-Round Match</button>
       </div>
+    </div>
+
+    <div id="win-banner" class="win-banner">
+      <div>
+        <div id="win-title" style="font-weight:900;font-size:1.05rem;color:var(--lime);"></div>
+        <div id="win-sub" class="meta"></div>
+      </div>
+      <button id="play-again-btn" class="btn primary" type="button">Play Again (5 Rounds)</button>
     </div>
 
     <div class="panel">
@@ -201,9 +223,10 @@
 
     <div class="hud-grid">
       <div class="panel" style="text-align:center;">
-        <strong>Round <span id="round-num">1</span> Letter</strong>
+        <strong>Round <span id="round-num">1</span> / 5 Letter</strong>
         <div id="letter-die" class="letter-die">?</div>
         <div id="timer-display" class="timer-display">90s</div>
+        <div class="meta" style="margin-bottom:8px;">Length pts: 1–4 = +1 • 5–7 = +2 • 8+ = +3</div>
         <div style="display:flex;flex-direction:column;gap:8px;">
           <button id="start-round-btn" class="btn primary" type="button">🎲 Roll Letter & Start</button>
           <button id="end-round-btn" class="btn alt" type="button">Stop & Score Round</button>
@@ -224,6 +247,7 @@
   <script>
     (function () {
       const SEAT_COUNT = 4;
+      const MAX_ROUNDS = 5;
       const BOT_NAMES = ["Lexi Bot", "Quiz Bot", "Word Bot", "Echo Bot"];
       const LETTERS = "ABCDEFGHIJKLMNOPRSTW".split("");
       const ROUND_SECONDS = 90;
@@ -295,7 +319,7 @@
         "A song or band": {
           A: ["ABBA", "Aerosmith", "Alien Ant Farm"], B: ["Blink-182", "Blondie", "Boston"], C: ["Coldplay", "Creed", "Carly Rae Jepsen"],
           D: ["DNCE", "Daft Punk", "Def Leppard"], E: ["Eagles", "Ellie Goulding", "Elvis"], F: ["Fleetwood Mac", "Foo Fighters", "Fun."],
-          G: ["Gorillaz", "Green Day", "Genesis"], H: ["Heart", "Hoobastank", "Hall & Oates"], I: ["INXS", " Incubus", "Imagine Dragons"],
+          G: ["Gorillaz", "Green Day", "Genesis"], H: ["Heart", "Hoobastank", "Hall & Oates"], I: ["INXS", "Incubus", "Imagine Dragons"],
           J: ["Journey", "Joan Jett", "Jamiroquai"], K: ["Kansas", "Korn", "Killers"], L: ["Led Zeppelin", "Lorde", "Lit"],
           M: ["Muse", "Maroon 5", "Missy Elliott"], N: ["Nickelback", "Nirvana", "No Doubt"], O: ["Oasis", "Outkast", "Offspring"],
           P: ["Paramore", "Prince", "Pearl Jam"], R: ["Radiohead", "R.E.M.", "Rush"], S: ["Sublime", "Sting", "Smash Mouth"],
@@ -325,7 +349,7 @@
         A: ["Anchor", "Atlas", "Acorn"], B: ["Bell", "Bridge", "Boat"], C: ["Compass", "Crown", "Castle"],
         D: ["Diamond", "Drum", "Dragon"], E: ["Emerald", "Echo", "Engine"], F: ["Feather", "Fountain", "Flag"],
         G: ["Glacier", "Guitar", "Goblet"], H: ["Harbor", "Hourglass", "Helmet"], I: ["Island", "Ivory", "Icicle"],
-        J: ["Jewel", "Jester", "Jet"], K: ["Key", "Knight", " Kite"], L: ["Lantern", "Lighthouse", "Lute"],
+        J: ["Jewel", "Jester", "Jet"], K: ["Key", "Knight", "Kite"], L: ["Lantern", "Lighthouse", "Lute"],
         M: ["Mirror", "Magnet", "Medal"], N: ["Nebula", "Needle", "Nomad"], O: ["Oasis", "Orbit", "Obsidian"],
         P: ["Prism", "Pendulum", "Pavilion"], R: ["Riddle", "Relic", "River"], S: ["Shadow", "Shield", "Sundial"],
         T: ["Torch", "Talisman", "Telescope"], W: ["Whistle", "Windmill", "Waterfall"]
@@ -368,19 +392,20 @@
         };
       }
 
-      function freshState(keepSeats = false) {
+      function freshMatch(keepSeats = false) {
         const seats = keepSeats && state && Array.isArray(state.players)
-          ? state.players.map(p => ({ ...p, answers: Array(8).fill("") }))
+          ? state.players.map(p => ({ ...p, score: 0, answers: Array(8).fill("") }))
           : Array.from({ length: SEAT_COUNT }, (_, i) => makeSeat(i, i === 0 ? deviceId : "", false, "", true));
         return {
           players: seats,
-          round: keepSeats && state ? (state.round || 1) + 1 : 1,
-          phase: "lobby",
+          round: 1,
+          phase: "lobby", // lobby | playing | review | finished
           letter: "?",
           categories: pickCategories(8),
           endsAt: 0,
           overrides: {},
-          status: "Claim seats, then click Roll Letter & Start!",
+          winnerIdx: -1,
+          status: `5-round match ready! Claim seats, then click Roll Letter & Start.`,
           updatedAt: Date.now()
         };
       }
@@ -390,7 +415,11 @@
         const saved = localStorage.getItem(`scatt_state_${roomCode || "local"}`);
         if (saved) state = JSON.parse(saved);
       } catch (_) {}
-      if (!state || !Array.isArray(state.players)) state = freshState(false);
+      if (!state || !Array.isArray(state.players)) state = freshMatch(false);
+      if (typeof state.winnerIdx !== "number") state.winnerIdx = -1;
+      if ((Number(state.round) || 1) > MAX_ROUNDS && state.phase !== "finished") {
+        state = freshMatch(true);
+      }
 
       let viewedSeatIdx = 0;
       let timerInterval = null;
@@ -416,13 +445,16 @@
       }
 
       function startRound() {
+        if (state.phase === "finished") {
+          state = freshMatch(true);
+        }
         state.letter = LETTERS[Math.floor(Math.random() * LETTERS.length)];
         state.categories = pickCategories(8);
         state.overrides = {};
         state.players.forEach(p => { p.answers = Array(8).fill(""); });
         state.phase = "playing";
         state.endsAt = Date.now() + ROUND_SECONDS * 1000;
-        state.status = `Round ${state.round}: Words starting with "${state.letter}"!`;
+        state.status = `Round ${state.round} of ${MAX_ROUNDS}: Words starting with "${state.letter}"!`;
         startTimerTick();
         saveAndRender();
       }
@@ -432,7 +464,7 @@
         fillBotAnswers();
         state.phase = "review";
         state.endsAt = 0;
-        state.status = "Review answers! Duplicates are crossed out. Click any answer to toggle +1 / 0, then click Award Points & Next.";
+        state.status = `Round ${state.round} review: Duplicates are crossed out. Longer valid answers earn more points!`;
         saveAndRender();
       }
 
@@ -440,15 +472,24 @@
         return raw.trim().toLowerCase().replace(/^(a|an|the)\s+/i, "");
       }
 
+      function pointsForAnswerText(text) {
+        const lettersOnly = text.replace(/[^a-zA-Z0-9]/g, "");
+        if (!lettersOnly) return 0;
+        if (lettersOnly.length >= 8) return 3;
+        if (lettersOnly.length >= 5) return 2;
+        return 1;
+      }
+
       function computeCellValid(cIdx, sIdx) {
         const seat = state.players[sIdx];
-        if (!seat || !seat.enabled) return { valid: false, dup: false, text: "" };
+        if (!seat || !seat.enabled) return { valid: false, dup: false, text: "", pts: 0 };
         const raw = (seat.answers && seat.answers[cIdx] ? seat.answers[cIdx] : "").trim();
-        if (!raw) return { valid: false, dup: false, text: "" };
+        if (!raw) return { valid: false, dup: false, text: "", pts: 0 };
         const norm = raw.toLowerCase();
         const overrideKey = `${cIdx}_${sIdx}`;
         if (typeof state.overrides[overrideKey] === "boolean") {
-          return { valid: state.overrides[overrideKey], dup: false, text: raw };
+          const isVal = state.overrides[overrideKey];
+          return { valid: isVal, dup: false, text: raw, pts: isVal ? pointsForAnswerText(raw) : 0 };
         }
         let matches = 0;
         state.players.forEach(other => {
@@ -459,15 +500,30 @@
         const checkWord = normalizeAnswerForLetterCheck(raw);
         const startsRight = state.letter === "?" || checkWord.startsWith(state.letter.toLowerCase());
         const isDup = matches > 1;
-        return { valid: startsRight && !isDup, dup: isDup, text: raw };
+        const isVal = startsRight && !isDup;
+        return { valid: isVal, dup: isDup, text: raw, pts: isVal ? pointsForAnswerText(raw) : 0 };
       }
 
       function computeRoundPointsForSeat(sIdx) {
         let pts = 0;
         (state.categories || []).forEach((_, cIdx) => {
-          if (computeCellValid(cIdx, sIdx).valid) pts += 1;
+          pts += computeCellValid(cIdx, sIdx).pts;
         });
         return pts;
+      }
+
+      function findTopScorerIndex() {
+        let bestIdx = -1;
+        let bestScore = -Infinity;
+        state.players.forEach((p, idx) => {
+          if (!p.enabled) return;
+          const sc = Number(p.score) || 0;
+          if (sc > bestScore) {
+            bestScore = sc;
+            bestIdx = idx;
+          }
+        });
+        return bestIdx;
       }
 
       function awardPointsAndNext() {
@@ -478,9 +534,29 @@
           p.score = (Number(p.score) || 0) + pts;
           totals.push(`${p.name} +${pts}`);
         });
-        const nextRound = freshState(true);
-        nextRound.status = `Awarded: ${totals.join(", ")}. Ready for Round ${nextRound.round}!`;
-        state = nextRound;
+
+        const currentRound = Number(state.round) || 1;
+        if (currentRound >= MAX_ROUNDS) {
+          const wIdx = findTopScorerIndex();
+          state.phase = "finished";
+          state.winnerIdx = wIdx;
+          state.endsAt = 0;
+          const winner = wIdx >= 0 ? state.players[wIdx] : null;
+          state.status = winner
+            ? `🏆 Final after ${MAX_ROUNDS} rounds: ${winner.name} wins with ${winner.score || 0} pts!`
+            : `All ${MAX_ROUNDS} rounds complete!`;
+          saveAndRender();
+          return;
+        }
+
+        state.round = currentRound + 1;
+        state.phase = "lobby";
+        state.letter = "?";
+        state.categories = pickCategories(8);
+        state.overrides = {};
+        state.endsAt = 0;
+        state.players.forEach(p => { p.answers = Array(8).fill(""); });
+        state.status = `Round ${currentRound} awarded (${totals.join(", ")}). Ready for Round ${state.round} of ${MAX_ROUNDS}!`;
         saveAndRender();
       }
 
@@ -509,13 +585,23 @@
         document.getElementById("letter-die").textContent = state.letter || "?";
         document.getElementById("status-text").textContent = state.status || "";
 
+        const winBanner = document.getElementById("win-banner");
+        if (state.phase === "finished" && state.winnerIdx >= 0 && state.players[state.winnerIdx]) {
+          winBanner.classList.add("show");
+          const w = state.players[state.winnerIdx];
+          document.getElementById("win-title").textContent = `🏆 Winner after ${MAX_ROUNDS} Rounds: ${w.name} (${w.score || 0} pts)`;
+          document.getElementById("win-sub").textContent = state.status || "Match complete!";
+        } else {
+          winBanner.classList.remove("show");
+        }
+
         const timerEl = document.getElementById("timer-display");
         if (state.phase === "playing" && state.endsAt) {
           const left = Math.max(0, Math.ceil((state.endsAt - Date.now()) / 1000));
           timerEl.textContent = `${left}s`;
           timerEl.classList.toggle("low", left <= 15);
         } else {
-          timerEl.textContent = state.phase === "review" ? "DONE" : `${ROUND_SECONDS}s`;
+          timerEl.textContent = state.phase === "finished" ? "FINAL" : state.phase === "review" ? "DONE" : `${ROUND_SECONDS}s`;
           timerEl.classList.remove("low");
         }
 
@@ -537,7 +623,7 @@
                 : "Open Seat";
 
           const card = document.createElement("div");
-          card.className = `seat-card${!p.enabled ? " seat-off" : ""}${idx === viewedSeatIdx ? " active-view" : ""}`;
+          card.className = `seat-card${!p.enabled ? " seat-off" : ""}${idx === viewedSeatIdx ? " active-view" : ""}${state.phase === "finished" && idx === state.winnerIdx ? " winner" : ""}`;
           card.innerHTML = `
             <div class="row">
               <strong>${p.name}</strong>
@@ -599,8 +685,8 @@
         if (state.phase === "review") {
           const enabledSeats = state.players.map((p, i) => ({ p, i })).filter(x => x.p.enabled);
           const roundSummary = enabledSeats.map(({ p, i }) => `${p.name}: +${computeRoundPointsForSeat(i)}`).join(" • ");
-          heading.textContent = `Review Answers — Letter "${state.letter}"`;
-          activeLabel.textContent = roundSummary ? `${roundSummary} (click any answer to toggle)` : "Click any word to toggle +1 / 0";
+          heading.textContent = `Review Answers — Round ${state.round} Letter "${state.letter}"`;
+          activeLabel.textContent = roundSummary ? `${roundSummary} (click any answer to toggle)` : "Click any word to toggle points";
           let html = `<table class="review-table"><thead><tr><th>Category</th>`;
           enabledSeats.forEach(({ p, i }) => { html += `<th>${p.name} (+${computeRoundPointsForSeat(i)})</th>`; });
           html += `</tr></thead><tbody>`;
@@ -609,7 +695,7 @@
             enabledSeats.forEach(({ i: sIdx }) => {
               const res = computeCellValid(cIdx, sIdx);
               const cls = res.valid ? "valid" : "dup";
-              const label = res.text ? `${res.text}${res.valid ? " (+1)" : ""}` : "—";
+              const label = res.text ? `${res.text}${res.valid ? ` (+${res.pts})` : ""}` : "—";
               html += `<td><button type="button" class="ans-btn ${cls}" data-c="${cIdx}" data-s="${sIdx}">${label}</button></td>`;
             });
             html += `</tr>`;
@@ -625,8 +711,21 @@
               saveAndRender();
             };
           });
+        } else if (state.phase === "finished") {
+          const standings = state.players
+            .map((p, idx) => ({ p, idx }))
+            .filter(x => x.p.enabled)
+            .sort((a, b) => (Number(b.p.score) || 0) - (Number(a.p.score) || 0));
+          heading.textContent = `Final Standings (${MAX_ROUNDS} Rounds)`;
+          activeLabel.textContent = "Click Play Again (5 Rounds) to start a new match";
+          area.innerHTML = standings.map(({ p, idx }, rank) => `
+            <div class="cat-row" style="margin-top:8px;">
+              <strong>#${rank + 1} ${p.name}${idx === state.winnerIdx ? " 🏆" : ""}</strong>
+              <span class="pill" style="justify-self:start;">Total Score: ${p.score || 0} pts</span>
+            </div>
+          `).join("");
         } else {
-          heading.textContent = state.phase === "lobby" ? "Upcoming Categories" : `Answer Sheet (${activeSeat.name})`;
+          heading.textContent = state.phase === "lobby" ? `Round ${state.round} of ${MAX_ROUNDS} Categories` : `Answer Sheet (${activeSeat.name})`;
           activeLabel.textContent = state.phase === "lobby" ? "Roll the letter die to start!" : `Must start with "${state.letter}"`;
           const list = document.createElement("div");
           list.className = "cat-list";
@@ -657,8 +756,9 @@
       document.getElementById("start-round-btn").onclick = startRound;
       document.getElementById("end-round-btn").onclick = stopAndReview;
       document.getElementById("score-apply-btn").onclick = awardPointsAndNext;
-      document.getElementById("reset-seats-btn").onclick = () => { if (timerInterval) clearInterval(timerInterval); state = freshState(false); saveAndRender(); };
-      document.getElementById("new-round-btn").onclick = () => { if (timerInterval) clearInterval(timerInterval); state = freshState(true); saveAndRender(); };
+      document.getElementById("reset-seats-btn").onclick = () => { if (timerInterval) clearInterval(timerInterval); state = freshMatch(false); saveAndRender(); };
+      document.getElementById("new-round-btn").onclick = () => { if (timerInterval) clearInterval(timerInterval); state = freshMatch(true); saveAndRender(); };
+      document.getElementById("play-again-btn").onclick = () => { if (timerInterval) clearInterval(timerInterval); state = freshMatch(true); saveAndRender(); };
 
       window.__scattApplyRemote = (remote) => {
         if (!remote || !Array.isArray(remote.players)) return;
