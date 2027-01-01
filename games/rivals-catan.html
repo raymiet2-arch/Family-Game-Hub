@@ -216,18 +216,26 @@
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       grid-template-rows: repeat(3, 1fr);
-      padding: 11px;
-      gap: 4px;
+      padding: 10px;
+      gap: 2px;
       align-items: center;
       justify-items: center;
     }
 
+    .prod-die-face > div {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
     .pip {
-      width: 15px;
-      height: 15px;
+      width: 14px;
+      height: 14px;
       border-radius: 50%;
       background: #ffe066;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
     }
 
     .event-die-img {
@@ -287,12 +295,25 @@
       gap: 8px;
     }
 
-    .cheat-item img {
-      width: 32px;
+    .cheat-icon-wrap {
+      width: 34px;
       height: 38px;
-      object-fit: cover;
-      border-radius: 6px;
+      border-radius: 7px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(251, 191, 36, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
       flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .cheat-icon-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
 
     .cheat-item strong {
@@ -328,12 +349,25 @@
       gap: 7px;
     }
 
-    .token-badge img {
+    .token-icon-wrap {
       width: 34px;
       height: 34px;
-      object-fit: contain;
       border-radius: 50%;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(251, 191, 36, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
       flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .token-icon-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
     }
 
     .token-name { font-size: 0.74rem; font-weight: 800; color: #f8fafc; }
@@ -450,7 +484,7 @@
     .res-sym.grain  { background: var(--res-grain); color: #1e293b; text-shadow: none; }
     .res-sym.ore    { background: var(--res-ore); }
 
-    /* 3x3 Principality Sections */
+    /* Interlocking Merged 3x3 Principality Board */
     .principality-board {
       background: rgba(24, 15, 8, 0.65);
       border: 1px solid rgba(251, 191, 36, 0.22);
@@ -458,16 +492,11 @@
       padding: 10px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
+      overflow-x: auto;
     }
 
-    .sections-row {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-      gap: 12px;
-    }
-
-    .section-3x3-wrap {
+    .merged-pair-wrap {
       background: rgba(15, 23, 42, 0.72);
       border: 1px solid rgba(251, 191, 36, 0.25);
       border-radius: 14px;
@@ -475,9 +504,10 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
+      min-width: 640px;
     }
 
-    .section-3x3-title {
+    .merged-pair-title {
       font-size: 0.74rem;
       font-weight: 800;
       color: var(--amber);
@@ -487,9 +517,10 @@
       padding: 0 2px;
     }
 
-    .grid-3x3 {
+    /* 5-column grid representing two 3x3s sharing their middle seam column */
+    .grid-merged-3x3 {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: 7px;
     }
 
@@ -507,6 +538,11 @@
       display: flex;
       flex-direction: column;
       transition: transform 0.25s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .region-tile.shared-seam {
+      border-color: rgba(251, 191, 36, 0.55);
+      box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.22);
     }
 
     .region-tile.roll-changed {
@@ -609,8 +645,8 @@
 
     .board-card-tile {
       border-radius: 12px;
-      border: 1px dashed rgba(255, 255, 255, 0.24);
-      background: rgba(15, 23, 42, 0.62);
+      border: 1px solid rgba(251, 191, 36, 0.24);
+      background: rgba(15, 23, 42, 0.68);
       aspect-ratio: 1 / 1;
       padding: 7px;
       display: flex;
@@ -619,21 +655,14 @@
       align-items: center;
       text-align: center;
       font-size: 0.72rem;
-      color: rgba(248, 250, 252, 0.65);
+      color: rgba(248, 250, 252, 0.76);
       gap: 3px;
-    }
-
-    .board-card-tile.bridge-spacer {
-      border-style: dotted;
-      border-color: rgba(255, 255, 255, 0.12);
-      background: rgba(11, 17, 32, 0.35);
-      color: rgba(248, 250, 252, 0.35);
     }
 
     .slot-type-hint {
       font-size: 0.62rem;
       font-weight: 800;
-      color: rgba(251, 191, 36, 0.78);
+      color: rgba(251, 191, 36, 0.85);
       text-transform: uppercase;
       letter-spacing: 0.03em;
     }
@@ -647,10 +676,11 @@
     }
 
     .board-card-tile.road-tile {
-      border: 2px solid rgba(56, 189, 248, 0.55);
-      background: rgba(30, 41, 59, 0.9);
+      border: 2px solid rgba(56, 189, 248, 0.65);
+      background: rgba(30, 41, 59, 0.92);
       color: #f8fafc;
       font-weight: 800;
+      justify-content: space-between;
     }
 
     .board-card-thumb {
@@ -892,7 +922,7 @@
               class="event-die-img"
               src="./assets/catan/dice_out_dice-event-1.png"
               alt="Event Die Face"
-              onerror="this.style.opacity='0.35'"
+              onerror="this.style.opacity='0.45'"
             />
             <div class="die-caption" id="eventDieCaption">Ready to Roll</div>
           </div>
@@ -909,35 +939,45 @@
       <div>
         <div class="cheat-grid">
           <div class="cheat-item">
-            <img src="./assets/catan/dice_out_dice-brigand.png" alt="Brigand Attack" onerror="this.style.display='none'" />
+            <div class="cheat-icon-wrap">
+              <img src="./assets/catan/dice_out_dice-brigand.png" alt="Brigand Attack" onerror="this.remove(); this.parentElement.textContent='🪓';" />
+            </div>
             <div>
               <strong>Brigand Attack (Red Club)</strong>
               <span>Triggers BEFORE production. Over 7 total resources? Lose half (rounded down).</span>
             </div>
           </div>
           <div class="cheat-item">
-            <img src="./assets/catan/dice_out_dice-event-1.png" alt="Event Card" onerror="this.style.display='none'" />
+            <div class="cheat-icon-wrap">
+              <img src="./assets/catan/dice_out_dice-event-1.png" alt="Event Card" onerror="this.remove(); this.parentElement.textContent='❓';" />
+            </div>
             <div>
               <strong>Event Card (? Face)</strong>
               <span>Draws an Event Card. If Yule appears, the event stack rebuilds after production.</span>
             </div>
           </div>
           <div class="cheat-item">
-            <img src="./assets/catan/dice_out_dice-trade.png" alt="Trade" onerror="this.style.display='none'" />
+            <div class="cheat-icon-wrap">
+              <img src="./assets/catan/dice_out_dice-trade.png" alt="Trade" onerror="this.remove(); this.parentElement.textContent='⚖️';" />
+            </div>
             <div>
               <strong>Trade (Scales)</strong>
               <span>Favorable trading moment to balance resources or swap for building costs.</span>
             </div>
           </div>
           <div class="cheat-item">
-            <img src="./assets/catan/dice_out_dice-celebration.png" alt="Celebration" onerror="this.style.display='none'" />
+            <div class="cheat-icon-wrap">
+              <img src="./assets/catan/dice_out_dice-celebration.png" alt="Celebration" onerror="this.remove(); this.parentElement.textContent='🎵';" />
+            </div>
             <div>
               <strong>Celebration (Harp)</strong>
               <span>Festival &amp; skill momentum—great time to play cards and push VP.</span>
             </div>
           </div>
           <div class="cheat-item">
-            <img src="./assets/catan/dice_out_dice-harvest.png" alt="Plentiful Harvest" onerror="this.style.display='none'" />
+            <div class="cheat-icon-wrap">
+              <img src="./assets/catan/dice_out_dice-harvest.png" alt="Plentiful Harvest" onerror="this.remove(); this.parentElement.textContent='🌾';" />
+            </div>
             <div>
               <strong>Plentiful Harvest (Sun &amp; Wheat)</strong>
               <span>Each active player gets +1 resource on an available region (up to 3/3).</span>
@@ -947,28 +987,36 @@
 
         <div class="tokens-row">
           <div class="token-badge">
-            <img src="./assets/catan/icon-harp.png" alt="Celebration Token" onerror="this.style.display='none'" />
+            <div class="token-icon-wrap">
+              <img src="./assets/catan/icon-harp.png" alt="Celebration Token" onerror="this.remove(); this.parentElement.textContent='🎵';" />
+            </div>
             <div>
               <div class="token-name">Celebration</div>
               <div class="token-desc">Harp / Skill</div>
             </div>
           </div>
           <div class="token-badge">
-            <img src="./assets/catan/icon-scales.png" alt="Trade Token" onerror="this.style.display='none'" />
+            <div class="token-icon-wrap">
+              <img src="./assets/catan/icon-scales.png" alt="Trade Token" onerror="this.remove(); this.parentElement.textContent='⚖️';" />
+            </div>
             <div>
               <div class="token-name">Trade</div>
               <div class="token-desc">Scales / Deals</div>
             </div>
           </div>
           <div class="token-badge">
-            <img src="./assets/catan/icon-book.png" alt="Event & Lore Token" onerror="this.style.display='none'" />
+            <div class="token-icon-wrap">
+              <img src="./assets/catan/icon-book.png" alt="Event & Lore Token" onerror="this.remove(); this.parentElement.textContent='📖';" />
+            </div>
             <div>
               <div class="token-name">Event &amp; Lore</div>
               <div class="token-desc">Deck &amp; Cards</div>
             </div>
           </div>
           <div class="token-badge">
-            <img src="./assets/catan/icon-axe.png" alt="Brigand & Strength Token" onerror="this.style.display='none'" />
+            <div class="token-icon-wrap">
+              <img src="./assets/catan/icon-axe.png" alt="Brigand & Strength Token" onerror="this.remove(); this.parentElement.textContent='🪓';" />
+            </div>
             <div>
               <div class="token-name">Brigand / Str</div>
               <div class="token-desc">Raiders &amp; Guard</div>
@@ -984,7 +1032,7 @@
           <strong id="turn-label">Turn 1 • Seat 1</strong>
           <span id="prod-pill" class="pill">Prod: —</span>
           <span id="event-pill" class="pill">Event: —</span>
-          <span class="meta" style="font-weight:800;">Goal: 8 VP • Max 3/Region • 3x3 Settlement Sections</span>
+          <span class="meta" style="font-weight:800;">Goal: 8 VP • Max 3/Region • Interlocking 3x3 Sections</span>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button id="roll-btn" class="btn primary" type="button">🎲 Roll Dice</button>
@@ -1053,58 +1101,73 @@
       { id: "mountains",  name: "Mountains",  pip: 6, resource: "Ore",    resKey: "ore",    file: "mountains.png",  altFile: "mountains.jpg" }
     ];
 
+    function makeRoadCard(label = "Placed Road") {
+      return { type: "ROAD", vp: 0, slug: "road", artEmoji: "🛣️", name: "Road", desc: label };
+    }
+
+    function makeSettlementCard() {
+      return { type: "BUILDING", vp: 1, isSettlement: true, slug: "settlement", artEmoji: "🏘️", name: "Settlement", desc: "1 VP • Settlement" };
+    }
+
     /*
-      3x3 Section Slot Map:
-      - Top-Left, Top-Right, Bottom-Left, Bottom-Right -> Region
-      - Top-Middle, Bottom-Middle -> Building or Hero card
-      - Middle-Left, Middle-Right -> Road (inner bridge between West & East stays open so two roads never touch)
-      - Middle (center) -> Settlement or City
+      Two 3x3 sections interlock by sharing their middle seam column (cols 1 and 3 of a 5-col grid):
+      - Row 0: [Left Top-Left Region] [Left Top-Mid Bld/Hero] [Shared Top Region (Left Top-Right = Right Top-Left)] [Right Top-Mid Bld/Hero] [Right Top-Right Region]
+      - Row 1: [Left Mid-Left Road]   [Left Settlement]       [Shared Mid Road (adjacent to both settlements)]          [Right Settlement]      [Right Mid-Right Road]
+      - Row 2: [Left Bot-Left Region] [Left Bot-Mid Bld/Hero] [Shared Bot Region (mirrored bottom shared region)]      [Right Bot-Mid Bld/Hero][Right Bot-Right Region]
     */
-    function createEmpty3x3Section(label, centerCard = null, initialSlots = {}) {
+    function createInterlockingPair(label, init = {}) {
       return {
         label,
         slots: {
-          topLeft:      initialSlots.topLeft || null,
-          topMiddle:    initialSlots.topMiddle || null,
-          topRight:     initialSlots.topRight || null,
-          middleLeft:   initialSlots.middleLeft || null,
-          center:       centerCard,
-          middleRight:  initialSlots.middleRight || null,
-          bottomLeft:   initialSlots.bottomLeft || null,
-          bottomMiddle: initialSlots.bottomMiddle || null,
-          bottomRight:  initialSlots.bottomRight || null
+          topLeft:     init.topLeft     || null,
+          topMidLeft:  init.topMidLeft  || null,
+          topShared:   init.topShared   || null,
+          topMidRight: init.topMidRight || null,
+          topRight:    init.topRight    || null,
+
+          midLeft:     init.midLeft     || null,
+          leftCenter:  init.leftCenter  || makeSettlementCard(),
+          midShared:   init.midShared   || null,
+          rightCenter: init.rightCenter || makeSettlementCard(),
+          midRight:    init.midRight    || null,
+
+          botLeft:     init.botLeft     || null,
+          botMidLeft:  init.botMidLeft  || null,
+          botShared:   init.botShared   || null,
+          botMidRight: init.botMidRight || null,
+          botRight:    init.botRight    || null
         }
       };
     }
 
     function createInitialSections() {
-      const roadCard = { type: "ROAD", vp: 0, slug: "road", artEmoji: "🛣️", name: "Road", desc: "Placed Road" };
-      const s1 = createEmpty3x3Section(
-        "West 3x3 Section",
-        { type: "BUILDING", vp: 1, isSettlement: true, slug: "settlement", artEmoji: "🏘️", name: "Settlement", desc: "1 VP • Center Settlement" },
+      const pair1 = createInterlockingPair(
+        "Interlocking 3x3 Principality",
         {
           topLeft:    { ...STARTING_REGIONS_TEMPLATE[0], count: 1 }, // Forest
-          topRight:   { ...STARTING_REGIONS_TEMPLATE[1], count: 1 }, // Gold Field
-          middleLeft: roadCard,                                       // 1 placed Road card at start
-          bottomLeft: { ...STARTING_REGIONS_TEMPLATE[3], count: 1 }  // Hills
+          topShared:  { ...STARTING_REGIONS_TEMPLATE[1], count: 1 }, // Gold Field (merged top-middle region)
+          topRight:   { ...STARTING_REGIONS_TEMPLATE[2], count: 1 }, // Fields
+
+          leftCenter:  makeSettlementCard(),
+          midShared:   makeRoadCard("Shared Road"),                   // 1 placed road next to settlement
+          rightCenter: makeSettlementCard(),
+
+          botLeft:    { ...STARTING_REGIONS_TEMPLATE[3], count: 1 }, // Hills
+          botMidRight:{ ...STARTING_REGIONS_TEMPLATE[4], count: 1 }, // Pasture
+          botRight:   { ...STARTING_REGIONS_TEMPLATE[5], count: 1 }  // Mountains
         }
       );
-      const s2 = createEmpty3x3Section(
-        "East 3x3 Section",
-        { type: "BUILDING", vp: 1, isSettlement: true, slug: "settlement", artEmoji: "🏘️", name: "Settlement", desc: "1 VP • Center Settlement" },
-        {
-          topLeft:     { ...STARTING_REGIONS_TEMPLATE[2], count: 1 }, // Fields (top-left of East section)
-          bottomLeft:  { ...STARTING_REGIONS_TEMPLATE[4], count: 1 }, // Pasture
-          bottomRight: { ...STARTING_REGIONS_TEMPLATE[5], count: 1 }  // Mountains
-        }
-      );
-      return [s1, s2];
+      return [pair1];
     }
+
+    const REGION_SLOT_KEYS = ["topLeft", "topShared", "topRight", "botLeft", "botShared", "botRight"];
+    const BLD_HERO_SLOT_KEYS = ["topMidLeft", "topMidRight", "botMidLeft", "botMidRight"];
+    const ROAD_SLOT_KEYS = ["midLeft", "midShared", "midRight"];
 
     function collectAllRegionsFromSections(pl) {
       const list = [];
       (pl.sections || []).forEach((sec, sIdx) => {
-        ["topLeft", "topRight", "bottomLeft", "bottomRight"].forEach(pos => {
+        REGION_SLOT_KEYS.forEach(pos => {
           const item = sec.slots && sec.slots[pos];
           if (item && item.resKey) {
             list.push({ ...item, _sectionIdx: sIdx, _pos: pos, _ref: item });
@@ -1117,10 +1180,8 @@
     function getOpenRegionSlots(pl) {
       const open = [];
       (pl.sections || []).forEach((sec, sIdx) => {
-        ["topLeft", "topRight", "bottomLeft", "bottomRight"].forEach(pos => {
-          if (!sec.slots[pos]) {
-            open.push({ sectionIdx: sIdx, pos });
-          }
+        REGION_SLOT_KEYS.forEach(pos => {
+          if (!sec.slots[pos]) open.push({ sectionIdx: sIdx, pos });
         });
       });
       return open;
@@ -1129,28 +1190,19 @@
     function getOpenBuildingHeroSlots(pl) {
       const open = [];
       (pl.sections || []).forEach((sec, sIdx) => {
-        ["topMiddle", "bottomMiddle"].forEach(pos => {
-          if (!sec.slots[pos]) {
-            open.push({ sectionIdx: sIdx, pos });
-          }
+        BLD_HERO_SLOT_KEYS.forEach(pos => {
+          if (!sec.slots[pos]) open.push({ sectionIdx: sIdx, pos });
         });
       });
       return open;
     }
 
-    // Never allow two road cards next to each other across the section boundary:
-    // Section 0 uses middleLeft; Section 1 uses middleRight; additional sections use middleLeft then middleRight.
     function getOpenRoadSlots(pl) {
       const open = [];
       (pl.sections || []).forEach((sec, sIdx) => {
-        if (sIdx === 0) {
-          if (!sec.slots.middleLeft) open.push({ sectionIdx: sIdx, pos: "middleLeft" });
-        } else if (sIdx === 1) {
-          if (!sec.slots.middleRight) open.push({ sectionIdx: sIdx, pos: "middleRight" });
-        } else {
-          if (!sec.slots.middleLeft) open.push({ sectionIdx: sIdx, pos: "middleLeft" });
-          if (!sec.slots.middleRight) open.push({ sectionIdx: sIdx, pos: "middleRight" });
-        }
+        ROAD_SLOT_KEYS.forEach(pos => {
+          if (!sec.slots[pos]) open.push({ sectionIdx: sIdx, pos });
+        });
       });
       return open;
     }
@@ -1214,39 +1266,39 @@
     };
 
     const CARD_CATALOG = [
-      { id: "alchemists-lab",        slug: "alchemists-lab",        artEmoji: "🧪", type: "BUILDING", vp: 1, name: "Alchemist's Lab",        story: "Bubbling glass flasks and brass scales hum late into the night.",            desc: "Top/Bottom Middle • Grants +1 Ore on play.",                              cost: { ore: 1, grain: 1 }, gain: { ore: 1 } },
-      { id: "watchtower",            slug: "watchtower",            artEmoji: "🏰", type: "BUILDING", vp: 1, name: "Watchtower",            story: "Sentries scan the horizon from high stone battlements.",                   desc: "Top/Bottom Middle • Adjacent regions resist raids and surprise attacks.",   cost: { brick: 1, lumber: 1 } },
-      { id: "granary",               slug: "granary",               artEmoji: "🌾", type: "BUILDING", vp: 1, name: "Granary",               story: "Golden sheaves stack high inside timber barns after harvest.",             desc: "Top/Bottom Middle • Grants +1 Grain on play.",                            cost: { grain: 2, lumber: 1 }, gain: { grain: 1 } },
-      { id: "smugglers-cove",        slug: "smugglers-cove",        artEmoji: "🏴‍☠️", type: "BUILDING", vp: 1, name: "Smuggler's Cove",        story: "Lanterns flicker inside hidden sea caves where contraband slips ashore.",    desc: "Top/Bottom Middle • Steals 1 random resource from your rival.",          cost: { lumber: 1, wool: 1 }, steal: 1 },
-      { id: "clocktower",            slug: "clocktower",            artEmoji: "🕰️", type: "BUILDING", vp: 1, name: "Clocktower",            story: "Interlocking gears chime the hour above crowded rooftops.",                 desc: "Top/Bottom Middle • Triggers a bonus resource roll on play.",             cost: { ore: 2, brick: 1 }, bonusRoll: true },
-      { id: "cartographers-guild",   slug: "cartographers-guild",   artEmoji: "🗺️", type: "BUILDING", vp: 1, name: "Cartographer's Guild",   story: "Ink-stained parchment maps chart every cove, ridge, and river bend.",       desc: "Top/Bottom Middle • Draws 1 extra card on play.",                         cost: { lumber: 1, grain: 1, wool: 1 }, draw: 1 },
-      { id: "tax-collectors-office", slug: "tax-collectors-office", artEmoji: "📜", type: "BUILDING", vp: 1, name: "Tax Collector's Office", story: "Ledgers balance beneath heavy oak doors as dues are tallied.",             desc: "Top/Bottom Middle • Collects +1 Grain and +1 Wool on play.",             cost: { brick: 2, grain: 1 }, gain: { grain: 1, wool: 1 } },
-      { id: "stonecutters-yard",     slug: "stonecutters-yard",     artEmoji: "🧱", type: "REGION",   vp: 1, name: "Stonecutter's Yard",     story: "Wooden cranes hoist dressed blocks along the quarry wall.",               desc: "Corner Region Slot • Stores Brick on the card.",                         cost: { brick: 1, ore: 1 }, store: "brick", cap: 3 },
-      { id: "foresters-lodge",       slug: "foresters-lodge",       artEmoji: "🌲", type: "REGION",   vp: 1, name: "Forester's Lodge",       story: "Smoke curls from a woodland cabin surrounded by stacked timber.",         desc: "Corner Region Slot • Stores Lumber on the card.",                       cost: { lumber: 1, grain: 1 }, store: "lumber", cap: 3 },
-      { id: "shepherds-fold",        slug: "shepherds-fold",        artEmoji: "🐑", type: "REGION",   vp: 1, name: "Shepherd's Fold",        story: "Woolly flocks graze peacefully inside stone-walled pastures.",             desc: "Corner Region Slot • Stores Wool on the card.",                         cost: { wool: 1, lumber: 1 }, store: "wool", cap: 3 },
-      { id: "royal-mint",            slug: "royal-mint",            artEmoji: "🪙", type: "BUILDING", vp: 2, name: "Royal Mint",            story: "Heavy iron dies stamp gleaming coins in the vaulted hall.",               desc: "Top/Bottom Middle • 2 VP • Generates +1 Grain and +1 Ore.",             cost: { ore: 2, grain: 2 }, gain: { grain: 1, ore: 1 } },
-      { id: "apothecary",            slug: "apothecary",            artEmoji: "🌿", type: "BUILDING", vp: 1, name: "Apothecary",            story: "Dried herbs hang from rafters above mortars and glass jars.",             desc: "Top/Bottom Middle • Grants +1 Wool on play.",                           cost: { grain: 1, wool: 1 }, gain: { wool: 1 } },
-      { id: "armory",                slug: "armory",                artEmoji: "🛡️", type: "BUILDING", vp: 2, name: "Armory",                story: "Polished blades, shields, and plate armor line the stone wall.",           desc: "Top/Bottom Middle • 2 VP • Fortifies your principality.",               cost: { ore: 2, lumber: 1 } },
-      { id: "grand-bazaar",          slug: "grand-bazaar",          artEmoji: "🏪", type: "BUILDING", vp: 1, name: "Grand Bazaar",          story: "Colorful canopies stretch down a bustling market lane.",                  desc: "Top/Bottom Middle • +1 Grain and draw 1 card on play.",                 cost: { brick: 1, grain: 1, wool: 1 }, gain: { grain: 1 }, draw: 1 },
-      { id: "lighthouse",            slug: "lighthouse",            artEmoji: "🚨", type: "BUILDING", vp: 1, name: "Lighthouse",            story: "A guiding beam cuts through coastal mist for incoming ships.",             desc: "Top/Bottom Middle • Improves trade efficiency (+1 Lumber).",            cost: { brick: 2, ore: 1, lumber: 1 }, gain: { lumber: 1 } },
-      { id: "diplomats-villa",       slug: "diplomats-villa",       artEmoji: "🏛️", type: "BUILDING", vp: 1, name: "Diplomat's Villa",       story: "Courtyard fountains and banners host delicate truces and pacts.",          desc: "Top/Bottom Middle • Draws 1 card on play.",                             cost: { brick: 1, wool: 1, grain: 2 }, draw: 1 },
-      { id: "foundry-district",      slug: "foundry-district",      artEmoji: "🔥", type: "BUILDING", vp: 2, name: "Foundry District",      story: "Molten metal pours from twin blast furnaces into casting troughs.",       desc: "Top/Bottom Middle • 2 VP • Grants +1 Ore on play.",                     cost: { ore: 3, brick: 1 }, onPlayOre: 1 },
-      { id: "cathedral-of-catan",    slug: "cathedral-of-catan",    artEmoji: "⛪", type: "BUILDING", vp: 3, name: "Cathedral of Catan",    story: "Twin spires rise above the city square in sunlit stone.",                desc: "Top/Bottom Middle • 3 VP Landmark building.",                         cost: { brick: 2, ore: 2, grain: 2 } },
+      { id: "alchemists-lab",        slug: "alchemists-lab",        artEmoji: "🧪", type: "BUILDING", vp: 1, name: "Alchemist's Lab",        story: "Bubbling glass flasks and brass scales hum late into the night.",            desc: "Building / Hero Slot • Grants +1 Ore on play.",                           cost: { ore: 1, grain: 1 }, gain: { ore: 1 } },
+      { id: "watchtower",            slug: "watchtower",            artEmoji: "🏰", type: "BUILDING", vp: 1, name: "Watchtower",            story: "Sentries scan the horizon from high stone battlements.",                   desc: "Building / Hero Slot • Adjacent regions resist raids and attacks.",        cost: { brick: 1, lumber: 1 } },
+      { id: "granary",               slug: "granary",               artEmoji: "🌾", type: "BUILDING", vp: 1, name: "Granary",               story: "Golden sheaves stack high inside timber barns after harvest.",             desc: "Building / Hero Slot • Grants +1 Grain on play.",                         cost: { grain: 2, lumber: 1 }, gain: { grain: 1 } },
+      { id: "smugglers-cove",        slug: "smugglers-cove",        artEmoji: "🏴‍☠️", type: "BUILDING", vp: 1, name: "Smuggler's Cove",        story: "Lanterns flicker inside hidden sea caves where contraband slips ashore.",    desc: "Building / Hero Slot • Steals 1 random resource from your rival.",       cost: { lumber: 1, wool: 1 }, steal: 1 },
+      { id: "clocktower",            slug: "clocktower",            artEmoji: "🕰️", type: "BUILDING", vp: 1, name: "Clocktower",            story: "Interlocking gears chime the hour above crowded rooftops.",                 desc: "Building / Hero Slot • Triggers a bonus resource roll on play.",          cost: { ore: 2, brick: 1 }, bonusRoll: true },
+      { id: "cartographers-guild",   slug: "cartographers-guild",   artEmoji: "🗺️", type: "BUILDING", vp: 1, name: "Cartographer's Guild",   story: "Ink-stained parchment maps chart every cove, ridge, and river bend.",       desc: "Building / Hero Slot • Draws 1 extra card on play.",                      cost: { lumber: 1, grain: 1, wool: 1 }, draw: 1 },
+      { id: "tax-collectors-office", slug: "tax-collectors-office", artEmoji: "📜", type: "BUILDING", vp: 1, name: "Tax Collector's Office", story: "Ledgers balance beneath heavy oak doors as dues are tallied.",             desc: "Building / Hero Slot • Collects +1 Grain and +1 Wool on play.",          cost: { brick: 2, grain: 1 }, gain: { grain: 1, wool: 1 } },
+      { id: "stonecutters-yard",     slug: "stonecutters-yard",     artEmoji: "🧱", type: "REGION",   vp: 1, name: "Stonecutter's Yard",     story: "Wooden cranes hoist dressed blocks along the quarry wall.",               desc: "Region Slot • Stores Brick on the card.",                                 cost: { brick: 1, ore: 1 }, store: "brick", cap: 3 },
+      { id: "foresters-lodge",       slug: "foresters-lodge",       artEmoji: "🌲", type: "REGION",   vp: 1, name: "Forester's Lodge",       story: "Smoke curls from a woodland cabin surrounded by stacked timber.",         desc: "Region Slot • Stores Lumber on the card.",                               cost: { lumber: 1, grain: 1 }, store: "lumber", cap: 3 },
+      { id: "shepherds-fold",        slug: "shepherds-fold",        artEmoji: "🐑", type: "REGION",   vp: 1, name: "Shepherd's Fold",        story: "Woolly flocks graze peacefully inside stone-walled pastures.",             desc: "Region Slot • Stores Wool on the card.",                                 cost: { wool: 1, lumber: 1 }, store: "wool", cap: 3 },
+      { id: "royal-mint",            slug: "royal-mint",            artEmoji: "🪙", type: "BUILDING", vp: 2, name: "Royal Mint",            story: "Heavy iron dies stamp gleaming coins in the vaulted hall.",               desc: "Building / Hero Slot • 2 VP • Generates +1 Grain and +1 Ore.",          cost: { ore: 2, grain: 2 }, gain: { grain: 1, ore: 1 } },
+      { id: "apothecary",            slug: "apothecary",            artEmoji: "🌿", type: "BUILDING", vp: 1, name: "Apothecary",            story: "Dried herbs hang from rafters above mortars and glass jars.",             desc: "Building / Hero Slot • Grants +1 Wool on play.",                        cost: { grain: 1, wool: 1 }, gain: { wool: 1 } },
+      { id: "armory",                slug: "armory",                artEmoji: "🛡️", type: "BUILDING", vp: 2, name: "Armory",                story: "Polished blades, shields, and plate armor line the stone wall.",           desc: "Building / Hero Slot • 2 VP • Fortifies your principality.",            cost: { ore: 2, lumber: 1 } },
+      { id: "grand-bazaar",          slug: "grand-bazaar",          artEmoji: "🏪", type: "BUILDING", vp: 1, name: "Grand Bazaar",          story: "Colorful canopies stretch down a bustling market lane.",                  desc: "Building / Hero Slot • +1 Grain and draw 1 card on play.",              cost: { brick: 1, grain: 1, wool: 1 }, gain: { grain: 1 }, draw: 1 },
+      { id: "lighthouse",            slug: "lighthouse",            artEmoji: "🚨", type: "BUILDING", vp: 1, name: "Lighthouse",            story: "A guiding beam cuts through coastal mist for incoming ships.",             desc: "Building / Hero Slot • Improves trade efficiency (+1 Lumber).",         cost: { brick: 2, ore: 1, lumber: 1 }, gain: { lumber: 1 } },
+      { id: "diplomats-villa",       slug: "diplomats-villa",       artEmoji: "🏛️", type: "BUILDING", vp: 1, name: "Diplomat's Villa",       story: "Courtyard fountains and banners host delicate truces and pacts.",          desc: "Building / Hero Slot • Draws 1 card on play.",                          cost: { brick: 1, wool: 1, grain: 2 }, draw: 1 },
+      { id: "foundry-district",      slug: "foundry-district",      artEmoji: "🔥", type: "BUILDING", vp: 2, name: "Foundry District",      story: "Molten metal pours from twin blast furnaces into casting troughs.",       desc: "Building / Hero Slot • 2 VP • Grants +1 Ore on play.",                  cost: { ore: 3, brick: 1 }, onPlayOre: 1 },
+      { id: "cathedral-of-catan",    slug: "cathedral-of-catan",    artEmoji: "⛪", type: "BUILDING", vp: 3, name: "Cathedral of Catan",    story: "Twin spires rise above the city square in sunlit stone.",                desc: "Building / Hero Slot • 3 VP Landmark building.",                      cost: { brick: 2, ore: 2, grain: 2 } },
 
-      { id: "roderick-the-bold",     slug: "roderick-the-bold",     artEmoji: "⚔️", type: "BUILDING", vp: 2, name: "Roderick the Bold",     story: "Dressed in crimson surcoat and steel, Roderick rallies the camp.",        desc: "Top/Bottom Middle • 2 VP Hero • Steals 1 rival resource.",             cost: { ore: 1, grain: 1 }, steal: 1 },
-      { id: "elena-the-negotiator",  slug: "elena-the-negotiator",  artEmoji: "📜", type: "BUILDING", vp: 1, name: "Elena the Negotiator",  story: "With a sealed scroll in hand, Elena brokers deals across the square.",    desc: "Top/Bottom Middle • 1 VP Hero • Draw 1 extra card.",                   cost: { wool: 1, grain: 1 }, draw: 1 },
-      { id: "garrick-stonefist",     slug: "garrick-stonefist",     artEmoji: "🔨", type: "BUILDING", vp: 3, name: "Garrick Stonefist",     story: "A colossal warhammer rests on Garrick's shoulder before the fortress.",    desc: "Top/Bottom Middle • 3 VP Hero • +1 Ore on play.",                      cost: { ore: 2, brick: 1 }, onPlayOre: 1 },
-      { id: "lyra-swiftwind",        slug: "lyra-swiftwind",        artEmoji: "🏹", type: "BUILDING", vp: 1, name: "Lyra Swiftwind",        story: "Cloaked in forest green, Lyra moves silently beneath the canopy.",        desc: "Top/Bottom Middle • 1 VP Hero • Bonus resource roll.",                 cost: { lumber: 1, wool: 1 }, bonusRoll: true },
-      { id: "master-builder-orin",   slug: "master-builder-orin",   artEmoji: "📐", type: "BUILDING", vp: 1, name: "Master Builder Orin",   story: "Rolled blueprints and a mason's hammer guide every new wall.",           desc: "Top/Bottom Middle • 1 VP Hero • Builds +1 Road on play.",              cost: { brick: 1, lumber: 1, grain: 1 }, addRoad: 1 },
-      { id: "sister-theresa",        slug: "sister-theresa",        artEmoji: "🧺", type: "BUILDING", vp: 1, name: "Sister Theresa",        story: "Fresh loaves and garden greens fill her woven basket by the chapel.",      desc: "Top/Bottom Middle • 1 VP Hero • Grants +1 Grain and +1 Wool.",         cost: { grain: 1, wool: 1 }, gain: { grain: 1, wool: 1 } },
-      { id: "vane-the-privateer",    slug: "vane-the-privateer",    artEmoji: "🏴", type: "BUILDING", vp: 1, name: "Vane the Privateer",    story: "Spyglass in hand on the quarterdeck, Vane eyes a glinting coin.",         desc: "Top/Bottom Middle • 1 VP Hero • Steals 1 rival resource.",             cost: { ore: 1, lumber: 1 }, steal: 1 },
-      { id: "archmage-solon",        slug: "archmage-solon",        artEmoji: "🧙", type: "BUILDING", vp: 2, name: "Archmage Solon",        story: "Ancient tomes and a crystal staff guard arcane lore in the tower.",      desc: "Top/Bottom Middle • 2 VP Hero • Draws 1 card.",                        cost: { ore: 1, grain: 2 }, draw: 1 },
-      { id: "swift-schooner",        slug: "swift-schooner",        artEmoji: "⛵", type: "BUILDING", vp: 1, name: "Swift Schooner",        story: "Billowing sails catch the sea breeze across open blue water.",            desc: "Top/Bottom Middle • 1 VP Ship • Grants +1 Wool and draws 1 card.",     cost: { lumber: 1, wool: 1 }, gain: { wool: 1 }, draw: 1 },
-      { id: "ironclad-galleon",      slug: "ironclad-galleon",      artEmoji: "🚢", type: "BUILDING", vp: 1, name: "Ironclad Galleon",      story: "Dark sails and reinforced hull brave storm and cannon alike.",            desc: "Top/Bottom Middle • 1 VP Ship • Fortified hull.",                      cost: { lumber: 2, ore: 1 } },
-      { id: "treasure-brigantine",   slug: "treasure-brigantine",   artEmoji: "💰", type: "BUILDING", vp: 1, name: "Treasure Brigantine",   story: "Overflowing chests of gold wait along the sun-warmed pier.",             desc: "Top/Bottom Middle • 1 VP Ship • Bonus resource roll.",                 cost: { lumber: 1, grain: 1 }, bonusRoll: true },
-      { id: "spice-caravel",         slug: "spice-caravel",         artEmoji: "⚓", type: "BUILDING", vp: 1, name: "Spice Caravel",         story: "Striped sails arrive at the dock laden with crates and fragrant sacks.",  desc: "Top/Bottom Middle • 1 VP Ship • Grants +1 Grain and +1 Brick.",        cost: { lumber: 1, grain: 1, wool: 1 }, gain: { grain: 1, brick: 1 } },
-      { id: "coastal-barge",         slug: "coastal-barge",         artEmoji: "🛶", type: "BUILDING", vp: 1, name: "Coastal Barge",         story: "A broad wooden barge ferries brick and grain along calm waterways.",      desc: "Top/Bottom Middle • 1 VP Ship • Grants +1 Brick and +1 Grain.",        cost: { lumber: 1, brick: 1 }, gain: { brick: 1, grain: 1 } },
-      { id: "flagship-of-catan",     slug: "flagship-of-catan",     artEmoji: "👑", type: "BUILDING", vp: 2, name: "Flagship of Catan",     story: "Pennants fly high from the grandest vessel in the fleet.",                desc: "Top/Bottom Middle • 2 VP Ship • Draws 1 card and bonus roll.",        cost: { lumber: 2, wool: 1, grain: 1 }, draw: 1, bonusRoll: true },
+      { id: "roderick-the-bold",     slug: "roderick-the-bold",     artEmoji: "⚔️", type: "BUILDING", vp: 2, name: "Roderick the Bold",     story: "Dressed in crimson surcoat and steel, Roderick rallies the camp.",        desc: "Building / Hero Slot • 2 VP Hero • Steals 1 rival resource.",          cost: { ore: 1, grain: 1 }, steal: 1 },
+      { id: "elena-the-negotiator",  slug: "elena-the-negotiator",  artEmoji: "📜", type: "BUILDING", vp: 1, name: "Elena the Negotiator",  story: "With a sealed scroll in hand, Elena brokers deals across the square.",    desc: "Building / Hero Slot • 1 VP Hero • Draw 1 extra card.",                cost: { wool: 1, grain: 1 }, draw: 1 },
+      { id: "garrick-stonefist",     slug: "garrick-stonefist",     artEmoji: "🔨", type: "BUILDING", vp: 3, name: "Garrick Stonefist",     story: "A colossal warhammer rests on Garrick's shoulder before the fortress.",    desc: "Building / Hero Slot • 3 VP Hero • +1 Ore on play.",                   cost: { ore: 2, brick: 1 }, onPlayOre: 1 },
+      { id: "lyra-swiftwind",        slug: "lyra-swiftwind",        artEmoji: "🏹", type: "BUILDING", vp: 1, name: "Lyra Swiftwind",        story: "Cloaked in forest green, Lyra moves silently beneath the canopy.",        desc: "Building / Hero Slot • 1 VP Hero • Bonus resource roll.",              cost: { lumber: 1, wool: 1 }, bonusRoll: true },
+      { id: "master-builder-orin",   slug: "master-builder-orin",   artEmoji: "📐", type: "BUILDING", vp: 1, name: "Master Builder Orin",   story: "Rolled blueprints and a mason's hammer guide every new wall.",           desc: "Building / Hero Slot • 1 VP Hero • Builds +1 Road on play.",           cost: { brick: 1, lumber: 1, grain: 1 }, addRoad: 1 },
+      { id: "sister-theresa",        slug: "sister-theresa",        artEmoji: "🧺", type: "BUILDING", vp: 1, name: "Sister Theresa",        story: "Fresh loaves and garden greens fill her woven basket by the chapel.",      desc: "Building / Hero Slot • 1 VP Hero • Grants +1 Grain and +1 Wool.",      cost: { grain: 1, wool: 1 }, gain: { grain: 1, wool: 1 } },
+      { id: "vane-the-privateer",    slug: "vane-the-privateer",    artEmoji: "🏴", type: "BUILDING", vp: 1, name: "Vane the Privateer",    story: "Spyglass in hand on the quarterdeck, Vane eyes a glinting coin.",         desc: "Building / Hero Slot • 1 VP Hero • Steals 1 rival resource.",          cost: { ore: 1, lumber: 1 }, steal: 1 },
+      { id: "archmage-solon",        slug: "archmage-solon",        artEmoji: "🧙", type: "BUILDING", vp: 2, name: "Archmage Solon",        story: "Ancient tomes and a crystal staff guard arcane lore in the tower.",      desc: "Building / Hero Slot • 2 VP Hero • Draws 1 card.",                     cost: { ore: 1, grain: 2 }, draw: 1 },
+      { id: "swift-schooner",        slug: "swift-schooner",        artEmoji: "⛵", type: "BUILDING", vp: 1, name: "Swift Schooner",        story: "Billowing sails catch the sea breeze across open blue water.",            desc: "Building / Hero Slot • 1 VP Ship • Grants +1 Wool and draws 1 card.",  cost: { lumber: 1, wool: 1 }, gain: { wool: 1 }, draw: 1 },
+      { id: "ironclad-galleon",      slug: "ironclad-galleon",      artEmoji: "🚢", type: "BUILDING", vp: 1, name: "Ironclad Galleon",      story: "Dark sails and reinforced hull brave storm and cannon alike.",            desc: "Building / Hero Slot • 1 VP Ship • Fortified hull.",                   cost: { lumber: 2, ore: 1 } },
+      { id: "treasure-brigantine",   slug: "treasure-brigantine",   artEmoji: "💰", type: "BUILDING", vp: 1, name: "Treasure Brigantine",   story: "Overflowing chests of gold wait along the sun-warmed pier.",             desc: "Building / Hero Slot • 1 VP Ship • Bonus resource roll.",              cost: { lumber: 1, grain: 1 }, bonusRoll: true },
+      { id: "spice-caravel",         slug: "spice-caravel",         artEmoji: "⚓", type: "BUILDING", vp: 1, name: "Spice Caravel",         story: "Striped sails arrive at the dock laden with crates and fragrant sacks.",  desc: "Building / Hero Slot • 1 VP Ship • Grants +1 Grain and +1 Brick.",     cost: { lumber: 1, grain: 1, wool: 1 }, gain: { grain: 1, brick: 1 } },
+      { id: "coastal-barge",         slug: "coastal-barge",         artEmoji: "🛶", type: "BUILDING", vp: 1, name: "Coastal Barge",         story: "A broad wooden barge ferries brick and grain along calm waterways.",      desc: "Building / Hero Slot • 1 VP Ship • Grants +1 Brick and +1 Grain.",     cost: { lumber: 1, brick: 1 }, gain: { brick: 1, grain: 1 } },
+      { id: "flagship-of-catan",     slug: "flagship-of-catan",     artEmoji: "👑", type: "BUILDING", vp: 2, name: "Flagship of Catan",     story: "Pennants fly high from the grandest vessel in the fleet.",                desc: "Building / Hero Slot • 2 VP Ship • Draws 1 card and bonus roll.",     cost: { lumber: 2, wool: 1, grain: 1 }, draw: 1, bonusRoll: true },
 
       { id: "sabotage",              slug: "sabotage",              artEmoji: "🔦", type: "ACTION",   vp: 0, name: "Sabotage",              story: "Under moonlit eaves, a hooded figure pries loose timber and beams.",      desc: "Steals 1 resource from your rival.",                                      cost: { ore: 1, lumber: 1 }, steal: 1 },
       { id: "border-skirmish",       slug: "border-skirmish",       artEmoji: "⚔️", type: "ACTION",   vp: 0, name: "Border Skirmish",       story: "Spears and shields clash along the disputed frontier ridge.",             desc: "Steals up to 2 resources from your rival.",                               cost: { ore: 1, lumber: 1 }, steal: 2 },
@@ -1261,7 +1313,7 @@
       { id: "spy-network",           slug: "spy-network",           artEmoji: "🕯️", type: "ACTION",   vp: 0, name: "Spy Network",           story: "Cloaked informants whisper over a candlelit table of rumors.",            desc: "Draw 1 card and steal 1 resource from your rival.",                       cost: { wool: 1, lumber: 1 }, draw: 1, steal: 1 },
       { id: "mercenary-contract",    slug: "mercenary-contract",    artEmoji: "🗡️", type: "ACTION",   vp: 0, name: "Mercenary Contract",    story: "Soldiers sign parchment beside a heavy pouch of coin by the tents.",     desc: "Steals 1 rival resource and adds +1 Road.",                               cost: { ore: 2 }, steal: 1, addRoad: 1 },
       { id: "guild-charter",         slug: "guild-charter",         artEmoji: "🤝", type: "ACTION",   vp: 0, name: "Guild Charter",         story: "Civic leaders clasp hands beneath guild banners before the hall.",         desc: "Boosts trade standing and grants +1 Lumber.",                             cost: { lumber: 1, wool: 1 }, gain: { lumber: 1 }, draw: 1 },
-      { id: "reclamation",           slug: "reclamation",           artEmoji: "♻️", type: "ACTION",   vp: 0, name: "Reclamation",           story: "Workers salvage cut stone and planks from overgrown ruins.",               desc: "Grants +1 Brick and draws 1 card.",                                       cost: { brick: 1 }, gain: { brick: 1 }, draw: 1 },
+      { id: "reclamation",           slug: "reclamation",           artEmoji: "♻️", type: "ACTION",   vp: 0, name: "Reclamation",           story: "Workers salvage cut stone and planks from overgrown ruins.",               desc: "Grants +1 Brick and draws 1 card.",                                       cost: { brick: 1 }, gain: 1, draw: 1 },
 
       { id: "royal-tournament",      slug: "royal-tournament",      artEmoji: "🏇", type: "ACTION",   vp: 1, name: "Royal Tournament",      story: "Knights charge down the tournament list before cheering pavilions.",       desc: "Event • Bonus resource roll on play.",                                    cost: { ore: 1 }, bonusRoll: true },
       { id: "merchant-fair",         slug: "merchant-fair",         artEmoji: "🎪", type: "ACTION",   vp: 0, name: "Merchant Fair",         story: "Bunting flutters above harbor stalls as merchants barter lively goods.",   desc: "Event • Grants +1 Grain and +1 Wool.",                                    cost: { wool: 1 }, gain: { grain: 1, wool: 1 } },
@@ -1277,12 +1329,7 @@
       const pool = [];
       STARTING_REGIONS_TEMPLATE.forEach((tmpl, tIdx) => {
         for (let n = 1; n <= 6; n++) {
-          pool.push({
-            ...tmpl,
-            id: `${tmpl.id}-${n}-${tIdx}`,
-            pip: n,
-            count: 0
-          });
+          pool.push({ ...tmpl, id: `${tmpl.id}-${n}-${tIdx}`, pip: n, count: 0 });
         }
       });
       for (let i = pool.length - 1; i > 0; i--) {
@@ -1314,12 +1361,9 @@
       const matching = collectAllRegionsFromSections(pl).filter(r => r.resKey === resKey);
       for (const reg of matching) {
         if (rem <= 0) break;
-        const added = addToRegion(pl, reg._ref, rem);
-        rem -= added;
+        rem -= addToRegion(pl, reg._ref, rem);
       }
-      if (rem > 0) {
-        pl.res[resKey] = (pl.res[resKey] || 0) + rem;
-      }
+      if (rem > 0) pl.res[resKey] = (pl.res[resKey] || 0) + rem;
     }
 
     function spendResourceFromPlayer(pl, resKey, amount) {
@@ -1332,16 +1376,12 @@
         rem -= take;
       }
       syncResFromSections(pl);
-      if (rem > 0) {
-        pl.res[resKey] = Math.max(0, (pl.res[resKey] || 0) - rem);
-      }
+      if (rem > 0) pl.res[resKey] = Math.max(0, (pl.res[resKey] || 0) - rem);
     }
 
     function snapshotAllPlayerRes() {
       const snap = {};
-      state.players.forEach(p => {
-        snap[p.seat] = { ...(p.res || {}) };
-      });
+      state.players.forEach(p => { snap[p.seat] = { ...(p.res || {}) }; });
       return snap;
     }
 
@@ -1353,9 +1393,7 @@
           const rk = reg.resKey;
           const resChanged = (prev[rk] || 0) !== ((p.res && p.res[rk]) || 0);
           const pipMatched = extraMatchedPip !== null && reg.pip === extraMatchedPip;
-          if (resChanged || pipMatched) {
-            changed.push(`${p.seat}:${reg._sectionIdx}:${reg._pos}`);
-          }
+          if (resChanged || pipMatched) changed.push(`${p.seat}:${reg._sectionIdx}:${reg._pos}`);
         });
       });
       state.changedRegionKeys = changed;
@@ -1364,9 +1402,7 @@
 
     function renderResourceIcon(key, className = "res-icon-img") {
       const meta = RESOURCE_META[key] || { label: key, sym: "•", img: "" };
-      if (!meta.img) {
-        return `<span class="res-sym ${key}" title="${meta.label}">${meta.sym}</span>`;
-      }
+      if (!meta.img) return `<span class="res-sym ${key}" title="${meta.label}">${meta.sym}</span>`;
       return `
         <img class="${className}" src="${meta.img}" alt="${meta.label}" title="${meta.label}" loading="lazy"
              onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';" />
@@ -1381,9 +1417,7 @@
 
     function renderCostSymbols(cost) {
       const entries = Object.entries(cost || {}).filter(([, v]) => Number(v) > 0);
-      if (!entries.length) {
-        return `<div class="card-cost-row"><span class="cost-label">Cost: Free</span></div>`;
-      }
+      if (!entries.length) return `<div class="card-cost-row"><span class="cost-label">Cost: Free</span></div>`;
       const pips = [];
       for (const [key, qty] of entries) {
         const meta = RESOURCE_META[key] || { label: key, sym: "•", img: "" };
@@ -1404,9 +1438,7 @@
 
     function renderArtThumb(card) {
       const fallback = card.artEmoji || "🃏";
-      if (!card.slug) {
-        return `<div class="card-thumb-fallback" style="display:flex;" data-preview-id="${card.id || ""}">${fallback}</div>`;
-      }
+      if (!card.slug) return `<div class="card-thumb-fallback" style="display:flex;" data-preview-id="${card.id || ""}">${fallback}</div>`;
       return `
         <img class="card-thumb" src="./assets/catan/${card.slug}.png" alt="${card.name}" loading="lazy"
              data-preview-id="${card.id || ""}"
@@ -1434,13 +1466,9 @@
       document.getElementById("card-preview-modal").classList.add("open");
     }
 
-    document.getElementById("modal-close-btn").onclick = () => {
-      document.getElementById("card-preview-modal").classList.remove("open");
-    };
+    document.getElementById("modal-close-btn").onclick = () => document.getElementById("card-preview-modal").classList.remove("open");
     document.getElementById("card-preview-modal").onclick = e => {
-      if (e.target.id === "card-preview-modal") {
-        document.getElementById("card-preview-modal").classList.remove("open");
-      }
+      if (e.target.id === "card-preview-modal") document.getElementById("card-preview-modal").classList.remove("open");
     };
 
     function makeDeck() {
@@ -1545,7 +1573,7 @@
         const base = createPlayerState(idx + 1, DEFAULT_COLORS[idx]);
         const sections = Array.isArray(p && p.sections) && p.sections.length > 0
           ? p.sections.map((sec, sIdx) => {
-              const fallbackSec = base.sections[sIdx] || createEmpty3x3Section(`3x3 Section ${sIdx + 1}`);
+              const fallbackSec = base.sections[sIdx] || createInterlockingPair(`3x3 Pair ${sIdx + 1}`);
               return {
                 ...fallbackSec,
                 ...sec,
@@ -1623,7 +1651,10 @@
 
     function canUpgradeCity(pl) {
       if (!canAfford(pl, BUILD_COSTS.city)) return false;
-      return (pl.sections || []).some(sec => sec.slots?.center && !sec.slots.center.isCity);
+      return (pl.sections || []).some(sec =>
+        (sec.slots?.leftCenter && !sec.slots.leftCenter.isCity) ||
+        (sec.slots?.rightCenter && !sec.slots.rightCenter.isCity)
+      );
     }
 
     function drawNewRegions(count) {
@@ -1643,21 +1674,13 @@
       if (!cur || !cur.enabled || state.phase !== "PLAY" || state.gameOver || !canBuildRoad(cur)) return;
       const openRoads = getOpenRoadSlots(cur);
       if (!openRoads.length) return;
-
       const beforeRes = snapshotAllPlayerRes();
       spendCost(cur, BUILD_COSTS.road);
       const target = openRoads[0];
-      cur.sections[target.sectionIdx].slots[target.pos] = {
-        type: "ROAD",
-        vp: 0,
-        slug: "road",
-        artEmoji: "🛣️",
-        name: "Road",
-        desc: "Placed Road"
-      };
+      cur.sections[target.sectionIdx].slots[target.pos] = makeRoadCard("Settlement Road");
       cur.roads = (cur.roads || 0) + 1;
       finalizeRegionChanges(beforeRes);
-      state.log = `${cur.name} built a Road in ${cur.sections[target.sectionIdx].label} (${cur.roads} total).`;
+      state.log = `${cur.name} placed a Road beside a Settlement (${cur.roads} total).`;
       checkWin(cur);
       saveAndRender();
     }
@@ -1670,22 +1693,21 @@
       cur.roads = Math.max(0, (cur.roads || 0) - 1);
 
       const newSectionIdx = cur.sections.length;
-      const newSection = createEmpty3x3Section(
-        `3x3 Section ${newSectionIdx + 1}`,
-        { type: "BUILDING", vp: 1, isSettlement: true, slug: "settlement", artEmoji: "🏘️", name: "Settlement", desc: "1 VP • Center Settlement" }
+      const drawnRegs = drawNewRegions(2);
+      const newPair = createInterlockingPair(
+        `Interlocking 3x3 Expansion ${newSectionIdx + 1}`,
+        {
+          topLeft: drawnRegs[0] ? { ...drawnRegs[0], count: 0 } : null,
+          topRight: drawnRegs[1] ? { ...drawnRegs[1], count: 0 } : null,
+          leftCenter: makeSettlementCard(),
+          midShared: makeRoadCard("Settlement Road"),
+          rightCenter: makeSettlementCard()
+        }
       );
 
-      const drawnRegs = drawNewRegions(2);
-      const cornerOrder = ["topLeft", "topRight", "bottomLeft", "bottomRight"];
-      drawnRegs.forEach((reg, idx) => {
-        if (cornerOrder[idx]) {
-          newSection.slots[cornerOrder[idx]] = { ...reg, count: 0 };
-        }
-      });
-
-      cur.sections.push(newSection);
+      cur.sections.push(newPair);
       finalizeRegionChanges(beforeRes);
-      state.log = `${cur.name} built a Settlement (+1 VP) with a new 3x3 section and 2 regions!`;
+      state.log = `${cur.name} built a Settlement (+1 VP) with a new interlocking 3x3 section and road!`;
       checkWin(cur);
       saveAndRender();
     }
@@ -1696,25 +1718,30 @@
       const beforeRes = snapshotAllPlayerRes();
       spendCost(cur, BUILD_COSTS.city);
 
+      let upgraded = false;
       for (const sec of (cur.sections || [])) {
-        if (sec.slots?.center && !sec.slots.center.isCity) {
-          sec.slots.center = {
-            type: "BUILDING",
-            vp: 2,
-            isCity: true,
-            slug: "city",
-            artEmoji: "🏰",
-            name: "City",
-            desc: "2 VP • Upgraded City"
+        if (sec.slots?.leftCenter && !sec.slots.leftCenter.isCity) {
+          sec.slots.leftCenter = {
+            type: "BUILDING", vp: 2, isCity: true, slug: "city", artEmoji: "🏰", name: "City", desc: "2 VP • City"
           };
+          upgraded = true;
+          break;
+        }
+        if (sec.slots?.rightCenter && !sec.slots.rightCenter.isCity) {
+          sec.slots.rightCenter = {
+            type: "BUILDING", vp: 2, isCity: true, slug: "city", artEmoji: "🏰", name: "City", desc: "2 VP • City"
+          };
+          upgraded = true;
           break;
         }
       }
 
-      finalizeRegionChanges(beforeRes);
-      state.log = `${cur.name} upgraded a center Settlement into a City (+2 VP)!`;
-      checkWin(cur);
-      saveAndRender();
+      if (upgraded) {
+        finalizeRegionChanges(beforeRes);
+        state.log = `${cur.name} upgraded a Settlement into a City (+2 VP)!`;
+        checkWin(cur);
+        saveAndRender();
+      }
     }
 
     function saveAndRender() {
@@ -1744,7 +1771,6 @@
     function rollDiceAction() {
       const cur = state.players[state.turnIdx];
       if (!cur || !cur.enabled || state.phase !== "ROLL" || state.gameOver) return;
-
       const beforeRes = snapshotAllPlayerRes();
       const prodRoll = Math.floor(Math.random() * 6) + 1;
       const eventFace = EVENT_DIE_FACES[Math.floor(Math.random() * EVENT_DIE_FACES.length)];
@@ -1776,9 +1802,7 @@
             losses.push(`${p.name} lost ${lost} (had ${tot})`);
           }
         });
-        brigandSummary = losses.length
-          ? `Brigands first: ${losses.join("; ")}. `
-          : "Brigands first: nobody over 7 total resources. ";
+        brigandSummary = losses.length ? `Brigands first: ${losses.join("; ")}. ` : "Brigands first: nobody over 7 total resources. ";
       }
 
       const prodNotes = [];
@@ -1787,11 +1811,7 @@
         collectAllRegionsFromSections(p).forEach(reg => {
           if (reg.pip === prodRoll) {
             const added = addToRegion(p, reg._ref, 1);
-            prodNotes.push(
-              added > 0
-                ? `${p.name} +1 ${reg.resource} (${reg._ref.count}/3)`
-                : `${p.name} ${reg.name} full (3/3)`
-            );
+            prodNotes.push(added > 0 ? `${p.name} +1 ${reg.resource} (${reg._ref.count}/3)` : `${p.name} ${reg.name} full (3/3)`);
           }
         });
       });
@@ -1822,11 +1842,7 @@
       }
 
       finalizeRegionChanges(beforeRes, prodRoll);
-
-      const prodText = prodNotes.length
-        ? `Prod #${prodRoll}: ${prodNotes.join(" • ")}.`
-        : `Prod #${prodRoll}: No matching regions.`;
-
+      const prodText = prodNotes.length ? `Prod #${prodRoll}: ${prodNotes.join(" • ")}.` : `Prod #${prodRoll}: No matching regions.`;
       state.expTitle = `${eventFace.name} + Die #${prodRoll} — ${eventFace.shortDesc}`;
       state.expBody = `${brigandSummary}${prodText}${harvestSummary}${drewCardMsg} ${eventFace.plainEnglish}`;
       state.phase = "PLAY";
@@ -1854,38 +1870,24 @@
       const card = cur.hand[idx];
       if (!canAfford(cur, card.cost)) return;
 
-      if (card.type === "REGION") {
-        const openRegSlots = getOpenRegionSlots(cur);
-        if (!openRegSlots.length) {
-          state.log = `No open corner Region slot available in any 3x3 section.`;
-          saveAndRender();
-          return;
-        }
-      } else if (card.type === "BUILDING") {
-        const openBldSlots = getOpenBuildingHeroSlots(cur);
-        if (!openBldSlots.length) {
-          state.log = `No open Top/Bottom Middle Building/Hero slot available in any 3x3 section.`;
-          saveAndRender();
-          return;
-        }
+      if (card.type === "REGION" && getOpenRegionSlots(cur).length === 0) {
+        state.log = `No open Region slot available in your principality.`;
+        saveAndRender();
+        return;
+      }
+      if (card.type === "BUILDING" && getOpenBuildingHeroSlots(cur).length === 0) {
+        state.log = `No open Building / Hero slot available in your principality.`;
+        saveAndRender();
+        return;
       }
 
       const beforeRes = snapshotAllPlayerRes();
-
       if (card.type === "REGION") {
         const target = getOpenRegionSlots(cur)[0];
         const resKey = card.store || "brick";
-        const resLabel = RESOURCE_META[resKey]?.label || "Brick";
         cur.sections[target.sectionIdx].slots[target.pos] = {
-          id: `${card.id}_${Date.now()}`,
-          name: card.name,
-          pip: Math.floor(Math.random() * 6) + 1,
-          resource: resLabel,
-          resKey,
-          file: `${card.slug}.png`,
-          altFile: "",
-          count: 0,
-          vp: card.vp || 1
+          id: `${card.id}_${Date.now()}`, name: card.name, pip: Math.floor(Math.random() * 6) + 1,
+          resource: RESOURCE_META[resKey]?.label || "Brick", resKey, file: `${card.slug}.png`, altFile: "", count: 0, vp: card.vp || 1
         };
       } else if (card.type === "BUILDING") {
         const target = getOpenBuildingHeroSlots(cur)[0];
@@ -1897,25 +1899,14 @@
         const openRoads = getOpenRoadSlots(cur);
         if (openRoads.length) {
           const rt = openRoads[0];
-          cur.sections[rt.sectionIdx].slots[rt.pos] = {
-            type: "ROAD",
-            vp: 0,
-            slug: "road",
-            artEmoji: "🛣️",
-            name: "Road",
-            desc: "Placed Road"
-          };
+          cur.sections[rt.sectionIdx].slots[rt.pos] = makeRoadCard("Settlement Road");
         }
         cur.roads = (cur.roads || 0) + card.addRoad;
       }
       if (card.gain) {
-        for (const [k, v] of Object.entries(card.gain)) {
-          addResourceToPlayer(cur, k, Number(v) || 0);
-        }
+        for (const [k, v] of Object.entries(card.gain)) addResourceToPlayer(cur, k, Number(v) || 0);
       }
-      if (card.onPlayOre) {
-        addResourceToPlayer(cur, "ore", Number(card.onPlayOre) || 0);
-      }
+      if (card.onPlayOre) addResourceToPlayer(cur, "ore", Number(card.onPlayOre) || 0);
       if (card.draw) {
         for (let i = 0; i < card.draw; i++) {
           if (!state.deck || state.deck.length === 0) state.deck = makeDeck();
@@ -1937,8 +1928,7 @@
       }
       if (card.bonusRoll) {
         const resKeys = ["brick", "lumber", "wool", "grain", "ore"];
-        const rk = resKeys[Math.floor(Math.random() * resKeys.length)];
-        addResourceToPlayer(cur, rk, 1);
+        addResourceToPlayer(cur, resKeys[Math.floor(Math.random() * resKeys.length)], 1);
       }
 
       cur.hand.splice(idx, 1);
@@ -1971,36 +1961,18 @@
         if (state.gameOver) return;
         const p = state.players[state.turnIdx];
         if (!p || !p.enabled || !p.isBot) return;
-        if (state.phase === "ROLL") {
-          rollDiceAction();
-          return;
-        }
-        if (canUpgradeCity(p)) {
-          buildCityAction();
-          return;
-        }
-        if (canBuildSettlement(p)) {
-          buildSettlementAction();
-          return;
-        }
-        if (canBuildRoad(p) && (p.roads || 0) < 2) {
-          buildRoadAction();
-          return;
-        }
+        if (state.phase === "ROLL") { rollDiceAction(); return; }
+        if (canUpgradeCity(p)) { buildCityAction(); return; }
+        if (canBuildSettlement(p)) { buildSettlementAction(); return; }
+        if (canBuildRoad(p) && (p.roads || 0) < 2) { buildRoadAction(); return; }
         const affordable = (p.hand || []).find(c => {
           if (!canAfford(p, c.cost)) return false;
           if (c.type === "REGION" && getOpenRegionSlots(p).length === 0) return false;
           if (c.type === "BUILDING" && getOpenBuildingHeroSlots(p).length === 0) return false;
           return true;
         });
-        if (affordable) {
-          playCardAction(affordable.uid);
-          return;
-        }
-        if ((p.hand || []).length < 4) {
-          drawCardAction();
-          return;
-        }
+        if (affordable) { playCardAction(affordable.uid); return; }
+        if ((p.hand || []).length < 4) { drawCardAction(); return; }
         endTurnAction();
       }, 650);
     }
@@ -2021,12 +1993,14 @@
       document.getElementById("prodDieCaption").textContent = val ? `Rolled ${val}` : "Roll: —";
     }
 
-    function renderRegionSlotHtml(pl, secIdx, pos, reg, canEditRegions, changedSet) {
+    function renderRegionSlotHtml(pl, secIdx, pos, reg, canEditRegions, changedSet, isSharedSeam = false) {
+      const seamClass = isSharedSeam ? " shared-seam" : "";
+      const seamTag = isSharedSeam ? "Shared Region" : "Region Slot";
       if (!reg) {
         return `
-          <div class="board-card-tile">
-            <div class="slot-type-hint">Region</div>
-            <div>Open</div>
+          <div class="board-card-tile${seamClass}">
+            <div class="slot-type-hint">${seamTag}</div>
+            <div>Region</div>
           </div>
         `;
       }
@@ -2035,7 +2009,7 @@
       const wasChanged = changedSet.has(`${pl.seat}:${secIdx}:${pos}`);
       const altSrc = reg.altFile ? `./assets/catan/${reg.altFile}` : "";
       return `
-        <div class="region-tile${isMatch ? " matched-roll" : ""}${isFull ? " full-cap" : ""}${wasChanged ? " roll-changed" : ""}" data-anim-key="${state.rollSeq || 0}-${reg.count}">
+        <div class="region-tile${seamClass}${isMatch ? " matched-roll" : ""}${isFull ? " full-cap" : ""}${wasChanged ? " roll-changed" : ""}" data-anim-key="${state.rollSeq || 0}-${reg.count}">
           <div class="region-art-wrap">
             <img src="./assets/catan/${reg.file}" alt="${reg.name}"
                  data-alt-src="${altSrc}"
@@ -2082,25 +2056,19 @@
       `;
     }
 
-    function renderRoadSlotHtml(slotObj, sideLabel, isBlockedBridge = false) {
-      if (isBlockedBridge) {
-        return `
-          <div class="board-card-tile bridge-spacer">
-            <div class="slot-type-hint">Gap</div>
-            <div>Open Space</div>
-          </div>
-        `;
-      }
+    function renderRoadSlotHtml(slotObj, sideLabel, isSharedSeam = false) {
+      const seamClass = isSharedSeam ? " shared-seam" : "";
       if (!slotObj) {
         return `
-          <div class="board-card-tile">
-            <div class="slot-type-hint">Road</div>
+          <div class="board-card-tile${seamClass}">
+            <div class="slot-type-hint">Road Slot</div>
             <div>${sideLabel}</div>
           </div>
         `;
       }
       return `
-        <div class="board-card-tile road-tile">
+        <div class="board-card-tile road-tile${seamClass}">
+          <div class="slot-type-hint" style="color:#7dd3fc;">${isSharedSeam ? "Shared Road" : "Road"}</div>
           <img class="board-card-thumb" src="./assets/catan/road.png" alt="Road" loading="lazy"
                onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
           <div style="display:none;font-size:1.35rem;">🛣️</div>
@@ -2110,11 +2078,11 @@
       `;
     }
 
-    function renderCenterSettlementSlotHtml(slotObj) {
+    function renderCenterSettlementSlotHtml(slotObj, sideLabel) {
       if (!slotObj) {
         return `
           <div class="board-card-tile">
-            <div class="slot-type-hint">Center</div>
+            <div class="slot-type-hint">${sideLabel}</div>
             <div>Settlement / City</div>
           </div>
         `;
@@ -2144,27 +2112,33 @@
 
       const sectionsHtml = sections.map((sec, sIdx) => {
         const sl = sec.slots || {};
-        // Keep the inner seam between West (sIdx 0) and East (sIdx 1) open so two road cards never touch
-        const westRightIsGap = sIdx === 0 && sections.length > 1;
-        const eastLeftIsGap = sIdx === 1;
         return `
-          <div class="section-3x3-wrap">
-            <div class="section-3x3-title">
-              <span>${sec.label || `3x3 Section ${sIdx + 1}`}</span>
-              <span>${sl.center ? sl.center.name : "Open Center"}</span>
+          <div class="merged-pair-wrap">
+            <div class="merged-pair-title">
+              <span>${sec.label || `Interlocking 3x3 Pair ${sIdx + 1}`}</span>
+              <span>Left &amp; Right 3x3 Merged Center Seam</span>
             </div>
-            <div class="grid-3x3">
-              ${renderRegionSlotHtml(pl, sIdx, "topLeft", sl.topLeft, canEditRegions, changedSet)}
-              ${renderBuildingOrHeroSlotHtml(sl.topMiddle, "Top Mid")}
-              ${renderRegionSlotHtml(pl, sIdx, "topRight", sl.topRight, canEditRegions, changedSet)}
+            <div class="grid-merged-3x3">
+              <!-- Row 0: Left Region | Left Bld/Hero | Merged Top Region | Right Bld/Hero | Right Region -->
+              ${renderRegionSlotHtml(pl, sIdx, "topLeft", sl.topLeft, canEditRegions, changedSet, false)}
+              ${renderBuildingOrHeroSlotHtml(sl.topMidLeft, "Top Mid")}
+              ${renderRegionSlotHtml(pl, sIdx, "topShared", sl.topShared, canEditRegions, changedSet, true)}
+              ${renderBuildingOrHeroSlotHtml(sl.topMidRight, "Top Mid")}
+              ${renderRegionSlotHtml(pl, sIdx, "topRight", sl.topRight, canEditRegions, changedSet, false)}
 
-              ${renderRoadSlotHtml(sl.middleLeft, "Left Road", eastLeftIsGap)}
-              ${renderCenterSettlementSlotHtml(sl.center)}
-              ${renderRoadSlotHtml(sl.middleRight, "Right Road", westRightIsGap)}
+              <!-- Row 1: Left Road | Left Settlement | Merged Middle Road | Right Settlement | Right Road -->
+              ${renderRoadSlotHtml(sl.midLeft, "Left Road", false)}
+              ${renderCenterSettlementSlotHtml(sl.leftCenter, "West Settlement")}
+              ${renderRoadSlotHtml(sl.midShared, "Center Road", true)}
+              ${renderCenterSettlementSlotHtml(sl.rightCenter, "East Settlement")}
+              ${renderRoadSlotHtml(sl.midRight, "Right Road", false)}
 
-              ${renderRegionSlotHtml(pl, sIdx, "bottomLeft", sl.bottomLeft, canEditRegions, changedSet)}
-              ${renderBuildingOrHeroSlotHtml(sl.bottomMiddle, "Bot Mid")}
-              ${renderRegionSlotHtml(pl, sIdx, "bottomRight", sl.bottomRight, canEditRegions, changedSet)}
+              <!-- Row 2 (Mirrored): Left Region | Left Bld/Hero | Merged Bottom Region | Right Bld/Hero | Right Region -->
+              ${renderRegionSlotHtml(pl, sIdx, "botLeft", sl.botLeft, canEditRegions, changedSet, false)}
+              ${renderBuildingOrHeroSlotHtml(sl.botMidLeft, "Bot Mid")}
+              ${renderRegionSlotHtml(pl, sIdx, "botShared", sl.botShared, canEditRegions, changedSet, true)}
+              ${renderBuildingOrHeroSlotHtml(sl.botMidRight, "Bot Mid")}
+              ${renderRegionSlotHtml(pl, sIdx, "botRight", sl.botRight, canEditRegions, changedSet, false)}
             </div>
           </div>
         `;
@@ -2215,7 +2189,7 @@
             <strong style="color:${pl.color || "#f8fafc"};">${pl.name}${pl.isBot ? " 🤖" : ""}</strong>
             <span class="pill">${vp} VP</span>
             <span class="pill">Roads: ${pl.roads || 0}</span>
-            <span class="pill">3x3 Sections: ${sections.length}</span>
+            <span class="pill">3x3 Pairs: ${sections.length}</span>
             ${!isBottom ? `<span class="meta">Hand: ${(pl.hand || []).length}</span>` : ""}
           </div>
           <div class="res-bar">
