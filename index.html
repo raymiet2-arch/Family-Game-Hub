@@ -1008,9 +1008,11 @@
     function ensurePlayerStat(name) {
       const clean = normalizeName(name);
       if (!clean) return null;
-      if (!tallyState.players[clean]) {
-        tallyState.players[clean] = { wins: 0, losses: 0 };
-      }
+      const existingKey = Object.keys(tallyState.players || {}).find(
+        k => k.toLowerCase() === clean.toLowerCase()
+      );
+      if (existingKey) return existingKey;
+      tallyState.players[clean] = { wins: 0, losses: 0 };
       return clean;
     }
 
@@ -1157,6 +1159,22 @@
       return (raw || "").replace(/\s+/g, " ").trim().slice(0, 24);
     }
 
+    function nameKey(raw) {
+      return normalizeName(raw).toLowerCase();
+    }
+
+    function isDuplicateRoomName(candidateName, excludeDeviceId = deviceId) {
+      const targetKey = nameKey(candidateName);
+      if (!targetKey) return false;
+      const now = Date.now();
+      return Object.entries(roomPlayers || {}).some(([id, entry]) => {
+        if (id === excludeDeviceId) return false;
+        if (!isEntryFresh(entry, now)) return false;
+        const existingName = typeof entry === "string" ? entry : (entry && entry.name);
+        return nameKey(existingName) === targetKey;
+      });
+    }
+
     function getSavedName() {
       try { return normalizeName(localStorage.getItem("family_hub_player_name") || ""); } catch (_) { return ""; }
     }
@@ -1262,9 +1280,19 @@
       e.preventDefault();
       const cleanName = normalizeName(modalInputEl.value);
       if (!cleanName) {
+        modalErrorEl.textContent = "Please enter a name to continue.";
         modalErrorEl.classList.add("show");
         modalInputEl.focus();
         return;
+      }
+      if (pendingRoomCode) {
+        loadLocalRoomData(pendingRoomCode);
+        if (isDuplicateRoomName(cleanName, deviceId)) {
+          modalErrorEl.textContent = `"${cleanName}" is already in use in room ${pendingRoomCode}.`;
+          modalErrorEl.classList.add("show");
+          modalInputEl.focus();
+          return;
+        }
       }
       const target = pendingRoomCode;
       nameInputEl.value = cleanName;
@@ -1357,13 +1385,21 @@
       roomPlayers = active;
       staleIds.forEach(id => removeRemotePlayer(activeRoom, id));
 
-      if (currentName) {
+      if (currentName && !isDuplicateRoomName(currentName, deviceId)) {
         roomPlayers[deviceId] = { name: currentName, updatedAt: lastLocalActivityAt };
       }
 
+      const seenKeys = new Set();
       const names = Object.values(roomPlayers)
         .map(p => (typeof p === "string" ? p : p && p.name))
-        .filter(Boolean);
+        .map(n => normalizeName(n))
+        .filter(n => {
+          if (!n) return false;
+          const k = n.toLowerCase();
+          if (seenKeys.has(k)) return false;
+          seenKeys.add(k);
+          return true;
+        });
 
       playersListEl.innerHTML = "";
       names.forEach(n => {
@@ -1418,6 +1454,7 @@
 
     function syncPresenceToRoom(code, playerName) {
       if (!code || !playerName) return;
+      if (isDuplicateRoomName(playerName, deviceId)) return;
       const now = Date.now();
       lastLocalActivityAt = now;
       lastRemotePresenceAt = now;
@@ -1439,6 +1476,11 @@
         const { active, staleIds } = pruneStalePlayers(snap.val() || {}, Date.now());
         roomPlayers = active;
         staleIds.forEach(id => removeRemotePlayer(code, id));
+
+        const currentName = normalizeName(nameInputEl.value) || getSavedName();
+        if (currentName && isDuplicateRoomName(currentName, deviceId)) {
+          showNameError(`"${currentName}" is already in use in room ${code}. Choose another name.`);
+        }
         renderPlayersAndChat();
       });
       fb.onValue(fb.ref(fb.db, `rooms/${code}/chat`), snap => {
@@ -1519,6 +1561,14 @@
         return false;
       }
 
+      if (clean) {
+        loadLocalRoomData(clean);
+        if (isDuplicateRoomName(playerName, deviceId)) {
+          showNameError(`"${playerName}" is already in use in room ${clean}. Enter a different name.`);
+          return false;
+        }
+      }
+
       clearNameError();
       const url = new URL(window.location.href);
 
@@ -1597,12 +1647,17 @@
       const cleanName = normalizeName(nameInputEl.value);
       lastLocalActivityAt = Date.now();
       if (cleanName) {
+        if (activeRoom && isDuplicateRoomName(cleanName, deviceId)) {
+          showNameError(`"${cleanName}" is already in use in room ${activeRoom}.`);
+          return;
+        }
         clearNameError();
         saveName(cleanName);
         if (activeRoom) {
           statusEl.textContent = `Room ${activeRoom} • ${cleanName}`;
           syncPresenceToRoom(activeRoom, cleanName);
-          applyRoom(activeRoom, cleanName);
+          syncGameCardLinks(activeRoom, cleanName);
+          renderPlayersAndChat();
         } else {
           statusEl.textContent = `Local Mode • ${cleanName}`;
           syncGameCardLinks("", cleanName);
@@ -1655,6 +1710,10 @@
       const playerName = normalizeName(nameInputEl.value) || getSavedName();
       if (!playerName) {
         openNameModal(activeRoom);
+        return;
+      }
+      if (isDuplicateRoomName(playerName, deviceId)) {
+        showNameError(`"${playerName}" is already in use in room ${activeRoom}. Choose another name.`);
         return;
       }
       const text = (chatInputEl.value || "").trim();
@@ -1771,3 +1830,4 @@
   </script>
 </body>
 </html>
+```[cite: 9]
