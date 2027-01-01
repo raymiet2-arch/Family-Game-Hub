@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Arcade — Family Game Night Hub</title>
+  <style>
+    :root {
+      --bg-1: #141928;
+      --bg-2: #222f49;
+      --card: rgba(15, 23, 42, 0.88);
+      --border: rgba(251, 191, 36, 0.28);
+      --amber: #fbbf24;
+      --cyan: #38bdf8;
+      --lime: #34d399;
+      --rose: #fb7185;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #f8fafc;
+      background: linear-gradient(160deg, var(--bg-1), var(--bg-2));
+    }
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .top, .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 14px;
+    }
+    .top, .row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.12);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.22); }
+    .btn.primary { background: linear-gradient(135deg, var(--amber), #f59e0b); color: #0f172a; border: none; }
+    .btn.alt { background: linear-gradient(135deg, var(--cyan), var(--lime)); color: #0f172a; border: none; }
+    .btn.danger { background: rgba(244, 63, 94, 0.2); border-color: var(--rose); color: #fecdd3; }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .meta { font-size: 0.82rem; color: rgba(248, 250, 252, 0.84); }
+    .pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(290px, 1fr) minmax(320px, 1.35fr);
+      gap: 10px;
+      align-items: start;
+    }
+    @media (max-width: 880px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .dropzone {
+      margin-top: 8px;
+      border: 2px dashed rgba(56, 189, 248, 0.45);
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+      background: rgba(30, 41, 59, 0.45);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .dropzone.dragover {
+      border-color: var(--amber);
+      background: rgba(251, 191, 36, 0.12);
+    }
+    .rom-list {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+    .rom-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: rgba(30, 41, 59, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .rom-item.active {
+      border-color: var(--lime);
+      box-shadow: 0 0 10px rgba(52, 211, 153, 0.25);
+    }
+    .stage {
+      margin-top: 8px;
+      min-height: 290px;
+      border-radius: 14px;
+      background: #090d16;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .stage-screen {
+      flex: 1;
+      min-height: 200px;
+      border-radius: 10px;
+      background: radial-gradient(circle at 50% 45%, #172554 0%, #090d16 100%);
+      border: 1px dashed rgba(148, 163, 184, 0.3);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 16px;
+      gap: 6px;
+    }
+    .roster-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <a id="back-hub" class="btn" href="../index.html">← Hub</a>
+        <strong>🕹️ Arcade</strong>
+        <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <span id="rom-count-badge" class="btn" style="cursor:default;">0 Local ROMs</span>
+        <button id="clear-roms-btn" class="btn danger" type="button">Clear Local ROMs</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="panel">
+        <div class="row">
+          <strong>Your Local ROM Library</strong>
+          <label class="btn primary" style="cursor:pointer;">
+            + Add Local ROMs
+            <input id="rom-file-input" type="file" multiple style="display:none;" />
+          </label>
+        </div>
+        <div class="meta" style="margin-top:4px;">
+          ROM files stay strictly on this device in browser storage—zero uploads or file conflicts.
+        </div>
+
+        <div id="dropzone" class="dropzone">
+          <div style="font-weight:800;font-size:0.88rem;color:var(--cyan);">Drop ROM files here</div>
+          <div class="meta">Supports .nes, .sfc, .smc, .gba, .gb, .gbc, .n64, .md, .zip, and more</div>
+        </div>
+
+        <div id="rom-list" class="rom-list"></div>
+      </div>
+
+      <div class="panel">
+        <div class="row">
+          <strong id="stage-title">Local ROM Stage</strong>
+          <span class="pill" id="stage-system-pill">No ROM Loaded</span>
+        </div>
+
+        <div id="stage" class="stage">
+          <div id="stage-screen" class="stage-screen">
+            <div style="font-weight:900;font-size:1rem;color:var(--amber);">Ready for a Local ROM</div>
+            <div class="meta">Select <strong>Load</strong> next to any ROM in your local library to stage it here.</div>
+          </div>
+          <div class="row">
+            <span class="meta" id="stage-hash">SHA-256: —</span>
+            <button id="unload-rom-btn" class="btn" type="button" disabled>Unload</button>
+          </div>
+        </div>
+
+        <div style="margin-top:10px;">
+          <div class="row">
+            <strong class="meta" style="font-weight:800;">Room Players &amp; Local ROM Counts</strong>
+            <span class="meta" id="sync-status">Local only</span>
+          </div>
+          <div id="roster-chips" class="roster-chips"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const DB_NAME = "family_hub_local_roms_v1";
+      const STORE_NAME = "roms";
+      const memoryStore = new Map();
+
+      const params = new URLSearchParams(window.location.search);
+      const roomCode = (params.get("room") || "").trim().toUpperCase();
+      let playerName = (params.get("name") || "").trim();
+      if (!playerName) {
+        try { playerName = (localStorage.getItem("family_hub_player_name") || "").trim(); } catch (_) {}
+      }
+      if (!playerName) playerName = "Player";
+
+      let deviceId = "dev_local";
+      try {
+        deviceId = localStorage.getItem("family_hub_device_id") || ("dev_" + Math.random().toString(36).slice(2, 9));
+        localStorage.setItem("family_hub_device_id", deviceId);
+      } catch (_) {}
+
+      const badge = document.getElementById("room-badge");
+      if (badge) {
+        badge.textContent = roomCode ? `Room ${roomCode} • ${playerName}` : `Local • ${playerName}`;
+      }
+      const hub = document.getElementById("back-hub");
+      if (hub && roomCode) {
+        hub.href = `../index.html?room=${encodeURIComponent(roomCode)}&name=${encodeURIComponent(playerName)}`;
+      }
+
+      function openDb() {
+        return new Promise((resolve) => {
+          if (!("indexedDB" in window)) return resolve(null);
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+              db.createObjectStore(STORE_NAME, { keyPath: "id" });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        });
+      }
+
+      async function sha256Hex(buffer) {
+        const digest = await crypto.subtle.digest("SHA-256", buffer);
+        return Array.from(new Uint8Array(digest))
+          .map((b) => b.toString(16).padStart(2, "0"))
+          .join("");
+      }
+
+      function detectSystem(filename) {
+        const ext = (filename.split(".").pop() || "").toLowerCase();
+        const table = {
+          nes: "NES",
+          sfc: "SNES",
+          smc: "SNES",
+          gba: "GBA",
+          gb: "Game Boy",
+          gbc: "Game Boy Color",
+          n64: "N64",
+          z64: "N64",
+          v64: "N64",
+          md: "Genesis",
+          gen: "Genesis",
+          bin: "BIN",
+          iso: "ISO",
+          zip: "Archive/Arcade"
+        };
+        return table[ext] || (ext ? ext.toUpperCase() : "ROM");
+      }
+
+      async function putRecord(rec) {
+        const db = await openDb();
+        if (!db) {
+          memoryStore.set(rec.id, rec);
+          return;
+        }
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, "readwrite");
+          tx.objectStore(STORE_NAME).put(rec);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function getAllRecords() {
+        const db = await openDb();
+        if (!db) return Array.from(memoryStore.values());
+        return new Promise((resolve) => {
+          const tx = db.transaction(STORE_NAME, "readonly");
+          const req = tx.objectStore(STORE_NAME).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => resolve([]);
+        });
+      }
+
+      async function removeRecord(id) {
+        const db = await openDb();
+        if (!db) {
+          memoryStore.delete(id);
+          return;
+        }
+        await new Promise((resolve) => {
+          const tx = db.transaction(STORE_NAME, "readwrite");
+          tx.objectStore(STORE_NAME).delete(id);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      }
+
+      async function clearRecords() {
+        const db = await openDb();
+        if (!db) {
+          memoryStore.clear();
+          return;
+        }
+        await new Promise((resolve) => {
+          const tx = db.transaction(STORE_NAME, "readwrite");
+          tx.objectStore(STORE_NAME).clear();
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      }
+
+      let activeRomId = null;
+      let peerPresence = {};
+
+      function publishPresence(records) {
+        const summary = {
+          deviceId,
+          name: playerName,
+          localCount: records.length,
+          activeTitle: records.find((r) => r.id === activeRomId)?.name || "",
+          updatedAt: Date.now()
+        };
+        peerPresence[deviceId] = summary;
+        renderRoster();
+        if (window.__arcadePresenceSync) {
+          window.__arcadePresenceSync.push(deviceId, summary);
+        }
+      }
+
+      function renderRoster() {
+        const chips = document.getElementById("roster-chips");
+        const syncEl = document.getElementById("sync-status");
+        if (!chips) return;
+        const entries = Object.values(peerPresence);
+        if (syncEl) {
+          syncEl.textContent = roomCode ? `Room ${roomCode} (metadata only)` : "Local device only";
+        }
+        chips.innerHTML = "";
+        entries.forEach((p) => {
+          const chip = document.createElement("span");
+          chip.className = "pill";
+          chip.textContent = `${p.name}: ${p.localCount} local ROM${p.localCount === 1 ? "" : "s"}`;
+          chips.appendChild(chip);
+        });
+      }
+
+      function renderStage(records) {
+        const active = records.find((r) => r.id === activeRomId) || null;
+        const pill = document.getElementById("stage-system-pill");
+        const screen = document.getElementById("stage-screen");
+        const hashEl = document.getElementById("stage-hash");
+        const unloadBtn = document.getElementById("unload-rom-btn");
+
+        if (!active) {
+          pill.textContent = "No ROM Loaded";
+          hashEl.textContent = "SHA-256: —";
+          unloadBtn.disabled = true;
+          screen.innerHTML = `
+            <div style="font-weight:900;font-size:1rem;color:var(--amber);">Ready for a Local ROM</div>
+            <div class="meta">Select <strong>Load</strong> next to any ROM in your local library to stage it here.</div>
+          `;
+          return;
+        }
+
+        const kb = Math.max(1, Math.round((active.size || 0) / 1024));
+        pill.textContent = active.system;
+        hashEl.textContent = `SHA-256: ${active.id.slice(0, 16)}…`;
+        unloadBtn.disabled = false;
+        screen.innerHTML = `
+          <div style="font-weight:900;font-size:1.08rem;color:var(--lime);">Loaded Locally: ${active.name}</div>
+          <div class="meta">${active.system} • ${kb} KB • Ready for local emulator core</div>
+          <div class="meta" style="color:var(--cyan);">Stored on this device only</div>
+        `;
+      }
+
+      async function refreshLibrary() {
+        const records = await getAllRecords();
+        records.sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
+
+        if (activeRomId && !records.some((r) => r.id === activeRomId)) {
+          activeRomId = null;
+        }
+
+        document.getElementById("rom-count-badge").textContent =
+          `${records.length} Local ROM${records.length === 1 ? "" : "s"}`;
+
+        const listEl = document.getElementById("rom-list");
+        listEl.innerHTML = "";
+
+        if (!records.length) {
+          listEl.innerHTML = `<div class="meta">No local ROMs added yet on this device.</div>`;
+        } else {
+          records.forEach((rec) => {
+            const row = document.createElement("div");
+            row.className = `rom-item${rec.id === activeRomId ? " active" : ""}`;
+            const kb = Math.max(1, Math.round((rec.size || 0) / 1024));
+            row.innerHTML = `
+              <div style="min-width:0;">
+                <div style="font-weight:800;font-size:0.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${rec.name}</div>
+                <div class="meta">${rec.system} • ${kb} KB</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-shrink:0;">
+                <button type="button" class="btn alt load-btn" style="padding:4px 10px;font-size:0.74rem;">${rec.id === activeRomId ? "Loaded" : "Load"}</button>
+                <button type="button" class="btn del-btn" style="padding:4px 9px;font-size:0.74rem;">Remove</button>
+              </div>
+            `;
+            row.querySelector(".load-btn").onclick = () => {
+              activeRomId = rec.id;
+              window.dispatchEvent(new CustomEvent("arcade:rom-loaded", {
+                detail: { id: rec.id, name: rec.name, system: rec.system, size: rec.size, data: rec.data }
+              }));
+              renderStage(records);
+              refreshLibrary();
+            };
+            row.querySelector(".del-btn").onclick = async () => {
+              if (activeRomId === rec.id) activeRomId = null;
+              await removeRecord(rec.id);
+              refreshLibrary();
+            };
+            listEl.appendChild(row);
+          });
+        }
+
+        renderStage(records);
+        publishPresence(records);
+      }
+
+      async function ingestFiles(fileList) {
+        const files = Array.from(fileList || []);
+        for (const file of files) {
+          const buf = await file.arrayBuffer();
+          const hash = await sha256Hex(buf);
+          await putRecord({
+            id: hash,
+            name: file.name,
+            size: file.size,
+            system: detectSystem(file.name),
+            data: buf,
+            addedAt: Date.now()
+          });
+        }
+        await refreshLibrary();
+      }
+
+      document.getElementById("rom-file-input").addEventListener("change", async (e) => {
+        await ingestFiles(e.target.files);
+        e.target.value = "";
+      });
+
+      const dropzone = document.getElementById("dropzone");
+      ["dragenter", "dragover"].forEach((ev) => {
+        dropzone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          dropzone.classList.add("dragover");
+        });
+      });
+      ["dragleave", "drop"].forEach((ev) => {
+        dropzone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          dropzone.classList.remove("dragover");
+        });
+      });
+      dropzone.addEventListener("drop", async (e) => {
+        await ingestFiles(e.dataTransfer?.files);
+      });
+
+      document.getElementById("clear-roms-btn").addEventListener("click", async () => {
+        activeRomId = null;
+        await clearRecords();
+        await refreshLibrary();
+      });
+
+      document.getElementById("unload-rom-btn").addEventListener("click", async () => {
+        activeRomId = null;
+        const records = await getAllRecords();
+        renderStage(records);
+        publishPresence(records);
+      });
+
+      window.__arcadeApplyPeer = (peer) => {
+        if (!peer || !peer.deviceId) return;
+        peerPresence[peer.deviceId] = peer;
+        renderRoster();
+      };
+
+      refreshLibrary();
+    })();
+  </script>
+
+  <script type="module">
+    const code = (new URLSearchParams(window.location.search).get("room") || "").trim().toUpperCase();
+    if (code) {
+      import("../firebase-config.js")
+        .then((mod) => {
+          if (mod && mod.db && typeof mod.ref === "function" && typeof mod.set === "function" && typeof mod.onValue === "function") {
+            const rosterRef = mod.ref(mod.db, `rooms/${code}/games/arcade/peers`);
+            window.__arcadePresenceSync = {
+              push(devId, summary) {
+                mod.set(mod.ref(mod.db, `rooms/${code}/games/arcade/peers/${devId}`), summary).catch(() => {});
+              }
+            };
+            mod.onValue(rosterRef, (snap) => {
+              const val = snap.val();
+              if (!val || typeof val !== "object") return;
+              Object.values(val).forEach((entry) => {
+                if (window.__arcadeApplyPeer) window.__arcadeApplyPeer(entry);
+              });
+            });
+          }
+        })
+        .catch(() => {});
+    }
+  </script>
+</body>
+</html>
