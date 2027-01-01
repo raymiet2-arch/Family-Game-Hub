@@ -87,16 +87,26 @@
   </div>
 
   <script type="module">
-    import { db, ref, set, onValue, isFirebaseConfigured, getRoomCodeFromURL } from "../firebase-config.js";
+    import * as fbMod from "../firebase-config.js";
+    import { createMatchId, reportVerifiedGameWin } from "./fgh-match-reporter.js";
 
+    const { db, ref, set, onValue, isFirebaseConfigured, getRoomCodeFromURL } = fbMod;
+
+    const GAME_KEY = "tictactoe";
     const WIN_LINES = [
       [0, 1, 2], [3, 4, 5], [6, 7, 8],
       [0, 3, 6], [1, 4, 7], [2, 5, 8],
       [0, 4, 8], [2, 4, 6]
     ];
 
-    const roomCode = (getRoomCodeFromURL() || "").toUpperCase();
+    const urlParams = new URLSearchParams(window.location.search);
+    const roomCode = (getRoomCodeFromURL() || urlParams.get("room") || "").toUpperCase();
     const useRoomSync = Boolean(roomCode && isFirebaseConfigured);
+
+    let hubPlayerName = (urlParams.get("name") || "").trim();
+    if (!hubPlayerName) {
+      try { hubPlayerName = (localStorage.getItem("family_hub_player_name") || "").trim(); } catch (_) {}
+    }
 
     let deviceId = localStorage.getItem("family_hub_device_id");
     if (!deviceId) {
@@ -105,20 +115,57 @@
     }
 
     if (roomCode) {
-      document.getElementById("room-badge").textContent = `Room ${roomCode}`;
-      document.getElementById("back-hub").href = `../index.html?room=${roomCode}`;
+      document.getElementById("room-badge").textContent = hubPlayerName ? `Room ${roomCode} • ${hubPlayerName}` : `Room ${roomCode}`;
+      document.getElementById("back-hub").href = hubPlayerName
+        ? `../index.html?room=${roomCode}&name=${encodeURIComponent(hubPlayerName)}`
+        : `../index.html?room=${roomCode}`;
+    } else if (hubPlayerName) {
+      document.getElementById("room-badge").textContent = `Local • ${hubPlayerName}`;
     }
 
     let seats = { X: null, O: null };
     let botSeats = { X: false, O: false };
-    let state = {
-      cells: Array(9).fill(""),
-      turn: "X",
-      winner: "",
-      winLine: [],
-      isDraw: false,
-      updatedAt: Date.now()
-    };
+
+    function freshState() {
+      return {
+        matchId: createMatchId(GAME_KEY),
+        cells: Array(9).fill(""),
+        turn: "X",
+        winner: "",
+        winLine: [],
+        isDraw: false,
+        updatedAt: Date.now()
+      };
+    }
+
+    let state = freshState();
+
+    function markDisplayName(mark) {
+      if (botSeats[mark]) return `Bot ${mark}`;
+      if (seats[mark] === deviceId && hubPlayerName) return hubPlayerName;
+      return `Player ${mark}`;
+    }
+
+    function hasActiveOpponentFor(winnerMark) {
+      const oppMark = winnerMark === "X" ? "O" : "X";
+      if (botSeats[oppMark]) return true;
+      if (seats[oppMark]) return true;
+      return !useRoomSync;
+    }
+
+    function maybeReportWin(winnerMark) {
+      if (!winnerMark || !hasActiveOpponentFor(winnerMark)) return;
+      const oppMark = winnerMark === "X" ? "O" : "X";
+      reportVerifiedGameWin({
+        gameKey: GAME_KEY,
+        matchId: state.matchId,
+        winnerName: markDisplayName(winnerMark),
+        loserNames: [markDisplayName(oppMark)],
+        roomCode,
+        fbMod,
+        useRoomSync
+      });
+    }
 
     function activeMark() {
       if (seats.X === deviceId && !botSeats.X) return "X";
@@ -153,6 +200,7 @@
       const evalRes = evaluateBoard(nextCells);
 
       state = {
+        ...state,
         cells: nextCells,
         turn: evalRes.winner || evalRes.isDraw ? state.turn : (actorMark === "X" ? "O" : "X"),
         winner: evalRes.winner,
@@ -160,6 +208,11 @@
         isDraw: evalRes.isDraw,
         updatedAt: Date.now()
       };
+
+      if (evalRes.winner) {
+        maybeReportWin(evalRes.winner);
+      }
+
       syncState();
     }
 
@@ -221,14 +274,7 @@
         clearTimeout(botTimer);
         botTimer = null;
       }
-      state = {
-        cells: Array(9).fill(""),
-        turn: "X",
-        winner: "",
-        winLine: [],
-        isDraw: false,
-        updatedAt: Date.now()
-      };
+      state = freshState();
       syncState();
     };
 
@@ -304,7 +350,7 @@
       const statusLine = document.getElementById("status-line");
 
       if (state.winner) {
-        const winWho = isBotMark(state.winner) ? `Bot ${state.winner}` : `Player ${state.winner}`;
+        const winWho = markDisplayName(state.winner);
         turnBadge.textContent = `${winWho} Wins!`;
         statusLine.textContent = `🏆 ${winWho} got three in a row! Tap New Round to play again.`;
       } else if (state.isDraw) {
@@ -355,7 +401,7 @@
       onValue(ref(db, `rooms/${roomCode}/games/tictactoe/state`), snap => {
         const remote = snap.val();
         if (remote && Array.isArray(remote.cells)) {
-          state = { ...state, ...remote };
+          state = { ...freshState(), ...remote };
           render();
         }
       });
