@@ -175,6 +175,7 @@
       margin-top: 8px;
     }
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script>
 </head>
 <body>
   <div class="wrap">
@@ -194,10 +195,8 @@
       <div class="panel">
         <div class="row">
           <strong>Your Local ROM Library</strong>
-          <label class="btn primary" style="cursor:pointer;">
-            + Add Local ROMs
-            <input id="rom-file-input" type="file" multiple style="display:none;" />
-          </label>
+          <button id="add-rom-btn" class="btn primary" type="button">+ Add Local ROMs</button>
+          <input id="rom-file-input" type="file" multiple style="display:none;" />
         </div>
         <div class="meta" style="margin-top:4px;">
           ROM files stay strictly on this device in browser storage—zero uploads or file conflicts.
@@ -243,7 +242,12 @@
     (function () {
       const DB_NAME = "family_hub_local_roms_v1";
       const STORE_NAME = "roms";
+      const ACTIVE_ROM_KEY = "family_hub_arcade_active_rom";
       const memoryStore = new Map();
+
+      const ROM_EXTS = new Set([
+        "nes", "sfc", "smc", "gba", "gb", "gbc", "n64", "z64", "v64", "md", "gen", "bin", "iso"
+      ]);
 
       const params = new URLSearchParams(window.location.search);
       const roomCode = (params.get("room") || "").trim().toUpperCase();
@@ -258,6 +262,17 @@
         deviceId = localStorage.getItem("family_hub_device_id") || ("dev_" + Math.random().toString(36).slice(2, 9));
         localStorage.setItem("family_hub_device_id", deviceId);
       } catch (_) {}
+
+      function readSavedActiveRomId() {
+        try { return sessionStorage.getItem(ACTIVE_ROM_KEY) || null; } catch (_) { return null; }
+      }
+
+      function writeSavedActiveRomId(id) {
+        try {
+          if (id) sessionStorage.setItem(ACTIVE_ROM_KEY, id);
+          else sessionStorage.removeItem(ACTIVE_ROM_KEY);
+        } catch (_) {}
+      }
 
       const badge = document.getElementById("room-badge");
       if (badge) {
@@ -290,8 +305,13 @@
           .join("");
       }
 
+      function getExtension(filename) {
+        const parts = (filename || "").split(".");
+        return parts.length > 1 ? parts.pop().toLowerCase() : "";
+      }
+
       function detectSystem(filename) {
-        const ext = (filename.split(".").pop() || "").toLowerCase();
+        const ext = getExtension(filename);
         const table = {
           nes: "NES",
           sfc: "SNES",
@@ -312,7 +332,7 @@
       }
 
       function detectEjsCore(filename) {
-        const ext = (filename.split(".").pop() || "").toLowerCase();
+        const ext = getExtension(filename);
         const cores = {
           nes: "nes",
           sfc: "snes",
@@ -327,6 +347,29 @@
           gen: "segaMD"
         };
         return cores[ext] || null;
+      }
+
+      function extractRomFromZipBuffer(buffer, fallbackName) {
+        if (!window.fflate || typeof window.fflate.unzipSync !== "function") {
+          return [{ name: fallbackName, buffer }];
+        }
+        const entries = window.fflate.unzipSync(new Uint8Array(buffer));
+        const extracted = [];
+
+        for (const [entryPath, bytes] of Object.entries(entries)) {
+          if (!bytes || !bytes.byteLength) continue;
+          const cleanName = entryPath.split("/").pop() || entryPath;
+          if (cleanName.startsWith(".") || cleanName.startsWith("__MACOSX")) continue;
+          const ext = getExtension(cleanName);
+          if (ROM_EXTS.has(ext)) {
+            extracted.push({
+              name: cleanName,
+              buffer: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)
+            });
+          }
+        }
+
+        return extracted.length ? extracted : [{ name: fallbackName, buffer }];
       }
 
       async function putRecord(rec) {
@@ -382,10 +425,15 @@
         });
       }
 
-      let activeRomId = null;
+      let activeRomId = readSavedActiveRomId();
       let activeBlobUrl = null;
       let stagedBootId = null;
       let peerPresence = {};
+
+      function setActiveRom(id) {
+        activeRomId = id || null;
+        writeSavedActiveRomId(activeRomId);
+      }
 
       function cleanupEmulator() {
         if (activeBlobUrl) {
@@ -407,7 +455,7 @@
           screen.innerHTML = `
             <div style="font-weight:900;font-size:1.05rem;color:var(--amber);">Staged: ${rec.name}</div>
             <div class="meta">${rec.system} • ${kb} KB • No automatic core mapped for this file type</div>
-            <div class="meta">Extract inner ROM files from .zip archives or load a .nes, .sfc/.smc, .md, .gb, .gbc, .gba, or .n64 ROM.</div>
+            <div class="meta">Load a .nes, .sfc/.smc, .md, .gb, .gbc, .gba, or .n64 ROM file.</div>
           `;
           return;
         }
@@ -513,7 +561,7 @@
         records.sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
 
         if (activeRomId && !records.some((r) => r.id === activeRomId)) {
-          activeRomId = null;
+          setActiveRom(null);
         }
 
         document.getElementById("rom-count-badge").textContent =
@@ -540,7 +588,7 @@
               </div>
             `;
             row.querySelector(".load-btn").onclick = () => {
-              activeRomId = rec.id;
+              setActiveRom(rec.id);
               window.dispatchEvent(new CustomEvent("arcade:rom-loaded", {
                 detail: { id: rec.id, name: rec.name, system: rec.system, size: rec.size, data: rec.data }
               }));
@@ -548,7 +596,7 @@
               refreshLibrary();
             };
             row.querySelector(".del-btn").onclick = async () => {
-              if (activeRomId === rec.id) activeRomId = null;
+              if (activeRomId === rec.id) setActiveRom(null);
               await removeRecord(rec.id);
               refreshLibrary();
             };
@@ -563,21 +611,32 @@
       async function ingestFiles(fileList) {
         const files = Array.from(fileList || []);
         for (const file of files) {
-          const buf = await file.arrayBuffer();
-          const hash = await sha256Hex(buf);
-          await putRecord({
-            id: hash,
-            name: file.name,
-            size: file.size,
-            system: detectSystem(file.name),
-            data: buf,
-            addedAt: Date.now()
-          });
+          const rawBuf = await file.arrayBuffer();
+          const candidates = getExtension(file.name) === "zip"
+            ? extractRomFromZipBuffer(rawBuf, file.name)
+            : [{ name: file.name, buffer: rawBuf }];
+
+          for (const item of candidates) {
+            const hash = await sha256Hex(item.buffer);
+            await putRecord({
+              id: hash,
+              name: item.name,
+              size: item.buffer.byteLength,
+              system: detectSystem(item.name),
+              data: item.buffer,
+              addedAt: Date.now()
+            });
+          }
         }
         await refreshLibrary();
       }
 
-      document.getElementById("rom-file-input").addEventListener("change", async (e) => {
+      const fileInputEl = document.getElementById("rom-file-input");
+      document.getElementById("add-rom-btn").addEventListener("click", () => {
+        fileInputEl.click();
+      });
+
+      fileInputEl.addEventListener("change", async (e) => {
         await ingestFiles(e.target.files);
         e.target.value = "";
       });
@@ -600,13 +659,13 @@
       });
 
       document.getElementById("clear-roms-btn").addEventListener("click", async () => {
-        activeRomId = null;
+        setActiveRom(null);
         await clearRecords();
         await refreshLibrary();
       });
 
       document.getElementById("unload-rom-btn").addEventListener("click", async () => {
-        activeRomId = null;
+        setActiveRom(null);
         const records = await getAllRecords();
         renderStage(records);
         publishPresence(records);
