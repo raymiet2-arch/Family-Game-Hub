@@ -278,7 +278,7 @@
           </div>
           <div class="build-actions">
             <button id="mode-road-btn" class="btn" type="button">🛣️ Road (W+B)</button>
-            <button id="mode-settlement-btn" class="btn" type="button">🏠 Settlement (W+B+Wl+G)</button>
+            <button id="mode-settlement-btn" class="btn" type="button">🏠 Settlement (W+B+Wl+G • 2+ Roads)</button>
             <button id="mode-city-btn" class="btn" type="button">🏙️ City (2G+3O)</button>
             <button id="buy-dev-btn" class="btn" type="button">📜 Dev Card (Wl+G+O)</button>
           </div>
@@ -665,6 +665,14 @@
         return true;
       }
 
+      function countPlacedRoads(seatIdx) {
+        let count = 0;
+        for (const ownerIdx of Object.values(state.roads || {})) {
+          if (ownerIdx === seatIdx) count += 1;
+        }
+        return count;
+      }
+
       function computeLongestRoadForSeat(seatIdx) {
         let best = 0;
         const ownedEdges = Array.from(topology.edges.values()).filter(e => state.roads[e.id] === seatIdx);
@@ -787,6 +795,16 @@
         return RESOURCES.reduce((acc, r) => acc + (Number(seat.resources[r]) || 0), 0);
       }
 
+      function canBuildSettlementNow(seatIdx) {
+        const seat = state.players[seatIdx];
+        if (!seat || !seat.enabled) return false;
+        if (state.phase === "setup_settlement") return true;
+        if (state.phase !== "main") return false;
+        if ((Number(seat.settlementsLeft) || 0) <= 0) return false;
+        if (countPlacedRoads(seatIdx) < 2) return false;
+        return hasResources(seat, { wood: 1, brick: 1, wool: 1, grain: 1 });
+      }
+
       function canPlaceSettlement(vId, seatIdx, isSetup) {
         if (state.buildings[vId]) return false;
         const v = topology.vertices.get(vId);
@@ -797,15 +815,7 @@
         }
 
         if (isSetup) return true;
-
-        let connected = false;
-        for (const eId of v.adjEdges) {
-          if (state.roads[eId] === seatIdx) {
-            connected = true;
-            break;
-          }
-        }
-        return connected;
+        return countPlacedRoads(seatIdx) >= 2;
       }
 
       function canPlaceRoad(eId, seatIdx, anchorVertexId = null) {
@@ -835,10 +845,11 @@
       function placeSettlementAt(vId, seatIdx) {
         const seat = state.players[seatIdx];
         const isSetup = state.phase === "setup_settlement";
+        if (!canPlaceSettlement(vId, seatIdx, isSetup)) return false;
+
         if (!isSetup) {
-          if (seat.settlementsLeft <= 0) return false;
+          if (!canBuildSettlementNow(seatIdx)) return false;
           const cost = { wood: 1, brick: 1, wool: 1, grain: 1 };
-          if (!hasResources(seat, cost)) return false;
           spendResources(seat, cost);
         }
 
@@ -1186,7 +1197,7 @@
             }
           }
 
-          if (bot.settlementsLeft > 0 && hasResources(bot, { wood: 1, brick: 1, wool: 1, grain: 1 })) {
+          if (canBuildSettlementNow(idx)) {
             const spots = Array.from(topology.vertices.keys()).filter(vId => canPlaceSettlement(vId, idx, false));
             if (spots.length && placeSettlementAt(spots[0], idx)) {
               saveAndRender();
@@ -1345,7 +1356,7 @@
           svg.appendChild(line);
         });
 
-        const wantSettlement = canAct && (state.phase === "setup_settlement" || buildMode === "settlement");
+        const wantSettlement = canAct && (state.phase === "setup_settlement" || (buildMode === "settlement" && canBuildSettlementNow(curIdx)));
         const wantCity = canAct && state.phase === "main" && buildMode === "city";
 
         topology.vertices.forEach(v => {
@@ -1432,6 +1443,7 @@
         state.players.forEach((p, idx) => {
           const isMine = Boolean(p.enabled && !p.isBot && p.claimedBy && p.claimedBy === deviceId);
           const vp = calculateVictoryPoints(idx);
+          const roadsBuilt = countPlacedRoads(idx);
           const badges = [];
           if (state.longestRoadOwner === idx) badges.push("Longest Road +2");
           if (state.largestArmyOwner === idx) badges.push("Largest Army +2");
@@ -1453,7 +1465,7 @@
             </div>
             <div class="row">
               <span class="pill">${seatLabel}</span>
-              <span class="pill">Cards: ${totalResourceCount(p)}</span>
+              <span class="pill">Cards: ${totalResourceCount(p)} • Roads: ${roadsBuilt}</span>
             </div>
             ${badges.length ? `<div class="meta" style="color:var(--lime);font-weight:800;">${badges.join(" • ")}</div>` : ""}
             <div style="display:flex;gap:5px;flex-wrap:wrap;">
@@ -1553,8 +1565,12 @@
         const cityBtn = document.getElementById("mode-city-btn");
 
         roadBtn.disabled = !(canAct && state.phase === "main" && curSeat.roadsLeft > 0 && hasResources(curSeat, { wood: 1, brick: 1 }));
-        settBtn.disabled = !(canAct && state.phase === "main" && curSeat.settlementsLeft > 0 && hasResources(curSeat, { wood: 1, brick: 1, wool: 1, grain: 1 }));
+        settBtn.disabled = !(canAct && canBuildSettlementNow(state.turnIdx));
         cityBtn.disabled = !(canAct && state.phase === "main" && curSeat.citiesLeft > 0 && hasResources(curSeat, { grain: 2, ore: 3 }));
+
+        if (buildMode === "settlement" && !canBuildSettlementNow(state.turnIdx)) {
+          buildMode = null;
+        }
 
         roadBtn.classList.toggle("active-mode", buildMode === "road");
         settBtn.classList.toggle("active-mode", buildMode === "settlement");
@@ -1565,9 +1581,13 @@
         else if (state.phase === "setup_road") hintEl.textContent = "Tap a highlighted edge to place a starting road";
         else if (state.phase === "move_robber") hintEl.textContent = "Tap a highlighted hex tile to move the robber";
         else if (buildMode === "road") hintEl.textContent = "Tap a highlighted edge to build a road";
-        else if (buildMode === "settlement") hintEl.textContent = "Tap a highlighted corner to build a settlement";
+        else if (buildMode === "settlement") hintEl.textContent = "Tap any open non-adjacent corner (2+ roads rule active)";
         else if (buildMode === "city") hintEl.textContent = "Tap one of your settlements to upgrade to a city";
-        else hintEl.textContent = "Roll, trade with bank, or select a build button";
+        else if (canAct && state.phase === "main" && countPlacedRoads(state.turnIdx) < 2) {
+          hintEl.textContent = `Need 2 roads to build a settlement (${countPlacedRoads(state.turnIdx)}/2 built)`;
+        } else {
+          hintEl.textContent = "Roll, trade with bank, or select a build button";
+        }
 
         const logBox = document.getElementById("log-box");
         logBox.innerHTML = "";
