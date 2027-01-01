@@ -305,11 +305,11 @@
         return {
           players: seats,
           round: keepSeats && state ? (state.round || 1) + 1 : 1,
-          phase: "lobby", // lobby | playing | review
+          phase: "lobby",
           letter: "?",
           categories: pickCategories(8),
           endsAt: 0,
-          overrides: {}, // "catIdx_seatIdx": true/false
+          overrides: {},
           status: "Claim seats, then click Roll Letter & Start!",
           updatedAt: Date.now()
         };
@@ -357,8 +357,12 @@
         fillBotAnswers();
         state.phase = "review";
         state.endsAt = 0;
-        state.status = "Review answers! Duplicates are automatically crossed out. Click any answer to toggle validity.";
+        state.status = "Review answers! Duplicates are crossed out. Click any answer to toggle +1 / 0, then click Award Points & Next.";
         saveAndRender();
+      }
+
+      function normalizeAnswerForLetterCheck(raw) {
+        return raw.trim().toLowerCase().replace(/^(a|an|the)\s+/i, "");
       }
 
       function computeCellValid(cIdx, sIdx) {
@@ -377,22 +381,30 @@
           const oRaw = (other.answers && other.answers[cIdx] ? other.answers[cIdx] : "").trim().toLowerCase();
           if (oRaw && oRaw === norm) matches++;
         });
-        const startsRight = state.letter === "?" || norm.startsWith(state.letter.toLowerCase());
+        const checkWord = normalizeAnswerForLetterCheck(raw);
+        const startsRight = state.letter === "?" || checkWord.startsWith(state.letter.toLowerCase());
         const isDup = matches > 1;
         return { valid: startsRight && !isDup, dup: isDup, text: raw };
       }
 
+      function computeRoundPointsForSeat(sIdx) {
+        let pts = 0;
+        (state.categories || []).forEach((_, cIdx) => {
+          if (computeCellValid(cIdx, sIdx).valid) pts += 1;
+        });
+        return pts;
+      }
+
       function awardPointsAndNext() {
+        const totals = [];
         state.players.forEach((p, sIdx) => {
           if (!p.enabled) return;
-          let pts = 0;
-          state.categories.forEach((_, cIdx) => {
-            if (computeCellValid(cIdx, sIdx).valid) pts += 1;
-          });
+          const pts = computeRoundPointsForSeat(sIdx);
           p.score = (Number(p.score) || 0) + pts;
+          totals.push(`${p.name} +${pts}`);
         });
         const nextRound = freshState(true);
-        nextRound.status = `Points awarded! Ready for Round ${nextRound.round}.`;
+        nextRound.status = `Awarded: ${totals.join(", ")}. Ready for Round ${nextRound.round}!`;
         state = nextRound;
         saveAndRender();
       }
@@ -440,7 +452,7 @@
         seatsGrid.innerHTML = "";
         const activeCount = state.players.filter(p => p.enabled).length;
         state.players.forEach((p, idx) => {
-          const isMine = p.enabled && !p.isBot && p.claimedBy && p.claimedBy === deviceId;
+          const isMine = Boolean(p.enabled && !p.isBot && p.claimedBy && p.claimedBy === deviceId);
           const seatLabel = !p.enabled
             ? "Seat OFF"
             : p.isBot
@@ -462,6 +474,7 @@
             <div style="display:flex;gap:5px;flex-wrap:wrap;">
               <button class="btn seat-btn${!p.enabled ? " seat-off-btn" : ""}" style="padding:3px 8px;font-size:0.72rem;" ${p.enabled && activeCount <= 1 ? "disabled" : ""}>${p.enabled ? "Seat: ON" : "Seat: OFF"}</button>
               <button class="btn claim-btn" style="padding:3px 8px;font-size:0.72rem;" ${!p.enabled || isMine ? "disabled" : ""}>Claim</button>
+              <button class="btn unclaim-btn" style="padding:3px 8px;font-size:0.72rem;" ${!isMine ? "disabled" : ""}>Unclaim</button>
               <button class="btn bot-btn${p.isBot ? " bot-on" : ""}" style="padding:3px 8px;font-size:0.72rem;" ${!p.enabled ? "disabled" : ""}>${p.isBot ? "Bot: ON" : "Bot: OFF"}</button>
               <button class="btn view-btn" style="padding:3px 8px;font-size:0.72rem;" ${!p.enabled ? "disabled" : ""}>${viewedSeatIdx === idx ? "Sheet Open" : "Edit Sheet"}</button>
             </div>
@@ -480,6 +493,14 @@
             p.name = playerName;
             viewedSeatIdx = idx;
             state.status = `Seat ${idx + 1} is now taken by ${p.name}!`;
+            saveAndRender();
+          };
+          card.querySelector(".unclaim-btn").onclick = () => {
+            if (!isMine) return;
+            p.claimedBy = "";
+            p.isBot = false;
+            p.name = `Seat ${idx + 1}`;
+            state.status = `Seat ${idx + 1} is now open.`;
             saveAndRender();
           };
           card.querySelector(".bot-btn").onclick = () => {
@@ -501,11 +522,12 @@
         const activeSeat = state.players[viewedSeatIdx] || state.players[0];
 
         if (state.phase === "review") {
-          heading.textContent = `Review Answers — Letter "${state.letter}"`;
-          activeLabel.textContent = "Click any word to toggle +1 / 0";
           const enabledSeats = state.players.map((p, i) => ({ p, i })).filter(x => x.p.enabled);
+          const roundSummary = enabledSeats.map(({ p, i }) => `${p.name}: +${computeRoundPointsForSeat(i)}`).join(" • ");
+          heading.textContent = `Review Answers — Letter "${state.letter}"`;
+          activeLabel.textContent = roundSummary ? `${roundSummary} (click any answer to toggle)` : "Click any word to toggle +1 / 0";
           let html = `<table class="review-table"><thead><tr><th>Category</th>`;
-          enabledSeats.forEach(({ p }) => { html += `<th>${p.name}</th>`; });
+          enabledSeats.forEach(({ p, i }) => { html += `<th>${p.name} (+${computeRoundPointsForSeat(i)})</th>`; });
           html += `</tr></thead><tbody>`;
           state.categories.forEach((cat, cIdx) => {
             html += `<tr><td><strong>${cIdx + 1}. ${cat}</strong></td>`;
@@ -577,18 +599,23 @@
   </script>
 
   <script type="module">
-    try {
-      const mod = await import("../firebase-config.js");
-      const code = new URLSearchParams(window.location.search).get("room") || "";
-      if (code && mod.isFirebaseConfigured && mod.db) {
-        window.__scattSync = {
-          push(st) { mod.set(mod.ref(mod.db, `rooms/${code.toUpperCase()}/games/scattergories/state`), st).catch(() => {}); }
-        };
-        mod.onValue(mod.ref(mod.db, `rooms/${code.toUpperCase()}/games/scattergories/state`), snap => {
-          if (window.__scattApplyRemote) window.__scattApplyRemote(snap.val());
-        });
-      }
-    } catch (_) {}
+    const code = (new URLSearchParams(window.location.search).get("room") || "").trim().toUpperCase();
+    if (code) {
+      import("../firebase-config.js")
+        .then((mod) => {
+          if (mod && mod.db && typeof mod.ref === "function" && typeof mod.set === "function" && typeof mod.onValue === "function") {
+            const gameRef = mod.ref(mod.db, `rooms/${code}/games/scattergories/state`);
+            window.__scattSync = {
+              push(st) { mod.set(gameRef, st).catch(() => {}); }
+            };
+            mod.onValue(gameRef, (snap) => {
+              const val = snap.val();
+              if (val && window.__scattApplyRemote) window.__scattApplyRemote(val);
+            });
+          }
+        })
+        .catch(() => {});
+    }
   </script>
 </body>
 </html>
