@@ -432,7 +432,7 @@
     .res-sym.grain  { background: var(--res-grain); color: #1e293b; text-shadow: none; }
     .res-sym.ore    { background: var(--res-ore); }
 
-    /* 6 Starting Region Tiles (0-3 Cap + Resource-Driven 90 deg rotation) */
+    /* 6 Starting Region Tiles (0-3 Cap + Layered Rotating Outer & Fixed Center) */
     .regions-grid {
       display: grid;
       grid-template-columns: repeat(6, 1fr);
@@ -481,22 +481,69 @@
     .region-art-wrap {
       position: relative;
       width: 100%;
-      aspect-ratio: 1.12 / 1;
+      aspect-ratio: 1 / 1;
       background: #0f172a;
       overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
-    .region-art-wrap img {
+    .region-rot-layer {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    .region-rot-layer img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
-      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .region-art-wrap img.rot-90  { transform: rotate(90deg) scale(1.12); }
-    .region-art-wrap img.rot-180 { transform: rotate(180deg); }
-    .region-art-wrap img.rot-270 { transform: rotate(270deg) scale(1.12); }
+    .region-north-tick {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 24px;
+      height: 6px;
+      border-radius: 0 0 6px 6px;
+      background: var(--amber);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+      pointer-events: none;
+    }
+
+    .region-center-lock {
+      position: relative;
+      z-index: 2;
+      width: 46px;
+      height: 46px;
+      border-radius: 11px;
+      background: rgba(15, 23, 42, 0.84);
+      border: 2px solid rgba(251, 191, 36, 0.78);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      line-height: 1.05;
+      pointer-events: none;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+    }
+
+    .region-center-lock .center-amt {
+      font-size: 0.95rem;
+      color: #fde68a;
+    }
+
+    .region-center-lock .center-deg {
+      font-size: 0.62rem;
+      color: rgba(248, 250, 252, 0.88);
+    }
 
     .region-fallback {
       display: none;
@@ -511,12 +558,13 @@
       text-align: center;
     }
 
-    .region-art-wrap.img-missing img { display: none; }
+    .region-art-wrap.img-missing .region-rot-layer { display: none; }
     .region-art-wrap.img-missing .region-fallback { display: flex; }
 
     .pip-badge, .cap-badge {
       position: absolute;
       top: 5px;
+      z-index: 3;
       background: rgba(11, 17, 32, 0.88);
       border-radius: 999px;
       padding: 2px 7px;
@@ -864,7 +912,7 @@
         <div class="roll-explanation" id="rollExplanation">
           <div class="roll-explanation-title" id="rollExpTitle">How a Roll Works</div>
           <div class="roll-explanation-body" id="rollExpBody">
-            Click <strong>Roll Dice</strong> to roll both dice. Region cards rotate <strong>90° per resource held</strong> (0° = 0, 90° = 1, 180° = 2, 270° = 3+) and update whenever dice rolls change your resources.
+            Click <strong>Roll Dice</strong> to roll both dice. Region cards rotate <strong>90° per resource held</strong> (0° = 0, 90° = 1, 180° = 2, 270° = 3+) and update whenever dice rolls or cards change your resources.
           </div>
         </div>
       </div>
@@ -1189,6 +1237,31 @@
       }
     }
 
+    function snapshotAllPlayerRes() {
+      const snap = {};
+      state.players.forEach(p => {
+        snap[p.seat] = { ...(p.res || {}) };
+      });
+      return snap;
+    }
+
+    function finalizeRegionChanges(beforeSnap, extraMatchedPip = null) {
+      const changed = [];
+      state.players.forEach(p => {
+        const prev = beforeSnap[p.seat] || {};
+        (p.regions || []).forEach(reg => {
+          const rk = reg.resKey;
+          const resChanged = (prev[rk] || 0) !== ((p.res && p.res[rk]) || 0);
+          const pipMatched = extraMatchedPip !== null && reg.pip === extraMatchedPip;
+          if (resChanged || pipMatched) {
+            changed.push(`${p.seat}:${reg.id}`);
+          }
+        });
+      });
+      state.changedRegionKeys = changed;
+      state.rollSeq = (Number(state.rollSeq) || 0) + 1;
+    }
+
     function renderResourceChip(key, count) {
       const meta = RESOURCE_META[key] || { label: key, sym: "•" };
       const deg = ((Number(count) || 0) % 4) * 90;
@@ -1340,7 +1413,7 @@
         changedRegionKeys: [],
         rollSeq: 0,
         expTitle: "How a Roll Works",
-        expBody: "Click Roll Dice to roll both dice. Region cards rotate 90° per resource held (0° = 0, 90° = 1, 180° = 2, 270° = 3+) and update whenever dice rolls change your resources.",
+        expBody: "Click Roll Dice to roll both dice. Region cards rotate 90° per resource held (0° = 0, 90° = 1, 180° = 2, 270° = 3+) and update whenever dice rolls or cards change your resources.",
         log: "Duel started! First to 8 VP wins.",
         gameOver: false,
         winnerSeat: 0,
@@ -1438,19 +1511,11 @@
       }
     }
 
-    function snapshotResourceCounts() {
-      const snap = {};
-      state.players.forEach(p => {
-        snap[p.seat] = { ...(p.res || {}) };
-      });
-      return snap;
-    }
-
     function rollDiceAction() {
       const cur = state.players[state.turnIdx];
       if (!cur || !cur.enabled || state.phase !== "ROLL" || state.gameOver) return;
 
-      const beforeRes = snapshotResourceCounts();
+      const beforeRes = snapshotAllPlayerRes();
       const prodRoll = Math.floor(Math.random() * 6) + 1;
       const eventFace = EVENT_DIE_FACES[Math.floor(Math.random() * EVENT_DIE_FACES.length)];
 
@@ -1459,7 +1524,6 @@
       state.lastEvent = eventFace.name;
       state.lastEventImg = eventFace.img;
       state.lastEventIsBrigand = Boolean(eventFace.isBrigand);
-      state.rollSeq = (Number(state.rollSeq) || 0) + 1;
 
       let brigandSummary = "";
       if (eventFace.isBrigand) {
@@ -1527,17 +1591,7 @@
         }
       }
 
-      const changedKeys = [];
-      state.players.forEach(p => {
-        const prev = beforeRes[p.seat] || {};
-        (p.regions || []).forEach(reg => {
-          const rk = reg.resKey;
-          if ((prev[rk] || 0) !== (p.res[rk] || 0) || reg.pip === prodRoll) {
-            changedKeys.push(`${p.seat}:${reg.id}`);
-          }
-        });
-      });
-      state.changedRegionKeys = changedKeys;
+      finalizeRegionChanges(beforeRes, prodRoll);
 
       const prodText = prodNotes.length
         ? `Prod #${prodRoll}: ${prodNotes.join(" • ")}.`
@@ -1569,6 +1623,8 @@
       if (idx < 0) return;
       const card = cur.hand[idx];
       if (!canAfford(cur, card.cost)) return;
+
+      const beforeRes = snapshotAllPlayerRes();
 
       if (card.type === "REGION") {
         if (!cur.slots.westRegion) cur.slots.westRegion = { ...card };
@@ -1618,7 +1674,8 @@
       }
 
       cur.hand.splice(idx, 1);
-      state.log = `${cur.name} played ${card.name}.`;
+      finalizeRegionChanges(beforeRes);
+      state.log = `${cur.name} played ${card.name} — region orientations updated.`;
       checkWin(cur);
       saveAndRender();
     }
@@ -1695,10 +1752,17 @@
             const rotDeg = getRegionRotationDeg(pl, reg);
             const wasChanged = changedSet.has(`${pl.seat}:${reg.id}`);
             return `
-              <div class="region-tile${isMatch ? " matched-roll" : ""}${isFull ? " full-cap" : ""}${wasChanged ? " roll-changed" : ""}" data-roll-seq="${state.rollSeq || 0}">
+              <div class="region-tile${isMatch ? " matched-roll" : ""}${isFull ? " full-cap" : ""}${wasChanged ? " roll-changed" : ""}" data-anim-key="${state.rollSeq || 0}-${resAmt}-${rotDeg}">
                 <div class="region-art-wrap">
-                  <img src="./assets/catan/${reg.file}" alt="${reg.name}" class="rot-${rotDeg}"
-                       onerror="this.parentElement.classList.add('img-missing')" />
+                  <div class="region-rot-layer" style="transform: rotate(${rotDeg}deg);" data-rot-deg="${rotDeg}">
+                    <img src="./assets/catan/${reg.file}" alt="${reg.name}"
+                         onerror="this.parentElement.parentElement.classList.add('img-missing')" />
+                    <span class="region-north-tick"></span>
+                  </div>
+                  <div class="region-center-lock">
+                    <span class="center-amt">${resAmt}</span>
+                    <span class="center-deg">${rotDeg}°</span>
+                  </div>
                   <div class="region-fallback">${reg.name}<br>(${reg.file})</div>
                   <span class="pip-badge">#${reg.pip}</span>
                   <span class="cap-badge">${reg.count}/3</span>
@@ -1824,9 +1888,10 @@
           if (!targetPlayer || !canControlSeat(targetPlayer)) return;
           const reg = (targetPlayer.regions || []).find(r => r.id === regId);
           if (!reg) return;
+          const beforeRes = snapshotAllPlayerRes();
           const changed = addToRegion(targetPlayer, reg, delta);
           if (changed !== 0) {
-            state.changedRegionKeys = [`${targetPlayer.seat}:${reg.id}`];
+            finalizeRegionChanges(beforeRes);
             state.log = `${targetPlayer.name} adjusted ${reg.name} (${reg.count}/3, ${getRegionRotationDeg(targetPlayer, reg)}°).`;
             saveAndRender();
           }
