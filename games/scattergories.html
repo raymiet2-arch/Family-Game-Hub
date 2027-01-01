@@ -165,6 +165,12 @@
       font-size: 0.9rem;
       font-weight: 700;
     }
+    .submit-bar {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 10px;
+    }
     .review-table {
       width: 100%;
       border-collapse: collapse;
@@ -228,9 +234,9 @@
         <div id="timer-display" class="timer-display">90s</div>
         <div class="meta" style="margin-bottom:8px;">Length pts: 1–4 = +1 • 5–7 = +2 • 8+ = +3</div>
         <div style="display:flex;flex-direction:column;gap:8px;">
-          <button id="start-round-btn" class="btn primary" type="button">🎲 Roll Letter & Start</button>
-          <button id="end-round-btn" class="btn alt" type="button">Stop & Score Round</button>
-          <button id="score-apply-btn" class="btn primary" type="button" style="display:none;">Award Points & Next</button>
+          <button id="start-round-btn" class="btn primary" type="button">🎲 Roll Letter &amp; Start</button>
+          <button id="end-round-btn" class="btn alt" type="button">Stop &amp; Score Round</button>
+          <button id="score-apply-btn" class="btn primary" type="button" style="display:none;">Award Points &amp; Next</button>
         </div>
       </div>
 
@@ -392,9 +398,15 @@
         };
       }
 
+      let state = null;
+
       function freshMatch(keepSeats = false) {
         const seats = keepSeats && state && Array.isArray(state.players)
-          ? state.players.map(p => ({ ...p, score: 0, answers: Array(8).fill("") }))
+          ? state.players.map(p => ({
+              ...p,
+              score: Number(p.score) * 0 || 0,
+              answers: Array(8).fill("")
+            }))
           : Array.from({ length: SEAT_COUNT }, (_, i) => makeSeat(i, i === 0 ? deviceId : "", false, "", true));
         return {
           players: seats,
@@ -405,29 +417,67 @@
           endsAt: 0,
           overrides: {},
           winnerIdx: -1,
-          status: `5-round match ready! Claim seats, then click Roll Letter & Start.`,
+          status: "5-round match ready! Claim seats, then click Roll Letter & Start.",
           updatedAt: Date.now()
         };
       }
 
-      let state = null;
+      function normalizeState(raw) {
+        if (!raw || typeof raw !== "object" || !Array.isArray(raw.players) || raw.players.length === 0) {
+          return freshMatch(false);
+        }
+        const players = raw.players.slice(0, SEAT_COUNT).map((p, idx) => {
+          const ans = Array.isArray(p && p.answers) ? p.answers.slice(0, 8) : [];
+          while (ans.length < 8) ans.push("");
+          return {
+            id: p && p.id ? p.id : `seat_${idx + 1}`,
+            enabled: p && typeof p.enabled === "boolean" ? p.enabled : true,
+            claimedBy: p && typeof p.claimedBy === "string" ? p.claimedBy : "",
+            isBot: Boolean(p && p.isBot),
+            name: p && typeof p.name === "string" && p.name.trim() ? p.name.trim() : `Seat ${idx + 1}`,
+            score: Number(p && p.score) || 0,
+            answers: ans.map(a => (typeof a === "string" ? a : ""))
+          };
+        });
+        while (players.length < SEAT_COUNT) {
+          players.push(makeSeat(players.length, "", false, "", true));
+        }
+
+        const cats = Array.isArray(raw.categories) && raw.categories.length > 0
+          ? raw.categories.slice(0, 8)
+          : pickCategories(8);
+
+        return {
+          players,
+          round: Math.min(MAX_ROUNDS, Math.max(1, Number(raw.round) || 1)),
+          phase: ["lobby", "playing", "review", "finished"].includes(raw.phase) ? raw.phase : "lobby",
+          letter: typeof raw.letter === "string" && raw.letter ? raw.letter : "?",
+          categories: cats,
+          endsAt: Number(raw.endsAt) || 0,
+          overrides: raw.overrides && typeof raw.overrides === "object" ? { ...raw.overrides } : {},
+          winnerIdx: typeof raw.winnerIdx === "number" ? raw.winnerIdx : -1,
+          status: typeof raw.status === "string" ? raw.status : "",
+          updatedAt: Number(raw.updatedAt) || Date.now()
+        };
+      }
+
       try {
         const saved = localStorage.getItem(`scatt_state_${roomCode || "local"}`);
-        if (saved) state = JSON.parse(saved);
+        if (saved) state = normalizeState(JSON.parse(saved));
       } catch (_) {}
-      if (!state || !Array.isArray(state.players)) state = freshMatch(false);
-      if (typeof state.winnerIdx !== "number") state.winnerIdx = -1;
-      if ((Number(state.round) || 1) > MAX_ROUNDS && state.phase !== "finished") {
-        state = freshMatch(true);
-      }
+      if (!state) state = freshMatch(false);
 
       let viewedSeatIdx = 0;
       let timerInterval = null;
 
-      function saveAndRender() {
-        state.updatedAt = Date.now();
+      function saveLocalOnly() {
         try { localStorage.setItem(`scatt_state_${roomCode || "local"}`, JSON.stringify(state)); } catch (_) {}
-        render();
+      }
+
+      function saveAndRender(forceRender = true) {
+        state.updatedAt = Date.now();
+        saveLocalOnly();
+        if (forceRender) render();
         if (window.__scattSync) window.__scattSync.push(state);
       }
 
@@ -456,7 +506,7 @@
         state.endsAt = Date.now() + ROUND_SECONDS * 1000;
         state.status = `Round ${state.round} of ${MAX_ROUNDS}: Words starting with "${state.letter}"!`;
         startTimerTick();
-        saveAndRender();
+        saveAndRender(true);
       }
 
       function stopAndReview() {
@@ -465,7 +515,7 @@
         state.phase = "review";
         state.endsAt = 0;
         state.status = `Round ${state.round} review: Duplicates are crossed out. Longer valid answers earn more points!`;
-        saveAndRender();
+        saveAndRender(true);
       }
 
       function normalizeAnswerForLetterCheck(raw) {
@@ -486,9 +536,10 @@
         const raw = (seat.answers && seat.answers[cIdx] ? seat.answers[cIdx] : "").trim();
         if (!raw) return { valid: false, dup: false, text: "", pts: 0 };
         const norm = raw.toLowerCase();
+        const overrides = state.overrides || {};
         const overrideKey = `${cIdx}_${sIdx}`;
-        if (typeof state.overrides[overrideKey] === "boolean") {
-          const isVal = state.overrides[overrideKey];
+        if (typeof overrides[overrideKey] === "boolean") {
+          const isVal = overrides[overrideKey];
           return { valid: isVal, dup: false, text: raw, pts: isVal ? pointsForAnswerText(raw) : 0 };
         }
         let matches = 0;
@@ -498,7 +549,7 @@
           if (oRaw && oRaw === norm) matches++;
         });
         const checkWord = normalizeAnswerForLetterCheck(raw);
-        const startsRight = state.letter === "?" || checkWord.startsWith(state.letter.toLowerCase());
+        const startsRight = !state.letter || state.letter === "?" || checkWord.startsWith(state.letter.toLowerCase());
         const isDup = matches > 1;
         const isVal = startsRight && !isDup;
         return { valid: isVal, dup: isDup, text: raw, pts: isVal ? pointsForAnswerText(raw) : 0 };
@@ -527,6 +578,7 @@
       }
 
       function awardPointsAndNext() {
+        if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
         const totals = [];
         state.players.forEach((p, sIdx) => {
           if (!p.enabled) return;
@@ -535,7 +587,7 @@
           totals.push(`${p.name} +${pts}`);
         });
 
-        const currentRound = Number(state.round) || 1;
+        const currentRound = Math.min(MAX_ROUNDS, Math.max(1, Number(state.round) || 1));
         if (currentRound >= MAX_ROUNDS) {
           const wIdx = findTopScorerIndex();
           state.phase = "finished";
@@ -545,7 +597,7 @@
           state.status = winner
             ? `🏆 Final after ${MAX_ROUNDS} rounds: ${winner.name} wins with ${winner.score || 0} pts!`
             : `All ${MAX_ROUNDS} rounds complete!`;
-          saveAndRender();
+          saveAndRender(true);
           return;
         }
 
@@ -557,7 +609,7 @@
         state.endsAt = 0;
         state.players.forEach(p => { p.answers = Array(8).fill(""); });
         state.status = `Round ${currentRound} awarded (${totals.join(", ")}). Ready for Round ${state.round} of ${MAX_ROUNDS}!`;
-        saveAndRender();
+        saveAndRender(true);
       }
 
       function startTimerTick() {
@@ -578,6 +630,13 @@
             stopAndReview();
           }
         }, 250);
+      }
+
+      function isTypingInPlayArea() {
+        const active = document.activeElement;
+        if (!active) return false;
+        const area = document.getElementById("play-area");
+        return Boolean(area && area.contains(active) && (active.tagName === "INPUT" || active.tagName === "TEXTAREA"));
       }
 
       function render() {
@@ -607,7 +666,9 @@
 
         document.getElementById("start-round-btn").style.display = state.phase === "lobby" ? "block" : "none";
         document.getElementById("end-round-btn").style.display = state.phase === "playing" ? "block" : "none";
-        document.getElementById("score-apply-btn").style.display = state.phase === "review" ? "block" : "none";
+        const scoreBtn = document.getElementById("score-apply-btn");
+        scoreBtn.style.display = state.phase === "review" ? "block" : "none";
+        scoreBtn.disabled = false;
 
         const seatsGrid = document.getElementById("seats-grid");
         seatsGrid.innerHTML = "";
@@ -643,10 +704,10 @@
           card.querySelector(".seat-btn").onclick = () => {
             p.enabled = !p.enabled;
             if (!p.enabled) p.isBot = false;
-            saveAndRender();
+            saveAndRender(true);
           };
           card.querySelector(".claim-btn").onclick = () => {
-            let nm = playerName || prompt("Enter your name:", `Player ${idx + 1}`) || `Player ${idx + 1}`;
+            const nm = playerName || prompt("Enter your name:", `Player ${idx + 1}`) || `Player ${idx + 1}`;
             playerName = nm.trim();
             try { localStorage.setItem("family_hub_player_name", playerName); } catch (_) {}
             p.isBot = false;
@@ -654,7 +715,7 @@
             p.name = playerName;
             viewedSeatIdx = idx;
             state.status = `Seat ${idx + 1} is now taken by ${p.name}!`;
-            saveAndRender();
+            saveAndRender(true);
           };
           card.querySelector(".unclaim-btn").onclick = () => {
             if (!isMine) return;
@@ -662,13 +723,13 @@
             p.isBot = false;
             p.name = `Seat ${idx + 1}`;
             state.status = `Seat ${idx + 1} is now open.`;
-            saveAndRender();
+            saveAndRender(true);
           };
           card.querySelector(".bot-btn").onclick = () => {
             p.isBot = !p.isBot;
             p.claimedBy = "";
             p.name = p.isBot ? BOT_NAMES[idx % BOT_NAMES.length] : `Seat ${idx + 1}`;
-            saveAndRender();
+            saveAndRender(true);
           };
           card.querySelector(".view-btn").onclick = () => {
             viewedSeatIdx = idx;
@@ -708,7 +769,7 @@
               const sIdx = Number(btn.dataset.s);
               const cur = computeCellValid(cIdx, sIdx);
               state.overrides[`${cIdx}_${sIdx}`] = !cur.valid;
-              saveAndRender();
+              saveAndRender(true);
             };
           });
         } else if (state.phase === "finished") {
@@ -727,6 +788,11 @@
         } else {
           heading.textContent = state.phase === "lobby" ? `Round ${state.round} of ${MAX_ROUNDS} Categories` : `Answer Sheet (${activeSeat.name})`;
           activeLabel.textContent = state.phase === "lobby" ? "Roll the letter die to start!" : `Must start with "${state.letter}"`;
+
+          if (isTypingInPlayArea() && area.querySelector(".cat-list")) {
+            return;
+          }
+
           const list = document.createElement("div");
           list.className = "cat-list";
           state.categories.forEach((cat, cIdx) => {
@@ -736,35 +802,74 @@
             const inp = document.createElement("input");
             inp.type = "text";
             inp.className = "cat-input";
+            inp.enterKeyHint = cIdx < state.categories.length - 1 ? "next" : "done";
             inp.placeholder = state.phase === "playing" ? `Starts with ${state.letter}...` : "Waiting to start...";
             inp.disabled = state.phase !== "playing" || activeSeat.isBot;
             inp.value = (activeSeat.answers && activeSeat.answers[cIdx]) || "";
             inp.oninput = () => {
               if (!Array.isArray(activeSeat.answers)) activeSeat.answers = Array(8).fill("");
               activeSeat.answers[cIdx] = inp.value;
-              try { localStorage.setItem(`scatt_state_${roomCode || "local"}`, JSON.stringify(state)); } catch (_) {}
+              saveLocalOnly();
             };
-            inp.onchange = () => saveAndRender();
+            inp.onkeydown = (ev) => {
+              if (ev.key === "Enter") {
+                ev.preventDefault();
+                const inputs = Array.from(list.querySelectorAll(".cat-input"));
+                const nextInp = inputs[cIdx + 1];
+                if (nextInp && !nextInp.disabled) {
+                  nextInp.focus();
+                } else {
+                  inp.blur();
+                }
+              }
+            };
             row.appendChild(inp);
             list.appendChild(row);
           });
+
           area.innerHTML = "";
           area.appendChild(list);
+
+          if (state.phase === "playing") {
+            const subBar = document.createElement("div");
+            subBar.className = "submit-bar";
+            const subBtn = document.createElement("button");
+            subBtn.type = "button";
+            subBtn.className = "btn alt";
+            subBtn.textContent = "✓ Submit Answers & Score";
+            subBtn.onclick = () => {
+              if (document.activeElement && area.contains(document.activeElement)) {
+                document.activeElement.blur();
+              }
+              saveLocalOnly();
+              stopAndReview();
+            };
+            subBar.appendChild(subBtn);
+            area.appendChild(subBar);
+          }
         }
       }
 
       document.getElementById("start-round-btn").onclick = startRound;
-      document.getElementById("end-round-btn").onclick = stopAndReview;
+      document.getElementById("end-round-btn").onclick = () => {
+        if (document.activeElement && typeof document.activeElement.blur === "function") {
+          document.activeElement.blur();
+        }
+        saveLocalOnly();
+        stopAndReview();
+      };
       document.getElementById("score-apply-btn").onclick = awardPointsAndNext;
-      document.getElementById("reset-seats-btn").onclick = () => { if (timerInterval) clearInterval(timerInterval); state = freshMatch(false); saveAndRender(); };
-      document.getElementById("new-round-btn").onclick = () => { if (timerInterval) clearInterval(timerInterval); state = freshMatch(true); saveAndRender(); };
-      document.getElementById("play-again-btn").onclick = () => { if (timerInterval) clearInterval(timerInterval); state = freshMatch(true); saveAndRender(); };
+      document.getElementById("reset-seats-btn").onclick = () => { if (timerInterval) clearInterval(timerInterval); state = freshMatch(false); saveAndRender(true); };
+      document.getElementById("new-round-btn").onclick = () => { if (timerInterval) clearInterval(timerInterval); state = freshMatch(true); saveAndRender(true); };
+      document.getElementById("play-again-btn").onclick = () => { if (timerInterval) clearInterval(timerInterval); state = freshMatch(true); saveAndRender(true); };
 
       window.__scattApplyRemote = (remote) => {
         if (!remote || !Array.isArray(remote.players)) return;
         if ((Number(remote.updatedAt) || 0) <= (Number(state.updatedAt) || 0)) return;
-        state = remote;
+        state = normalizeState(remote);
+        saveLocalOnly();
         if (state.phase === "playing" && state.endsAt) startTimerTick();
+        if (isTypingInPlayArea() && state.phase === "playing") return;
         render();
       };
 
