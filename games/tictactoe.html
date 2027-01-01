@@ -11,6 +11,7 @@
       --cyan: #38bdf8;
       --lime: #34d399;
       --amber: #fbbf24;
+      --rose: #fb7185;
       --x-col: #38bdf8;
       --o-col: #f472b6;
       --card: rgba(255, 255, 255, 0.11);
@@ -24,7 +25,7 @@
       background: linear-gradient(160deg, var(--bg-1), var(--bg-2));
       touch-action: pan-y;
     }
-    .wrap { max-width: 640px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .wrap { max-width: 720px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
     .top, .panel {
       background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 12px 16px;
       backdrop-filter: blur(8px);
@@ -32,15 +33,41 @@
     .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
     .btn {
       border: 1px solid var(--border); border-radius: 999px;
-      padding: 8px 14px; font-weight: 800; font-size: 0.85rem;
+      padding: 7px 13px; font-weight: 800; font-size: 0.82rem;
       cursor: pointer; color: #f8fafc; background: rgba(255, 255, 255, 0.14); text-decoration: none;
       touch-action: manipulation;
     }
+    .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.22); }
     .btn.primary { background: linear-gradient(135deg, var(--cyan), var(--lime)); color: #0f172a; border: none; }
     .btn.claimed { background: rgba(52, 211, 153, 0.24); border-color: var(--lime); }
     .btn.bot-on { background: rgba(251, 191, 36, 0.24); border-color: var(--amber); color: var(--amber); }
+    .btn.seat-off { background: rgba(251, 113, 133, 0.2); border-color: var(--rose); color: #fecdd3; }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+    .seats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .seat-card {
+      background: rgba(15, 23, 42, 0.48);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .seat-card.active-turn {
+      border-color: var(--amber);
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.3);
+    }
+    .seat-card.disabled-seat {
+      opacity: 0.58;
+      border-style: dashed;
+    }
+    .seat-actions { display: flex; flex-wrap: wrap; gap: 6px; }
     .board-3x3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 390px; margin: 6px auto; }
     .sq {
       aspect-ratio: 1 / 1; border-radius: 18px; border: 2px solid rgba(255, 255, 255, 0.22);
@@ -62,22 +89,20 @@
         <strong>❌⭕ Tic-Tac-Toe</strong>
         <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
       </div>
-      <button id="new-game-btn" class="btn primary" type="button">New Round</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button id="clear-seats-btn" class="btn" type="button">Reset Seats</button>
+        <button id="new-game-btn" class="btn primary" type="button">New Round</button>
+      </div>
     </div>
 
     <div class="panel">
       <div class="row">
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-          <button id="seat-x-btn" class="btn" type="button">Claim X</button>
-          <button id="bot-x-btn" class="btn" type="button">X Bot: Off</button>
-          <button id="seat-o-btn" class="btn" type="button">Claim O</button>
-          <button id="bot-o-btn" class="btn" type="button">O Bot: Off</button>
-          <button id="clear-seats-btn" class="btn" type="button">Reset Seats</button>
-        </div>
-        <div id="turn-badge" class="meta" style="font-weight:800;">X's Turn</div>
+        <strong>Seat Options (X &amp; O)</strong>
+        <div id="turn-badge" class="meta" style="font-weight:800;color:var(--amber);">X's Turn</div>
       </div>
+      <div id="seats-grid" class="seats-grid"></div>
       <div id="status-line" class="meta" style="margin-top:8px;">
-        Three in a row wins! Toggle Bot: On for any seat that should play as a Bot.
+        Three in a row wins! Toggle Seat ON/OFF, Claim X/O, or enable a Bot for any seat.
       </div>
     </div>
 
@@ -93,6 +118,7 @@
     const { db, ref, set, onValue, isFirebaseConfigured, getRoomCodeFromURL } = fbMod;
 
     const GAME_KEY = "tictactoe";
+    const MARKS = ["X", "O"];
     const WIN_LINES = [
       [0, 1, 2], [3, 4, 5], [6, 7, 8],
       [0, 3, 6], [1, 4, 7], [2, 5, 8],
@@ -125,6 +151,7 @@
 
     let seats = { X: null, O: null };
     let botSeats = { X: false, O: false };
+    let enabledSeats = { X: true, O: true };
 
     function freshState() {
       return {
@@ -140,14 +167,20 @@
 
     let state = freshState();
 
+    function isSeatEnabled(mark) {
+      return enabledSeats[mark] !== false;
+    }
+
     function markDisplayName(mark) {
       if (botSeats[mark]) return `Bot ${mark}`;
       if (seats[mark] === deviceId && hubPlayerName) return hubPlayerName;
+      if (!seats[mark] && hubPlayerName) return hubPlayerName;
       return `Player ${mark}`;
     }
 
     function hasActiveOpponentFor(winnerMark) {
       const oppMark = winnerMark === "X" ? "O" : "X";
+      if (!isSeatEnabled(oppMark)) return false;
       if (botSeats[oppMark]) return true;
       if (seats[oppMark]) return true;
       return !useRoomSync;
@@ -168,14 +201,15 @@
     }
 
     function activeMark() {
-      if (seats.X === deviceId && !botSeats.X) return "X";
-      if (seats.O === deviceId && !botSeats.O) return "O";
-      if (!useRoomSync && !seats.X && !seats.O && !botSeats.X) return "X";
+      if (isSeatEnabled("X") && seats.X === deviceId && !botSeats.X) return "X";
+      if (isSeatEnabled("O") && seats.O === deviceId && !botSeats.O) return "O";
+      if (!useRoomSync && isSeatEnabled("X") && !seats.X && !botSeats.X) return "X";
+      if (!useRoomSync && isSeatEnabled("O") && !seats.O && !botSeats.O) return "O";
       return "";
     }
 
     function isBotMark(mark) {
-      return Boolean(botSeats[mark]);
+      return Boolean(isSeatEnabled(mark) && botSeats[mark]);
     }
 
     function evaluateBoard(cells) {
@@ -192,17 +226,22 @@
     }
 
     function playAt(idx, actorMark) {
-      if (!actorMark || state.winner || state.isDraw) return;
+      if (!actorMark || !isSeatEnabled(actorMark) || state.winner || state.isDraw) return;
       if (state.turn !== actorMark || state.cells[idx]) return;
 
       const nextCells = [...state.cells];
       nextCells[idx] = actorMark;
       const evalRes = evaluateBoard(nextCells);
 
+      const otherMark = actorMark === "X" ? "O" : "X";
+      const nextTurn = evalRes.winner || evalRes.isDraw
+        ? state.turn
+        : (isSeatEnabled(otherMark) ? otherMark : actorMark);
+
       state = {
         ...state,
         cells: nextCells,
-        turn: evalRes.winner || evalRes.isDraw ? state.turn : (actorMark === "X" ? "O" : "X"),
+        turn: nextTurn,
         winner: evalRes.winner,
         winLine: evalRes.winLine,
         isDraw: evalRes.isDraw,
@@ -266,6 +305,7 @@
       if (useRoomSync) {
         set(ref(db, `rooms/${roomCode}/games/tictactoe/seats`), seats).catch(() => {});
         set(ref(db, `rooms/${roomCode}/games/tictactoe/bots`), botSeats).catch(() => {});
+        set(ref(db, `rooms/${roomCode}/games/tictactoe/enabledSeats`), enabledSeats).catch(() => {});
       }
     }
 
@@ -275,10 +315,34 @@
         botTimer = null;
       }
       state = freshState();
+      if (!isSeatEnabled("X") && isSeatEnabled("O")) {
+        state.turn = "O";
+      }
       syncState();
     };
 
+    function toggleSeatEnabled(mark) {
+      const otherMark = mark === "X" ? "O" : "X";
+      if (isSeatEnabled(mark) && !isSeatEnabled(otherMark)) return;
+
+      const nextEnabled = !isSeatEnabled(mark);
+      enabledSeats = { ...enabledSeats, [mark]: nextEnabled };
+      if (!nextEnabled) {
+        botSeats = { ...botSeats, [mark]: false };
+        if (seats[mark] === deviceId) {
+          seats = { ...seats, [mark]: null };
+        }
+        if (state.turn === mark && isSeatEnabled(otherMark)) {
+          state = { ...state, turn: otherMark, updatedAt: Date.now() };
+          syncState();
+        }
+      }
+      syncRoster();
+      render();
+    }
+
     function claimMark(mark) {
+      if (!isSeatEnabled(mark)) return;
       const owner = seats[mark];
       if (owner && owner !== deviceId) return;
       const next = {
@@ -294,6 +358,7 @@
     }
 
     function toggleBotMark(mark) {
+      if (!isSeatEnabled(mark)) return;
       const owner = seats[mark];
       if (owner && owner !== deviceId) return;
       const nextBotOn = !botSeats[mark];
@@ -305,10 +370,6 @@
       render();
     }
 
-    document.getElementById("seat-x-btn").onclick = () => claimMark("X");
-    document.getElementById("seat-o-btn").onclick = () => claimMark("O");
-    document.getElementById("bot-x-btn").onclick = () => toggleBotMark("X");
-    document.getElementById("bot-o-btn").onclick = () => toggleBotMark("O");
     document.getElementById("clear-seats-btn").onclick = () => {
       if (botTimer) {
         clearTimeout(botTimer);
@@ -316,53 +377,88 @@
       }
       seats = { X: null, O: null };
       botSeats = { X: false, O: false };
+      enabledSeats = { X: true, O: true };
       syncRoster();
       render();
     };
 
+    function renderSeatCards() {
+      const grid = document.getElementById("seats-grid");
+      grid.innerHTML = "";
+      const activeCount = MARKS.filter(m => isSeatEnabled(m)).length;
+
+      MARKS.forEach(mark => {
+        const enabled = isSeatEnabled(mark);
+        const isMine = enabled && seats[mark] === deviceId;
+        const isTaken = enabled && Boolean(seats[mark]) && !isMine;
+        const botOn = enabled && Boolean(botSeats[mark]);
+
+        const card = document.createElement("div");
+        card.className = `seat-card${enabled && !state.winner && !state.isDraw && state.turn === mark ? " active-turn" : ""}${!enabled ? " disabled-seat" : ""}`;
+
+        const labelText = !enabled
+          ? "Seat OFF"
+          : (botOn ? `Bot ${mark}` : (isMine ? `You (${markDisplayName(mark)})` : (isTaken ? "Taken" : `Open (${markDisplayName(mark)})`)));
+
+        card.innerHTML = `
+          <div class="row">
+            <strong>Seat ${mark}</strong>
+            <span class="meta" style="font-weight:800;">${labelText}</span>
+          </div>
+          <div class="seat-actions"></div>
+        `;
+
+        const actions = card.querySelector(".seat-actions");
+
+        const onOffBtn = document.createElement("button");
+        onOffBtn.type = "button";
+        onOffBtn.className = "btn" + (!enabled ? " seat-off" : "");
+        onOffBtn.textContent = enabled ? "Seat: ON" : "Seat: OFF";
+        onOffBtn.disabled = enabled && activeCount <= 1;
+        onOffBtn.onclick = () => toggleSeatEnabled(mark);
+
+        const claimBtn = document.createElement("button");
+        claimBtn.type = "button";
+        claimBtn.className = "btn" + (isMine ? " claimed" : "");
+        claimBtn.textContent = isMine ? `${mark}: You ✓` : (isTaken ? `${mark}: Taken` : `Claim ${mark}`);
+        claimBtn.disabled = !enabled || isTaken;
+        claimBtn.onclick = () => claimMark(mark);
+
+        const botBtn = document.createElement("button");
+        botBtn.type = "button";
+        botBtn.className = "btn" + (botOn ? " bot-on" : "");
+        botBtn.textContent = botOn ? `${mark} Bot: On` : `${mark} Bot: Off`;
+        botBtn.disabled = !enabled || isTaken;
+        botBtn.onclick = () => toggleBotMark(mark);
+
+        actions.appendChild(onOffBtn);
+        actions.appendChild(claimBtn);
+        actions.appendChild(botBtn);
+        grid.appendChild(card);
+      });
+    }
+
     function render() {
+      renderSeatCards();
+
       const me = activeMark();
-      const xBtn = document.getElementById("seat-x-btn");
-      const oBtn = document.getElementById("seat-o-btn");
-      const bxBtn = document.getElementById("bot-x-btn");
-      const boBtn = document.getElementById("bot-o-btn");
-
-      const xMine = seats.X === deviceId;
-      const oMine = seats.O === deviceId;
-      const xTaken = Boolean(seats.X) && !xMine;
-      const oTaken = Boolean(seats.O) && !oMine;
-
-      xBtn.textContent = xMine ? "X: You ✓" : (xTaken ? "X: Taken" : "Claim X");
-      oBtn.textContent = oMine ? "O: You ✓" : (oTaken ? "O: Taken" : "Claim O");
-      xBtn.classList.toggle("claimed", xMine);
-      oBtn.classList.toggle("claimed", oMine);
-      xBtn.disabled = xTaken;
-      oBtn.disabled = oTaken;
-
-      bxBtn.textContent = botSeats.X ? "X Bot: On" : "X Bot: Off";
-      boBtn.textContent = botSeats.O ? "O Bot: On" : "O Bot: Off";
-      bxBtn.classList.toggle("bot-on", Boolean(botSeats.X));
-      boBtn.classList.toggle("bot-on", Boolean(botSeats.O));
-      bxBtn.disabled = xTaken;
-      boBtn.disabled = oTaken;
-
       const turnBadge = document.getElementById("turn-badge");
       const statusLine = document.getElementById("status-line");
 
       if (state.winner) {
         const winWho = markDisplayName(state.winner);
-        turnBadge.textContent = `${winWho} Wins!`;
+        turnBadge.textContent = `${winWho} (${state.winner}) Wins!`;
         statusLine.textContent = `🏆 ${winWho} got three in a row! Tap New Round to play again.`;
       } else if (state.isDraw) {
         turnBadge.textContent = "Cat's Game (Draw)";
         statusLine.textContent = "All squares filled with no winner. Tap New Round to play again.";
       } else {
-        const turnWho = isBotMark(state.turn) ? `Bot ${state.turn}` : state.turn;
+        const turnWho = isBotMark(state.turn) ? `Bot ${state.turn}` : `${markDisplayName(state.turn)} (${state.turn})`;
         turnBadge.textContent = `${turnWho}'s Turn`;
         if (useRoomSync && !me) {
           statusLine.textContent = "Host / Spectator view — claim X or O (or turn Bot: On) to play.";
         } else if (state.turn === me && !isBotMark(me)) {
-          statusLine.textContent = `Your turn (${me}) — tap any open square.`;
+          statusLine.textContent = `Your turn (${markDisplayName(me)} • ${me}) — tap any open square.`;
         } else {
           statusLine.textContent = `Waiting for ${turnWho}...`;
         }
@@ -371,7 +467,7 @@
       const winSet = new Set(state.winLine || []);
       const grid = document.getElementById("board-grid");
       grid.innerHTML = "";
-      const canHumanClick = Boolean(me) && !isBotMark(me) && state.turn === me && !state.winner && !state.isDraw;
+      const canHumanClick = Boolean(me) && isSeatEnabled(me) && !isBotMark(me) && state.turn === me && !state.winner && !state.isDraw;
 
       state.cells.forEach((val, idx) => {
         const btn = document.createElement("button");
@@ -396,6 +492,10 @@
       });
       onValue(ref(db, `rooms/${roomCode}/games/tictactoe/bots`), snap => {
         botSeats = { X: false, O: false, ...(snap.val() || {}) };
+        render();
+      });
+      onValue(ref(db, `rooms/${roomCode}/games/tictactoe/enabledSeats`), snap => {
+        enabledSeats = { X: true, O: true, ...(snap.val() || {}) };
         render();
       });
       onValue(ref(db, `rooms/${roomCode}/games/tictactoe/state`), snap => {
