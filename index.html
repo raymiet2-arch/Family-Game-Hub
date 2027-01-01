@@ -184,11 +184,6 @@
       border-color: rgba(251, 191, 36, 0.45);
       color: #fde68a;
     }
-    .btn.danger {
-      background: rgba(251, 113, 133, 0.18);
-      border-color: rgba(251, 113, 133, 0.45);
-      color: #fecdd3;
-    }
     .room-status {
       font-size: 0.84rem;
       font-weight: 800;
@@ -590,7 +585,6 @@
           <h2>🏆 Running Win / Loss Tally &amp; Present FGH Champions</h2>
           <p class="subtitle">Tracks wins and losses per player and shows each game's current champion wearing the FGH belt.</p>
         </div>
-        <button id="reset-tally-btn" class="btn danger" type="button">Reset Tally</button>
       </div>
 
       <form id="log-result-form" class="log-result-form">
@@ -940,7 +934,6 @@
     const tallyLosersInputEl = document.getElementById("tally-losers-input");
     const standingsTbodyEl = document.getElementById("standings-tbody");
     const champsGridEl = document.getElementById("champs-grid");
-    const resetTallyBtn = document.getElementById("reset-tally-btn");
 
     const modalEl = document.getElementById("name-modal");
     const modalFormEl = document.getElementById("modal-name-form");
@@ -1150,12 +1143,6 @@
       });
 
       tallyLosersInputEl.value = "";
-      saveTallyState(true);
-      renderTallyAndChampions();
-    });
-
-    resetTallyBtn.addEventListener("click", () => {
-      tallyState = defaultTallyState();
       saveTallyState(true);
       renderTallyAndChampions();
     });
