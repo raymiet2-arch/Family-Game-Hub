@@ -108,7 +108,7 @@
       <div class="series-bar">
         <div id="p1-card" class="score-card">
           <div class="row">
-            <strong>Player 1</strong>
+            <strong id="p1-heading">Player 1</strong>
             <span id="p1-role" class="meta"></span>
           </div>
           <div class="row">
@@ -120,7 +120,7 @@
 
         <div id="p2-card" class="score-card">
           <div class="row">
-            <strong>Player 2</strong>
+            <strong id="p2-heading">Player 2</strong>
             <span id="p2-role" class="meta"></span>
           </div>
           <div class="row">
@@ -190,6 +190,9 @@
   </div>
 
   <script type="module">
+    import { createMatchId, reportVerifiedGameWin } from "./fgh-match-reporter.js";
+
+    const GAME_KEY = "hangman";
     const MAX_WRONG = 6;
     const WINS_NEEDED = 2;
     const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
@@ -202,10 +205,16 @@
       { word: "VOLCANO", hint: "Earth • Molten rock & ash" }
     ];
 
-    const urlRoom = (new URLSearchParams(window.location.search).get("room") || "").trim().toUpperCase();
+    const urlParams = new URLSearchParams(window.location.search);
+    const urlRoom = (urlParams.get("room") || "").trim().toUpperCase();
     let roomCode = urlRoom;
     let fb = null;
     let useRoomSync = false;
+
+    let hubPlayerName = (urlParams.get("name") || "").trim();
+    if (!hubPlayerName) {
+      try { hubPlayerName = (localStorage.getItem("family_hub_player_name") || "").trim(); } catch (_) {}
+    }
 
     let deviceId = "dev_local";
     try {
@@ -222,14 +231,24 @@
       const badge = document.getElementById("room-badge");
       const hubLink = document.getElementById("back-hub");
       if (roomCode) {
-        if (badge) badge.textContent = "Room " + roomCode;
-        if (hubLink) hubLink.href = "../index.html?room=" + encodeURIComponent(roomCode);
+        if (badge) badge.textContent = hubPlayerName ? `Room ${roomCode} • ${hubPlayerName}` : `Room ${roomCode}`;
+        if (hubLink) {
+          hubLink.href = hubPlayerName
+            ? `../index.html?room=${encodeURIComponent(roomCode)}&name=${encodeURIComponent(hubPlayerName)}`
+            : `../index.html?room=${encodeURIComponent(roomCode)}`;
+        }
       } else {
-        if (badge) badge.textContent = "Local Mode";
+        if (badge) badge.textContent = hubPlayerName ? `Local • ${hubPlayerName}` : "Local Mode";
         if (hubLink) hubLink.href = "../index.html";
       }
     }
     applyRoomHeader();
+
+    function spotDisplayName(spot) {
+      if (botSeats[spot]) return `Bot ${spot}`;
+      if (seats[spot] === deviceId && hubPlayerName) return hubPlayerName;
+      return `Player ${spot}`;
+    }
 
     function mySpot() {
       if (seats[1] === deviceId && !botSeats[1]) return 1;
@@ -249,9 +268,10 @@
       return true;
     }
 
-    function freshRound(roundNum, setterSeat, scores, matchWinner = 0) {
+    function freshRound(roundNum, setterSeat, scores, matchWinner = 0, existingMatchId = "") {
       const guesserSeat = setterSeat === 1 ? 2 : 1;
       return {
+        matchId: existingMatchId || createMatchId(GAME_KEY),
         round: roundNum,
         setter: setterSeat,
         guesser: guesserSeat,
@@ -263,12 +283,26 @@
         scores: { 1: scores[1] || 0, 2: scores[2] || 0 },
         roundWinner: 0,
         matchWinner,
-        status: `Round ${roundNum} of 3: Player ${setterSeat}, pick a secret word for Player ${guesserSeat}!`,
+        status: `Round ${roundNum} of 3: ${spotDisplayName(setterSeat)}, pick a secret word for ${spotDisplayName(guesserSeat)}!`,
         updatedAt: Date.now()
       };
     }
 
     let state = freshRound(1, 1, { 1: 0, 2: 0 }, 0);
+
+    function maybeReportMatchWin(winnerSpot) {
+      if (!winnerSpot) return;
+      const loserSpot = winnerSpot === 1 ? 2 : 1;
+      reportVerifiedGameWin({
+        gameKey: GAME_KEY,
+        matchId: state.matchId,
+        winnerName: spotDisplayName(winnerSpot),
+        loserNames: [spotDisplayName(loserSpot)],
+        roomCode,
+        fbMod: fb,
+        useRoomSync
+      });
+    }
 
     function syncRoster() {
       if (useRoomSync && fb && typeof fb.set === "function" && typeof fb.ref === "function") {
@@ -310,7 +344,7 @@
       if (!/[A-Z]/.test(cleanWord)) {
         state = {
           ...state,
-          status: `Player ${state.setter}: Enter a word with at least one letter (A-Z).`,
+          status: `${spotDisplayName(state.setter)}: Enter a word with at least one letter (A-Z).`,
           updatedAt: Date.now()
         };
         syncState();
@@ -319,13 +353,14 @@
       const cleanHint = (rawHint || "").trim();
       state = {
         ...state,
+        matchId: state.matchId || createMatchId(GAME_KEY),
         phase: "guessing",
         word: cleanWord,
         hint: cleanHint,
         guessed: [],
         wrongCount: 0,
         roundWinner: 0,
-        status: `Round ${state.round}: Player ${state.guesser}'s turn to guess!`,
+        status: `Round ${state.round}: ${spotDisplayName(state.guesser)}'s turn to guess!`,
         updatedAt: Date.now()
       };
       const wordInp = document.getElementById("secret-word-input");
@@ -359,7 +394,7 @@
       let roundWinner = 0;
       let matchWinner = 0;
       let statusMsg = inWord
-        ? `Nice! "${letter}" is in the word. Player ${state.guesser} guesses again.`
+        ? `Nice! "${letter}" is in the word. ${spotDisplayName(state.guesser)} guesses again.`
         : `Nope! No "${letter}". (${nextWrong}/${MAX_WRONG} wrong)`;
 
       if (isWordSolved(state.word, nextGuessed)) {
@@ -368,10 +403,10 @@
         if (nextScores[roundWinner] >= WINS_NEEDED) {
           matchWinner = roundWinner;
           nextPhase = "matchOver";
-          statusMsg = `🏆 Player ${roundWinner} wins the Best-of-3 match (${nextScores[1]}–${nextScores[2]})!`;
+          statusMsg = `🏆 ${spotDisplayName(roundWinner)} wins the Best-of-3 match (${nextScores[1]}–${nextScores[2]})!`;
         } else {
           nextPhase = "roundOver";
-          statusMsg = `🎉 Player ${roundWinner} solved "${state.word}" and wins Round ${state.round}!`;
+          statusMsg = `🎉 ${spotDisplayName(roundWinner)} solved "${state.word}" and wins Round ${state.round}!`;
         }
       } else if (nextWrong >= MAX_WRONG) {
         roundWinner = state.setter;
@@ -379,15 +414,16 @@
         if (nextScores[roundWinner] >= WINS_NEEDED) {
           matchWinner = roundWinner;
           nextPhase = "matchOver";
-          statusMsg = `🏆 Player ${roundWinner} wins the Best-of-3 match (${nextScores[1]}–${nextScores[2]})! Word was "${state.word}".`;
+          statusMsg = `🏆 ${spotDisplayName(roundWinner)} wins the Best-of-3 match (${nextScores[1]}–${nextScores[2]})! Word was "${state.word}".`;
         } else {
           nextPhase = "roundOver";
-          statusMsg = `💀 6 wrong guesses! Player ${roundWinner} wins Round ${state.round}. Word was "${state.word}".`;
+          statusMsg = `💀 6 wrong guesses! ${spotDisplayName(roundWinner)} wins Round ${state.round}. Word was "${state.word}".`;
         }
       }
 
       state = {
         ...state,
+        matchId: state.matchId || createMatchId(GAME_KEY),
         guessed: nextGuessed,
         wrongCount: nextWrong,
         scores: nextScores,
@@ -397,6 +433,11 @@
         status: statusMsg,
         updatedAt: Date.now()
       };
+
+      if (matchWinner) {
+        maybeReportMatchWin(matchWinner);
+      }
+
       syncState();
     }
 
@@ -404,19 +445,19 @@
       if (state.phase !== "roundOver" || state.matchWinner) return;
       const nextRoundNum = Math.min(3, (state.round || 1) + 1);
       const nextSetter = state.setter === 1 ? 2 : 1;
-      state = freshRound(nextRoundNum, nextSetter, state.scores, 0);
+      state = freshRound(nextRoundNum, nextSetter, state.scores, 0, state.matchId || createMatchId(GAME_KEY));
       syncState();
     }
 
     function swapRolesCurrentRound() {
       if (state.matchWinner) return;
       const nextSetter = state.setter === 1 ? 2 : 1;
-      state = freshRound(state.round || 1, nextSetter, state.scores, 0);
+      state = freshRound(state.round || 1, nextSetter, state.scores, 0, state.matchId || createMatchId(GAME_KEY));
       syncState();
     }
 
     function startNewMatch() {
-      state = freshRound(1, 1, { 1: 0, 2: 0 }, 0);
+      state = freshRound(1, 1, { 1: 0, 2: 0 }, 0, createMatchId(GAME_KEY));
       syncState();
     }
 
@@ -577,6 +618,9 @@
       document.getElementById("round-badge").textContent = `Round ${state.round} of 3`;
       document.getElementById("wrong-badge").textContent = `${state.wrongCount} / ${MAX_WRONG} Wrong`;
 
+      document.getElementById("p1-heading").textContent = spotDisplayName(1);
+      document.getElementById("p2-heading").textContent = spotDisplayName(2);
+
       document.getElementById("p1-score").textContent = `${state.scores[1] || 0} ${state.scores[1] === 1 ? "Win" : "Wins"}`;
       document.getElementById("p2-score").textContent = `${state.scores[2] || 0} ${state.scores[2] === 1 ? "Win" : "Wins"}`;
 
@@ -595,22 +639,22 @@
 
       const me = mySpot();
       document.getElementById("my-spot-summary").textContent = me
-        ? `You claimed Player ${me}`
+        ? `You claimed ${spotDisplayName(me)}`
         : "No spot claimed (Pass-and-play or Bot)";
 
       document.getElementById("role-summary").textContent =
         state.phase === "setting"
-          ? `P${state.setter} Picking • P${state.guesser} Guessing`
+          ? `${spotDisplayName(state.setter)} Picking • ${spotDisplayName(state.guesser)} Guessing`
           : state.phase === "guessing"
-            ? `P${state.guesser} Guessing (Set by P${state.setter})`
+            ? `${spotDisplayName(state.guesser)} Guessing (Set by ${spotDisplayName(state.setter)})`
             : state.matchWinner
-              ? `Match Won by P${state.matchWinner}`
+              ? `Match Won by ${spotDisplayName(state.matchWinner)}`
               : `Round ${state.round} Complete`;
 
       const setterCanType = canActAsRole(state.setter);
       document.getElementById("setter-panel").style.display = state.phase === "setting" && !state.matchWinner ? "block" : "none";
       document.getElementById("setter-heading").textContent =
-        `Player ${state.setter}: Choose a Secret Word for Player ${state.guesser}`;
+        `${spotDisplayName(state.setter)}: Choose a Secret Word for ${spotDisplayName(state.guesser)}`;
       document.getElementById("secret-word-input").disabled = !setterCanType;
       document.getElementById("secret-hint-input").disabled = !setterCanType;
       document.getElementById("quick-category").disabled = !setterCanType;
@@ -633,7 +677,7 @@
       const revealAll = state.phase === "roundOver" || state.phase === "matchOver";
 
       if (!state.word) {
-        wordEl.innerHTML = `<span class="meta">Waiting for Player ${state.setter} to lock in a word...</span>`;
+        wordEl.innerHTML = `<span class="meta">Waiting for ${spotDisplayName(state.setter)} to lock in a word...</span>`;
       } else {
         for (const ch of state.word) {
           const slot = document.createElement("div");
@@ -702,7 +746,7 @@
             const remote = snap.val();
             if (remote && remote.scores) {
               state = {
-                ...freshRound(1, 1, { 1: 0, 2: 0 }, 0),
+                ...freshRound(1, 1, { 1: 0, 2: 0 }, 0, remote.matchId || state.matchId || createMatchId(GAME_KEY)),
                 ...remote,
                 scores: { 1: remote.scores[1] || 0, 2: remote.scores[2] || 0 },
                 guessed: Array.isArray(remote.guessed) ? remote.guessed : []

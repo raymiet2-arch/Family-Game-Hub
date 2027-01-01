@@ -258,6 +258,9 @@
   </div>
 
   <script type="module">
+    import { createMatchId, reportVerifiedGameWin } from "./fgh-match-reporter.js";
+
+    const GAME_KEY = "chess";
     const SIDES = ["w", "b"];
     const SIDE_NAMES = { w: "White", b: "Black" };
     const GLYPHS = {
@@ -309,6 +312,33 @@
     let botSeats = { w: false, b: false };
     let botTimer = null;
 
+    function sideDisplayName(side) {
+      if (botSeats[side]) return `${SIDE_NAMES[side]} Bot`;
+      const owner = seats[side];
+      if (owner && owner.id === deviceId && playerName) return playerName;
+      if (owner && owner.name) return owner.name;
+      return SIDE_NAMES[side];
+    }
+
+    function hasActiveOpponent(winnerSide) {
+      const oppSide = enemyOf(winnerSide);
+      return Boolean((seats[oppSide] && seats[oppSide].id) || botSeats[oppSide] || !useRoomSync);
+    }
+
+    function maybeReportChessWin(winnerSide) {
+      if (!winnerSide || !hasActiveOpponent(winnerSide)) return;
+      const oppSide = enemyOf(winnerSide);
+      reportVerifiedGameWin({
+        gameKey: GAME_KEY,
+        matchId: state.matchId,
+        winnerName: sideDisplayName(winnerSide),
+        loserNames: [sideDisplayName(oppSide)],
+        roomCode,
+        fbMod: fb,
+        useRoomSync
+      });
+    }
+
     function isBotControlled(side) {
       return Boolean(botSeats[side]);
     }
@@ -355,6 +385,7 @@
 
     function freshState() {
       return {
+        matchId: createMatchId(GAME_KEY),
         board: initialBoard(),
         turn: "w",
         castling: { wK: true, wQ: true, bK: true, bQ: true },
@@ -362,9 +393,9 @@
         capturedW: [],
         capturedB: [],
         gameOver: false,
-        outcome: "ongoing", // "ongoing" | "check" | "checkmate" | "stalemate"
-        winner: null, // "w" | "b" | null
-        matedSide: null, // "w" | "b" | null
+        outcome: "ongoing",
+        winner: null,
+        matedSide: null,
         status: "White's move — select a piece.",
         updatedAt: Date.now()
       };
@@ -664,6 +695,7 @@
       const nextTurn = enemyOf(mover);
       const candidate = {
         ...state,
+        matchId: state.matchId || createMatchId(GAME_KEY),
         board: res.board,
         turn: nextTurn,
         castling: res.castling,
@@ -681,6 +713,11 @@
       selected = null;
       legalMovesForSelected = [];
       pendingPromotion = null;
+
+      if (state.gameOver && state.outcome === "checkmate" && state.winner) {
+        maybeReportChessWin(state.winner);
+      }
+
       syncState();
     }
 
@@ -901,10 +938,7 @@
         if (state.outcome === "checkmate" && state.winner) {
           winBanner.classList.remove("draw-banner");
           const wSide = state.winner;
-          const wOwner = seats[wSide];
-          const wLabel = botSeats[wSide]
-            ? `${SIDE_NAMES[wSide]} (Bot)`
-            : (wOwner && wOwner.name ? `${SIDE_NAMES[wSide]} (${wOwner.name})` : SIDE_NAMES[wSide]);
+          const wLabel = `${SIDE_NAMES[wSide]} (${sideDisplayName(wSide)})`;
           winTitle.style.color = "var(--lime)";
           winTitle.textContent = `🏆 Checkmate! ${wLabel} Wins!`;
           winSub.textContent = `${SIDE_NAMES[state.matedSide || enemyOf(wSide)]} has no legal moves to escape check.`;
@@ -1030,6 +1064,7 @@
               const merged = {
                 ...freshState(),
                 ...remote,
+                matchId: remote.matchId || state.matchId || createMatchId(GAME_KEY),
                 board: normalizedBoard,
                 turn: nextTurn
               };

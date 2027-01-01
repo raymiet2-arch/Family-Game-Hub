@@ -92,11 +92,19 @@
 
   <script type="module">
     import { db, ref, set, onValue, isFirebaseConfigured, getRoomCodeFromURL } from "../firebase-config.js";
+    import { createMatchId, reportVerifiedGameWin } from "./fgh-match-reporter.js";
 
+    const GAME_KEY = "connect4";
     const ROWS = 6;
     const COLS = 7;
-    const roomCode = (getRoomCodeFromURL() || "").toUpperCase();
+    const urlParams = new URLSearchParams(window.location.search);
+    const roomCode = (getRoomCodeFromURL() || urlParams.get("room") || "").trim().toUpperCase();
     const useRoomSync = Boolean(roomCode && isFirebaseConfigured);
+
+    let hubPlayerName = (urlParams.get("name") || "").trim();
+    if (!hubPlayerName) {
+      try { hubPlayerName = (localStorage.getItem("family_hub_player_name") || "").trim(); } catch (_) {}
+    }
 
     let deviceId = localStorage.getItem("family_hub_device_id");
     if (!deviceId) {
@@ -105,8 +113,12 @@
     }
 
     if (roomCode) {
-      document.getElementById("room-badge").textContent = `Room ${roomCode}`;
-      document.getElementById("back-hub").href = `../index.html?room=${roomCode}`;
+      document.getElementById("room-badge").textContent = hubPlayerName ? `Room ${roomCode} • ${hubPlayerName}` : `Room ${roomCode}`;
+      document.getElementById("back-hub").href = hubPlayerName
+        ? `../index.html?room=${encodeURIComponent(roomCode)}&name=${encodeURIComponent(hubPlayerName)}`
+        : `../index.html?room=${encodeURIComponent(roomCode)}`;
+    } else if (hubPlayerName) {
+      document.getElementById("room-badge").textContent = `Local • ${hubPlayerName}`;
     }
 
     function emptyBoard() {
@@ -116,6 +128,7 @@
     let seats = { 1: null, 2: null };
     let botSeats = { 1: false, 2: false };
     let state = {
+      matchId: createMatchId(GAME_KEY),
       board: emptyBoard(),
       turn: 1,
       winner: 0,
@@ -123,6 +136,31 @@
       isDraw: false,
       updatedAt: Date.now()
     };
+
+    function seatDisplayName(pNum) {
+      if (botSeats[pNum]) return `Bot ${pNum}`;
+      if (seats[pNum] === deviceId && hubPlayerName) return hubPlayerName;
+      return `Player ${pNum}`;
+    }
+
+    function hasActiveOpponent(winnerNum) {
+      const oppNum = winnerNum === 1 ? 2 : 1;
+      return Boolean(seats[oppNum] || botSeats[oppNum] || !useRoomSync);
+    }
+
+    function maybeReportConnect4Win(winnerNum) {
+      if (!winnerNum || !hasActiveOpponent(winnerNum)) return;
+      const oppNum = winnerNum === 1 ? 2 : 1;
+      reportVerifiedGameWin({
+        gameKey: GAME_KEY,
+        matchId: state.matchId,
+        winnerName: seatDisplayName(winnerNum),
+        loserNames: [seatDisplayName(oppNum)],
+        roomCode,
+        fbMod: { db, ref, set, onValue, isFirebaseConfigured },
+        useRoomSync
+      });
+    }
 
     function activePlayerNum() {
       if (seats[1] === deviceId && !botSeats[1]) return 1;
@@ -174,6 +212,7 @@
       const full = nextBoard.every(row => row.every(cell => cell !== 0));
 
       state = {
+        matchId: state.matchId || createMatchId(GAME_KEY),
         board: nextBoard,
         turn: winLine || full ? state.turn : (actorNum === 1 ? 2 : 1),
         winner: winLine ? actorNum : 0,
@@ -181,6 +220,11 @@
         isDraw: !winLine && full,
         updatedAt: Date.now()
       };
+
+      if (winLine) {
+        maybeReportConnect4Win(actorNum);
+      }
+
       syncState();
     }
 
@@ -247,6 +291,7 @@
         botTimer = null;
       }
       state = {
+        matchId: createMatchId(GAME_KEY),
         board: emptyBoard(),
         turn: 1,
         winner: 0,
@@ -331,7 +376,7 @@
       if (state.winner) {
         const winLabel = isBotSeat(state.winner)
           ? `Bot ${state.winner} (${state.winner === 1 ? "Red" : "Yellow"})`
-          : `Player ${state.winner} (${state.winner === 1 ? "Red" : "Yellow"})`;
+          : `${seatDisplayName(state.winner)} (${state.winner === 1 ? "Red" : "Yellow"})`;
         turnBadge.textContent = `${winLabel} Wins!`;
         statusLine.textContent = `🏆 ${winLabel} connected four in a row! Tap New Round to play again.`;
       } else if (state.isDraw) {
@@ -340,12 +385,12 @@
       } else {
         const who = isBotSeat(state.turn)
           ? `Bot ${state.turn} (${state.turn === 1 ? "Red" : "Yellow"})`
-          : `P${state.turn} (${state.turn === 1 ? "Red" : "Yellow"})`;
+          : `${seatDisplayName(state.turn)} (${state.turn === 1 ? "Red" : "Yellow"})`;
         turnBadge.textContent = `${who}'s Turn`;
         if (useRoomSync && !me) {
           statusLine.textContent = `Host / Spectator view — claim P1 or P2 (or turn Bot: On) to play.`;
         } else if (state.turn === me && !isBotSeat(me)) {
-          statusLine.textContent = `Your turn (P${me}) — tap any column to drop your disc.`;
+          statusLine.textContent = `Your turn (${seatDisplayName(me)}) — tap any column to drop your disc.`;
         } else {
           statusLine.textContent = `Waiting for ${who}...`;
         }
@@ -387,7 +432,7 @@
       onValue(ref(db, `rooms/${roomCode}/games/connect4/state`), snap => {
         const remote = snap.val();
         if (remote && Array.isArray(remote.board)) {
-          state = { ...state, ...remote };
+          state = { ...state, ...remote, matchId: remote.matchId || state.matchId || createMatchId(GAME_KEY) };
           render();
         }
       });
