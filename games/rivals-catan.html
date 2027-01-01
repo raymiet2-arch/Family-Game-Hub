@@ -226,6 +226,22 @@
       font-size: 0.68rem;
       color: var(--ink-muted);
     }
+    .slot-art-img {
+      width: 44px;
+      height: 44px;
+      border-radius: 7px;
+      object-fit: cover;
+      object-position: center 20%;
+      border: 1px solid rgba(92, 73, 50, 0.35);
+      flex-shrink: 0;
+    }
+    .slot-header {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      text-align: left;
+      width: 100%;
+    }
     .slot-stack {
       display: flex;
       flex-direction: column;
@@ -281,7 +297,7 @@
 
     .hand-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
       gap: 10px;
       margin-top: 6px;
     }
@@ -335,10 +351,41 @@
     .card-art-strip.region   { background: linear-gradient(135deg, rgba(217, 119, 6, 0.18), rgba(22, 163, 74, 0.18)); }
     .card-art-strip.building { background: linear-gradient(135deg, rgba(37, 99, 235, 0.16), rgba(245, 158, 11, 0.18)); }
     .card-art-strip.action   { background: linear-gradient(135deg, rgba(180, 83, 9, 0.16), rgba(100, 116, 139, 0.18)); }
+    .card-thumb {
+      width: 100%;
+      aspect-ratio: 240 / 170;
+      object-fit: cover;
+      object-position: center 20%;
+      border-radius: 6px;
+      margin-bottom: 5px;
+      border: 1px solid rgba(92, 73, 50, 0.28);
+      display: block;
+      cursor: pointer;
+    }
+    .card-thumb-fallback {
+      width: 100%;
+      aspect-ratio: 240 / 170;
+      border-radius: 6px;
+      margin-bottom: 5px;
+      border: 1px solid rgba(92, 73, 50, 0.22);
+      background: rgba(255, 255, 255, 0.4);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+      cursor: pointer;
+    }
     .card-name {
       font-weight: 900;
       font-size: 0.88rem;
       color: var(--ink-dark);
+    }
+    .card-story {
+      font-size: 0.67rem;
+      font-style: italic;
+      color: #78350f;
+      margin-top: 2px;
+      line-height: 1.25;
     }
     .card-desc {
       font-size: 0.71rem;
@@ -379,6 +426,39 @@
     .sym-pip.wool   { background: var(--res-wool); color: #0f172a; }
     .sym-pip.grain  { background: var(--res-grain); color: #1e293b; }
     .sym-pip.ore    { background: var(--res-ore); color: #fff; }
+
+    .card-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.8);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+    }
+    .card-modal-backdrop.open { display: flex; }
+    .card-modal {
+      background: linear-gradient(180deg, var(--parchment-top), var(--parchment-bot));
+      color: var(--ink-dark);
+      border: 2px solid var(--parchment-border);
+      border-radius: 18px;
+      max-width: 390px;
+      width: 100%;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+    .card-modal img {
+      width: 100%;
+      max-height: 260px;
+      object-fit: cover;
+      object-position: center 20%;
+      border-radius: 10px;
+      border: 1px solid rgba(92, 73, 50, 0.35);
+    }
   </style>
 </head>
 <body>
@@ -428,16 +508,30 @@
         </div>
       </div>
       <div class="deck-row">
-        <div class="deck-tile"><strong>DRAW DECK (7)</strong><span id="deck-rem">4</span></div>
-        <div class="deck-tile"><strong>REGIONS</strong><span id="reg-rem">5</span></div>
-        <div class="deck-tile"><strong>BUILDINGS</strong><span id="bld-rem">4</span></div>
-        <div class="deck-tile"><strong>ACTIONS</strong><span id="act-rem">3</span></div>
+        <div class="deck-tile"><strong>DRAW DECK</strong><span id="deck-rem">0</span></div>
+        <div class="deck-tile"><strong>REGIONS</strong><span id="reg-rem">0</span></div>
+        <div class="deck-tile"><strong>BUILDINGS</strong><span id="bld-rem">0</span></div>
+        <div class="deck-tile"><strong>ACTIONS</strong><span id="act-rem">0</span></div>
         <div class="deck-tile"><strong>EVENT DIE</strong><span id="ev-state">Ready</span></div>
       </div>
       <div id="duel-log" class="meta">Duel started! First to 8 VP wins.</div>
     </div>
 
     <div id="bottom-player-panel" class="duel-panel active-duel"></div>
+  </div>
+
+  <div id="card-preview-modal" class="card-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-card-title">
+    <div class="card-modal">
+      <div class="row">
+        <strong id="modal-card-title" style="font-size:1rem;"></strong>
+        <button id="modal-close-btn" class="btn" type="button" style="padding:3px 10px;color:#0f172a;background:rgba(0,0,0,0.08);border-color:rgba(0,0,0,0.2);">✕</button>
+      </div>
+      <img id="modal-card-img" src="" alt="" />
+      <div id="modal-card-meta" class="card-vp-badge" style="align-self:flex-start;"></div>
+      <div id="modal-card-story" class="card-story"></div>
+      <div id="modal-card-desc" class="card-desc"></div>
+      <div id="modal-card-cost"></div>
+    </div>
   </div>
 
   <script type="module">
@@ -453,14 +547,67 @@
     };
 
     const CARD_CATALOG = [
-      { id: "quarry",  type: "REGION",   vp: 1, name: "Stone Quarry",  desc: "Stores Brick; +1 Ore on play.",          cost: { lumber: 1, grain: 1 },            store: "brick", cap: 2, onPlayOre: 1 },
-      { id: "ridge",   type: "REGION",   vp: 1, name: "Iron Ridge",    desc: "Stores up to 3 Ore on card.",            cost: { brick: 1, grain: 1 },             store: "ore",   cap: 3 },
-      { id: "claypit", type: "REGION",   vp: 1, name: "Clay Pit",      desc: "Stores up to 3 Brick on card.",          cost: { brick: 1, lumber: 1 },            store: "brick", cap: 3 },
-      { id: "pasture", type: "REGION",   vp: 1, name: "Wool Pasture",  desc: "Stores up to 3 Wool on card.",           cost: { lumber: 1, grain: 1 },            store: "wool",  cap: 3 },
-      { id: "market",  type: "BUILDING", vp: 1, name: "Marketplace",   desc: "+1 VP and +1 Grain.",                    cost: { lumber: 1, wool: 1 },              gain: { grain: 1 } },
-      { id: "abbey",   type: "BUILDING", vp: 2, name: "Trade Abbey",   desc: "+2 VP and +1 Lumber.",                   cost: { brick: 1, lumber: 1, grain: 1 },  gain: { lumber: 1 } },
-      { id: "road",    type: "ACTION",   vp: 0, name: "Trade Road",    desc: "Builds +1 Road (+1 VP every 2 roads).",  cost: { brick: 1, lumber: 1 },            addRoad: 1 },
-      { id: "harvest", type: "ACTION",   vp: 0, name: "Bountiful Crop",desc: "+1 Grain and +1 Wool.",                  cost: { grain: 1 },                       gain: { grain: 1, wool: 1 } }
+      // 1. Settlement & City Buildings (1–18)
+      { id: "alchemists-lab",        slug: "alchemists-lab",        artEmoji: "🧪", type: "BUILDING", vp: 1, name: "Alchemist's Lab",        story: "Bubbling glass flasks and brass scales hum late into the night.",            desc: "1x • Convert 1 resource on a region into 1 Ore or 1 Brick.",              cost: { ore: 1, grain: 1 }, gain: { ore: 1 } },
+      { id: "watchtower",            slug: "watchtower",            artEmoji: "🏰", type: "BUILDING", vp: 1, name: "Watchtower",            story: "Sentries scan the horizon from high stone battlements.",                   desc: "Adjacent regions resist raids and surprise attacks.",                     cost: { brick: 1, lumber: 1 } },
+      { id: "granary",               slug: "granary",               artEmoji: "🌾", type: "BUILDING", vp: 1, name: "Granary",               story: "Golden sheaves stack high inside timber barns after harvest.",             desc: "1x • Expands grain storage and grants +1 Grain.",                         cost: { grain: 2, lumber: 1 }, gain: { grain: 1 } },
+      { id: "smugglers-cove",        slug: "smugglers-cove",        artEmoji: "🏴‍☠️", type: "BUILDING", vp: 1, name: "Smuggler's Cove",        story: "Lanterns flicker inside hidden sea caves where contraband slips ashore.",    desc: "1x • Steal 1 random resource from your rival on play.",                   cost: { lumber: 1, wool: 1 }, steal: 1 },
+      { id: "clocktower",            slug: "clocktower",            artEmoji: "🕰️", type: "BUILDING", vp: 1, name: "Clocktower",            story: "Interlocking gears chime the hour above crowded rooftops.",                 desc: "1x • Triggers a bonus resource roll on play.",                            cost: { ore: 2, brick: 1 }, bonusRoll: true },
+      { id: "cartographers-guild",   slug: "cartographers-guild",   artEmoji: "🗺️", type: "BUILDING", vp: 1, name: "Cartographer's Guild",   story: "Ink-stained parchment maps chart every cove, ridge, and river bend.",       desc: "1x • Draw 1 extra card on play.",                                         cost: { lumber: 1, grain: 1, wool: 1 }, draw: 1 },
+      { id: "tax-collectors-office", slug: "tax-collectors-office", artEmoji: "📜", type: "BUILDING", vp: 1, name: "Tax Collector's Office", story: "Ledgers balance beneath heavy oak doors as dues are tallied.",             desc: "1x • Collect +1 Grain and +1 Wool on play.",                              cost: { brick: 2, grain: 1 }, gain: { grain: 1, wool: 1 } },
+      { id: "stonecutters-yard",     slug: "stonecutters-yard",     artEmoji: "🧱", type: "REGION",   vp: 1, name: "Stonecutter's Yard",     story: "Wooden cranes hoist dressed blocks along the quarry wall.",               desc: "Boosts Brick output and stores Brick on the card.",                       cost: { brick: 1, ore: 1 }, store: "brick", cap: 3 },
+      { id: "foresters-lodge",       "slug": "foresters-lodge",       artEmoji: "🌲", type: "REGION",   vp: 1, name: "Forester's Lodge",       story: "Smoke curls from a woodland cabin surrounded by stacked timber.",         desc: "Boosts Lumber output and stores Lumber on the card.",                     cost: { lumber: 1, grain: 1 }, store: "lumber", cap: 3 },
+      { id: "shepherds-fold",        slug: "shepherds-fold",        artEmoji: "🐑", type: "REGION",   vp: 1, name: "Shepherd's Fold",        story: "Woolly flocks graze peacefully inside stone-walled pastures.",             desc: "Boosts Wool output and stores Wool on the card.",                       cost: { wool: 1, lumber: 1 }, store: "wool", cap: 3 },
+      { id: "royal-mint",            slug: "royal-mint",            artEmoji: "🪙", type: "BUILDING", vp: 2, name: "Royal Mint",            story: "Heavy iron dies stamp gleaming coins in the vaulted hall.",               desc: "2 VP • Generates +1 Grain and +1 Ore on play.",                           cost: { ore: 2, grain: 2 }, gain: { grain: 1, ore: 1 } },
+      { id: "apothecary",            slug: "apothecary",            artEmoji: "🌿", type: "BUILDING", vp: 1, name: "Apothecary",            story: "Dried herbs hang from rafters above mortars and glass jars.",             desc: "Softens harsh event losses and grants +1 Wool.",                          cost: { grain: 1, wool: 1 }, gain: { wool: 1 } },
+      { id: "armory",                slug: "armory",                artEmoji: "🛡️", type: "BUILDING", vp: 2, name: "Armory",                story: "Polished blades, shields, and plate armor line the stone wall.",           desc: "2 VP • Fortifies your principality.",                                     cost: { ore: 2, lumber: 1 } },
+      { id: "grand-bazaar",          slug: "grand-bazaar",          artEmoji: "🏪", type: "BUILDING", vp: 1, name: "Grand Bazaar",          story: "Colorful canopies stretch down a bustling market lane.",                  desc: "1 VP • +1 Grain and draw 1 card on play.",                                cost: { brick: 1, grain: 1, wool: 1 }, gain: { grain: 1 }, draw: 1 },
+      { id: "lighthouse",            slug: "lighthouse",            artEmoji: "🚨", type: "BUILDING", vp: 1, name: "Lighthouse",            story: "A guiding beam cuts through coastal mist for incoming ships.",             desc: "1 VP • Improves trade efficiency (+1 Lumber).",                           cost: { brick: 2, ore: 1, lumber: 1 }, gain: { lumber: 1 } },
+      { id: "diplomats-villa",       slug: "diplomats-villa",       artEmoji: "🏛️", type: "BUILDING", vp: 1, name: "Diplomat's Villa",       story: "Courtyard fountains and banners host delicate truces and pacts.",          desc: "1 VP • Raises rival costs and draws 1 card.",                             cost: { brick: 1, wool: 1, grain: 2 }, draw: 1 },
+      { id: "foundry-district",      slug: "foundry-district",      artEmoji: "🔥", type: "BUILDING", vp: 2, name: "Foundry District",      story: "Molten metal pours from twin blast furnaces into casting troughs.",       desc: "2 VP • Grants +1 Ore on play.",                                           cost: { ore: 3, brick: 1 }, onPlayOre: 1 },
+      { id: "cathedral-of-catan",    slug: "cathedral-of-catan",    artEmoji: "⛪", type: "BUILDING", vp: 3, name: "Cathedral of Catan",    story: "Twin spires rise above the city square in sunlit stone.",                desc: "3 VP • Landmark building worth massive VP.",                              cost: { brick: 2, ore: 2, grain: 2 } },
+
+      // 2. Units: Heroes & Trade Ships (19–32)
+      { id: "roderick-the-bold",     slug: "roderick-the-bold",     artEmoji: "⚔️", type: "BUILDING", vp: 2, name: "Roderick the Bold",     story: "Dressed in crimson surcoat and steel, Roderick rallies the camp.",        desc: "2 VP Hero • Steals 1 rival resource on play.",                            cost: { ore: 1, grain: 1 }, steal: 1 },
+      { id: "elena-the-negotiator",  slug: "elena-the-negotiator",  artEmoji: "📜", type: "BUILDING", vp: 1, name: "Elena the Negotiator",  story: "With a sealed scroll in hand, Elena brokers deals across the square.",    desc: "1 VP Hero • Draw 1 extra card on play.",                                  cost: { wool: 1, grain: 1 }, draw: 1 },
+      { id: "garrick-stonefist",     slug: "garrick-stonefist",     artEmoji: "🔨", type: "BUILDING", vp: 3, name: "Garrick Stonefist",     story: "A colossal warhammer rests on Garrick's shoulder before the fortress.",    desc: "3 VP Hero • +1 Ore on play.",                                             cost: { ore: 2, brick: 1 }, onPlayOre: 1 },
+      { id: "lyra-swiftwind",        slug: "lyra-swiftwind",        artEmoji: "🏹", type: "BUILDING", vp: 1, name: "Lyra Swiftwind",        story: "Cloaked in forest green, Lyra moves silently beneath the canopy.",        desc: "1 VP Hero • Bonus resource roll on play.",                                cost: { lumber: 1, wool: 1 }, bonusRoll: true },
+      { id: "master-builder-orin",   slug: "master-builder-orin",   artEmoji: "📐", type: "BUILDING", vp: 1, name: "Master Builder Orin",   story: "Rolled blueprints and a mason's hammer guide every new wall.",           desc: "1 VP Hero • Builds +1 Road on play.",                                     cost: { brick: 1, lumber: 1, grain: 1 }, addRoad: 1 },
+      { id: "sister-theresa",        slug: "sister-theresa",        artEmoji: "🧺", type: "BUILDING", vp: 1, name: "Sister Theresa",        story: "Fresh loaves and garden greens fill her woven basket by the chapel.",      desc: "1 VP Hero • Grants +1 Grain and +1 Wool.",                                cost: { grain: 1, wool: 1 }, gain: { grain: 1, wool: 1 } },
+      { id: "vane-the-privateer",    slug: "vane-the-privateer",    artEmoji: "🏴", type: "BUILDING", vp: 1, name: "Vane the Privateer",    story: "Spyglass in hand on the quarterdeck, Vane eyes a glinting coin.",         desc: "1 VP Hero • Steals 1 resource from your rival.",                          cost: { ore: 1, lumber: 1 }, steal: 1 },
+      { id: "archmage-solon",        slug: "archmage-solon",        artEmoji: "🧙", type: "BUILDING", vp: 2, name: "Archmage Solon",        story: "Ancient tomes and a crystal staff guard arcane lore in the tower.",      desc: "2 VP Hero • Draws 1 card on play.",                                       cost: { ore: 1, grain: 2 }, draw: 1 },
+      { id: "swift-schooner",        slug: "swift-schooner",        artEmoji: "⛵", type: "BUILDING", vp: 1, name: "Swift Schooner",        story: "Billowing sails catch the sea breeze across open blue water.",            desc: "1 VP Ship • Grants +1 Wool and draws 1 card.",                            cost: { lumber: 1, wool: 1 }, gain: { wool: 1 }, draw: 1 },
+      { id: "ironclad-galleon",      slug: "ironclad-galleon",      artEmoji: "🚢", type: "BUILDING", vp: 1, name: "Ironclad Galleon",      story: "Dark sails and reinforced hull brave storm and cannon alike.",            desc: "1 VP Ship • Protected from rival action card removal.",                   cost: { lumber: 2, ore: 1 } },
+      { id: "treasure-brigantine",   slug: "treasure-brigantine",   artEmoji: "💰", type: "BUILDING", vp: 1, name: "Treasure Brigantine",   story: "Overflowing chests of gold wait along the sun-warmed pier.",             desc: "1 VP Ship • Triggers a bonus resource roll.",                             cost: { lumber: 1, grain: 1 }, bonusRoll: true },
+      { id: "spice-caravel",         slug: "spice-caravel",         artEmoji: "⚓", type: "BUILDING", vp: 1, name: "Spice Caravel",         story: "Striped sails arrive at the dock laden with crates and fragrant sacks.",  desc: "1 VP Ship • Grants +1 Grain and +1 Brick.",                               cost: { lumber: 1, grain: 1, wool: 1 }, gain: { grain: 1, brick: 1 } },
+      { id: "coastal-barge",         slug: "coastal-barge",         artEmoji: "🛶", type: "BUILDING", vp: 1, name: "Coastal Barge",         story: "A broad wooden barge ferries brick and grain along calm waterways.",      desc: "1 VP Ship • Grants +1 Brick and +1 Grain.",                               cost: { lumber: 1, brick: 1 }, gain: { brick: 1, grain: 1 } },
+      { id: "flagship-of-catan",     slug: "flagship-of-catan",     artEmoji: "👑", type: "BUILDING", vp: 2, name: "Flagship of Catan",     story: "Pennants fly high from the grandest vessel in the fleet.",                desc: "2 VP Ship • Draws 1 card and bonus resource roll.",                       cost: { lumber: 2, wool: 1, grain: 1 }, draw: 1, bonusRoll: true },
+
+      // 3. Action Cards (33–46)
+      { id: "sabotage",              slug: "sabotage",              artEmoji: "🔦", type: "ACTION",   vp: 0, name: "Sabotage",              story: "Under moonlit eaves, a hooded figure pries loose timber and beams.",      desc: "Steals 1 resource from your rival.",                                      cost: { ore: 1, lumber: 1 }, steal: 1 },
+      { id: "border-skirmish",       slug: "border-skirmish",       artEmoji: "⚔️", type: "ACTION",   vp: 0, name: "Border Skirmish",       story: "Spears and shields clash along the disputed frontier ridge.",             desc: "Steals up to 2 resources from your rival.",                               cost: { ore: 1, lumber: 1 }, steal: 2 },
+      { id: "trade-embargo",         slug: "trade-embargo",         artEmoji: "🚧", type: "ACTION",   vp: 0, name: "Trade Embargo",         story: "Harbor gates swing shut as a chain blocks the channel.",                  desc: "Disrupts rival trade and grants +1 Grain.",                               cost: { grain: 1, wool: 1 }, gain: { grain: 1 } },
+      { id: "forced-march",          slug: "forced-march",          artEmoji: "🐎", type: "ACTION",   vp: 0, name: "Forced March",          story: "Supply wagons and escorts push down the road at dawn.",                   desc: "Builds +1 Road immediately (+1 VP every 2 roads).",                      cost: { grain: 1, wool: 1 }, addRoad: 1 },
+      { id: "emergency-levy",        slug: "emergency-levy",        artEmoji: "🛒", type: "ACTION",   vp: 0, name: "Emergency Levy",        story: "Townspeople haul timber and sacks through the street to meet urgency.",   desc: "Grants +1 Grain and draws 1 card.",                                       cost: { lumber: 1 }, gain: { grain: 1 }, draw: 1 },
+      { id: "master-plan",           slug: "master-plan",           artEmoji: "📐", type: "ACTION",   vp: 0, name: "Master Plan",           story: "An architect unrolls detailed plans across the drafting table.",           desc: "Grants +1 Brick and draws 1 card.",                                       cost: { brick: 1, ore: 1 }, gain: { brick: 1 }, draw: 1 },
+      { id: "diplomatic-immunity",   slug: "diplomatic-immunity",   artEmoji: "🕊️", type: "ACTION",   vp: 0, name: "Diplomatic Immunity",   story: "A royal seal raised at the gate halts armed confrontation.",               desc: "Grants +1 Wool and draws 1 card.",                                        cost: { wool: 1, grain: 1 }, gain: { wool: 1 }, draw: 1 },
+      { id: "bumper-crop",           slug: "bumper-crop",           artEmoji: "🌾", type: "ACTION",   vp: 0, name: "Bountiful Crop",        story: "Ox carts roll through sunlit fields heavy with ripe grain.",              desc: "Adds +1 Grain and +1 Wool to your supplies.",                             cost: { grain: 1 }, gain: { grain: 1, wool: 1 } },
+      { id: "urban-renewal",         slug: "urban-renewal",         artEmoji: "🏗️", type: "ACTION",   vp: 0, name: "Urban Renewal",         story: "Scaffolding rises around old stone as a new hall takes shape.",           desc: "Grants +1 Brick and builds +1 Road.",                                     cost: { brick: 1, lumber: 1 }, gain: { brick: 1 }, addRoad: 1 },
+      { id: "golden-opportunity",    slug: "golden-opportunity",    artEmoji: "✨", type: "ACTION",   vp: 0, name: "Golden Opportunity",    story: "A gleaming vein of gold catches the traveler's eye beside the trail.",     desc: "Triggers a bonus resource roll and gains +1 Ore.",                        cost: { ore: 1, grain: 1 }, onPlayOre: 1, bonusRoll: true },
+      { id: "spy-network",           slug: "spy-network",           artEmoji: "🕯️", type: "ACTION",   vp: 0, name: "Spy Network",           story: "Cloaked informants whisper over a candlelit table of rumors.",            desc: "Draw 1 card and steal 1 resource from your rival.",                       cost: { wool: 1, lumber: 1 }, draw: 1, steal: 1 },
+      { id: "mercenary-contract",    slug: "mercenary-contract",    artEmoji: "🗡️", type: "ACTION",   vp: 0, name: "Mercenary Contract",    story: "Soldiers sign parchment beside a heavy pouch of coin by the tents.",     desc: "Steals 1 rival resource and adds +1 Road.",                               cost: { ore: 2 }, steal: 1, addRoad: 1 },
+      { id: "guild-charter",         slug: "guild-charter",         artEmoji: "🤝", type: "ACTION",   vp: 0, name: "Guild Charter",         story: "Civic leaders clasp hands beneath guild banners before the hall.",         desc: "Boosts trade standing and grants +1 Lumber.",                             cost: { lumber: 1, wool: 1 }, gain: { lumber: 1 }, draw: 1 },
+      { id: "reclamation",           slug: "reclamation",           artEmoji: "♻️", type: "ACTION",   vp: 0, name: "Reclamation",           story: "Workers salvage cut stone and planks from overgrown ruins.",               desc: "Grants +1 Brick and draws 1 card.",                                       cost: { brick: 1 }, gain: { brick: 1 }, draw: 1 },
+
+      // 4. Event Cards (47–54)
+      { id: "royal-tournament",      slug: "royal-tournament",      artEmoji: "🏇", type: "ACTION",   vp: 1, name: "Royal Tournament",      story: "Knights charge down the tournament list before cheering pavilions.",       desc: "Event • Bonus resource roll on play.",                                    cost: { ore: 1 }, bonusRoll: true },
+      { id: "merchant-fair",         slug: "merchant-fair",         artEmoji: "🎪", type: "ACTION",   vp: 0, name: "Merchant Fair",         story: "Bunting flutters above harbor stalls as merchants barter lively goods.",   desc: "Event • Grants +1 Grain and +1 Wool.",                                    cost: { wool: 1 }, gain: { grain: 1, wool: 1 } },
+      { id: "earthquake",            slug: "earthquake",            artEmoji: "🌋", type: "ACTION",   vp: 0, name: "Earthquake",            story: "Fissures split the roadway as fences and stone walls tremble.",          desc: "Event • Steals 1 resource from your rival.",                              cost: { brick: 1 }, steal: 1 },
+      { id: "gold-rush",             slug: "gold-rush",             artEmoji: "🪙", type: "ACTION",   vp: 0, name: "Gold Rush",             story: "Prospectors pan glittering nuggets from a rushing mountain stream.",       desc: "Event • +1 Ore and bonus resource roll.",                                 cost: { grain: 1 }, onPlayOre: 1, bonusRoll: true },
+      { id: "peasant-revolt",        slug: "peasant-revolt",        artEmoji: "🔥", type: "ACTION",   vp: 0, name: "Peasant Revolt",        story: "Torches and pitchforks rise beneath storm clouds outside the gate.",     desc: "Event • Steals 1 resource from your rival.",                              cost: { lumber: 1 }, steal: 1 },
+      { id: "traveling-tinker",      slug: "traveling-tinker",      artEmoji: "🛒", type: "ACTION",   vp: 0, name: "Traveling Tinker",      story: "A lantern-hung wagon rolls down the lane packed with curiosities.",        desc: "Event • Grants +1 Wool and draws 1 card.",                                cost: { wool: 1 }, gain: { wool: 1 }, draw: 1 },
+      { id: "bountiful-seas",        slug: "bountiful-seas",        artEmoji: "🌊", type: "ACTION",   vp: 0, name: "Bountiful Seas",        story: "Dolphins leap beside full sails under bright coastal skies.",             desc: "Event • Grants +1 Lumber and draws 1 card.",                              cost: { lumber: 1 }, gain: { lumber: 1 }, draw: 1 },
+      { id: "council-of-princes",    slug: "council-of-princes",    artEmoji: "👑", type: "ACTION",   vp: 1, name: "Council of Princes",    story: "Rulers gather around a grand round table to weigh shared decrees.",       desc: "Event • Grants +1 Grain and bonus roll.",                                 cost: { grain: 1 }, gain: { grain: 1 }, bonusRoll: true }
     ];
 
     function renderResourceChip(key, count) {
@@ -483,11 +630,49 @@
       return `<div class="card-cost-row"><span class="cost-label">Cost:</span>${pips.join("")}</div>`;
     }
 
-    function makeDeck() {
-      const d = [];
-      for (let i = 0; i < 4; i++) {
-        d.push(...CARD_CATALOG.map((c, idx) => ({ ...c, uid: `${c.id}_${i}_${idx}` })));
+    function renderArtThumb(card) {
+      const fallback = card.artEmoji || "🃏";
+      if (!card.slug) {
+        return `<div class="card-thumb-fallback" style="display:flex;" data-preview-id="${card.id || ""}">${fallback}</div>`;
       }
+      return `
+        <img class="card-thumb" src="./assets/catan/${card.slug}.png" alt="${card.name}" loading="lazy"
+             data-preview-id="${card.id || ""}"
+             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+        <div class="card-thumb-fallback" data-preview-id="${card.id || ""}">${fallback}</div>
+      `;
+    }
+
+    function openCardModal(cardId) {
+      const card = CARD_CATALOG.find(c => c.id === cardId);
+      if (!card) return;
+      document.getElementById("modal-card-title").textContent = card.name;
+      const img = document.getElementById("modal-card-img");
+      if (card.slug) {
+        img.src = `./assets/catan/${card.slug}.png`;
+        img.style.display = "block";
+        img.onerror = () => { img.style.display = "none"; };
+      } else {
+        img.style.display = "none";
+      }
+      document.getElementById("modal-card-meta").textContent = `${card.type} • +${card.vp || 0} VP`;
+      document.getElementById("modal-card-story").textContent = card.story || "";
+      document.getElementById("modal-card-desc").textContent = card.desc || "";
+      document.getElementById("modal-card-cost").innerHTML = renderCostSymbols(card.cost);
+      document.getElementById("card-preview-modal").classList.add("open");
+    }
+
+    document.getElementById("modal-close-btn").onclick = () => {
+      document.getElementById("card-preview-modal").classList.remove("open");
+    };
+    document.getElementById("card-preview-modal").onclick = e => {
+      if (e.target.id === "card-preview-modal") {
+        document.getElementById("card-preview-modal").classList.remove("open");
+      }
+    };
+
+    function makeDeck() {
+      const d = CARD_CATALOG.map((c, idx) => ({ ...c, uid: `${c.id}_${idx}` }));
       for (let i = d.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [d[i], d[j]] = [d[j], d[i]];
@@ -708,11 +893,18 @@
       if (card.type === "REGION") {
         if (!cur.slots.westRegion) { cur.slots.westRegion = { ...card }; placed = true; }
         else if (!cur.slots.eastRegion) { cur.slots.eastRegion = { ...card }; placed = true; }
+        else { cur.slots.eastRegion = { ...card }; placed = true; }
       } else if (card.type === "BUILDING") {
         if (!cur.slots.westBot) { cur.slots.westBot = { ...card }; placed = true; }
         else if (!cur.slots.eastBot) { cur.slots.eastBot = { ...card }; placed = true; }
+        else {
+          const wVp = cur.slots.westBot.vp || 0;
+          const eVp = cur.slots.eastBot.vp || 0;
+          if (wVp <= eVp) cur.slots.westBot = { ...card };
+          else cur.slots.eastBot = { ...card };
+          placed = true;
+        }
       } else if (card.type === "ACTION") {
-        if (card.addRoad) cur.roads = (cur.roads || 0) + card.addRoad;
         placed = true;
       }
 
@@ -723,6 +915,7 @@
       }
 
       spendCost(cur, card.cost);
+      if (card.addRoad) cur.roads = (cur.roads || 0) + card.addRoad;
       if (card.gain) {
         for (const [k, v] of Object.entries(card.gain)) {
           cur.res[k] = (cur.res[k] || 0) + v;
@@ -731,6 +924,31 @@
       if (card.onPlayOre) {
         cur.res.ore = (cur.res.ore || 0) + card.onPlayOre;
       }
+      if (card.draw) {
+        for (let i = 0; i < card.draw; i++) {
+          if (!state.deck || state.deck.length === 0) state.deck = makeDeck();
+          const drawn = state.deck.pop();
+          if (drawn) cur.hand.push(drawn);
+        }
+      }
+      if (card.steal) {
+        const opp = state.players.find(p => p.seat !== cur.seat && p.enabled);
+        if (opp) {
+          for (let i = 0; i < card.steal; i++) {
+            const avail = Object.keys(opp.res).filter(k => (opp.res[k] || 0) > 0);
+            if (!avail.length) break;
+            const k = avail[Math.floor(Math.random() * avail.length)];
+            opp.res[k] -= 1;
+            cur.res[k] = (cur.res[k] || 0) + 1;
+          }
+        }
+      }
+      if (card.bonusRoll) {
+        const resKeys = ["brick", "lumber", "wool", "grain", "ore"];
+        const rk = resKeys[Math.floor(Math.random() * resKeys.length)];
+        cur.res[rk] = (cur.res[rk] || 0) + 1;
+      }
+
       cur.hand.splice(idx, 1);
       state.log = `${cur.name} played ${card.name}.`;
       checkWin(cur);
@@ -789,18 +1007,26 @@
         const storeSym = slotObj.store && RESOURCE_META[slotObj.store]
           ? ` <span class="sym-pip ${slotObj.store}">${RESOURCE_META[slotObj.store].sym}</span>`
           : "";
+        const thumb = slotObj.slug
+          ? `<img class="slot-art-img" src="./assets/catan/${slotObj.slug}.png" alt="${slotObj.name}" loading="lazy" onerror="this.style.display='none';" />`
+          : "";
         return `
           <div class="slot-box filled">
-            <div class="card-tag">${slotObj.type} • +${slotObj.vp || 0} VP${storeSym}</div>
-            <div style="font-weight:900;">${slotObj.name}</div>
-            <div class="slot-desc">${slotObj.desc || ""}</div>
+            <div class="slot-header">
+              ${thumb}
+              <div>
+                <div class="card-tag">${slotObj.type} • +${slotObj.vp || 0} VP${storeSym}</div>
+                <div style="font-weight:900;">${slotObj.name}</div>
+                <div class="slot-desc">${slotObj.desc || ""}</div>
+              </div>
+            </div>
           </div>
         `;
       };
 
       const handHtml = isBottom ? `
         <div>
-          <div class="meta" style="font-weight:800;">Your Hand</div>
+          <div class="meta" style="font-weight:800;">Your Hand (${(pl.hand || []).length}) — tap art to inspect</div>
           <div class="hand-grid">
             ${(pl.hand || []).map(c => {
               const ok = interactive && canAfford(pl, c.cost);
@@ -813,7 +1039,9 @@
                       <span class="card-vp-badge">+${c.vp || 0} VP</span>
                     </div>
                     <div class="card-art-strip ${typeClass}" style="margin-top:6px;">
+                      ${renderArtThumb(c)}
                       <div class="card-name">${c.name}</div>
+                      ${c.story ? `<div class="card-story">${c.story}</div>` : ""}
                       <div class="card-desc">${c.desc}</div>
                     </div>
                   </div>
@@ -870,6 +1098,9 @@
       if (isBottom) {
         el.querySelectorAll("button[data-uid]").forEach(btn => {
           btn.onclick = () => playCardAction(btn.getAttribute("data-uid"));
+        });
+        el.querySelectorAll("[data-preview-id]").forEach(node => {
+          node.onclick = () => openCardModal(node.getAttribute("data-preview-id"));
         });
       }
     }
@@ -953,11 +1184,15 @@
       const opp = state.players[state.turnIdx === 0 ? 1 : 0];
       const humanTurn = !state.gameOver && canControlSeat(cur);
 
+      const d = state.deck || [];
       document.getElementById("seat-status").textContent = state.log || "";
       document.getElementById("turn-label").textContent = state.gameOver ? "Duel Over" : `Turn ${state.turnNum} • ${cur.name}`;
       document.getElementById("prod-pill").textContent = `Prod: ${state.lastProd || "—"}`;
       document.getElementById("event-pill").textContent = `Event: ${state.lastEvent || "—"}`;
-      document.getElementById("deck-rem").textContent = String((state.deck || []).length);
+      document.getElementById("deck-rem").textContent = String(d.length);
+      document.getElementById("reg-rem").textContent = String(d.filter(c => c.type === "REGION").length);
+      document.getElementById("bld-rem").textContent = String(d.filter(c => c.type === "BUILDING").length);
+      document.getElementById("act-rem").textContent = String(d.filter(c => c.type === "ACTION").length);
       document.getElementById("ev-state").textContent = state.phase === "ROLL" ? "Ready" : "Rolled";
       document.getElementById("duel-log").textContent = state.log || "";
 
