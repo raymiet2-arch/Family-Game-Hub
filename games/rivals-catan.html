@@ -679,12 +679,12 @@
 
     .board-card-tile.road-tile {
       border: 2px solid rgba(56, 189, 248, 0.65);
-      background: rgba(30, 41, 59, 0.92);
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.96), rgba(30, 41, 59, 0.96));
       color: #f8fafc;
       font-weight: 800;
       justify-content: space-between;
-      padding: 5px;
-      gap: 4px;
+      padding: 4px;
+      gap: 2px;
     }
 
     .board-card-thumb {
@@ -699,7 +699,15 @@
     }
 
     .board-card-tile.road-tile .board-card-thumb {
-      border-color: rgba(125, 211, 252, 0.45);
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center;
+      border: none;
+      border-radius: 6px;
+      background: #0f172a;
     }
 
     .board-card-title {
@@ -712,6 +720,16 @@
       font-size: 0.64rem;
       color: var(--ink-muted);
       line-height: 1.15;
+    }
+
+    .board-card-tile.road-tile .board-card-title {
+      font-size: 0.7rem;
+      line-height: 1.1;
+    }
+
+    .board-card-tile.road-tile .board-card-sub {
+      font-size: 0.6rem;
+      line-height: 1.1;
     }
 
     .hand-grid {
@@ -2052,8 +2070,10 @@
           <img class="board-card-thumb" src="./assets/catan/road.png" alt="Road" loading="lazy"
                onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
           <div style="display:none;font-size:1.35rem;">🛣️</div>
-          <div class="board-card-title">Road</div>
-          <div class="board-card-sub" style="color:#bae6fd;">${sideLabel}</div>
+          <div>
+            <div class="board-card-title">Road</div>
+            <div class="board-card-sub" style="color:#bae6fd;">${sideLabel}</div>
+          </div>
         </div>
       `;
     }
@@ -2387,4 +2407,3 @@
   </script>
 </body>
 </html>
-
