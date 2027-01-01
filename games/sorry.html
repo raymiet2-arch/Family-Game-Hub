@@ -14,10 +14,10 @@
       --cyan: #38bdf8;
       --lime: #34d399;
       --rose: #fb7185;
-      --p1: #fb7185; /* Seat 1 default */
-      --p2: #38bdf8; /* Seat 2 default */
-      --p3: #fbbf24; /* Seat 3 default */
-      --p4: #34d399; /* Seat 4 default */
+      --p1: #fb7185;
+      --p2: #38bdf8;
+      --p3: #fbbf24;
+      --p4: #34d399;
     }
     * { box-sizing: border-box; }
     html, body {
@@ -413,7 +413,6 @@
     const BOT_NAMES = ["Card Bot", "Pawn Bot", "Slide Bot", "Home Bot"];
     const DEFAULT_COLORS = ["#fb7185", "#38bdf8", "#fbbf24", "#34d399"];
 
-    // Perimeter 16x16 loop (60 spaces)
     const PERIMETER = [];
     for (let c = 0; c < 15; c++) PERIMETER.push([0, c]);
     for (let r = 0; r < 15; r++) PERIMETER.push([r, 15]);
@@ -423,7 +422,6 @@
     const START_TRACK_IDX = { 1: 4, 2: 19, 3: 34, 4: 49 };
     const SAFE_ENTRY_TRACK_IDX = { 1: 2, 2: 17, 3: 32, 4: 47 };
 
-    // Slide spans on the 60-space perimeter track
     const SLIDE_SPANS = [
       { owner: 1, start: 1,  end: 4  },
       { owner: 1, start: 9,  end: 13 },
@@ -698,7 +696,7 @@
     }
 
     function getLegalMovesForStep(playerObj, pawn, card, splitPlan = null) {
-      if (!card || state.gameOver) return [];
+      if (card === null || card === undefined || state.gameOver) return [];
       const pNum = playerObj.seat;
 
       if (splitPlan && Array.isArray(splitPlan.parts)) {
@@ -873,7 +871,7 @@
     }
 
     function playerHasAnyLegalMove(playerObj, card, splitPlan = null) {
-      if (!card) return false;
+      if (card === null || card === undefined) return false;
       if (splitPlan) {
         return playerObj.pawns.some(pw => getLegalMovesForStep(playerObj, pw, card, splitPlan).length > 0);
       }
@@ -886,6 +884,14 @@
         }
       }
       return false;
+    }
+
+    function focusFirstMovablePawn(playerObj, card, splitPlan = null) {
+      if (!playerObj || !Array.isArray(playerObj.pawns) || card === null || card === undefined) return;
+      const idx = playerObj.pawns.findIndex(pw => getLegalMovesForStep(playerObj, pw, card, splitPlan).length > 0);
+      if (idx >= 0) {
+        selectedPawnIdx = idx;
+      }
     }
 
     function advanceTurn(extraTurn = false) {
@@ -914,13 +920,15 @@
       const card = state.deck.pop();
       state.currentCard = card;
       state.splitPlan = null;
+      selectedPawnIdx = 0;
 
       const label = CARD_META[card]?.label || String(card);
       if (!playerHasAnyLegalMove(cur, card, null)) {
-        state.status = `${cur.name} drew ${label} — no legal moves!`;
+        state.status = `${cur.name} drew ${label} — no legal moves! Click Pass Turn.`;
         pushLog(`${cur.name} drew ${label} (no moves).`);
       } else {
-        state.status = `${cur.name} drew ${label}. Pick a pawn and move.`;
+        focusFirstMovablePawn(cur, card, null);
+        state.status = `${cur.name} drew ${label}. Tap a highlighted square or pick a pawn.`;
         pushLog(`${cur.name} drew ${label}.`);
       }
       saveAndRender();
@@ -935,6 +943,7 @@
         return;
       }
       state.splitPlan = { parts: [a, b], stepIdx: 0, usedPawnIds: [] };
+      focusFirstMovablePawn(cur, 7, state.splitPlan);
       state.status = `${cur.name} splitting 7 into ${a} + ${b}: move a pawn ${a} spaces first.`;
       saveAndRender();
     }
@@ -976,6 +985,7 @@
           state.status = `${cur.name} moved ${state.splitPlan.parts[0]}, no valid ${secondSteps}-space move left.`;
           advanceTurn(false);
         } else {
+          focusFirstMovablePawn(cur, card, state.splitPlan);
           state.status = `${cur.name} moved ${state.splitPlan.parts[0]} — now move another pawn ${secondSteps} spaces!`;
         }
         saveAndRender();
@@ -985,7 +995,7 @@
       const extraTurn = card === 2;
       advanceTurn(extraTurn);
       state.status = extraTurn
-        ? `${cur.name} drew a 2 and gets another turn!`
+        ? `${cur.name} drew a 2 and gets an extra turn — draw again!`
         : `${state.players[state.turnIdx].name}'s turn — draw a card!`;
       saveAndRender();
     }
