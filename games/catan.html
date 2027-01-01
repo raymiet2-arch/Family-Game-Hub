@@ -181,6 +181,39 @@
       font-size: 1.05rem;
       color: var(--amber);
     }
+    .dev-hand-list {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .dev-card-item {
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 7px 9px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+    }
+    .dev-picker-box {
+      margin-top: 8px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-size: 0.78rem;
+    }
+    .dev-guide {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 0.74rem;
+      color: rgba(248, 250, 252, 0.78);
+      line-height: 1.4;
+    }
     .build-actions {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -269,6 +302,16 @@
             <span class="meta" id="dev-summary">Dev Cards: 0 • Played Knights: 0</span>
             <button id="play-knight-btn" class="btn" type="button">Play Knight</button>
           </div>
+          <div id="dev-hand-list" class="dev-hand-list"></div>
+          <div id="dev-picker-box" class="dev-picker-box" style="display:none;"></div>
+          <div class="dev-guide">
+            <strong>Development Card Effects:</strong><br>
+            • <strong>Knight:</strong> Move the robber &amp; steal 1 resource (3+ knights = Largest Army +2 VP).<br>
+            • <strong>Road Building:</strong> Place up to 2 free roads.<br>
+            • <strong>Year of Plenty:</strong> Take any 2 free resources from the bank.<br>
+            • <strong>Monopoly:</strong> Take all cards of 1 chosen resource from other players.<br>
+            • <strong>Victory Point:</strong> Worth +1 hidden VP toward 10 VP.
+          </div>
         </div>
 
         <div class="panel">
@@ -318,6 +361,28 @@
         wool: "Wool",
         grain: "Grain",
         ore: "Ore"
+      };
+      const DEV_META = {
+        knight: {
+          label: "Knight",
+          desc: "Move the robber and steal 1 card from an adjacent builder."
+        },
+        road_building: {
+          label: "Road Building",
+          desc: "Place up to 2 free roads on the board."
+        },
+        year_of_plenty: {
+          label: "Year of Plenty",
+          desc: "Claim any 2 free resources right now."
+        },
+        monopoly: {
+          label: "Monopoly",
+          desc: "Take all of 1 chosen resource from other active players."
+        },
+        vp: {
+          label: "Victory Point",
+          desc: "Counts automatically as +1 hidden Victory Point."
+        }
       };
       const TERRAIN_META = {
         forest: { res: "wood", label: "Forest", fill: "#15803d" },
@@ -592,6 +657,7 @@
           buildings,
           roads,
           allowAdjacentSettlements: raw.allowAdjacentSettlements === undefined ? true : Boolean(raw.allowAdjacentSettlements),
+          freeRoadsRemaining: Math.max(0, Number(raw.freeRoadsRemaining) || 0),
           phase: raw.phase || "setup_settlement",
           setupQueue,
           setupIndex: Math.max(0, Number(raw.setupIndex) || 0),
@@ -627,6 +693,7 @@
           buildings: {},
           roads: {},
           allowAdjacentSettlements: state && state.allowAdjacentSettlements !== undefined ? Boolean(state.allowAdjacentSettlements) : true,
+          freeRoadsRemaining: 0,
           phase: "setup_settlement",
           setupQueue: queue,
           setupIndex: 0,
@@ -654,6 +721,8 @@
       if (!state) state = freshState(false);
 
       let buildMode = null;
+      let devPickerMode = null; // null | "year_of_plenty" | "monopoly"
+      let yopPicks = [];
       let botTimer = null;
 
       function addLog(msg) {
@@ -772,7 +841,10 @@
         if (vp >= WIN_VP) {
           state.phase = "game_over";
           state.winnerIdx = seatIdx;
+          state.freeRoadsRemaining = 0;
           buildMode = null;
+          devPickerMode = null;
+          yopPicks = [];
           const winner = state.players[seatIdx];
           state.status = `🏆 ${winner.name} wins Catan with ${vp} Victory Points!`;
           addLog(`🏆 ${winner.name} reached ${vp} VP and won!`);
@@ -916,6 +988,20 @@
             state.phase = "roll";
             state.status = `Setup complete! ${state.players[firstActive].name}'s turn to roll the dice.`;
             addLog(`Setup finished! ${state.players[firstActive].name} rolls first.`);
+          }
+          return true;
+        }
+
+        if ((Number(state.freeRoadsRemaining) || 0) > 0) {
+          if (seat.roadsLeft <= 0 || !canPlaceRoad(eId, seatIdx)) return false;
+          state.roads[eId] = seatIdx;
+          seat.roadsLeft = Math.max(0, (Number(seat.roadsLeft) || 15) - 1);
+          state.freeRoadsRemaining = Math.max(0, (Number(state.freeRoadsRemaining) || 0) - 1);
+          addLog(`${seat.name} placed a free Road Building road (${state.freeRoadsRemaining} left).`);
+          if (!checkWinCondition(seatIdx)) {
+            state.status = state.freeRoadsRemaining > 0
+              ? `Road Building: place ${state.freeRoadsRemaining} more free road.`
+              : `${seat.name} finished placing Road Building roads!`;
           }
           return true;
         }
@@ -1082,28 +1168,123 @@
         } else {
           cur.devCards.push(card);
           addLog(`${cur.name} bought a development card.`);
-          state.status = `${cur.name} bought a development card (${card.replace("_", " ")}).`;
+          state.status = `${cur.name} bought a development card (${DEV_META[card]?.label || card}).`;
         }
         saveAndRender();
       }
 
+      function playDevCardAt(cardIdx) {
+        const cur = state.players[state.turnIdx];
+        if (!cur || !cur.enabled || !canDeviceControlSeat(cur) || state.phase === "game_over") return;
+        const cards = cur.devCards || [];
+        if (cardIdx < 0 || cardIdx >= cards.length) return;
+        const card = cards[cardIdx];
+
+        if (card === "knight") {
+          cards.splice(cardIdx, 1);
+          cur.playedKnights = (Number(cur.playedKnights) || 0) + 1;
+          devPickerMode = null;
+          yopPicks = [];
+          updateBonuses();
+          addLog(`${cur.name} played a Knight (total: ${cur.playedKnights}).`);
+          if (!checkWinCondition(state.turnIdx)) {
+            state.phase = "move_robber";
+            state.status = `${cur.name} played a Knight! Tap a hex to move the robber.`;
+          }
+          saveAndRender();
+          return;
+        }
+
+        if (state.phase !== "main") {
+          state.status = `You can play ${DEV_META[card]?.label || card} during your main action phase.`;
+          render();
+          return;
+        }
+
+        if (card === "road_building") {
+          if (cur.roadsLeft <= 0) {
+            state.status = "No road pieces left in supply.";
+            render();
+            return;
+          }
+          cards.splice(cardIdx, 1);
+          buildMode = null;
+          devPickerMode = null;
+          yopPicks = [];
+          state.freeRoadsRemaining = Math.min(2, cur.roadsLeft);
+          state.status = `${cur.name} played Road Building! Place up to ${state.freeRoadsRemaining} free roads.`;
+          addLog(`${cur.name} played Road Building.`);
+          saveAndRender();
+          return;
+        }
+
+        if (card === "year_of_plenty") {
+          cards.splice(cardIdx, 1);
+          buildMode = null;
+          devPickerMode = "year_of_plenty";
+          yopPicks = [];
+          state.status = `${cur.name} played Year of Plenty — pick 2 free resources.`;
+          addLog(`${cur.name} played Year of Plenty.`);
+          saveAndRender();
+          return;
+        }
+
+        if (card === "monopoly") {
+          cards.splice(cardIdx, 1);
+          buildMode = null;
+          devPickerMode = "monopoly";
+          yopPicks = [];
+          state.status = `${cur.name} played Monopoly — choose a resource to collect from other players.`;
+          addLog(`${cur.name} played Monopoly.`);
+          saveAndRender();
+        }
+      }
+
       function playKnight() {
         const cur = state.players[state.turnIdx];
-        if (!cur || !cur.enabled || state.phase === "game_over") return;
+        if (!cur || !cur.enabled || !canDeviceControlSeat(cur) || state.phase === "game_over") return;
         const kIdx = (cur.devCards || []).findIndex(c => c === "knight");
         if (kIdx === -1) {
           state.status = "You don't have a Knight card in hand.";
           render();
           return;
         }
-        cur.devCards.splice(kIdx, 1);
-        cur.playedKnights = (Number(cur.playedKnights) || 0) + 1;
-        updateBonuses();
-        addLog(`${cur.name} played a Knight (total: ${cur.playedKnights}).`);
-        if (!checkWinCondition(state.turnIdx)) {
-          state.phase = "move_robber";
-          state.status = `${cur.name} played a Knight! Tap a hex to move the robber.`;
+        playDevCardAt(kIdx);
+      }
+
+      function pickYearOfPlentyRes(res) {
+        const cur = state.players[state.turnIdx];
+        if (!cur || !cur.enabled || !canDeviceControlSeat(cur) || devPickerMode !== "year_of_plenty") return;
+        cur.resources[res] = (Number(cur.resources[res]) || 0) + 1;
+        yopPicks.push(res);
+        addLog(`${cur.name} took 1 ${RES_LABELS[res]} (Year of Plenty).`);
+        if (yopPicks.length >= 2) {
+          devPickerMode = null;
+          yopPicks = [];
+          state.status = `${cur.name} collected 2 resources from Year of Plenty!`;
+        } else {
+          state.status = `Year of Plenty: picked ${RES_LABELS[res]} (1/2) — pick 1 more resource.`;
         }
+        saveAndRender();
+      }
+
+      function pickMonopolyRes(res) {
+        const cur = state.players[state.turnIdx];
+        if (!cur || !cur.enabled || !canDeviceControlSeat(cur) || devPickerMode !== "monopoly") return;
+        let stolenTotal = 0;
+        state.players.forEach((p, idx) => {
+          if (idx === state.turnIdx || !p.enabled) return;
+          const amt = Number(p.resources[res]) || 0;
+          if (amt > 0) {
+            p.resources[res] = 0;
+            stolenTotal += amt;
+          }
+        });
+        cur.resources[res] = (Number(cur.resources[res]) || 0) + stolenTotal;
+        devPickerMode = null;
+        yopPicks = [];
+        state.status = `${cur.name} played Monopoly and took ${stolenTotal} ${RES_LABELS[res]}!`;
+        addLog(`${cur.name} took ${stolenTotal} ${RES_LABELS[res]} via Monopoly.`);
         saveAndRender();
       }
 
@@ -1137,6 +1318,9 @@
       function endTurn() {
         if (state.phase !== "main") return;
         buildMode = null;
+        devPickerMode = null;
+        yopPicks = [];
+        state.freeRoadsRemaining = 0;
         let next = (state.turnIdx + 1) % SEAT_COUNT;
         let guard = 0;
         while (!state.players[next].enabled && guard < SEAT_COUNT) {
@@ -1194,6 +1378,15 @@
         }
 
         if (state.phase === "main") {
+          if ((Number(state.freeRoadsRemaining) || 0) > 0) {
+            const rSpots = Array.from(topology.edges.keys()).filter(eId => canPlaceRoad(eId, idx));
+            if (rSpots.length && placeRoadAt(rSpots[0], idx)) {
+              saveAndRender();
+              return;
+            }
+            state.freeRoadsRemaining = 0;
+          }
+
           const ownedSettlements = Object.entries(state.buildings).filter(([, b]) => b.ownerIdx === idx && b.type === "settlement");
           if (ownedSettlements.length && bot.citiesLeft > 0 && hasResources(bot, { grain: 2, ore: 3 })) {
             if (upgradeCityAt(ownedSettlements[0][0], idx)) {
@@ -1335,7 +1528,8 @@
           }
         });
 
-        const wantRoad = canAct && (state.phase === "setup_road" || buildMode === "road");
+        const hasFreeRoad = canAct && state.phase === "main" && (Number(state.freeRoadsRemaining) || 0) > 0;
+        const wantRoad = canAct && (state.phase === "setup_road" || buildMode === "road" || hasFreeRoad);
         topology.edges.forEach(e => {
           const ownerIdx = state.roads[e.id];
           const isOpenCandidate = wantRoad && canPlaceRoad(e.id, curIdx, state.phase === "setup_road" ? state.lastSetupVertex : null);
@@ -1548,6 +1742,10 @@
 
         const curSeat = state.players[state.turnIdx] || state.players[0];
         const canViewHand = canDeviceControlSeat(curSeat);
+        if (!canViewHand) {
+          devPickerMode = null;
+          yopPicks = [];
+        }
         document.getElementById("hand-owner-label").textContent = `${curSeat.name}'s Hand`;
         document.getElementById("hand-privacy-pill").textContent = canViewHand ? "Your Private Hand" : "Hidden Hand";
 
@@ -1561,15 +1759,90 @@
           resGrid.appendChild(box);
         });
 
-        const devCount = canViewHand ? (curSeat.devCards || []).length : "?";
+        const devCards = curSeat.devCards || [];
+        const vpHidden = Number(curSeat.vpCards) || 0;
+        const devCount = canViewHand ? devCards.length : "?";
         document.getElementById("dev-summary").textContent = `Dev Cards: ${devCount} • Played Knights: ${curSeat.playedKnights || 0}`;
 
         const canAct = Boolean(curSeat && curSeat.enabled && !curSeat.isBot && canViewHand && state.phase !== "game_over");
+
+        const devListEl = document.getElementById("dev-hand-list");
+        devListEl.innerHTML = "";
+        if (canViewHand) {
+          if (vpHidden > 0) {
+            const vpItem = document.createElement("div");
+            vpItem.className = "dev-card-item";
+            vpItem.innerHTML = `<div><strong>Victory Point (x${vpHidden})</strong><div class="meta">Worth +${vpHidden} hidden VP toward 10 VP.</div></div><span class="pill">Active</span>`;
+            devListEl.appendChild(vpItem);
+          }
+          if (devCards.length > 0) {
+            devCards.forEach((cKey, cIdx) => {
+              const meta = DEV_META[cKey] || { label: cKey, desc: "" };
+              const canPlayThis = canAct && (cKey === "knight" || state.phase === "main");
+              const item = document.createElement("div");
+              item.className = "dev-card-item";
+              item.innerHTML = `
+                <div>
+                  <strong>${meta.label}</strong>
+                  <div class="meta">${meta.desc}</div>
+                </div>
+                <button class="btn primary play-dev-btn" type="button" style="padding:4px 10px;font-size:0.74rem;" ${canPlayThis ? "" : "disabled"}>Play</button>
+              `;
+              item.querySelector(".play-dev-btn").onclick = () => playDevCardAt(cIdx);
+              devListEl.appendChild(item);
+            });
+          } else if (vpHidden === 0) {
+            const emptyNote = document.createElement("div");
+            emptyNote.className = "meta";
+            emptyNote.textContent = "No unplayed development cards in hand.";
+            devListEl.appendChild(emptyNote);
+          }
+        } else {
+          const hiddenNote = document.createElement("div");
+          hiddenNote.className = "meta";
+          hiddenNote.textContent = "Development cards are hidden while viewing another player's seat.";
+          devListEl.appendChild(hiddenNote);
+        }
+
+        const pickerBox = document.getElementById("dev-picker-box");
+        if (canAct && devPickerMode === "year_of_plenty") {
+          pickerBox.style.display = "block";
+          pickerBox.innerHTML = `<strong>Year of Plenty — Pick resource ${yopPicks.length + 1} of 2:</strong><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>`;
+          const btnRow = pickerBox.querySelector("div");
+          RESOURCES.forEach(r => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "btn primary";
+            b.style.padding = "4px 10px";
+            b.style.fontSize = "0.74rem";
+            b.textContent = `+1 ${RES_LABELS[r]}`;
+            b.onclick = () => pickYearOfPlentyRes(r);
+            btnRow.appendChild(b);
+          });
+        } else if (canAct && devPickerMode === "monopoly") {
+          pickerBox.style.display = "block";
+          pickerBox.innerHTML = `<strong>Monopoly — Take all of which resource from other players?</strong><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>`;
+          const btnRow = pickerBox.querySelector("div");
+          RESOURCES.forEach(r => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "btn alt";
+            b.style.padding = "4px 10px";
+            b.style.fontSize = "0.74rem";
+            b.textContent = `Take ${RES_LABELS[r]}`;
+            b.onclick = () => pickMonopolyRes(r);
+            btnRow.appendChild(b);
+          });
+        } else {
+          pickerBox.style.display = "none";
+          pickerBox.innerHTML = "";
+        }
+
         document.getElementById("roll-btn").disabled = !(canAct && state.phase === "roll");
-        document.getElementById("end-turn-btn").disabled = !(canAct && state.phase === "main");
+        document.getElementById("end-turn-btn").disabled = !(canAct && state.phase === "main" && (Number(state.freeRoadsRemaining) || 0) === 0);
         document.getElementById("buy-dev-btn").disabled = !(canAct && state.phase === "main" && hasResources(curSeat, { wool: 1, grain: 1, ore: 1 }));
         document.getElementById("bank-trade-btn").disabled = !(canAct && state.phase === "main");
-        document.getElementById("play-knight-btn").disabled = !(canAct && (curSeat.devCards || []).includes("knight"));
+        document.getElementById("play-knight-btn").disabled = !(canAct && devCards.includes("knight"));
 
         const roadBtn = document.getElementById("mode-road-btn");
         const settBtn = document.getElementById("mode-settlement-btn");
@@ -1591,6 +1864,7 @@
         if (state.phase === "setup_settlement") hintEl.textContent = "Tap a highlighted corner to place a starting settlement";
         else if (state.phase === "setup_road") hintEl.textContent = "Tap a highlighted edge to place a starting road";
         else if (state.phase === "move_robber") hintEl.textContent = "Tap a highlighted hex tile to move the robber";
+        else if ((Number(state.freeRoadsRemaining) || 0) > 0 && canAct) hintEl.textContent = `Road Building active: tap a highlighted edge (${state.freeRoadsRemaining} free road left)`;
         else if (buildMode === "road") hintEl.textContent = "Tap a highlighted edge to build a road";
         else if (buildMode === "settlement") {
           hintEl.textContent = state.allowAdjacentSettlements
@@ -1645,16 +1919,22 @@
 
       document.getElementById("reset-seats-btn").onclick = () => {
         buildMode = null;
+        devPickerMode = null;
+        yopPicks = [];
         state = freshState(false);
         saveAndRender();
       };
       document.getElementById("new-game-btn").onclick = () => {
         buildMode = null;
+        devPickerMode = null;
+        yopPicks = [];
         state = freshState(true);
         saveAndRender();
       };
       document.getElementById("play-again-btn").onclick = () => {
         buildMode = null;
+        devPickerMode = null;
+        yopPicks = [];
         state = freshState(true);
         saveAndRender();
       };
@@ -1675,6 +1955,8 @@
 
         state = normalizeState(remote, state.players);
         buildMode = null;
+        devPickerMode = null;
+        yopPicks = [];
         saveAndRender(true);
       };
 
