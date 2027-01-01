@@ -484,7 +484,7 @@
     .res-sym.grain  { background: var(--res-grain); color: #1e293b; text-shadow: none; }
     .res-sym.ore    { background: var(--res-ore); }
 
-    /* Interlocking Merged 3x3 Principality Board */
+    /* Single Interlocking 6-Region Principality Set */
     .principality-board {
       background: rgba(24, 15, 8, 0.65);
       border: 1px solid rgba(251, 191, 36, 0.22);
@@ -496,7 +496,7 @@
       overflow-x: auto;
     }
 
-    .merged-pair-wrap {
+    .merged-set-wrap {
       background: rgba(15, 23, 42, 0.72);
       border: 1px solid rgba(251, 191, 36, 0.25);
       border-radius: 14px;
@@ -507,7 +507,7 @@
       min-width: 640px;
     }
 
-    .merged-pair-title {
+    .merged-set-title {
       font-size: 0.74rem;
       font-weight: 800;
       color: var(--amber);
@@ -517,7 +517,6 @@
       padding: 0 2px;
     }
 
-    /* 5-column grid representing two 3x3s sharing their middle seam column */
     .grid-merged-3x3 {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -1032,7 +1031,7 @@
           <strong id="turn-label">Turn 1 • Seat 1</strong>
           <span id="prod-pill" class="pill">Prod: —</span>
           <span id="event-pill" class="pill">Event: —</span>
-          <span class="meta" style="font-weight:800;">Goal: 8 VP • Max 3/Region • Interlocking 3x3 Sections</span>
+          <span class="meta" style="font-weight:800;">Goal: 8 VP • Max 3/Region • 1 Set of 6 Regions</span>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button id="roll-btn" class="btn primary" type="button">🎲 Roll Dice</button>
@@ -1042,7 +1041,7 @@
       </div>
       <div class="build-bar">
         <button id="build-road-btn" class="btn build-btn" type="button" disabled>🛣️ Road (1 Brick + 1 Lumber)</button>
-        <button id="build-settlement-btn" class="btn build-btn" type="button" disabled>🏘️ Settlement + 3x3 Section (1 Brick + 1 Lumber + 1 Grain + 1 Wool)</button>
+        <button id="build-settlement-btn" class="btn build-btn" type="button" disabled>🏘️ Settlement (1 Brick + 1 Lumber + 1 Grain + 1 Wool)</button>
         <button id="build-city-btn" class="btn build-btn" type="button" disabled>🏰 City +2 VP (3 Ore + 2 Grain)</button>
       </div>
       <div class="deck-row">
@@ -1101,7 +1100,7 @@
       { id: "mountains",  name: "Mountains",  pip: 6, resource: "Ore",    resKey: "ore",    file: "mountains.png",  altFile: "mountains.jpg" }
     ];
 
-    function makeRoadCard(label = "Placed Road") {
+    function makeRoadCard(label = "Settlement Road") {
       return { type: "ROAD", vp: 0, slug: "road", artEmoji: "🛣️", name: "Road", desc: label };
     }
 
@@ -1110,14 +1109,14 @@
     }
 
     /*
-      Two 3x3 sections interlock by sharing their middle seam column (cols 1 and 3 of a 5-col grid):
-      - Row 0: [Left Top-Left Region] [Left Top-Mid Bld/Hero] [Shared Top Region (Left Top-Right = Right Top-Left)] [Right Top-Mid Bld/Hero] [Right Top-Right Region]
-      - Row 1: [Left Mid-Left Road]   [Left Settlement]       [Shared Mid Road (adjacent to both settlements)]          [Right Settlement]      [Right Mid-Right Road]
-      - Row 2: [Left Bot-Left Region] [Left Bot-Mid Bld/Hero] [Shared Bot Region (mirrored bottom shared region)]      [Right Bot-Mid Bld/Hero][Right Bot-Right Region]
+      Single interlocking 6-region principality set per player:
+      - Row 0: [Forest] [Top Mid] [Gold Field (Shared Top)] [Top Mid] [Fields]
+      - Row 1: [Road Slot] [West Settlement] [Shared Road] [East Settlement] [Road Slot]
+      - Row 2: [Hills] [Bot Mid] [Shared Bottom Region] [Bot Mid] [Pasture]  (with Mountains on extra region slot or 6th region)
     */
-    function createInterlockingPair(label, init = {}) {
+    function createSingleInterlockingSet(init = {}) {
       return {
-        label,
+        label: "Interlocking 3x3 Principality",
         slots: {
           topLeft:     init.topLeft     || null,
           topMidLeft:  init.topMidLeft  || null,
@@ -1141,23 +1140,21 @@
     }
 
     function createInitialSections() {
-      const pair1 = createInterlockingPair(
-        "Interlocking 3x3 Principality",
-        {
-          topLeft:    { ...STARTING_REGIONS_TEMPLATE[0], count: 1 }, // Forest
-          topShared:  { ...STARTING_REGIONS_TEMPLATE[1], count: 1 }, // Gold Field (merged top-middle region)
-          topRight:   { ...STARTING_REGIONS_TEMPLATE[2], count: 1 }, // Fields
+      // One set with all 6 starting regions: Forest, Gold Field, Fields, Hills, Pasture, Mountains
+      const singleSet = createSingleInterlockingSet({
+        topLeft:     { ...STARTING_REGIONS_TEMPLATE[0], count: 1 }, // Forest (#2)
+        topShared:   { ...STARTING_REGIONS_TEMPLATE[1], count: 1 }, // Gold Field (#1 - merged top-center)
+        topRight:    { ...STARTING_REGIONS_TEMPLATE[2], count: 1 }, // Fields (#3)
 
-          leftCenter:  makeSettlementCard(),
-          midShared:   makeRoadCard("Shared Road"),                   // 1 placed road next to settlement
-          rightCenter: makeSettlementCard(),
+        leftCenter:  makeSettlementCard(),
+        midShared:   makeRoadCard("Settlement Road"),
+        rightCenter: makeSettlementCard(),
 
-          botLeft:    { ...STARTING_REGIONS_TEMPLATE[3], count: 1 }, // Hills
-          botMidRight:{ ...STARTING_REGIONS_TEMPLATE[4], count: 1 }, // Pasture
-          botRight:   { ...STARTING_REGIONS_TEMPLATE[5], count: 1 }  // Mountains
-        }
-      );
-      return [pair1];
+        botLeft:     { ...STARTING_REGIONS_TEMPLATE[3], count: 1 }, // Hills (#3)
+        botShared:   { ...STARTING_REGIONS_TEMPLATE[5], count: 1 }, // Mountains (#6 - merged bottom-center)
+        botRight:    { ...STARTING_REGIONS_TEMPLATE[4], count: 1 }  // Pasture (#4 - bottom-right)
+      });
+      return [singleSet];
     }
 
     const REGION_SLOT_KEYS = ["topLeft", "topShared", "topRight", "botLeft", "botShared", "botRight"];
@@ -1313,7 +1310,7 @@
       { id: "spy-network",           slug: "spy-network",           artEmoji: "🕯️", type: "ACTION",   vp: 0, name: "Spy Network",           story: "Cloaked informants whisper over a candlelit table of rumors.",            desc: "Draw 1 card and steal 1 resource from your rival.",                       cost: { wool: 1, lumber: 1 }, draw: 1, steal: 1 },
       { id: "mercenary-contract",    slug: "mercenary-contract",    artEmoji: "🗡️", type: "ACTION",   vp: 0, name: "Mercenary Contract",    story: "Soldiers sign parchment beside a heavy pouch of coin by the tents.",     desc: "Steals 1 rival resource and adds +1 Road.",                               cost: { ore: 2 }, steal: 1, addRoad: 1 },
       { id: "guild-charter",         slug: "guild-charter",         artEmoji: "🤝", type: "ACTION",   vp: 0, name: "Guild Charter",         story: "Civic leaders clasp hands beneath guild banners before the hall.",         desc: "Boosts trade standing and grants +1 Lumber.",                             cost: { lumber: 1, wool: 1 }, gain: { lumber: 1 }, draw: 1 },
-      { id: "reclamation",           slug: "reclamation",           artEmoji: "♻️", type: "ACTION",   vp: 0, name: "Reclamation",           story: "Workers salvage cut stone and planks from overgrown ruins.",               desc: "Grants +1 Brick and draws 1 card.",                                       cost: { brick: 1 }, gain: 1, draw: 1 },
+      { id: "reclamation",           slug: "reclamation",           artEmoji: "♻️", type: "ACTION",   vp: 0, name: "Reclamation",           story: "Workers salvage cut stone and planks from overgrown ruins.",               desc: "Grants +1 Brick and draws 1 card.",                                       cost: { brick: 1 }, gain: { brick: 1 }, draw: 1 },
 
       { id: "royal-tournament",      slug: "royal-tournament",      artEmoji: "🏇", type: "ACTION",   vp: 1, name: "Royal Tournament",      story: "Knights charge down the tournament list before cheering pavilions.",       desc: "Event • Bonus resource roll on play.",                                    cost: { ore: 1 }, bonusRoll: true },
       { id: "merchant-fair",         slug: "merchant-fair",         artEmoji: "🎪", type: "ACTION",   vp: 0, name: "Merchant Fair",         story: "Bunting flutters above harbor stalls as merchants barter lively goods.",   desc: "Event • Grants +1 Grain and +1 Wool.",                                    cost: { wool: 1 }, gain: { grain: 1, wool: 1 } },
@@ -1572,8 +1569,8 @@
       return list.map((p, idx) => {
         const base = createPlayerState(idx + 1, DEFAULT_COLORS[idx]);
         const sections = Array.isArray(p && p.sections) && p.sections.length > 0
-          ? p.sections.map((sec, sIdx) => {
-              const fallbackSec = base.sections[sIdx] || createInterlockingPair(`3x3 Pair ${sIdx + 1}`);
+          ? p.sections.slice(0, 1).map((sec, sIdx) => {
+              const fallbackSec = base.sections[sIdx] || createSingleInterlockingSet();
               return {
                 ...fallbackSec,
                 ...sec,
@@ -1594,8 +1591,10 @@
       });
     }
 
+    const STORAGE_KEY = `catan_duel_v3_${roomCode || "local"}`;
+
     try {
-      const saved = localStorage.getItem(`catan_duel_${roomCode || "local"}`);
+      const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed && Array.isArray(parsed.players) && parsed.players.length === 2) {
@@ -1646,7 +1645,7 @@
     }
 
     function canBuildSettlement(pl) {
-      return (pl.roads || 0) >= 1 && canAfford(pl, BUILD_COSTS.settlement);
+      return (pl.roads || 0) >= 1 && canAfford(pl, BUILD_COSTS.settlement) && getOpenBuildingHeroSlots(pl).length > 0;
     }
 
     function canUpgradeCity(pl) {
@@ -1655,18 +1654,6 @@
         (sec.slots?.leftCenter && !sec.slots.leftCenter.isCity) ||
         (sec.slots?.rightCenter && !sec.slots.rightCenter.isCity)
       );
-    }
-
-    function drawNewRegions(count) {
-      if (!Array.isArray(state.regionDeck) || state.regionDeck.length < count) {
-        state.regionDeck = makeRegionDeck();
-      }
-      const drawn = [];
-      for (let i = 0; i < count; i++) {
-        const reg = state.regionDeck.pop();
-        if (reg) drawn.push({ ...reg, count: 0 });
-      }
-      return drawn;
     }
 
     function buildRoadAction() {
@@ -1688,26 +1675,15 @@
     function buildSettlementAction() {
       const cur = state.players[state.turnIdx];
       if (!cur || !cur.enabled || state.phase !== "PLAY" || state.gameOver || !canBuildSettlement(cur)) return;
+      const openSpots = getOpenBuildingHeroSlots(cur);
+      if (!openSpots.length) return;
       const beforeRes = snapshotAllPlayerRes();
       spendCost(cur, BUILD_COSTS.settlement);
       cur.roads = Math.max(0, (cur.roads || 0) - 1);
-
-      const newSectionIdx = cur.sections.length;
-      const drawnRegs = drawNewRegions(2);
-      const newPair = createInterlockingPair(
-        `Interlocking 3x3 Expansion ${newSectionIdx + 1}`,
-        {
-          topLeft: drawnRegs[0] ? { ...drawnRegs[0], count: 0 } : null,
-          topRight: drawnRegs[1] ? { ...drawnRegs[1], count: 0 } : null,
-          leftCenter: makeSettlementCard(),
-          midShared: makeRoadCard("Settlement Road"),
-          rightCenter: makeSettlementCard()
-        }
-      );
-
-      cur.sections.push(newPair);
+      const spot = openSpots[0];
+      cur.sections[spot.sectionIdx].slots[spot.pos] = makeSettlementCard();
       finalizeRegionChanges(beforeRes);
-      state.log = `${cur.name} built a Settlement (+1 VP) with a new interlocking 3x3 section and road!`;
+      state.log = `${cur.name} built a Settlement (+1 VP) in their principality!`;
       checkWin(cur);
       saveAndRender();
     }
@@ -1746,7 +1722,7 @@
 
     function saveAndRender() {
       state.updatedAt = Date.now();
-      try { localStorage.setItem(`catan_duel_${roomCode || "local"}`, JSON.stringify(state)); } catch (_) {}
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
       render();
       if (useRoomSync && fbMod && typeof fbMod.set === "function" && typeof fbMod.ref === "function") {
         fbMod.set(fbMod.ref(fbMod.db, `rooms/${roomCode}/games/rivals-catan/state`), state).catch(() => {});
@@ -2108,41 +2084,40 @@
       const canEditRegions = canControlSeat(pl);
       const interactive = isBottom && canEditRegions && isCurTurn && state.phase === "PLAY";
       const changedSet = new Set(state.changedRegionKeys || []);
-      const sections = pl.sections || [];
+      const sec = (pl.sections && pl.sections[0]) || createSingleInterlockingSet();
+      const sl = sec.slots || {};
+      const regionCount = collectAllRegionsFromSections(pl).length;
 
-      const sectionsHtml = sections.map((sec, sIdx) => {
-        const sl = sec.slots || {};
-        return `
-          <div class="merged-pair-wrap">
-            <div class="merged-pair-title">
-              <span>${sec.label || `Interlocking 3x3 Pair ${sIdx + 1}`}</span>
-              <span>Left &amp; Right 3x3 Merged Center Seam</span>
-            </div>
-            <div class="grid-merged-3x3">
-              <!-- Row 0: Left Region | Left Bld/Hero | Merged Top Region | Right Bld/Hero | Right Region -->
-              ${renderRegionSlotHtml(pl, sIdx, "topLeft", sl.topLeft, canEditRegions, changedSet, false)}
-              ${renderBuildingOrHeroSlotHtml(sl.topMidLeft, "Top Mid")}
-              ${renderRegionSlotHtml(pl, sIdx, "topShared", sl.topShared, canEditRegions, changedSet, true)}
-              ${renderBuildingOrHeroSlotHtml(sl.topMidRight, "Top Mid")}
-              ${renderRegionSlotHtml(pl, sIdx, "topRight", sl.topRight, canEditRegions, changedSet, false)}
-
-              <!-- Row 1: Left Road | Left Settlement | Merged Middle Road | Right Settlement | Right Road -->
-              ${renderRoadSlotHtml(sl.midLeft, "Left Road", false)}
-              ${renderCenterSettlementSlotHtml(sl.leftCenter, "West Settlement")}
-              ${renderRoadSlotHtml(sl.midShared, "Center Road", true)}
-              ${renderCenterSettlementSlotHtml(sl.rightCenter, "East Settlement")}
-              ${renderRoadSlotHtml(sl.midRight, "Right Road", false)}
-
-              <!-- Row 2 (Mirrored): Left Region | Left Bld/Hero | Merged Bottom Region | Right Bld/Hero | Right Region -->
-              ${renderRegionSlotHtml(pl, sIdx, "botLeft", sl.botLeft, canEditRegions, changedSet, false)}
-              ${renderBuildingOrHeroSlotHtml(sl.botMidLeft, "Bot Mid")}
-              ${renderRegionSlotHtml(pl, sIdx, "botShared", sl.botShared, canEditRegions, changedSet, true)}
-              ${renderBuildingOrHeroSlotHtml(sl.botMidRight, "Bot Mid")}
-              ${renderRegionSlotHtml(pl, sIdx, "botRight", sl.botRight, canEditRegions, changedSet, false)}
-            </div>
+      const boardHtml = `
+        <div class="merged-set-wrap">
+          <div class="merged-set-title">
+            <span>West 3x3 Section &amp; East 3x3 Section (Merged Center Seam)</span>
+            <span>${regionCount} Regions</span>
           </div>
-        `;
-      }).join("");
+          <div class="grid-merged-3x3">
+            <!-- Row 0: West Top-Left | Top-Mid | Merged Top Region | Top-Mid | East Top-Right -->
+            ${renderRegionSlotHtml(pl, 0, "topLeft", sl.topLeft, canEditRegions, changedSet, false)}
+            ${renderBuildingOrHeroSlotHtml(sl.topMidLeft, "Top Mid")}
+            ${renderRegionSlotHtml(pl, 0, "topShared", sl.topShared, canEditRegions, changedSet, true)}
+            ${renderBuildingOrHeroSlotHtml(sl.topMidRight, "Top Mid")}
+            ${renderRegionSlotHtml(pl, 0, "topRight", sl.topRight, canEditRegions, changedSet, false)}
+
+            <!-- Row 1: Left Road | West Settlement | Shared Center Road | East Settlement | Right Road -->
+            ${renderRoadSlotHtml(sl.midLeft, "Left Road", false)}
+            ${renderCenterSettlementSlotHtml(sl.leftCenter, "West Settlement")}
+            ${renderRoadSlotHtml(sl.midShared, "Center Road", true)}
+            ${renderCenterSettlementSlotHtml(sl.rightCenter, "East Settlement")}
+            ${renderRoadSlotHtml(sl.midRight, "Right Road", false)}
+
+            <!-- Row 2 (Mirrored): West Bot-Left | Bot-Mid | Merged Bottom Region | Bot-Mid | East Bot-Right -->
+            ${renderRegionSlotHtml(pl, 0, "botLeft", sl.botLeft, canEditRegions, changedSet, false)}
+            ${renderBuildingOrHeroSlotHtml(sl.botMidLeft, "Bot Mid")}
+            ${renderRegionSlotHtml(pl, 0, "botShared", sl.botShared, canEditRegions, changedSet, true)}
+            ${renderBuildingOrHeroSlotHtml(sl.botMidRight, "Bot Mid")}
+            ${renderRegionSlotHtml(pl, 0, "botRight", sl.botRight, canEditRegions, changedSet, false)}
+          </div>
+        </div>
+      `;
 
       const handHtml = isBottom ? `
         <div>
@@ -2189,7 +2164,7 @@
             <strong style="color:${pl.color || "#f8fafc"};">${pl.name}${pl.isBot ? " 🤖" : ""}</strong>
             <span class="pill">${vp} VP</span>
             <span class="pill">Roads: ${pl.roads || 0}</span>
-            <span class="pill">3x3 Pairs: ${sections.length}</span>
+            <span class="pill">Regions: ${regionCount}/6</span>
             ${!isBottom ? `<span class="meta">Hand: ${(pl.hand || []).length}</span>` : ""}
           </div>
           <div class="res-bar">
@@ -2200,9 +2175,7 @@
             ${renderResourceChip("ore", pl.res.ore)}
           </div>
         </div>
-        <div class="principality-board">
-          <div class="sections-row">${sectionsHtml}</div>
-        </div>
+        <div class="principality-board">${boardHtml}</div>
         ${handHtml}
       `;
 
