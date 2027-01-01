@@ -432,7 +432,7 @@
     .res-sym.grain  { background: var(--res-grain); color: #1e293b; text-shadow: none; }
     .res-sym.ore    { background: var(--res-ore); }
 
-    /* 6 Starting Region Tiles (0-3 Cap + 90 deg rotation) */
+    /* 6 Starting Region Tiles (0-3 Cap + Resource-Driven 90 deg rotation) */
     .regions-grid {
       display: grid;
       grid-template-columns: repeat(6, 1fr);
@@ -446,6 +446,13 @@
       .regions-grid { grid-template-columns: repeat(2, 1fr); }
     }
 
+    @keyframes diceRollPulse {
+      0% { transform: scale(1) rotate(0deg); }
+      35% { transform: scale(1.04) rotate(-2deg); }
+      70% { transform: scale(1.02) rotate(2deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
     .region-tile {
       background: var(--panel-inner);
       border: 2px solid rgba(255, 255, 255, 0.15);
@@ -453,6 +460,13 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
+      transition: transform 0.25s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .region-tile.roll-changed {
+      animation: diceRollPulse 0.55s ease;
+      border-color: var(--cyan);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.45);
     }
 
     .region-tile.matched-roll {
@@ -477,7 +491,7 @@
       height: 100%;
       object-fit: cover;
       display: block;
-      transition: transform 0.25s ease;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .region-art-wrap img.rot-90  { transform: rotate(90deg) scale(1.12); }
@@ -526,6 +540,7 @@
       justify-content: space-between;
       align-items: center;
       font-weight: 800;
+      gap: 4px;
     }
 
     .region-step-btns {
@@ -849,7 +864,7 @@
         <div class="roll-explanation" id="rollExplanation">
           <div class="roll-explanation-title" id="rollExpTitle">How a Roll Works</div>
           <div class="roll-explanation-body" id="rollExpBody">
-            Click <strong>Roll Dice</strong> to roll both dice. <strong>Brigand Attack</strong> triggers before production if a player has &gt;7 total resources. Matching pip regions gain +1 (up to <strong>3/3</strong> max per region).
+            Click <strong>Roll Dice</strong> to roll both dice. Region cards rotate <strong>90° per resource held</strong> (0° = 0, 90° = 1, 180° = 2, 270° = 3+) and update whenever dice rolls change your resources.
           </div>
         </div>
       </div>
@@ -932,7 +947,7 @@
           <strong id="turn-label">Turn 1 • Seat 1</strong>
           <span id="prod-pill" class="pill">Prod: —</span>
           <span id="event-pill" class="pill">Event: —</span>
-          <span class="meta" style="font-weight:800;">Goal: 8 VP • Max 3/Region</span>
+          <span class="meta" style="font-weight:800;">Goal: 8 VP • Max 3/Region • 90°/Resource</span>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button id="roll-btn" class="btn primary" type="button">🎲 Roll Dice</button>
@@ -1125,6 +1140,19 @@
       pl.res = totals;
     }
 
+    function getResourceAmount(pl, reg) {
+      const key = reg.resKey || RESOURCE_META[reg.resource?.toLowerCase()]?.resKey || "grain";
+      if (pl && pl.res && typeof pl.res[key] === "number") {
+        return pl.res[key];
+      }
+      return reg.count || 0;
+    }
+
+    function getRegionRotationDeg(pl, reg) {
+      const amt = getResourceAmount(pl, reg);
+      return (Math.max(0, Number(amt) || 0) % 4) * 90;
+    }
+
     function addToRegion(pl, regionObj, delta) {
       if (!regionObj) return 0;
       const before = regionObj.count || 0;
@@ -1163,7 +1191,8 @@
 
     function renderResourceChip(key, count) {
       const meta = RESOURCE_META[key] || { label: key, sym: "•" };
-      return `<span class="res-chip"><span class="res-sym ${key}" title="${meta.label}">${meta.sym}</span>${meta.label}: ${count || 0}</span>`;
+      const deg = ((Number(count) || 0) % 4) * 90;
+      return `<span class="res-chip"><span class="res-sym ${key}" title="${meta.label}">${meta.sym}</span>${meta.label}: ${count || 0} (${deg}°)</span>`;
     }
 
     function renderCostSymbols(cost) {
@@ -1308,8 +1337,10 @@
         lastEvent: "—",
         lastEventImg: "./assets/catan/dice_out_dice-event-1.png",
         lastEventIsBrigand: false,
+        changedRegionKeys: [],
+        rollSeq: 0,
         expTitle: "How a Roll Works",
-        expBody: "Click Roll Dice to roll both dice. Brigand Attack triggers before production if a player has >7 total resources. Matching pip regions gain +1 (up to 3/3 max per region).",
+        expBody: "Click Roll Dice to roll both dice. Region cards rotate 90° per resource held (0° = 0, 90° = 1, 180° = 2, 270° = 3+) and update whenever dice rolls change your resources.",
         log: "Duel started! First to 8 VP wins.",
         gameOver: false,
         winnerSeat: 0,
@@ -1407,10 +1438,19 @@
       }
     }
 
+    function snapshotResourceCounts() {
+      const snap = {};
+      state.players.forEach(p => {
+        snap[p.seat] = { ...(p.res || {}) };
+      });
+      return snap;
+    }
+
     function rollDiceAction() {
       const cur = state.players[state.turnIdx];
       if (!cur || !cur.enabled || state.phase !== "ROLL" || state.gameOver) return;
 
+      const beforeRes = snapshotResourceCounts();
       const prodRoll = Math.floor(Math.random() * 6) + 1;
       const eventFace = EVENT_DIE_FACES[Math.floor(Math.random() * EVENT_DIE_FACES.length)];
 
@@ -1419,6 +1459,7 @@
       state.lastEvent = eventFace.name;
       state.lastEventImg = eventFace.img;
       state.lastEventIsBrigand = Boolean(eventFace.isBrigand);
+      state.rollSeq = (Number(state.rollSeq) || 0) + 1;
 
       let brigandSummary = "";
       if (eventFace.isBrigand) {
@@ -1451,7 +1492,13 @@
         (p.regions || []).forEach(reg => {
           if (reg.pip === prodRoll) {
             const added = addToRegion(p, reg, 1);
-            prodNotes.push(added > 0 ? `${p.name} +1 ${reg.resource} (${reg.count}/3)` : `${p.name} ${reg.name} full (3/3)`);
+            const amt = getResourceAmount(p, reg);
+            const deg = getRegionRotationDeg(p, reg);
+            prodNotes.push(
+              added > 0
+                ? `${p.name} +1 ${reg.resource} (${amt} held → ${deg}°)`
+                : `${p.name} ${reg.name} full (3/3, ${deg}°)`
+            );
           }
         });
       });
@@ -1463,7 +1510,9 @@
           if (!p.enabled) return;
           const target = (p.regions || []).find(r => r.count < 3) || p.regions[0];
           const added = addToRegion(p, target, 1);
-          hNotes.push(`${p.name}: ${added ? `+1 ${target.resource} (${target.count}/3)` : `${target.name} 3/3`}`);
+          const amt = getResourceAmount(p, target);
+          const deg = getRegionRotationDeg(p, target);
+          hNotes.push(`${p.name}: ${added ? `+1 ${target.resource} (${amt} held → ${deg}°)` : `${target.name} 3/3 (${deg}°)`}`);
         });
         harvestSummary = ` Harvest: ${hNotes.join(" • ")}.`;
       }
@@ -1477,6 +1526,18 @@
           drewCardMsg = ` Drew Event Card: ${drawn.name}.`;
         }
       }
+
+      const changedKeys = [];
+      state.players.forEach(p => {
+        const prev = beforeRes[p.seat] || {};
+        (p.regions || []).forEach(reg => {
+          const rk = reg.resKey;
+          if ((prev[rk] || 0) !== (p.res[rk] || 0) || reg.pip === prodRoll) {
+            changedKeys.push(`${p.seat}:${reg.id}`);
+          }
+        });
+      });
+      state.changedRegionKeys = changedKeys;
 
       const prodText = prodNotes.length
         ? `Prod #${prodRoll}: ${prodNotes.join(" • ")}.`
@@ -1623,15 +1684,18 @@
       const isCurTurn = state.players[state.turnIdx]?.seat === pl.seat && !state.gameOver;
       const canEditRegions = canControlSeat(pl);
       const interactive = isBottom && canEditRegions && isCurTurn && state.phase === "PLAY";
+      const changedSet = new Set(state.changedRegionKeys || []);
 
       const regionsHtml = `
         <div class="regions-grid">
           ${(pl.regions || []).map(reg => {
             const isMatch = state.lastProdRoll === reg.pip;
             const isFull = (reg.count || 0) >= 3;
-            const rotDeg = ((reg.count || 0) % 4) * 90;
+            const resAmt = getResourceAmount(pl, reg);
+            const rotDeg = getRegionRotationDeg(pl, reg);
+            const wasChanged = changedSet.has(`${pl.seat}:${reg.id}`);
             return `
-              <div class="region-tile${isMatch ? " matched-roll" : ""}${isFull ? " full-cap" : ""}">
+              <div class="region-tile${isMatch ? " matched-roll" : ""}${isFull ? " full-cap" : ""}${wasChanged ? " roll-changed" : ""}" data-roll-seq="${state.rollSeq || 0}">
                 <div class="region-art-wrap">
                   <img src="./assets/catan/${reg.file}" alt="${reg.name}" class="rot-${rotDeg}"
                        onerror="this.parentElement.classList.add('img-missing')" />
@@ -1642,7 +1706,7 @@
                 <div class="region-foot">
                   <div class="region-foot-top">
                     <span>${reg.name}</span>
-                    <span class="meta">${reg.resource} (${rotDeg}°)</span>
+                    <span class="meta">${reg.resource}: ${resAmt} (${rotDeg}°)</span>
                   </div>
                   <div class="region-step-btns">
                     <button type="button" data-reg-seat="${pl.seat}" data-reg-id="${reg.id}" data-delta="-1" ${!canEditRegions || reg.count <= 0 ? "disabled" : ""}>-1</button>
@@ -1762,7 +1826,8 @@
           if (!reg) return;
           const changed = addToRegion(targetPlayer, reg, delta);
           if (changed !== 0) {
-            state.log = `${targetPlayer.name} adjusted ${reg.name} (${reg.count}/3).`;
+            state.changedRegionKeys = [`${targetPlayer.seat}:${reg.id}`];
+            state.log = `${targetPlayer.name} adjusted ${reg.name} (${reg.count}/3, ${getRegionRotationDeg(targetPlayer, reg)}°).`;
             saveAndRender();
           }
         };
