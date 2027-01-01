@@ -102,6 +102,13 @@
       align-items: stretch;
       gap: 14px;
     }
+    .tally-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
     h1 {
       margin: 0;
       font-size: 1.45rem;
@@ -164,6 +171,14 @@
       background: linear-gradient(135deg, var(--cyan), var(--lime));
       color: #0f172a;
       border: none;
+    }
+    .btn.danger {
+      background: rgba(251, 113, 133, 0.18);
+      border-color: rgba(251, 113, 133, 0.55);
+      color: #fecdd3;
+    }
+    .btn.danger:hover {
+      background: rgba(251, 113, 133, 0.28);
     }
     .btn.arcade-launch {
       background: linear-gradient(135deg, var(--amber), #f59e0b);
@@ -561,11 +576,12 @@
     </section>
 
     <section class="tally-panel" aria-label="Running win loss tally and game champions">
-      <div class="row">
+      <div class="tally-header-row">
         <div>
           <h2>🏆 Running Win / Loss Tally &amp; Present FGH Champions</h2>
           <p class="subtitle">Automatically recorded when a game finishes with an opponent—no manual win padding.</p>
         </div>
+        <button id="wipe-tally-btn" class="btn danger" type="button">Wipe Tally</button>
       </div>
 
       <div class="tally-top-grid">
@@ -916,6 +932,7 @@
     const qrCanvas = document.getElementById("qr-canvas");
     const hostTvBtn = document.getElementById("host-tv-btn");
     const copyLinkBtn = document.getElementById("copy-link-btn");
+    const wipeTallyBtn = document.getElementById("wipe-tally-btn");
     const arcadeSpotlightLinkEl = document.getElementById("arcade-spotlight-link");
     const hubLocalRomCountEl = document.getElementById("hub-local-rom-count");
 
@@ -999,6 +1016,40 @@
       if (pushRemote && activeRoom && fb && fb.isFirebaseConfigured && fb.db && typeof fb.ref === "function" && typeof fb.set === "function") {
         fb.set(fb.ref(fb.db, `rooms/${activeRoom}/tally`), tallyState).catch(() => {});
       }
+    }
+
+    function clearStoredTallyAndMatchCaches() {
+      try {
+        const keysToRemove = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (
+            k &&
+            (k.startsWith("family_hub_tally_") ||
+              k.startsWith("fgh_verified_match_") ||
+              k.startsWith("fgh_match_reported_"))
+          ) {
+            keysToRemove.push(k);
+          }
+        }
+        keysToRemove.forEach(k => localStorage.removeItem(k));
+      } catch (_) {}
+    }
+
+    function wipeAllTallyData() {
+      clearStoredTallyAndMatchCaches();
+      tallyState = defaultTallyState();
+      try {
+        localStorage.setItem(tallyStorageKey(activeRoom), JSON.stringify(tallyState));
+        localStorage.setItem("family_hub_tally_global", JSON.stringify(tallyState));
+      } catch (_) {}
+
+      if (activeRoom && fb && fb.isFirebaseConfigured && fb.db && typeof fb.ref === "function" && typeof fb.set === "function") {
+        fb.set(fb.ref(fb.db, `rooms/${activeRoom}/tally`), tallyState).catch(() => {});
+        fb.set(fb.ref(fb.db, `rooms/${activeRoom}/verifiedMatches`), null).catch(() => {});
+      }
+
+      renderTallyAndChampions();
     }
 
     function ensurePlayerStat(name) {
@@ -1486,6 +1537,12 @@
       renderTallyAndChampions();
       return true;
     }
+
+    wipeTallyBtn.addEventListener("click", () => {
+      const scopeText = activeRoom ? `Room ${activeRoom}` : "this device";
+      if (!confirm(`Wipe all win/loss records and FGH championship belts for ${scopeText}?`)) return;
+      wipeAllTallyData();
+    });
 
     window.addEventListener("message", event => {
       const data = event && event.data;
