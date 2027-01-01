@@ -119,7 +119,7 @@
     }
     .stage {
       margin-top: 8px;
-      min-height: 290px;
+      min-height: 340px;
       border-radius: 14px;
       background: #090d16;
       border: 1px solid rgba(255, 255, 255, 0.14);
@@ -131,7 +131,7 @@
     }
     .stage-screen {
       flex: 1;
-      min-height: 200px;
+      min-height: 260px;
       border-radius: 10px;
       background: radial-gradient(circle at 50% 45%, #172554 0%, #090d16 100%);
       border: 1px dashed rgba(148, 163, 184, 0.3);
@@ -140,8 +140,33 @@
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: 16px;
-      gap: 6px;
+      padding: 10px;
+      gap: 8px;
+      overflow: hidden;
+      position: relative;
+    }
+    .stage-screen.playing {
+      padding: 0;
+      border-style: solid;
+      border-color: rgba(56, 189, 248, 0.45);
+      background: #000000;
+    }
+    #emu-host {
+      width: 100%;
+      height: 100%;
+      min-height: 260px;
+    }
+    .stage-banner {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      background: rgba(15, 23, 42, 0.9);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 0.78rem;
     }
     .roster-chips {
       display: flex;
@@ -195,7 +220,7 @@
         <div id="stage" class="stage">
           <div id="stage-screen" class="stage-screen">
             <div style="font-weight:900;font-size:1rem;color:var(--amber);">Ready for a Local ROM</div>
-            <div class="meta">Select <strong>Load</strong> next to any ROM in your local library to stage it here.</div>
+            <div class="meta">Select <strong>Load</strong> next to any ROM in your local library to boot it here.</div>
           </div>
           <div class="row">
             <span class="meta" id="stage-hash">SHA-256: —</span>
@@ -286,6 +311,24 @@
         return table[ext] || (ext ? ext.toUpperCase() : "ROM");
       }
 
+      function detectEjsCore(filename) {
+        const ext = (filename.split(".").pop() || "").toLowerCase();
+        const cores = {
+          nes: "nes",
+          sfc: "snes",
+          smc: "snes",
+          gba: "gba",
+          gb: "gb",
+          gbc: "gbc",
+          n64: "n64",
+          z64: "n64",
+          v64: "n64",
+          md: "segaMD",
+          gen: "segaMD"
+        };
+        return cores[ext] || null;
+      }
+
       async function putRecord(rec) {
         const db = await openDb();
         if (!db) {
@@ -340,7 +383,67 @@
       }
 
       let activeRomId = null;
+      let activeBlobUrl = null;
+      let stagedBootId = null;
       let peerPresence = {};
+
+      function cleanupEmulator() {
+        if (activeBlobUrl) {
+          try { URL.revokeObjectURL(activeBlobUrl); } catch (_) {}
+          activeBlobUrl = null;
+        }
+        const oldScript = document.getElementById("ejs-loader-script");
+        if (oldScript) oldScript.remove();
+      }
+
+      function bootEmulator(rec) {
+        cleanupEmulator();
+        const screen = document.getElementById("stage-screen");
+        const core = detectEjsCore(rec.name);
+        const kb = Math.max(1, Math.round((rec.size || 0) / 1024));
+
+        if (!core) {
+          screen.classList.remove("playing");
+          screen.innerHTML = `
+            <div style="font-weight:900;font-size:1.05rem;color:var(--amber);">Staged: ${rec.name}</div>
+            <div class="meta">${rec.system} • ${kb} KB • No automatic core mapped for this file type</div>
+            <div class="meta">Extract inner ROM files from .zip archives or load a .nes, .sfc/.smc, .md, .gb, .gbc, .gba, or .n64 ROM.</div>
+          `;
+          return;
+        }
+
+        screen.classList.add("playing");
+        screen.innerHTML = `
+          <div class="stage-banner">
+            <span><strong style="color:var(--lime);">${rec.name}</strong> • ${rec.system} (${kb} KB)</span>
+            <span class="meta">Core: <strong>${core}</strong> • Local Browser</span>
+          </div>
+          <div id="emu-host"></div>
+        `;
+
+        const blob = new Blob([rec.data], { type: "application/octet-stream" });
+        activeBlobUrl = URL.createObjectURL(blob);
+
+        window.EJS_player = "#emu-host";
+        window.EJS_core = core;
+        window.EJS_gameName = rec.name.replace(/\.[^.]+$/, "");
+        window.EJS_gameUrl = activeBlobUrl;
+        window.EJS_pathtodata = "https://cdn.emulatorjs.org/stable/data/";
+        window.EJS_startOnLoaded = true;
+
+        const script = document.createElement("script");
+        script.id = "ejs-loader-script";
+        script.src = "https://cdn.emulatorjs.org/stable/data/loader.js";
+        script.async = true;
+        script.onerror = () => {
+          screen.classList.remove("playing");
+          screen.innerHTML = `
+            <div style="font-weight:900;font-size:1rem;color:var(--rose);">Could Not Load Emulator Core</div>
+            <div class="meta">Check network access to <code>cdn.emulatorjs.org</code> and try <strong>Load</strong> again.</div>
+          `;
+        };
+        document.body.appendChild(script);
+      }
 
       function publishPresence(records) {
         const summary = {
@@ -382,25 +485,27 @@
         const unloadBtn = document.getElementById("unload-rom-btn");
 
         if (!active) {
+          cleanupEmulator();
+          stagedBootId = null;
           pill.textContent = "No ROM Loaded";
           hashEl.textContent = "SHA-256: —";
           unloadBtn.disabled = true;
+          screen.classList.remove("playing");
           screen.innerHTML = `
             <div style="font-weight:900;font-size:1rem;color:var(--amber);">Ready for a Local ROM</div>
-            <div class="meta">Select <strong>Load</strong> next to any ROM in your local library to stage it here.</div>
+            <div class="meta">Select <strong>Load</strong> next to any ROM in your local library to boot it here.</div>
           `;
           return;
         }
 
-        const kb = Math.max(1, Math.round((active.size || 0) / 1024));
         pill.textContent = active.system;
         hashEl.textContent = `SHA-256: ${active.id.slice(0, 16)}…`;
         unloadBtn.disabled = false;
-        screen.innerHTML = `
-          <div style="font-weight:900;font-size:1.08rem;color:var(--lime);">Loaded Locally: ${active.name}</div>
-          <div class="meta">${active.system} • ${kb} KB • Ready for local emulator core</div>
-          <div class="meta" style="color:var(--cyan);">Stored on this device only</div>
-        `;
+
+        if (stagedBootId !== active.id) {
+          stagedBootId = active.id;
+          bootEmulator(active);
+        }
       }
 
       async function refreshLibrary() {
