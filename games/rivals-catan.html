@@ -520,29 +520,22 @@
     .region-center-lock {
       position: relative;
       z-index: 2;
-      width: 46px;
-      height: 46px;
+      width: 42px;
+      height: 42px;
       border-radius: 11px;
       background: rgba(15, 23, 42, 0.84);
       border: 2px solid rgba(251, 191, 36, 0.78);
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
       font-weight: 900;
-      line-height: 1.05;
       pointer-events: none;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
     }
 
     .region-center-lock .center-amt {
-      font-size: 0.95rem;
+      font-size: 1rem;
       color: #fde68a;
-    }
-
-    .region-center-lock .center-deg {
-      font-size: 0.62rem;
-      color: rgba(248, 250, 252, 0.88);
     }
 
     .region-fallback {
@@ -912,7 +905,7 @@
         <div class="roll-explanation" id="rollExplanation">
           <div class="roll-explanation-title" id="rollExpTitle">How a Roll Works</div>
           <div class="roll-explanation-body" id="rollExpBody">
-            Click <strong>Roll Dice</strong> to roll both dice. Region cards rotate <strong>90° per resource held</strong> (0° = 0, 90° = 1, 180° = 2, 270° = 3+) and update whenever dice rolls or cards change your resources.
+            Click <strong>Roll Dice</strong> to roll both dice. Region cards rotate 90° per resource held and update whenever dice rolls or cards change your resources.
           </div>
         </div>
       </div>
@@ -995,7 +988,7 @@
           <strong id="turn-label">Turn 1 • Seat 1</strong>
           <span id="prod-pill" class="pill">Prod: —</span>
           <span id="event-pill" class="pill">Event: —</span>
-          <span class="meta" style="font-weight:800;">Goal: 8 VP • Max 3/Region • 90°/Resource</span>
+          <span class="meta" style="font-weight:800;">Goal: 8 VP • Max 3/Region</span>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button id="roll-btn" class="btn primary" type="button">🎲 Roll Dice</button>
@@ -1045,9 +1038,9 @@
     };
 
     const STARTING_REGIONS_TEMPLATE = [
-      { id: "forest",     name: "Forest",     pip: 2, resource: "Lumber", resKey: "lumber", file: "forest.png" },
-      { id: "gold-field", name: "Gold Field", pip: 1, resource: "Gold",   resKey: "ore",    file: "gold-field.png" },
-      { id: "fields",     name: "Fields",     pip: 3, resource: "Grain",  resKey: "grain",  file: "fields.png" },
+      { id: "forest",     name: "Forest",     pip: 2, resource: "Lumber", resKey: "lumber", file: "forest.jpg" },
+      { id: "gold-field", name: "Gold Field", pip: 1, resource: "Gold",   resKey: "ore",    file: "gold-field.jpg" },
+      { id: "fields",     name: "Fields",     pip: 3, resource: "Grain",  resKey: "grain",  file: "fields.jpg" },
       { id: "hills",      name: "Hills",      pip: 3, resource: "Brick",  resKey: "brick",  file: "hills.png" },
       { id: "pasture",    name: "Pasture",    pip: 4, resource: "Wool",   resKey: "wool",   file: "pasture.png" },
       { id: "mountains",  name: "Mountains",  pip: 6, resource: "Ore",    resKey: "ore",    file: "mountains.png" }
@@ -1264,8 +1257,7 @@
 
     function renderResourceChip(key, count) {
       const meta = RESOURCE_META[key] || { label: key, sym: "•" };
-      const deg = ((Number(count) || 0) % 4) * 90;
-      return `<span class="res-chip"><span class="res-sym ${key}" title="${meta.label}">${meta.sym}</span>${meta.label}: ${count || 0} (${deg}°)</span>`;
+      return `<span class="res-chip"><span class="res-sym ${key}" title="${meta.label}">${meta.sym}</span>${meta.label}: ${count || 0}</span>`;
     }
 
     function renderCostSymbols(cost) {
@@ -1413,7 +1405,7 @@
         changedRegionKeys: [],
         rollSeq: 0,
         expTitle: "How a Roll Works",
-        expBody: "Click Roll Dice to roll both dice. Region cards rotate 90° per resource held (0° = 0, 90° = 1, 180° = 2, 270° = 3+) and update whenever dice rolls or cards change your resources.",
+        expBody: "Click Roll Dice to roll both dice. Region cards rotate 90° per resource held and update whenever dice rolls or cards change your resources.",
         log: "Duel started! First to 8 VP wins.",
         gameOver: false,
         winnerSeat: 0,
@@ -1557,11 +1549,10 @@
           if (reg.pip === prodRoll) {
             const added = addToRegion(p, reg, 1);
             const amt = getResourceAmount(p, reg);
-            const deg = getRegionRotationDeg(p, reg);
             prodNotes.push(
               added > 0
-                ? `${p.name} +1 ${reg.resource} (${amt} held → ${deg}°)`
-                : `${p.name} ${reg.name} full (3/3, ${deg}°)`
+                ? `${p.name} +1 ${reg.resource} (${amt} held)`
+                : `${p.name} ${reg.name} full (3/3)`
             );
           }
         });
@@ -1575,8 +1566,7 @@
           const target = (p.regions || []).find(r => r.count < 3) || p.regions[0];
           const added = addToRegion(p, target, 1);
           const amt = getResourceAmount(p, target);
-          const deg = getRegionRotationDeg(p, target);
-          hNotes.push(`${p.name}: ${added ? `+1 ${target.resource} (${amt} held → ${deg}°)` : `${target.name} 3/3 (${deg}°)`}`);
+          hNotes.push(`${p.name}: ${added ? `+1 ${target.resource} (${amt} held)` : `${target.name} 3/3`}`);
         });
         harvestSummary = ` Harvest: ${hNotes.join(" • ")}.`;
       }
@@ -1675,7 +1665,7 @@
 
       cur.hand.splice(idx, 1);
       finalizeRegionChanges(beforeRes);
-      state.log = `${cur.name} played ${card.name} — region orientations updated.`;
+      state.log = `${cur.name} played ${card.name} — region counters updated.`;
       checkWin(cur);
       saveAndRender();
     }
@@ -1761,7 +1751,6 @@
                   </div>
                   <div class="region-center-lock">
                     <span class="center-amt">${resAmt}</span>
-                    <span class="center-deg">${rotDeg}°</span>
                   </div>
                   <div class="region-fallback">${reg.name}<br>(${reg.file})</div>
                   <span class="pip-badge">#${reg.pip}</span>
@@ -1770,7 +1759,7 @@
                 <div class="region-foot">
                   <div class="region-foot-top">
                     <span>${reg.name}</span>
-                    <span class="meta">${reg.resource}: ${resAmt} (${rotDeg}°)</span>
+                    <span class="meta">${reg.resource}: ${resAmt}</span>
                   </div>
                   <div class="region-step-btns">
                     <button type="button" data-reg-seat="${pl.seat}" data-reg-id="${reg.id}" data-delta="-1" ${!canEditRegions || reg.count <= 0 ? "disabled" : ""}>-1</button>
@@ -1840,7 +1829,7 @@
       ` : "";
 
       el.className = `duel-panel${isCurTurn ? " active-duel" : ""}`;
-      el.style.borderColor = isCurTurn ? (pl.color || "var(--lime)") : "rgba(255,255,255,0.16)";
+      el.style.borderColor = isCurTurn ? (pl.color || "var(--lime)") : "rgba(255, 255, 255, 0.16)";
       el.innerHTML = `
         <div class="row">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -1892,7 +1881,7 @@
           const changed = addToRegion(targetPlayer, reg, delta);
           if (changed !== 0) {
             finalizeRegionChanges(beforeRes);
-            state.log = `${targetPlayer.name} adjusted ${reg.name} (${reg.count}/3, ${getRegionRotationDeg(targetPlayer, reg)}°).`;
+            state.log = `${targetPlayer.name} adjusted ${reg.name} (${reg.count}/3).`;
             saveAndRender();
           }
         };
