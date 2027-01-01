@@ -524,6 +524,8 @@
         return [...forward, ...reverse];
       }
 
+      let state = null;
+
       function freshState(keepSeats = false) {
         const seats = keepSeats && state && Array.isArray(state.players)
           ? state.players.map(p => ({
@@ -536,12 +538,7 @@
               settlementsLeft: 5,
               citiesLeft: 4
             }))
-          : [
-              makeSeat(0, deviceId, false, playerName || "Seat 1", true),
-              makeSeat(1, "", true, BOT_NAMES[1], true),
-              makeSeat(2, "", true, BOT_NAMES[2], true),
-              makeSeat(3, "", false, "Seat 4", false)
-            ];
+          : Array.from({ length: SEAT_COUNT }, (_, i) => makeSeat(i, "", false, `Seat ${i + 1}`, true));
 
         const queue = buildSetupQueue(seats);
         const firstSeat = queue.length ? queue[0].seatIdx : 0;
@@ -567,7 +564,6 @@
         };
       }
 
-      let state = null;
       try {
         const saved = localStorage.getItem(`catan_state_${roomCode || "local"}`);
         if (saved) state = JSON.parse(saved);
@@ -607,7 +603,7 @@
         const dfs = (vId, visitedEdges, len) => {
           if (len > best) best = len;
           const bld = state.buildings[vId];
-          if (bld && bld.ownerIdx !== seatIdx) return; // broken by opponent building
+          if (bld && bld.ownerIdx !== seatIdx) return;
 
           const nexts = adjByVertex.get(vId) || [];
           for (const nx of nexts) {
@@ -627,7 +623,6 @@
       }
 
       function updateBonuses() {
-        // Largest Army (3+ played knights)
         let armyLeader = state.largestArmyOwner;
         let armyMax = armyLeader >= 0 && state.players[armyLeader]?.enabled
           ? (Number(state.players[armyLeader].playedKnights) || 0)
@@ -647,7 +642,6 @@
         }
         state.largestArmyOwner = armyLeader;
 
-        // Longest Road (5+ continuous road segments)
         let roadLeader = state.longestRoadOwner;
         let roadMax = roadLeader >= 0 && state.players[roadLeader]?.enabled
           ? computeLongestRoadForSeat(roadLeader)
@@ -720,14 +714,12 @@
         const v = topology.vertices.get(vId);
         if (!v) return false;
 
-        // Distance rule: no settlement or city on adjacent vertices
         for (const adjV of v.adjVertices) {
           if (state.buildings[adjV]) return false;
         }
 
         if (isSetup) return true;
 
-        // Must connect to an existing road owned by seatIdx
         let connected = false;
         for (const eId of v.adjEdges) {
           if (state.roads[eId] === seatIdx) {
@@ -750,7 +742,7 @@
         const checkEndpoint = (vId) => {
           const bld = state.buildings[vId];
           if (bld && bld.ownerIdx === seatIdx) return true;
-          if (bld && bld.ownerIdx !== seatIdx) return false; // blocked by opponent settlement/city
+          if (bld && bld.ownerIdx !== seatIdx) return false;
           const v = topology.vertices.get(vId);
           if (!v) return false;
           for (const adjE of v.adjEdges) {
@@ -777,7 +769,6 @@
 
         const stepInfo = state.setupQueue[state.setupIndex];
         if (isSetup && stepInfo && stepInfo.step === 2) {
-          // Second starting settlement grants 1 resource for each adjacent non-desert hex
           const v = topology.vertices.get(vId);
           if (v) {
             v.hexes.forEach(hIdx => {
@@ -812,7 +803,6 @@
         if (!e) return false;
 
         if (isSetup) {
-          const stepInfo = state.setupQueue[state.setupIndex];
           const recentVertex = state.lastSetupVertex || null;
           if (!canPlaceRoad(eId, seatIdx, recentVertex)) return false;
           state.roads[eId] = seatIdx;
@@ -890,7 +880,6 @@
       }
 
       function handleSevenRolled(rollerIdx) {
-        // Discard half (rounded down) for any player with > 7 cards
         state.players.forEach(p => {
           if (!p.enabled) return;
           const count = totalResourceCount(p);
@@ -920,7 +909,6 @@
 
         state.hexes.forEach((h, i) => { h.robber = i === hIdx; });
 
-        // Steal 1 random resource from an adjacent opponent building
         const topo = topology.hexTopo[hIdx];
         const victims = new Set();
         if (topo) {
@@ -1025,17 +1013,8 @@
         saveAndRender();
       }
 
-      function getBankTradeRate(seat, res) {
-        // Check if seat owns a settlement or city on a vertex touching any hex
-        let ownsAnyBuilding = false;
-        for (const bld of Object.values(state.buildings || {})) {
-          if (bld.ownerIdx === state.turnIdx) {
-            ownsAnyBuilding = true;
-            break;
-          }
-        }
-        // Baseline 4:1 bank trade
-        return ownsAnyBuilding ? 4 : 4;
+      function getBankTradeRate() {
+        return 4;
       }
 
       function performBankTrade() {
@@ -1048,7 +1027,7 @@
           render();
           return;
         }
-        const rate = getBankTradeRate(cur, giveRes);
+        const rate = getBankTradeRate();
         if ((Number(cur.resources[giveRes]) || 0) < rate) {
           state.status = `Need ${rate} ${RES_LABELS[giveRes]} to trade for 1 ${RES_LABELS[getRes]}.`;
           render();
@@ -1121,7 +1100,6 @@
         }
 
         if (state.phase === "main") {
-          // Try building a city, settlement, or road if affordable
           const ownedSettlements = Object.entries(state.buildings).filter(([, b]) => b.ownerIdx === idx && b.type === "settlement");
           if (ownedSettlements.length && bot.citiesLeft > 0 && hasResources(bot, { grain: 2, ore: 3 })) {
             if (upgradeCityAt(ownedSettlements[0][0], idx)) {
@@ -1199,7 +1177,6 @@
         const curSeat = state.players[curIdx];
         const canAct = Boolean(curSeat && curSeat.enabled && !curSeat.isBot && canDeviceControlSeat(curSeat) && state.phase !== "game_over");
 
-        // 1. Hex tiles
         topology.hexTopo.forEach(ht => {
           const hx = state.hexes[ht.hIdx];
           const meta = TERRAIN_META[hx.terrain] || TERRAIN_META.desert;
@@ -1259,7 +1236,6 @@
           }
         });
 
-        // 2. Roads (edges)
         const wantRoad = canAct && (state.phase === "setup_road" || buildMode === "road");
         topology.edges.forEach(e => {
           const ownerIdx = state.roads[e.id];
@@ -1286,7 +1262,6 @@
           svg.appendChild(line);
         });
 
-        // 3. Settlements & Cities (vertices)
         const wantSettlement = canAct && (state.phase === "setup_settlement" || buildMode === "settlement");
         const wantCity = canAct && state.phase === "main" && buildMode === "city";
 
@@ -1409,7 +1384,31 @@
           card.querySelector(".seat-btn").onclick = () => {
             p.enabled = !p.enabled;
             if (!p.enabled) p.isBot = false;
-            state = freshState(false);
+
+            if (state.phase === "setup_settlement" || state.phase === "setup_road") {
+              const prevStep = Array.isArray(state.setupQueue) ? state.setupQueue[state.setupIndex] : null;
+              state.setupQueue = buildSetupQueue(state.players);
+              if (state.setupQueue.length > 0) {
+                const matchIdx = prevStep
+                  ? state.setupQueue.findIndex(item => item.seatIdx === prevStep.seatIdx && item.step === prevStep.step)
+                  : -1;
+                state.setupIndex = matchIdx >= 0 ? matchIdx : Math.min(state.setupIndex || 0, state.setupQueue.length - 1);
+                state.turnIdx = state.setupQueue[state.setupIndex].seatIdx;
+              } else {
+                state.setupIndex = 0;
+                state.turnIdx = 0;
+              }
+            } else if (!state.players[state.turnIdx]?.enabled) {
+              let next = (state.turnIdx + 1) % SEAT_COUNT;
+              let guard = 0;
+              while (!state.players[next].enabled && guard < SEAT_COUNT) {
+                next = (next + 1) % SEAT_COUNT;
+                guard++;
+              }
+              state.turnIdx = next;
+            }
+
+            state.status = `${p.name} is now ${p.enabled ? "ON" : "OFF"}.`;
             saveAndRender();
           };
           card.querySelector(".claim-btn").onclick = () => {
@@ -1440,7 +1439,6 @@
           seatsGrid.appendChild(card);
         });
 
-        // Private hand visibility for current turn seat
         const curSeat = state.players[state.turnIdx] || state.players[0];
         const canViewHand = canDeviceControlSeat(curSeat);
         document.getElementById("hand-owner-label").textContent = `${curSeat.name}'s Hand`;
