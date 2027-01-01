@@ -1,0 +1,1570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Catan — Family Game Night Hub</title>
+  <style>
+    :root {
+      --bg-1: #131c2e;
+      --bg-2: #1f334d;
+      --card: rgba(15, 23, 42, 0.88);
+      --border: rgba(251, 191, 36, 0.3);
+      --amber: #fbbf24;
+      --cyan: #38bdf8;
+      --lime: #34d399;
+      --rose: #fb7185;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #f8fafc;
+      background: linear-gradient(160deg, var(--bg-1), var(--bg-2));
+    }
+    .wrap {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .top, .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 14px;
+    }
+    .top, .row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.12);
+      text-decoration: none;
+    }
+    .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.22); }
+    .btn.primary { background: linear-gradient(135deg, var(--amber), #f59e0b); color: #0f172a; border: none; }
+    .btn.alt { background: linear-gradient(135deg, var(--cyan), var(--lime)); color: #0f172a; border: none; }
+    .btn.active-mode { outline: 2px solid var(--cyan); background: rgba(56, 189, 248, 0.26); color: #e0f2fe; }
+    .btn.bot-on { background: rgba(56, 189, 248, 0.25); border-color: var(--cyan); color: #bae6fd; }
+    .btn.seat-off-btn { background: rgba(244, 63, 94, 0.22); border-color: var(--rose); color: #fecdd3; }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .meta { font-size: 0.82rem; color: rgba(248, 250, 252, 0.86); }
+    .pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .win-banner {
+      display: none;
+      background: rgba(16, 185, 129, 0.2);
+      border: 2px solid var(--lime);
+      border-radius: 16px;
+      padding: 12px 16px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .win-banner.show { display: flex; }
+
+    .seats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .seat-card {
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .seat-card.seat-off { opacity: 0.5; border-style: dashed; }
+    .seat-card.active-turn { border-color: var(--amber); box-shadow: 0 0 12px rgba(251, 191, 36, 0.35); }
+    .seat-card.winner { border-color: var(--lime); box-shadow: 0 0 16px rgba(52, 211, 153, 0.45); }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+      gap: 10px;
+      align-items: start;
+    }
+    @media (max-width: 920px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    .board-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .board-svg {
+      width: 100%;
+      max-width: 680px;
+      height: auto;
+      border-radius: 16px;
+      background: radial-gradient(circle at 50% 45%, #164e63 0%, #0f172a 100%);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      user-select: none;
+    }
+    .hex-num-bg {
+      fill: #fef3c7;
+      stroke: #78350f;
+      stroke-width: 2;
+    }
+    .hex-num-txt {
+      font-size: 15px;
+      font-weight: 950;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+    .hex-num-hot { fill: #dc2626; }
+    .hex-num-norm { fill: #0f172a; }
+    .robber-token {
+      fill: #111827;
+      stroke: #f8fafc;
+      stroke-width: 2;
+    }
+    .road-seg {
+      stroke-linecap: round;
+      cursor: pointer;
+    }
+    .vertex-node {
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    .side-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .res-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .res-box {
+      background: rgba(30, 41, 59, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 6px 4px;
+      text-align: center;
+      font-size: 0.76rem;
+    }
+    .res-box strong {
+      display: block;
+      font-size: 1.05rem;
+      color: var(--amber);
+    }
+    .build-actions {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .trade-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-top: 6px;
+    }
+    select.mini-sel {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.75);
+      color: #f8fafc;
+      font-weight: 700;
+      font-size: 0.8rem;
+    }
+    .log-box {
+      max-height: 150px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.8rem;
+      color: rgba(248, 250, 252, 0.85);
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <a id="back-hub" class="btn" href="../index.html">← Hub</a>
+        <strong>🏝️ Catan</strong>
+        <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <span id="dice-badge" class="btn" style="cursor:default;">Dice: —</span>
+        <span id="vp-goal-badge" class="btn" style="cursor:default;">Goal: 10 VP</span>
+        <button id="reset-seats-btn" class="btn" type="button">Reset Seats</button>
+        <button id="new-game-btn" class="btn primary" type="button">New Island</button>
+      </div>
+    </div>
+
+    <div id="win-banner" class="win-banner">
+      <div>
+        <div id="win-title" style="font-weight:900;font-size:1.05rem;color:var(--lime);"></div>
+        <div id="win-sub" class="meta"></div>
+      </div>
+      <button id="play-again-btn" class="btn primary" type="button">Play Again</button>
+    </div>
+
+    <div class="panel">
+      <div class="row">
+        <strong>Seats &amp; Victory Points (10 VP to Win)</strong>
+        <span id="status-text" class="meta" style="color:var(--amber);font-weight:800;"></span>
+      </div>
+      <div id="seats-grid" class="seats-grid"></div>
+    </div>
+
+    <div class="main-grid">
+      <div class="panel board-panel">
+        <div class="row" style="width:100%;">
+          <strong id="board-mode-label">Island Board</strong>
+          <span class="meta" id="board-hint">Tap a highlighted spot on the map</span>
+        </div>
+        <svg id="catan-svg" class="board-svg" viewBox="0 0 680 580" role="img" aria-label="Catan hexagonal island board"></svg>
+      </div>
+
+      <div class="side-stack">
+        <div class="panel">
+          <div class="row">
+            <strong id="hand-owner-label">Your Hand</strong>
+            <span class="pill" id="hand-privacy-pill">Private</span>
+          </div>
+          <div id="res-grid" class="res-grid"></div>
+          <div class="row" style="margin-top:8px;">
+            <span class="meta" id="dev-summary">Dev Cards: 0 • Played Knights: 0</span>
+            <button id="play-knight-btn" class="btn" type="button">Play Knight</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <strong>Turn &amp; Build Actions</strong>
+          <div class="row" style="margin-top:6px;">
+            <button id="roll-btn" class="btn primary" type="button">🎲 Roll Dice</button>
+            <button id="end-turn-btn" class="btn alt" type="button">End Turn</button>
+          </div>
+          <div class="build-actions">
+            <button id="mode-road-btn" class="btn" type="button">🛣️ Road (W+B)</button>
+            <button id="mode-settlement-btn" class="btn" type="button">🏠 Settlement (W+B+Wl+G)</button>
+            <button id="mode-city-btn" class="btn" type="button">🏙️ City (2G+3O)</button>
+            <button id="buy-dev-btn" class="btn" type="button">📜 Dev Card (Wl+G+O)</button>
+          </div>
+
+          <div style="margin-top:10px;">
+            <strong class="meta" style="font-weight:800;">Bank / Port Trade</strong>
+            <div class="trade-row">
+              <span class="meta">Give:</span>
+              <select id="trade-give-sel" class="mini-sel"></select>
+              <span class="meta">Get 1:</span>
+              <select id="trade-get-sel" class="mini-sel"></select>
+              <button id="bank-trade-btn" class="btn" type="button">Trade</button>
+            </div>
+            <div class="meta" id="trade-rate-hint" style="margin-top:4px;">Default bank rate: 4 of one resource for 1 any</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <strong>Activity Log</strong>
+          <div id="log-box" class="log-box"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const SEAT_COUNT = 4;
+      const BOT_NAMES = ["Settler Bot", "Harbor Bot", "Road Bot", "Knight Bot"];
+      const WIN_VP = 10;
+
+      const RESOURCES = ["wood", "brick", "wool", "grain", "ore"];
+      const RES_LABELS = {
+        wood: "Wood",
+        brick: "Brick",
+        wool: "Wool",
+        grain: "Grain",
+        ore: "Ore"
+      };
+      const TERRAIN_META = {
+        forest: { res: "wood", label: "Forest", fill: "#15803d" },
+        hills: { res: "brick", label: "Hills", fill: "#b45309" },
+        pasture: { res: "wool", label: "Pasture", fill: "#65a30d" },
+        fields: { res: "grain", label: "Fields", fill: "#eab308" },
+        mountains: { res: "ore", label: "Mountains", fill: "#475569" },
+        desert: { res: null, label: "Desert", fill: "#d6b46c" }
+      };
+
+      const PLAYER_COLORS = ["#f97316", "#38bdf8", "#f43f5e", "#e2e8f0"];
+
+      // Standard 19-hex axial coordinates (radius 2)
+      const AXIAL_COORDS = [
+        [0, -2], [1, -2], [2, -2],
+        [-1, -1], [0, -1], [1, -1], [2, -1],
+        [-2, 0], [-1, 0], [0, 0], [1, 0], [2, 0],
+        [-2, 1], [-1, 1], [0, 1], [1, 1],
+        [-2, 2], [-1, 2], [0, 2]
+      ];
+
+      const HEX_RADIUS = 54;
+      const BOARD_CX = 340;
+      const BOARD_CY = 290;
+
+      function axialToPixel(q, r) {
+        const x = BOARD_CX + HEX_RADIUS * Math.sqrt(3) * (q + r / 2);
+        const y = BOARD_CY + HEX_RADIUS * 1.5 * r;
+        return { x, y };
+      }
+
+      function hexCorners(cx, cy, rad = HEX_RADIUS) {
+        const pts = [];
+        for (let i = 0; i < 6; i++) {
+          const angle = (Math.PI / 180) * (60 * i - 30);
+          pts.push({
+            x: Number((cx + rad * Math.cos(angle)).toFixed(2)),
+            y: Number((cy + rad * Math.sin(angle)).toFixed(2))
+          });
+        }
+        return pts;
+      }
+
+      function ptKey(x, y) {
+        return `${Math.round(x * 10)},${Math.round(y * 10)}`;
+      }
+
+      // Build topology (vertices, edges, hex->vertex & hex->edge links)
+      const topology = (() => {
+        const vertices = new Map(); // vId -> { id, x, y, adjVertices: Set, adjEdges: Set, hexes: [] }
+        const edges = new Map();    // eId -> { id, v1, v2, x1, y1, x2, y2, mx, my }
+        const hexTopo = [];
+
+        AXIAL_COORDS.forEach(([q, r], hIdx) => {
+          const center = axialToPixel(q, r);
+          const corners = hexCorners(center.x, center.y, HEX_RADIUS);
+          const vIds = corners.map(pt => {
+            const id = ptKey(pt.x, pt.y);
+            if (!vertices.has(id)) {
+              vertices.set(id, {
+                id,
+                x: Number(pt.x.toFixed(1)),
+                y: Number(pt.y.toFixed(1)),
+                adjVertices: new Set(),
+                adjEdges: new Set(),
+                hexes: []
+              });
+            }
+            const v = vertices.get(id);
+            if (!v.hexes.includes(hIdx)) v.hexes.push(hIdx);
+            return id;
+          });
+
+          const eIds = [];
+          for (let i = 0; i < 6; i++) {
+            const a = vIds[i];
+            const b = vIds[(i + 1) % 6];
+            const va = vertices.get(a);
+            const vb = vertices.get(b);
+            va.adjVertices.add(b);
+            vb.adjVertices.add(a);
+
+            const eId = a < b ? `${a}|${b}` : `${b}|${a}`;
+            if (!edges.has(eId)) {
+              edges.set(eId, {
+                id: eId,
+                v1: a,
+                v2: b,
+                x1: va.x,
+                y1: va.y,
+                x2: vb.x,
+                y2: vb.y,
+                mx: Number(((va.x + vb.x) / 2).toFixed(1)),
+                my: Number(((va.y + vb.y) / 2).toFixed(1))
+              });
+            }
+            va.adjEdges.add(eId);
+            vb.adjEdges.add(eId);
+            eIds.push(eId);
+          }
+
+          hexTopo.push({ hIdx, q, r, cx: center.x, cy: center.y, vIds, eIds });
+        });
+
+        return { vertices, edges, hexTopo };
+      })();
+
+      function shuffle(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function buildBoardHexes() {
+        const terrains = shuffle([
+          "forest", "forest", "forest", "forest",
+          "pasture", "pasture", "pasture", "pasture",
+          "fields", "fields", "fields", "fields",
+          "hills", "hills", "hills",
+          "mountains", "mountains", "mountains",
+          "desert"
+        ]);
+        const tokens = shuffle([2, 3, 3, 4, 4, 5, 5, 6, 6, 8, 8, 9, 9, 10, 10, 11, 11, 12]);
+        let tIdx = 0;
+        let robberHex = 9;
+
+        return topology.hexTopo.map((ht, i) => {
+          const terrain = terrains[i];
+          const isDesert = terrain === "desert";
+          if (isDesert) robberHex = i;
+          return {
+            hIdx: i,
+            terrain,
+            token: isDesert ? null : tokens[tIdx++],
+            robber: isDesert
+          };
+        }).map(h => ({ ...h, robber: h.hIdx === robberHex }));
+      }
+
+      function buildDevDeck() {
+        const deck = [];
+        for (let i = 0; i < 14; i++) deck.push("knight");
+        for (let i = 0; i < 2; i++) deck.push("road_building");
+        for (let i = 0; i < 2; i++) deck.push("year_of_plenty");
+        for (let i = 0; i < 2; i++) deck.push("monopoly");
+        for (let i = 0; i < 5; i++) deck.push("vp");
+        return shuffle(deck);
+      }
+
+      function emptyResources() {
+        return { wood: 0, brick: 0, wool: 0, grain: 0, ore: 0 };
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const roomCode = (params.get("room") || "").trim().toUpperCase();
+      let playerName = (params.get("name") || "").trim();
+      if (!playerName) {
+        try { playerName = (localStorage.getItem("family_hub_player_name") || "").trim(); } catch (_) {}
+      }
+
+      let deviceId = "dev_local";
+      try {
+        deviceId = localStorage.getItem("family_hub_device_id") || ("dev_" + Math.random().toString(36).slice(2, 9));
+        localStorage.setItem("family_hub_device_id", deviceId);
+      } catch (_) {}
+
+      const badge = document.getElementById("room-badge");
+      if (badge) {
+        badge.textContent = roomCode
+          ? (playerName ? `Room ${roomCode} • ${playerName}` : `Room ${roomCode}`)
+          : (playerName ? `Local • ${playerName}` : "Local Mode");
+      }
+      const hub = document.getElementById("back-hub");
+      if (hub && roomCode) {
+        hub.href = `../index.html?room=${encodeURIComponent(roomCode)}${playerName ? `&name=${encodeURIComponent(playerName)}` : ""}`;
+      }
+
+      function makeSeat(idx, claimedBy = "", isBot = false, name = "", enabled = true) {
+        const fallback = isBot ? BOT_NAMES[idx % BOT_NAMES.length] : (claimedBy && playerName ? playerName : `Seat ${idx + 1}`);
+        return {
+          id: `seat_${idx + 1}`,
+          color: PLAYER_COLORS[idx % PLAYER_COLORS.length],
+          enabled,
+          claimedBy: isBot ? "" : claimedBy,
+          isBot,
+          name: name || fallback,
+          resources: emptyResources(),
+          devCards: [],
+          playedKnights: 0,
+          vpCards: 0,
+          roadsLeft: 15,
+          settlementsLeft: 5,
+          citiesLeft: 4
+        };
+      }
+
+      function buildSetupQueue(seats) {
+        const active = [];
+        seats.forEach((s, idx) => { if (s.enabled) active.push(idx); });
+        if (!active.length) return [];
+        const forward = active.map(seatIdx => ({ seatIdx, step: 1 }));
+        const reverse = active.slice().reverse().map(seatIdx => ({ seatIdx, step: 2 }));
+        return [...forward, ...reverse];
+      }
+
+      function freshState(keepSeats = false) {
+        const seats = keepSeats && state && Array.isArray(state.players)
+          ? state.players.map(p => ({
+              ...p,
+              resources: emptyResources(),
+              devCards: [],
+              playedKnights: 0,
+              vpCards: 0,
+              roadsLeft: 15,
+              settlementsLeft: 5,
+              citiesLeft: 4
+            }))
+          : [
+              makeSeat(0, deviceId, false, playerName || "Seat 1", true),
+              makeSeat(1, "", true, BOT_NAMES[1], true),
+              makeSeat(2, "", true, BOT_NAMES[2], true),
+              makeSeat(3, "", false, "Seat 4", false)
+            ];
+
+        const queue = buildSetupQueue(seats);
+        const firstSeat = queue.length ? queue[0].seatIdx : 0;
+        const firstName = seats[firstSeat] ? seats[firstSeat].name : "Seat 1";
+
+        return {
+          players: seats,
+          hexes: buildBoardHexes(),
+          devDeck: buildDevDeck(),
+          buildings: {}, // vId -> { ownerIdx, type: "settlement" | "city" }
+          roads: {},     // eId -> ownerIdx
+          phase: "setup_settlement", // "setup_settlement" | "setup_road" | "roll" | "main" | "move_robber" | "game_over"
+          setupQueue: queue,
+          setupIndex: 0,
+          turnIdx: firstSeat,
+          lastDice: null,
+          longestRoadOwner: -1,
+          largestArmyOwner: -1,
+          winnerIdx: -1,
+          status: `Setup: ${firstName}, place your starting settlement.`,
+          logs: [`New island generated. ${firstName} places first settlement.`],
+          updatedAt: Date.now()
+        };
+      }
+
+      let state = null;
+      try {
+        const saved = localStorage.getItem(`catan_state_${roomCode || "local"}`);
+        if (saved) state = JSON.parse(saved);
+      } catch (_) {}
+      if (!state || !Array.isArray(state.players) || !Array.isArray(state.hexes)) {
+        state = freshState(false);
+      }
+
+      let buildMode = null; // null | "road" | "settlement" | "city"
+      let botTimer = null;
+
+      function addLog(msg) {
+        if (!Array.isArray(state.logs)) state.logs = [];
+        state.logs.unshift(msg);
+        if (state.logs.length > 35) state.logs.length = 35;
+      }
+
+      function canDeviceControlSeat(seat) {
+        if (!seat || !seat.enabled || seat.isBot) return false;
+        if (roomCode && seat.claimedBy && seat.claimedBy !== deviceId) return false;
+        return true;
+      }
+
+      function computeLongestRoadForSeat(seatIdx) {
+        let best = 0;
+        const ownedEdges = Array.from(topology.edges.values()).filter(e => state.roads[e.id] === seatIdx);
+        if (!ownedEdges.length) return 0;
+
+        const adjByVertex = new Map();
+        ownedEdges.forEach(e => {
+          if (!adjByVertex.has(e.v1)) adjByVertex.set(e.v1, []);
+          if (!adjByVertex.has(e.v2)) adjByVertex.set(e.v2, []);
+          adjByVertex.get(e.v1).push({ edgeId: e.id, nextV: e.v2 });
+          adjByVertex.get(e.v2).push({ edgeId: e.id, nextV: e.v1 });
+        });
+
+        const dfs = (vId, visitedEdges, len) => {
+          if (len > best) best = len;
+          const bld = state.buildings[vId];
+          if (bld && bld.ownerIdx !== seatIdx) return; // broken by opponent building
+
+          const nexts = adjByVertex.get(vId) || [];
+          for (const nx of nexts) {
+            if (visitedEdges.has(nx.edgeId)) continue;
+            visitedEdges.add(nx.edgeId);
+            dfs(nx.nextV, visitedEdges, len + 1);
+            visitedEdges.delete(nx.edgeId);
+          }
+        };
+
+        for (const startV of adjByVertex.keys()) {
+          const bld = state.buildings[startV];
+          if (bld && bld.ownerIdx !== seatIdx) continue;
+          dfs(startV, new Set(), 0);
+        }
+        return best;
+      }
+
+      function updateBonuses() {
+        // Largest Army (3+ played knights)
+        let armyLeader = state.largestArmyOwner;
+        let armyMax = armyLeader >= 0 && state.players[armyLeader]?.enabled
+          ? (Number(state.players[armyLeader].playedKnights) || 0)
+          : 2;
+        if (armyMax < 3) armyMax = 2;
+
+        state.players.forEach((p, idx) => {
+          if (!p.enabled) return;
+          const k = Number(p.playedKnights) || 0;
+          if (k >= 3 && k > armyMax) {
+            armyMax = k;
+            armyLeader = idx;
+          }
+        });
+        if (armyLeader >= 0 && (!state.players[armyLeader]?.enabled || (Number(state.players[armyLeader].playedKnights) || 0) < 3)) {
+          armyLeader = -1;
+        }
+        state.largestArmyOwner = armyLeader;
+
+        // Longest Road (5+ continuous road segments)
+        let roadLeader = state.longestRoadOwner;
+        let roadMax = roadLeader >= 0 && state.players[roadLeader]?.enabled
+          ? computeLongestRoadForSeat(roadLeader)
+          : 4;
+        if (roadMax < 5) roadMax = 4;
+
+        state.players.forEach((p, idx) => {
+          if (!p.enabled) return;
+          const len = computeLongestRoadForSeat(idx);
+          if (len >= 5 && len > roadMax) {
+            roadMax = len;
+            roadLeader = idx;
+          }
+        });
+        if (roadLeader >= 0 && (!state.players[roadLeader]?.enabled || computeLongestRoadForSeat(roadLeader) < 5)) {
+          roadLeader = -1;
+        }
+        state.longestRoadOwner = roadLeader;
+      }
+
+      function calculateVictoryPoints(seatIdx) {
+        const p = state.players[seatIdx];
+        if (!p || !p.enabled) return 0;
+        let vp = Number(p.vpCards) || 0;
+        for (const bld of Object.values(state.buildings || {})) {
+          if (bld.ownerIdx === seatIdx) {
+            vp += bld.type === "city" ? 2 : 1;
+          }
+        }
+        if (state.longestRoadOwner === seatIdx) vp += 2;
+        if (state.largestArmyOwner === seatIdx) vp += 2;
+        return vp;
+      }
+
+      function checkWinCondition(seatIdx) {
+        if (state.phase === "game_over") return true;
+        updateBonuses();
+        const vp = calculateVictoryPoints(seatIdx);
+        if (vp >= WIN_VP) {
+          state.phase = "game_over";
+          state.winnerIdx = seatIdx;
+          buildMode = null;
+          const winner = state.players[seatIdx];
+          state.status = `🏆 ${winner.name} wins Catan with ${vp} Victory Points!`;
+          addLog(`🏆 ${winner.name} reached ${vp} VP and won!`);
+          return true;
+        }
+        return false;
+      }
+
+      function hasResources(seat, cost) {
+        for (const [res, amt] of Object.entries(cost)) {
+          if ((Number(seat.resources[res]) || 0) < amt) return false;
+        }
+        return true;
+      }
+
+      function spendResources(seat, cost) {
+        for (const [res, amt] of Object.entries(cost)) {
+          seat.resources[res] = (Number(seat.resources[res]) || 0) - amt;
+        }
+      }
+
+      function totalResourceCount(seat) {
+        return RESOURCES.reduce((acc, r) => acc + (Number(seat.resources[r]) || 0), 0);
+      }
+
+      function canPlaceSettlement(vId, seatIdx, isSetup) {
+        if (state.buildings[vId]) return false;
+        const v = topology.vertices.get(vId);
+        if (!v) return false;
+
+        // Distance rule: no settlement or city on adjacent vertices
+        for (const adjV of v.adjVertices) {
+          if (state.buildings[adjV]) return false;
+        }
+
+        if (isSetup) return true;
+
+        // Must connect to an existing road owned by seatIdx
+        let connected = false;
+        for (const eId of v.adjEdges) {
+          if (state.roads[eId] === seatIdx) {
+            connected = true;
+            break;
+          }
+        }
+        return connected;
+      }
+
+      function canPlaceRoad(eId, seatIdx, anchorVertexId = null) {
+        if (state.roads[eId] !== undefined) return false;
+        const e = topology.edges.get(eId);
+        if (!e) return false;
+
+        if (anchorVertexId) {
+          return e.v1 === anchorVertexId || e.v2 === anchorVertexId;
+        }
+
+        const checkEndpoint = (vId) => {
+          const bld = state.buildings[vId];
+          if (bld && bld.ownerIdx === seatIdx) return true;
+          if (bld && bld.ownerIdx !== seatIdx) return false; // blocked by opponent settlement/city
+          const v = topology.vertices.get(vId);
+          if (!v) return false;
+          for (const adjE of v.adjEdges) {
+            if (state.roads[adjE] === seatIdx) return true;
+          }
+          return false;
+        };
+
+        return checkEndpoint(e.v1) || checkEndpoint(e.v2);
+      }
+
+      function placeSettlementAt(vId, seatIdx) {
+        const seat = state.players[seatIdx];
+        const isSetup = state.phase === "setup_settlement";
+        if (!isSetup) {
+          if (seat.settlementsLeft <= 0) return false;
+          const cost = { wood: 1, brick: 1, wool: 1, grain: 1 };
+          if (!hasResources(seat, cost)) return false;
+          spendResources(seat, cost);
+        }
+
+        state.buildings[vId] = { ownerIdx: seatIdx, type: "settlement" };
+        seat.settlementsLeft = Math.max(0, (Number(seat.settlementsLeft) || 5) - 1);
+
+        const stepInfo = state.setupQueue[state.setupIndex];
+        if (isSetup && stepInfo && stepInfo.step === 2) {
+          // Second starting settlement grants 1 resource for each adjacent non-desert hex
+          const v = topology.vertices.get(vId);
+          if (v) {
+            v.hexes.forEach(hIdx => {
+              const hx = state.hexes[hIdx];
+              const res = hx && TERRAIN_META[hx.terrain] ? TERRAIN_META[hx.terrain].res : null;
+              if (res) {
+                seat.resources[res] = (Number(seat.resources[res]) || 0) + 1;
+              }
+            });
+          }
+          state.phase = "setup_road";
+          state.status = `Setup: ${seat.name}, place a road touching your new settlement.`;
+          addLog(`${seat.name} placed second starting settlement.`);
+        } else if (isSetup) {
+          state.phase = "setup_road";
+          state.status = `Setup: ${seat.name}, place a road touching your settlement.`;
+          addLog(`${seat.name} placed first starting settlement.`);
+        } else {
+          buildMode = null;
+          addLog(`${seat.name} built a settlement.`);
+          if (!checkWinCondition(seatIdx)) {
+            state.status = `${seat.name} built a settlement!`;
+          }
+        }
+        return true;
+      }
+
+      function placeRoadAt(eId, seatIdx) {
+        const seat = state.players[seatIdx];
+        const isSetup = state.phase === "setup_road";
+        const e = topology.edges.get(eId);
+        if (!e) return false;
+
+        if (isSetup) {
+          const stepInfo = state.setupQueue[state.setupIndex];
+          const recentVertex = state.lastSetupVertex || null;
+          if (!canPlaceRoad(eId, seatIdx, recentVertex)) return false;
+          state.roads[eId] = seatIdx;
+          seat.roadsLeft = Math.max(0, (Number(seat.roadsLeft) || 15) - 1);
+          state.lastSetupVertex = null;
+          addLog(`${seat.name} placed a starting road.`);
+
+          state.setupIndex += 1;
+          if (state.setupIndex < state.setupQueue.length) {
+            const nextStep = state.setupQueue[state.setupIndex];
+            state.turnIdx = nextStep.seatIdx;
+            state.phase = "setup_settlement";
+            state.status = `Setup: ${state.players[nextStep.seatIdx].name}, place your ${nextStep.step === 2 ? "second " : ""}settlement.`;
+          } else {
+            const firstActive = Math.max(0, state.players.findIndex(p => p.enabled));
+            state.turnIdx = firstActive;
+            state.phase = "roll";
+            state.status = `Setup complete! ${state.players[firstActive].name}'s turn to roll the dice.`;
+            addLog(`Setup finished! ${state.players[firstActive].name} rolls first.`);
+          }
+          return true;
+        }
+
+        if (seat.roadsLeft <= 0) return false;
+        const cost = { wood: 1, brick: 1 };
+        if (!hasResources(seat, cost) || !canPlaceRoad(eId, seatIdx)) return false;
+
+        spendResources(seat, cost);
+        state.roads[eId] = seatIdx;
+        seat.roadsLeft = Math.max(0, (Number(seat.roadsLeft) || 15) - 1);
+        buildMode = null;
+        addLog(`${seat.name} built a road.`);
+        if (!checkWinCondition(seatIdx)) {
+          state.status = `${seat.name} built a road!`;
+        }
+        return true;
+      }
+
+      function upgradeCityAt(vId, seatIdx) {
+        const bld = state.buildings[vId];
+        const seat = state.players[seatIdx];
+        if (!bld || bld.ownerIdx !== seatIdx || bld.type !== "settlement") return false;
+        if (seat.citiesLeft <= 0) return false;
+        const cost = { grain: 2, ore: 3 };
+        if (!hasResources(seat, cost)) return false;
+
+        spendResources(seat, cost);
+        bld.type = "city";
+        seat.citiesLeft = Math.max(0, (Number(seat.citiesLeft) || 4) - 1);
+        seat.settlementsLeft = Math.min(5, (Number(seat.settlementsLeft) || 0) + 1);
+        buildMode = null;
+        addLog(`${seat.name} upgraded a settlement to a city!`);
+        if (!checkWinCondition(seatIdx)) {
+          state.status = `${seat.name} built a city!`;
+        }
+        return true;
+      }
+
+      function distributeDiceResources(sum) {
+        state.hexes.forEach(hx => {
+          if (hx.robber || hx.token !== sum) return;
+          const res = TERRAIN_META[hx.terrain] ? TERRAIN_META[hx.terrain].res : null;
+          if (!res) return;
+          const topo = topology.hexTopo[hx.hIdx];
+          if (!topo) return;
+          topo.vIds.forEach(vId => {
+            const bld = state.buildings[vId];
+            if (!bld) return;
+            const seat = state.players[bld.ownerIdx];
+            if (!seat || !seat.enabled) return;
+            const gain = bld.type === "city" ? 2 : 1;
+            seat.resources[res] = (Number(seat.resources[res]) || 0) + gain;
+          });
+        });
+      }
+
+      function handleSevenRolled(rollerIdx) {
+        // Discard half (rounded down) for any player with > 7 cards
+        state.players.forEach(p => {
+          if (!p.enabled) return;
+          const count = totalResourceCount(p);
+          if (count > 7) {
+            let toDiscard = Math.floor(count / 2);
+            const pool = [];
+            RESOURCES.forEach(r => {
+              for (let i = 0; i < (Number(p.resources[r]) || 0); i++) pool.push(r);
+            });
+            const shuffled = shuffle(pool);
+            for (let i = 0; i < toDiscard && i < shuffled.length; i++) {
+              const r = shuffled[i];
+              p.resources[r] = Math.max(0, (Number(p.resources[r]) || 0) - 1);
+            }
+            addLog(`${p.name} held ${count} cards on a 7 and discarded ${toDiscard}.`);
+          }
+        });
+
+        state.phase = "move_robber";
+        state.status = `🎲 Rolled a 7! ${state.players[rollerIdx].name}, tap a hex to move the robber.`;
+      }
+
+      function moveRobberToHex(hIdx, actorIdx) {
+        if (state.phase !== "move_robber") return false;
+        const currentRobberIdx = state.hexes.findIndex(h => h.robber);
+        if (hIdx === currentRobberIdx) return false;
+
+        state.hexes.forEach((h, i) => { h.robber = i === hIdx; });
+
+        // Steal 1 random resource from an adjacent opponent building
+        const topo = topology.hexTopo[hIdx];
+        const victims = new Set();
+        if (topo) {
+          topo.vIds.forEach(vId => {
+            const bld = state.buildings[vId];
+            if (bld && bld.ownerIdx !== actorIdx && state.players[bld.ownerIdx]?.enabled) {
+              victims.add(bld.ownerIdx);
+            }
+          });
+        }
+
+        let stolenText = "";
+        const victimList = Array.from(victims);
+        if (victimList.length > 0) {
+          const vicIdx = victimList[0];
+          const vic = state.players[vicIdx];
+          const actor = state.players[actorIdx];
+          const vicCards = [];
+          RESOURCES.forEach(r => {
+            for (let i = 0; i < (Number(vic.resources[r]) || 0); i++) vicCards.push(r);
+          });
+          if (vicCards.length > 0) {
+            const picked = vicCards[Math.floor(Math.random() * vicCards.length)];
+            vic.resources[picked] = Math.max(0, (Number(vic.resources[picked]) || 0) - 1);
+            actor.resources[picked] = (Number(actor.resources[picked]) || 0) + 1;
+            stolenText = ` Stole 1 ${RES_LABELS[picked]} from ${vic.name}!`;
+          }
+        }
+
+        state.phase = state.lastDice ? "main" : "roll";
+        state.status = `${state.players[actorIdx].name} moved the robber.${stolenText}`;
+        addLog(`${state.players[actorIdx].name} moved robber to hex #${hIdx + 1}.${stolenText}`);
+        return true;
+      }
+
+      function rollDice() {
+        const cur = state.players[state.turnIdx];
+        if (!cur || !cur.enabled || state.phase !== "roll") return;
+        const d1 = Math.floor(Math.random() * 6) + 1;
+        const d2 = Math.floor(Math.random() * 6) + 1;
+        const sum = d1 + d2;
+        state.lastDice = { d1, d2, sum };
+        addLog(`${cur.name} rolled ${d1} + ${d2} = ${sum}.`);
+
+        if (sum === 7) {
+          handleSevenRolled(state.turnIdx);
+        } else {
+          distributeDiceResources(sum);
+          state.phase = "main";
+          state.status = `Rolled ${sum} (${d1}+${d2}). ${cur.name}: trade, build, or end turn.`;
+        }
+        saveAndRender();
+      }
+
+      function buyDevCard() {
+        const cur = state.players[state.turnIdx];
+        if (!cur || !cur.enabled || state.phase !== "main") return;
+        const cost = { wool: 1, grain: 1, ore: 1 };
+        if (!hasResources(cur, cost)) {
+          state.status = "Need 1 Wool, 1 Grain, and 1 Ore for a Development Card.";
+          render();
+          return;
+        }
+        if (!state.devDeck.length) {
+          state.status = "No development cards left in the deck.";
+          render();
+          return;
+        }
+
+        spendResources(cur, cost);
+        const card = state.devDeck.pop();
+        if (card === "vp") {
+          cur.vpCards = (Number(cur.vpCards) || 0) + 1;
+          addLog(`${cur.name} bought a hidden Victory Point card.`);
+          state.status = `${cur.name} bought a Victory Point card!`;
+          checkWinCondition(state.turnIdx);
+        } else {
+          cur.devCards.push(card);
+          addLog(`${cur.name} bought a development card.`);
+          state.status = `${cur.name} bought a development card (${card.replace("_", " ")}).`;
+        }
+        saveAndRender();
+      }
+
+      function playKnight() {
+        const cur = state.players[state.turnIdx];
+        if (!cur || !cur.enabled || state.phase === "game_over") return;
+        const kIdx = (cur.devCards || []).findIndex(c => c === "knight");
+        if (kIdx === -1) {
+          state.status = "You don't have a Knight card in hand.";
+          render();
+          return;
+        }
+        cur.devCards.splice(kIdx, 1);
+        cur.playedKnights = (Number(cur.playedKnights) || 0) + 1;
+        updateBonuses();
+        addLog(`${cur.name} played a Knight (total: ${cur.playedKnights}).`);
+        if (!checkWinCondition(state.turnIdx)) {
+          state.phase = "move_robber";
+          state.status = `${cur.name} played a Knight! Tap a hex to move the robber.`;
+        }
+        saveAndRender();
+      }
+
+      function getBankTradeRate(seat, res) {
+        // Check if seat owns a settlement or city on a vertex touching any hex
+        let ownsAnyBuilding = false;
+        for (const bld of Object.values(state.buildings || {})) {
+          if (bld.ownerIdx === state.turnIdx) {
+            ownsAnyBuilding = true;
+            break;
+          }
+        }
+        // Baseline 4:1 bank trade
+        return ownsAnyBuilding ? 4 : 4;
+      }
+
+      function performBankTrade() {
+        const cur = state.players[state.turnIdx];
+        if (!cur || !cur.enabled || state.phase !== "main") return;
+        const giveRes = document.getElementById("trade-give-sel").value;
+        const getRes = document.getElementById("trade-get-sel").value;
+        if (!giveRes || !getRes || giveRes === getRes) {
+          state.status = "Pick two different resources to trade with the bank.";
+          render();
+          return;
+        }
+        const rate = getBankTradeRate(cur, giveRes);
+        if ((Number(cur.resources[giveRes]) || 0) < rate) {
+          state.status = `Need ${rate} ${RES_LABELS[giveRes]} to trade for 1 ${RES_LABELS[getRes]}.`;
+          render();
+          return;
+        }
+        cur.resources[giveRes] -= rate;
+        cur.resources[getRes] = (Number(cur.resources[getRes]) || 0) + 1;
+        addLog(`${cur.name} traded ${rate} ${RES_LABELS[giveRes]} for 1 ${RES_LABELS[getRes]}.`);
+        state.status = `${cur.name} traded ${rate} ${RES_LABELS[giveRes]} → 1 ${RES_LABELS[getRes]}.`;
+        saveAndRender();
+      }
+
+      function endTurn() {
+        if (state.phase !== "main") return;
+        buildMode = null;
+        let next = (state.turnIdx + 1) % SEAT_COUNT;
+        let guard = 0;
+        while (!state.players[next].enabled && guard < SEAT_COUNT) {
+          next = (next + 1) % SEAT_COUNT;
+          guard++;
+        }
+        state.turnIdx = next;
+        state.phase = "roll";
+        state.status = `${state.players[next].name}'s turn — roll the dice!`;
+        addLog(`${state.players[next].name}'s turn started.`);
+        saveAndRender();
+      }
+
+      function runBotStep() {
+        if (state.phase === "game_over") return;
+        const idx = state.turnIdx;
+        const bot = state.players[idx];
+        if (!bot || !bot.enabled || !bot.isBot) return;
+
+        if (state.phase === "setup_settlement") {
+          const openVertices = Array.from(topology.vertices.keys()).filter(vId => canPlaceSettlement(vId, idx, true));
+          if (openVertices.length) {
+            const pick = openVertices[Math.floor(Math.random() * openVertices.length)];
+            state.lastSetupVertex = pick;
+            placeSettlementAt(pick, idx);
+            saveAndRender();
+          }
+          return;
+        }
+
+        if (state.phase === "setup_road") {
+          const anchor = state.lastSetupVertex || null;
+          const openEdges = Array.from(topology.edges.keys()).filter(eId => canPlaceRoad(eId, idx, anchor));
+          if (openEdges.length) {
+            const pick = openEdges[Math.floor(Math.random() * openEdges.length)];
+            placeRoadAt(pick, idx);
+            saveAndRender();
+          }
+          return;
+        }
+
+        if (state.phase === "move_robber") {
+          const candidates = state.hexes.filter(h => !h.robber);
+          if (candidates.length) {
+            const target = candidates[Math.floor(Math.random() * candidates.length)];
+            moveRobberToHex(target.hIdx, idx);
+            saveAndRender();
+          }
+          return;
+        }
+
+        if (state.phase === "roll") {
+          rollDice();
+          return;
+        }
+
+        if (state.phase === "main") {
+          // Try building a city, settlement, or road if affordable
+          const ownedSettlements = Object.entries(state.buildings).filter(([, b]) => b.ownerIdx === idx && b.type === "settlement");
+          if (ownedSettlements.length && bot.citiesLeft > 0 && hasResources(bot, { grain: 2, ore: 3 })) {
+            if (upgradeCityAt(ownedSettlements[0][0], idx)) {
+              saveAndRender();
+              return;
+            }
+          }
+
+          if (bot.settlementsLeft > 0 && hasResources(bot, { wood: 1, brick: 1, wool: 1, grain: 1 })) {
+            const spots = Array.from(topology.vertices.keys()).filter(vId => canPlaceSettlement(vId, idx, false));
+            if (spots.length && placeSettlementAt(spots[0], idx)) {
+              saveAndRender();
+              return;
+            }
+          }
+
+          if (bot.roadsLeft > 0 && hasResources(bot, { wood: 1, brick: 1 })) {
+            const rSpots = Array.from(topology.edges.keys()).filter(eId => canPlaceRoad(eId, idx));
+            if (rSpots.length && placeRoadAt(rSpots[0], idx)) {
+              saveAndRender();
+              return;
+            }
+          }
+
+          endTurn();
+          saveAndRender();
+        }
+      }
+
+      function scheduleBot() {
+        if (botTimer) {
+          clearTimeout(botTimer);
+          botTimer = null;
+        }
+        if (state.phase === "game_over") return;
+        const cur = state.players[state.turnIdx];
+        if (!cur || !cur.enabled || !cur.isBot) return;
+
+        botTimer = setTimeout(() => {
+          runBotStep();
+        }, 650);
+      }
+
+      function saveAndRender() {
+        state.updatedAt = Date.now();
+        try { localStorage.setItem(`catan_state_${roomCode || "local"}`, JSON.stringify(state)); } catch (_) {}
+        render();
+        if (window.__catanSync) window.__catanSync.push(state);
+      }
+
+      function populateTradeSelects() {
+        const giveSel = document.getElementById("trade-give-sel");
+        const getSel = document.getElementById("trade-get-sel");
+        if (!giveSel.options.length) {
+          RESOURCES.forEach(r => {
+            const o1 = document.createElement("option");
+            o1.value = r;
+            o1.textContent = RES_LABELS[r];
+            giveSel.appendChild(o1);
+
+            const o2 = document.createElement("option");
+            o2.value = r;
+            o2.textContent = RES_LABELS[r];
+            getSel.appendChild(o2);
+          });
+          getSel.selectedIndex = 1;
+        }
+      }
+
+      function renderBoard() {
+        const svg = document.getElementById("catan-svg");
+        svg.innerHTML = "";
+
+        const curIdx = state.turnIdx;
+        const curSeat = state.players[curIdx];
+        const canAct = Boolean(curSeat && curSeat.enabled && !curSeat.isBot && canDeviceControlSeat(curSeat) && state.phase !== "game_over");
+
+        // 1. Hex tiles
+        topology.hexTopo.forEach(ht => {
+          const hx = state.hexes[ht.hIdx];
+          const meta = TERRAIN_META[hx.terrain] || TERRAIN_META.desert;
+          const ptsStr = hexCorners(ht.cx, ht.cy, HEX_RADIUS - 2).map(p => `${p.x},${p.y}`).join(" ");
+
+          const poly = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+          poly.setAttribute("points", ptsStr);
+          poly.setAttribute("fill", meta.fill);
+          poly.setAttribute("stroke", state.phase === "move_robber" && !hx.robber && canAct ? "#fde047" : "#0f172a");
+          poly.setAttribute("stroke-width", state.phase === "move_robber" && !hx.robber && canAct ? "3.5" : "2.5");
+          poly.setAttribute("opacity", "0.92");
+          if (state.phase === "move_robber" && !hx.robber && canAct) {
+            poly.style.cursor = "pointer";
+            poly.onclick = () => {
+              if (moveRobberToHex(ht.hIdx, curIdx)) saveAndRender();
+            };
+          }
+          svg.appendChild(poly);
+
+          const lbl = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          lbl.setAttribute("x", ht.cx);
+          lbl.setAttribute("y", ht.cy - 22);
+          lbl.setAttribute("text-anchor", "middle");
+          lbl.setAttribute("fill", "rgba(255,255,255,0.85)");
+          lbl.setAttribute("font-size", "10");
+          lbl.setAttribute("font-weight", "800");
+          lbl.setAttribute("pointer-events", "none");
+          lbl.textContent = meta.label;
+          svg.appendChild(lbl);
+
+          if (hx.token) {
+            const circ = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            circ.setAttribute("cx", ht.cx);
+            circ.setAttribute("cy", ht.cy + 4);
+            circ.setAttribute("r", "16");
+            circ.setAttribute("class", "hex-num-bg");
+            circ.setAttribute("pointer-events", "none");
+            svg.appendChild(circ);
+
+            const numTxt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            numTxt.setAttribute("x", ht.cx);
+            numTxt.setAttribute("y", ht.cy + 4.5);
+            numTxt.setAttribute("class", `hex-num-txt ${hx.token === 6 || hx.token === 8 ? "hex-num-hot" : "hex-num-norm"}`);
+            numTxt.setAttribute("pointer-events", "none");
+            numTxt.textContent = String(hx.token);
+            svg.appendChild(numTxt);
+          }
+
+          if (hx.robber) {
+            const rob = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            rob.setAttribute("cx", ht.cx + 20);
+            rob.setAttribute("cy", ht.cy - 8);
+            rob.setAttribute("r", "9");
+            rob.setAttribute("class", "robber-token");
+            rob.setAttribute("pointer-events", "none");
+            svg.appendChild(rob);
+          }
+        });
+
+        // 2. Roads (edges)
+        const wantRoad = canAct && (state.phase === "setup_road" || buildMode === "road");
+        topology.edges.forEach(e => {
+          const ownerIdx = state.roads[e.id];
+          const isOpenCandidate = wantRoad && canPlaceRoad(e.id, curIdx, state.phase === "setup_road" ? state.lastSetupVertex : null);
+          if (ownerIdx === undefined && !isOpenCandidate) return;
+
+          const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          line.setAttribute("x1", e.x1);
+          line.setAttribute("y1", e.y1);
+          line.setAttribute("x2", e.x2);
+          line.setAttribute("y2", e.y2);
+          line.setAttribute("class", "road-seg");
+          if (ownerIdx !== undefined) {
+            line.setAttribute("stroke", state.players[ownerIdx]?.color || "#fbbf24");
+            line.setAttribute("stroke-width", "6");
+          } else {
+            line.setAttribute("stroke", "#fde047");
+            line.setAttribute("stroke-width", "6");
+            line.setAttribute("stroke-dasharray", "5,4");
+            line.onclick = () => {
+              if (placeRoadAt(e.id, curIdx)) saveAndRender();
+            };
+          }
+          svg.appendChild(line);
+        });
+
+        // 3. Settlements & Cities (vertices)
+        const wantSettlement = canAct && (state.phase === "setup_settlement" || buildMode === "settlement");
+        const wantCity = canAct && state.phase === "main" && buildMode === "city";
+
+        topology.vertices.forEach(v => {
+          const bld = state.buildings[v.id];
+          const isSettlementSpot = wantSettlement && canPlaceSettlement(v.id, curIdx, state.phase === "setup_settlement");
+          const isCitySpot = wantCity && bld && bld.ownerIdx === curIdx && bld.type === "settlement";
+
+          if (!bld && !isSettlementSpot) return;
+
+          if (bld) {
+            const pColor = state.players[bld.ownerIdx]?.color || "#fbbf24";
+            if (bld.type === "city") {
+              const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+              rect.setAttribute("x", v.x - 9);
+              rect.setAttribute("y", v.y - 9);
+              rect.setAttribute("width", "18");
+              rect.setAttribute("height", "18");
+              rect.setAttribute("rx", "4");
+              rect.setAttribute("fill", pColor);
+              rect.setAttribute("stroke", isCitySpot ? "#38bdf8" : "#0f172a");
+              rect.setAttribute("stroke-width", isCitySpot ? "3" : "2");
+              rect.setAttribute("class", "vertex-node");
+              if (isCitySpot) {
+                rect.onclick = () => {
+                  if (upgradeCityAt(v.id, curIdx)) saveAndRender();
+                };
+              }
+              svg.appendChild(rect);
+            } else {
+              const circ = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+              circ.setAttribute("cx", v.x);
+              circ.setAttribute("cy", v.y);
+              circ.setAttribute("r", "7.5");
+              circ.setAttribute("fill", pColor);
+              circ.setAttribute("stroke", isCitySpot ? "#38bdf8" : "#0f172a");
+              circ.setAttribute("stroke-width", isCitySpot ? "3" : "2");
+              circ.setAttribute("class", "vertex-node");
+              if (isCitySpot) {
+                circ.onclick = () => {
+                  if (upgradeCityAt(v.id, curIdx)) saveAndRender();
+                };
+              }
+              svg.appendChild(circ);
+            }
+          } else if (isSettlementSpot) {
+            const spot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            spot.setAttribute("cx", v.x);
+            spot.setAttribute("cy", v.y);
+            spot.setAttribute("r", "7");
+            spot.setAttribute("fill", "rgba(250, 204, 21, 0.35)");
+            spot.setAttribute("stroke", "#fde047");
+            spot.setAttribute("stroke-width", "2.5");
+            spot.setAttribute("class", "vertex-node");
+            spot.onclick = () => {
+              state.lastSetupVertex = v.id;
+              if (placeSettlementAt(v.id, curIdx)) saveAndRender();
+            };
+            svg.appendChild(spot);
+          }
+        });
+      }
+
+      function render() {
+        updateBonuses();
+        document.getElementById("status-text").textContent = state.status || "";
+        document.getElementById("dice-badge").textContent = state.lastDice
+          ? `Dice: ${state.lastDice.sum} (${state.lastDice.d1}+${state.lastDice.d2})`
+          : "Dice: —";
+
+        const winBanner = document.getElementById("win-banner");
+        if (state.phase === "game_over" && state.winnerIdx >= 0 && state.players[state.winnerIdx]) {
+          winBanner.classList.add("show");
+          const w = state.players[state.winnerIdx];
+          document.getElementById("win-title").textContent = `🏆 Winner: ${w.name} (${calculateVictoryPoints(state.winnerIdx)} VP)`;
+          document.getElementById("win-sub").textContent = state.status || "Game complete!";
+        } else {
+          winBanner.classList.remove("show");
+        }
+
+        const seatsGrid = document.getElementById("seats-grid");
+        seatsGrid.innerHTML = "";
+        const activeCount = state.players.filter(p => p.enabled).length;
+
+        state.players.forEach((p, idx) => {
+          const isMine = Boolean(p.enabled && !p.isBot && p.claimedBy && p.claimedBy === deviceId);
+          const vp = calculateVictoryPoints(idx);
+          const badges = [];
+          if (state.longestRoadOwner === idx) badges.push("Longest Road +2");
+          if (state.largestArmyOwner === idx) badges.push("Largest Army +2");
+
+          const seatLabel = !p.enabled
+            ? "Seat OFF"
+            : p.isBot
+              ? `Bot: ${p.name}`
+              : p.claimedBy
+                ? `Taken by ${p.name}`
+                : "Open Seat";
+
+          const card = document.createElement("div");
+          card.className = `seat-card${!p.enabled ? " seat-off" : ""}${p.enabled && idx === state.turnIdx && state.phase !== "game_over" ? " active-turn" : ""}${state.phase === "game_over" && idx === state.winnerIdx ? " winner" : ""}`;
+          card.innerHTML = `
+            <div class="row">
+              <strong><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${p.color};margin-right:6px;"></span>${p.name}</strong>
+              <span class="pill">${vp} / ${WIN_VP} VP</span>
+            </div>
+            <div class="row">
+              <span class="pill">${seatLabel}</span>
+              <span class="pill">Cards: ${totalResourceCount(p)}</span>
+            </div>
+            ${badges.length ? `<div class="meta" style="color:var(--lime);font-weight:800;">${badges.join(" • ")}</div>` : ""}
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button class="btn seat-btn${!p.enabled ? " seat-off-btn" : ""}" style="padding:3px 8px;font-size:0.72rem;" ${p.enabled && activeCount <= 1 ? "disabled" : ""}>${p.enabled ? "Seat: ON" : "Seat: OFF"}</button>
+              <button class="btn claim-btn" style="padding:3px 8px;font-size:0.72rem;" ${!p.enabled || isMine ? "disabled" : ""}>Claim</button>
+              <button class="btn unclaim-btn" style="padding:3px 8px;font-size:0.72rem;" ${!isMine ? "disabled" : ""}>Unclaim</button>
+              <button class="btn bot-btn${p.isBot ? " bot-on" : ""}" style="padding:3px 8px;font-size:0.72rem;" ${!p.enabled ? "disabled" : ""}>${p.isBot ? "Bot: ON" : "Bot: OFF"}</button>
+            </div>
+          `;
+
+          card.querySelector(".seat-btn").onclick = () => {
+            p.enabled = !p.enabled;
+            if (!p.enabled) p.isBot = false;
+            state = freshState(false);
+            saveAndRender();
+          };
+          card.querySelector(".claim-btn").onclick = () => {
+            let nm = playerName || prompt("Enter your name:", `Player ${idx + 1}`) || `Player ${idx + 1}`;
+            playerName = nm.trim();
+            try { localStorage.setItem("family_hub_player_name", playerName); } catch (_) {}
+            p.isBot = false;
+            p.claimedBy = deviceId;
+            p.name = playerName;
+            state.status = `Seat ${idx + 1} claimed by ${p.name}.`;
+            saveAndRender();
+          };
+          card.querySelector(".unclaim-btn").onclick = () => {
+            if (!isMine) return;
+            p.claimedBy = "";
+            p.isBot = false;
+            p.name = `Seat ${idx + 1}`;
+            state.status = `Seat ${idx + 1} is now open.`;
+            saveAndRender();
+          };
+          card.querySelector(".bot-btn").onclick = () => {
+            p.isBot = !p.isBot;
+            p.claimedBy = "";
+            p.name = p.isBot ? BOT_NAMES[idx % BOT_NAMES.length] : `Seat ${idx + 1}`;
+            saveAndRender();
+          };
+
+          seatsGrid.appendChild(card);
+        });
+
+        // Private hand visibility for current turn seat
+        const curSeat = state.players[state.turnIdx] || state.players[0];
+        const canViewHand = canDeviceControlSeat(curSeat);
+        document.getElementById("hand-owner-label").textContent = `${curSeat.name}'s Hand`;
+        document.getElementById("hand-privacy-pill").textContent = canViewHand ? "Your Private Hand" : "Hidden Hand";
+
+        const resGrid = document.getElementById("res-grid");
+        resGrid.innerHTML = "";
+        RESOURCES.forEach(r => {
+          const box = document.createElement("div");
+          box.className = "res-box";
+          const val = canViewHand ? (Number(curSeat.resources[r]) || 0) : "?";
+          box.innerHTML = `<span>${RES_LABELS[r]}</span><strong>${val}</strong>`;
+          resGrid.appendChild(box);
+        });
+
+        const devCount = canViewHand ? (curSeat.devCards || []).length : "?";
+        document.getElementById("dev-summary").textContent = `Dev Cards: ${devCount} • Played Knights: ${curSeat.playedKnights || 0}`;
+
+        const canAct = Boolean(curSeat && curSeat.enabled && !curSeat.isBot && canViewHand && state.phase !== "game_over");
+        document.getElementById("roll-btn").disabled = !(canAct && state.phase === "roll");
+        document.getElementById("end-turn-btn").disabled = !(canAct && state.phase === "main");
+        document.getElementById("buy-dev-btn").disabled = !(canAct && state.phase === "main" && hasResources(curSeat, { wool: 1, grain: 1, ore: 1 }));
+        document.getElementById("bank-trade-btn").disabled = !(canAct && state.phase === "main");
+        document.getElementById("play-knight-btn").disabled = !(canAct && (curSeat.devCards || []).includes("knight"));
+
+        const roadBtn = document.getElementById("mode-road-btn");
+        const settBtn = document.getElementById("mode-settlement-btn");
+        const cityBtn = document.getElementById("mode-city-btn");
+
+        roadBtn.disabled = !(canAct && state.phase === "main" && curSeat.roadsLeft > 0 && hasResources(curSeat, { wood: 1, brick: 1 }));
+        settBtn.disabled = !(canAct && state.phase === "main" && curSeat.settlementsLeft > 0 && hasResources(curSeat, { wood: 1, brick: 1, wool: 1, grain: 1 }));
+        cityBtn.disabled = !(canAct && state.phase === "main" && curSeat.citiesLeft > 0 && hasResources(curSeat, { grain: 2, ore: 3 }));
+
+        roadBtn.classList.toggle("active-mode", buildMode === "road");
+        settBtn.classList.toggle("active-mode", buildMode === "settlement");
+        cityBtn.classList.toggle("active-mode", buildMode === "city");
+
+        const hintEl = document.getElementById("board-hint");
+        if (state.phase === "setup_settlement") hintEl.textContent = "Tap a highlighted corner to place a starting settlement";
+        else if (state.phase === "setup_road") hintEl.textContent = "Tap a highlighted edge to place a starting road";
+        else if (state.phase === "move_robber") hintEl.textContent = "Tap a highlighted hex tile to move the robber";
+        else if (buildMode === "road") hintEl.textContent = "Tap a highlighted edge to build a road";
+        else if (buildMode === "settlement") hintEl.textContent = "Tap a highlighted corner to build a settlement";
+        else if (buildMode === "city") hintEl.textContent = "Tap one of your settlements to upgrade to a city";
+        else hintEl.textContent = "Roll, trade with bank, or select a build button";
+
+        const logBox = document.getElementById("log-box");
+        logBox.innerHTML = "";
+        (state.logs || []).slice(0, 14).forEach(entry => {
+          const line = document.createElement("div");
+          line.textContent = `• ${entry}`;
+          logBox.appendChild(line);
+        });
+
+        renderBoard();
+        scheduleBot();
+      }
+
+      populateTradeSelects();
+
+      document.getElementById("roll-btn").onclick = rollDice;
+      document.getElementById("end-turn-btn").onclick = endTurn;
+      document.getElementById("buy-dev-btn").onclick = buyDevCard;
+      document.getElementById("play-knight-btn").onclick = playKnight;
+      document.getElementById("bank-trade-btn").onclick = performBankTrade;
+
+      document.getElementById("mode-road-btn").onclick = () => {
+        buildMode = buildMode === "road" ? null : "road";
+        render();
+      };
+      document.getElementById("mode-settlement-btn").onclick = () => {
+        buildMode = buildMode === "settlement" ? null : "settlement";
+        render();
+      };
+      document.getElementById("mode-city-btn").onclick = () => {
+        buildMode = buildMode === "city" ? null : "city";
+        render();
+      };
+
+      document.getElementById("reset-seats-btn").onclick = () => {
+        buildMode = null;
+        state = freshState(false);
+        saveAndRender();
+      };
+      document.getElementById("new-game-btn").onclick = () => {
+        buildMode = null;
+        state = freshState(true);
+        saveAndRender();
+      };
+      document.getElementById("play-again-btn").onclick = () => {
+        buildMode = null;
+        state = freshState(true);
+        saveAndRender();
+      };
+
+      window.__catanApplyRemote = (remote) => {
+        if (!remote || !Array.isArray(remote.players)) return;
+        if ((Number(remote.updatedAt) || 0) <= (Number(state.updatedAt) || 0)) return;
+        state = remote;
+        buildMode = null;
+        render();
+      };
+
+      render();
+    })();
+  </script>
+
+  <script type="module">
+    const code = (new URLSearchParams(window.location.search).get("room") || "").trim().toUpperCase();
+    if (code) {
+      import("../firebase-config.js")
+        .then((mod) => {
+          if (mod && mod.db && typeof mod.ref === "function" && typeof mod.set === "function" && typeof mod.onValue === "function") {
+            const gameRef = mod.ref(mod.db, `rooms/${code}/games/catan/state`);
+            window.__catanSync = {
+              push(st) { mod.set(gameRef, st).catch(() => {}); }
+            };
+            mod.onValue(gameRef, snap => {
+              if (window.__catanApplyRemote) window.__catanApplyRemote(snap.val());
+            });
+          }
+        })
+        .catch(() => {});
+    }
+  </script>
+</body>
+</html>
