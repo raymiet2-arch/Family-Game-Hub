@@ -65,6 +65,13 @@
     .btn.danger { background: rgba(244, 63, 94, 0.2); border-color: var(--rose); color: #fecdd3; }
     .btn:disabled { opacity: 0.42; cursor: not-allowed; }
     .meta { font-size: 0.82rem; color: rgba(248, 250, 252, 0.84); }
+    .status-note {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--amber);
+      min-height: 1.1em;
+    }
     .pill {
       padding: 2px 8px;
       border-radius: 999px;
@@ -207,6 +214,7 @@
           <div class="meta">Supports .nes, .sfc, .smc, .gba, .gb, .gbc, .n64, .md, .zip, and more</div>
         </div>
 
+        <div id="library-status" class="status-note" aria-live="polite"></div>
         <div id="rom-list" class="rom-list"></div>
       </div>
 
@@ -244,6 +252,11 @@
       const STORE_NAME = "roms";
       const ACTIVE_ROM_KEY = "family_hub_arcade_active_rom";
       const memoryStore = new Map();
+      const statusNoteEl = document.getElementById("library-status");
+
+      function setStatusNote(msg) {
+        if (statusNoteEl) statusNoteEl.textContent = msg || "";
+      }
 
       const ROM_EXTS = new Set([
         "nes", "sfc", "smc", "gba", "gb", "gbc", "n64", "z64", "v64", "md", "gen", "bin", "iso"
@@ -285,24 +298,39 @@
 
       function openDb() {
         return new Promise((resolve) => {
-          if (!("indexedDB" in window)) return resolve(null);
-          const req = indexedDB.open(DB_NAME, 1);
-          req.onupgradeneeded = () => {
-            const db = req.result;
-            if (!db.objectStoreNames.contains(STORE_NAME)) {
-              db.createObjectStore(STORE_NAME, { keyPath: "id" });
-            }
-          };
-          req.onsuccess = () => resolve(req.result);
-          req.onerror = () => resolve(null);
+          try {
+            if (!("indexedDB" in window)) return resolve(null);
+            const req = indexedDB.open(DB_NAME, 1);
+            req.onupgradeneeded = () => {
+              const db = req.result;
+              if (!db.objectStoreNames.contains(STORE_NAME)) {
+                db.createObjectStore(STORE_NAME, { keyPath: "id" });
+              }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(null);
+          } catch (_) {
+            resolve(null);
+          }
         });
       }
 
-      async function sha256Hex(buffer) {
-        const digest = await crypto.subtle.digest("SHA-256", buffer);
-        return Array.from(new Uint8Array(digest))
-          .map((b) => b.toString(16).padStart(2, "0"))
-          .join("");
+      async function sha256Hex(buffer, fallbackName = "") {
+        try {
+          if (crypto && crypto.subtle && typeof crypto.subtle.digest === "function") {
+            const digest = await crypto.subtle.digest("SHA-256", buffer);
+            return Array.from(new Uint8Array(digest))
+              .map((b) => b.toString(16).padStart(2, "0"))
+              .join("");
+          }
+        } catch (_) {}
+        const bytes = new Uint8Array(buffer);
+        let h = 2166136261;
+        for (let i = 0; i < bytes.length; i += 17) {
+          h ^= bytes[i];
+          h = Math.imul(h, 16777619);
+        }
+        return `${fallbackName.length}_${bytes.byteLength}_${(h >>> 0).toString(16)}`;
       }
 
       function getExtension(filename) {
@@ -350,39 +378,45 @@
       }
 
       function extractRomFromZipBuffer(buffer, fallbackName) {
-        if (!window.fflate || typeof window.fflate.unzipSync !== "function") {
+        try {
+          if (!window.fflate || typeof window.fflate.unzipSync !== "function") {
+            return [{ name: fallbackName, buffer }];
+          }
+          const entries = window.fflate.unzipSync(new Uint8Array(buffer));
+          const extracted = [];
+
+          for (const [entryPath, bytes] of Object.entries(entries)) {
+            if (!bytes || !bytes.byteLength) continue;
+            const cleanName = entryPath.split("/").pop() || entryPath;
+            if (cleanName.startsWith(".") || cleanName.startsWith("__MACOSX")) continue;
+            const ext = getExtension(cleanName);
+            if (ROM_EXTS.has(ext)) {
+              extracted.push({
+                name: cleanName,
+                buffer: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)
+              });
+            }
+          }
+
+          return extracted.length ? extracted : [{ name: fallbackName, buffer }];
+        } catch (_) {
           return [{ name: fallbackName, buffer }];
         }
-        const entries = window.fflate.unzipSync(new Uint8Array(buffer));
-        const extracted = [];
-
-        for (const [entryPath, bytes] of Object.entries(entries)) {
-          if (!bytes || !bytes.byteLength) continue;
-          const cleanName = entryPath.split("/").pop() || entryPath;
-          if (cleanName.startsWith(".") || cleanName.startsWith("__MACOSX")) continue;
-          const ext = getExtension(cleanName);
-          if (ROM_EXTS.has(ext)) {
-            extracted.push({
-              name: cleanName,
-              buffer: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)
-            });
-          }
-        }
-
-        return extracted.length ? extracted : [{ name: fallbackName, buffer }];
       }
 
       async function putRecord(rec) {
+        memoryStore.set(rec.id, rec);
         const db = await openDb();
-        if (!db) {
-          memoryStore.set(rec.id, rec);
-          return;
-        }
-        await new Promise((resolve, reject) => {
-          const tx = db.transaction(STORE_NAME, "readwrite");
-          tx.objectStore(STORE_NAME).put(rec);
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => reject(tx.error);
+        if (!db) return;
+        await new Promise((resolve) => {
+          try {
+            const tx = db.transaction(STORE_NAME, "readwrite");
+            tx.objectStore(STORE_NAME).put(rec);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          } catch (_) {
+            resolve();
+          }
         });
       }
 
@@ -390,38 +424,46 @@
         const db = await openDb();
         if (!db) return Array.from(memoryStore.values());
         return new Promise((resolve) => {
-          const tx = db.transaction(STORE_NAME, "readonly");
-          const req = tx.objectStore(STORE_NAME).getAll();
-          req.onsuccess = () => resolve(req.result || []);
-          req.onerror = () => resolve([]);
+          try {
+            const tx = db.transaction(STORE_NAME, "readonly");
+            const req = tx.objectStore(STORE_NAME).getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => resolve(Array.from(memoryStore.values()));
+          } catch (_) {
+            resolve(Array.from(memoryStore.values()));
+          }
         });
       }
 
       async function removeRecord(id) {
+        memoryStore.delete(id);
         const db = await openDb();
-        if (!db) {
-          memoryStore.delete(id);
-          return;
-        }
+        if (!db) return;
         await new Promise((resolve) => {
-          const tx = db.transaction(STORE_NAME, "readwrite");
-          tx.objectStore(STORE_NAME).delete(id);
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => resolve();
+          try {
+            const tx = db.transaction(STORE_NAME, "readwrite");
+            tx.objectStore(STORE_NAME).delete(id);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          } catch (_) {
+            resolve();
+          }
         });
       }
 
       async function clearRecords() {
+        memoryStore.clear();
         const db = await openDb();
-        if (!db) {
-          memoryStore.clear();
-          return;
-        }
+        if (!db) return;
         await new Promise((resolve) => {
-          const tx = db.transaction(STORE_NAME, "readwrite");
-          tx.objectStore(STORE_NAME).clear();
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => resolve();
+          try {
+            const tx = db.transaction(STORE_NAME, "readwrite");
+            tx.objectStore(STORE_NAME).clear();
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          } catch (_) {
+            resolve();
+          }
         });
       }
 
@@ -547,7 +589,7 @@
         }
 
         pill.textContent = active.system;
-        hashEl.textContent = `SHA-256: ${active.id.slice(0, 16)}…`;
+        hashEl.textContent = `SHA-256: ${String(active.id).slice(0, 16)}…`;
         unloadBtn.disabled = false;
 
         if (stagedBootId !== active.id) {
@@ -610,25 +652,35 @@
 
       async function ingestFiles(fileList) {
         const files = Array.from(fileList || []);
-        for (const file of files) {
-          const rawBuf = await file.arrayBuffer();
-          const candidates = getExtension(file.name) === "zip"
-            ? extractRomFromZipBuffer(rawBuf, file.name)
-            : [{ name: file.name, buffer: rawBuf }];
+        if (!files.length) return;
+        setStatusNote(`Reading ${files.length} file${files.length === 1 ? "" : "s"}…`);
 
-          for (const item of candidates) {
-            const hash = await sha256Hex(item.buffer);
-            await putRecord({
-              id: hash,
-              name: item.name,
-              size: item.buffer.byteLength,
-              system: detectSystem(item.name),
-              data: item.buffer,
-              addedAt: Date.now()
-            });
+        try {
+          let addedCount = 0;
+          for (const file of files) {
+            const rawBuf = await file.arrayBuffer();
+            const candidates = getExtension(file.name) === "zip"
+              ? extractRomFromZipBuffer(rawBuf, file.name)
+              : [{ name: file.name, buffer: rawBuf }];
+
+            for (const item of candidates) {
+              const hash = await sha256Hex(item.buffer, item.name);
+              await putRecord({
+                id: hash,
+                name: item.name,
+                size: item.buffer.byteLength,
+                system: detectSystem(item.name),
+                data: item.buffer,
+                addedAt: Date.now()
+              });
+              addedCount += 1;
+            }
           }
+          await refreshLibrary();
+          setStatusNote(addedCount ? `Added ${addedCount} ROM${addedCount === 1 ? "" : "s"} locally.` : "");
+        } catch (err) {
+          setStatusNote(`Could not read file on this device: ${err && err.message ? err.message : "unknown error"}`);
         }
-        await refreshLibrary();
       }
 
       const fileInputEl = document.getElementById("rom-file-input");
@@ -662,6 +714,7 @@
         setActiveRom(null);
         await clearRecords();
         await refreshLibrary();
+        setStatusNote("Cleared local ROMs on this device.");
       });
 
       document.getElementById("unload-rom-btn").addEventListener("click", async () => {
