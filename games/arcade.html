@@ -158,10 +158,15 @@
       border-color: rgba(56, 189, 248, 0.45);
       background: #000000;
     }
+    @media (max-width: 880px) {
+      .stage-screen.playing {
+        min-height: 230px;
+      }
+    }
     #emu-host {
       width: 100%;
       height: 100%;
-      min-height: 260px;
+      min-height: 230px;
     }
     .stage-banner {
       width: 100%;
@@ -174,6 +179,112 @@
       background: rgba(15, 23, 42, 0.9);
       border-bottom: 1px solid rgba(255, 255, 255, 0.12);
       font-size: 0.78rem;
+    }
+    .mobile-gamepad {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .mobile-gamepad.visible {
+      display: flex;
+    }
+    .pad-main-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 48px);
+      grid-template-rows: repeat(3, 48px);
+      gap: 4px;
+      touch-action: none;
+    }
+    .pad-btn {
+      border-radius: 12px;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      background: rgba(30, 41, 59, 0.95);
+      color: #f8fafc;
+      font-weight: 900;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: none;
+    }
+    .pad-btn.pressed {
+      background: var(--cyan);
+      color: #0f172a;
+      border-color: #ffffff;
+    }
+    .pad-empty {
+      pointer-events: none;
+      visibility: hidden;
+    }
+    .action-cluster {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      touch-action: none;
+    }
+    .face-btn {
+      width: 58px;
+      height: 58px;
+      border-radius: 999px;
+      border: 2px solid rgba(251, 191, 36, 0.7);
+      background: rgba(245, 158, 11, 0.22);
+      color: #fef08a;
+      font-weight: 950;
+      font-size: 1.05rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: none;
+    }
+    .face-btn.b-btn {
+      border-color: rgba(251, 113, 133, 0.75);
+      background: rgba(244, 63, 94, 0.24);
+      color: #fecdd3;
+    }
+    .face-btn.pressed {
+      background: var(--amber);
+      color: #0f172a;
+    }
+    .face-btn.b-btn.pressed {
+      background: var(--rose);
+      color: #0f172a;
+    }
+    .sys-cluster {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      touch-action: none;
+    }
+    .sys-btn {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(51, 65, 85, 0.9);
+      color: #f8fafc;
+      font-size: 0.75rem;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      touch-action: none;
+    }
+    .sys-btn.pressed {
+      background: var(--lime);
+      color: #0f172a;
     }
     .roster-chips {
       display: flex;
@@ -229,6 +340,33 @@
             <div style="font-weight:900;font-size:1rem;color:var(--amber);">Ready for a Local ROM</div>
             <div class="meta">Select <strong>Load</strong> next to any ROM in your local library to boot it here.</div>
           </div>
+
+          <div id="mobile-gamepad" class="mobile-gamepad" aria-label="On-screen game controls">
+            <div class="pad-main-row">
+              <div class="dpad">
+                <span class="pad-empty"></span>
+                <button type="button" class="pad-btn" data-key="ArrowUp" data-code="ArrowUp" aria-label="Up">▲</button>
+                <span class="pad-empty"></span>
+                <button type="button" class="pad-btn" data-key="ArrowLeft" data-code="ArrowLeft" aria-label="Left">◀</button>
+                <span class="pad-empty"></span>
+                <button type="button" class="pad-btn" data-key="ArrowRight" data-code="ArrowRight" aria-label="Right">▶</button>
+                <span class="pad-empty"></span>
+                <button type="button" class="pad-btn" data-key="ArrowDown" data-code="ArrowDown" aria-label="Down">▼</button>
+                <span class="pad-empty"></span>
+              </div>
+
+              <div class="action-cluster">
+                <button type="button" class="face-btn b-btn" data-key="x" data-code="KeyX" aria-label="B">B</button>
+                <button type="button" class="face-btn" data-key="z" data-code="KeyZ" aria-label="A">A</button>
+              </div>
+            </div>
+
+            <div class="sys-cluster">
+              <button type="button" class="sys-btn" data-key="Shift" data-code="ShiftRight">Select</button>
+              <button type="button" class="sys-btn" data-key="Enter" data-code="Enter">Start</button>
+            </div>
+          </div>
+
           <div class="row">
             <span class="meta" id="stage-hash">SHA-256: —</span>
             <button id="unload-rom-btn" class="btn" type="button" disabled>Unload</button>
@@ -253,9 +391,44 @@
       const ACTIVE_ROM_KEY = "family_hub_arcade_active_rom";
       const memoryStore = new Map();
       const statusNoteEl = document.getElementById("library-status");
+      const gamepadEl = document.getElementById("mobile-gamepad");
 
       function setStatusNote(msg) {
         if (statusNoteEl) statusNoteEl.textContent = msg || "";
+      }
+
+      function dispatchKey(type, key, code) {
+        const opts = { key, code, bubbles: true, cancelable: true };
+        window.dispatchEvent(new KeyboardEvent(type, opts));
+        document.dispatchEvent(new KeyboardEvent(type, opts));
+        const canvas = document.querySelector("#emu-host canvas");
+        if (canvas) {
+          canvas.dispatchEvent(new KeyboardEvent(type, opts));
+        }
+      }
+
+      gamepadEl.querySelectorAll("[data-key]").forEach((btn) => {
+        const key = btn.dataset.key;
+        const code = btn.dataset.code;
+        const press = (e) => {
+          e.preventDefault();
+          btn.classList.add("pressed");
+          dispatchKey("keydown", key, code);
+        };
+        const release = (e) => {
+          e.preventDefault();
+          btn.classList.remove("pressed");
+          dispatchKey("keyup", key, code);
+        };
+        btn.addEventListener("pointerdown", press);
+        btn.addEventListener("pointerup", release);
+        btn.addEventListener("pointercancel", release);
+        btn.addEventListener("pointerleave", release);
+      });
+
+      function setGamepadVisible(show) {
+        if (!gamepadEl) return;
+        gamepadEl.classList.toggle("visible", Boolean(show));
       }
 
       const ROM_EXTS = new Set([
@@ -478,6 +651,7 @@
       }
 
       function cleanupEmulator() {
+        setGamepadVisible(false);
         if (activeBlobUrl) {
           try { URL.revokeObjectURL(activeBlobUrl); } catch (_) {}
           activeBlobUrl = null;
@@ -493,6 +667,7 @@
         const kb = Math.max(1, Math.round((rec.size || 0) / 1024));
 
         if (!core) {
+          setGamepadVisible(false);
           screen.classList.remove("playing");
           screen.innerHTML = `
             <div style="font-weight:900;font-size:1.05rem;color:var(--amber);">Staged: ${rec.name}</div>
@@ -510,6 +685,7 @@
           </div>
           <div id="emu-host"></div>
         `;
+        setGamepadVisible(true);
 
         const blob = new Blob([rec.data], { type: "application/octet-stream" });
         activeBlobUrl = URL.createObjectURL(blob);
@@ -526,6 +702,7 @@
         script.src = "https://cdn.emulatorjs.org/stable/data/loader.js";
         script.async = true;
         script.onerror = () => {
+          setGamepadVisible(false);
           screen.classList.remove("playing");
           screen.innerHTML = `
             <div style="font-weight:900;font-size:1rem;color:var(--rose);">Could Not Load Emulator Core</div>
