@@ -995,12 +995,12 @@
     };
 
     const STARTING_REGIONS_TEMPLATE = [
-      { id: "forest",     name: "Forest",     pip: 2, resource: "Lumber", resKey: "lumber", file: "forest.jpg" },
-      { id: "gold-field", name: "Gold Field", pip: 1, resource: "Gold",   resKey: "ore",    file: "gold-field.jpg" },
-      { id: "fields",     name: "Fields",     pip: 3, resource: "Grain",  resKey: "grain",  file: "fields.jpg" },
-      { id: "hills",      name: "Hills",      pip: 3, resource: "Brick",  resKey: "brick",  file: "hills.png" },
-      { id: "pasture",    name: "Pasture",    pip: 4, resource: "Wool",   resKey: "wool",   file: "pasture.png" },
-      { id: "mountains",  name: "Mountains",  pip: 6, resource: "Ore",    resKey: "ore",    file: "mountains.png" }
+      { id: "forest",     name: "Forest",     pip: 2, resource: "Lumber", resKey: "lumber", file: "forest.png",     altFile: "forest.jpg" },
+      { id: "gold-field", name: "Gold Field", pip: 1, resource: "Gold",   resKey: "ore",    file: "gold-field.png", altFile: "gold-field.jpg" },
+      { id: "fields",     name: "Fields",     pip: 3, resource: "Grain",  resKey: "grain",  file: "fields.png",     altFile: "fields.jpg" },
+      { id: "hills",      name: "Hills",      pip: 3, resource: "Brick",  resKey: "brick",  file: "hills.png",      altFile: "hills.jpg" },
+      { id: "pasture",    name: "Pasture",    pip: 4, resource: "Wool",   resKey: "wool",   file: "pasture.png",    altFile: "pasture.jpg" },
+      { id: "mountains",  name: "Mountains",  pip: 6, resource: "Ore",    resKey: "ore",    file: "mountains.png",  altFile: "mountains.jpg" }
     ];
 
     const EVENT_DIE_FACES = [
@@ -1375,7 +1375,11 @@
       return list.map((p, idx) => {
         const base = createPlayerState(idx + 1, DEFAULT_COLORS[idx]);
         const regions = Array.isArray(p && p.regions) && p.regions.length === 6
-          ? p.regions.map((r, rIdx) => ({ ...base.regions[rIdx], ...r, count: Math.min(3, Math.max(0, Number(r.count) || 0)) }))
+          ? p.regions.map((r, rIdx) => {
+              const tmpl = base.regions[rIdx];
+              const cleanFile = (!r.file || r.file.endsWith(".jpg")) ? tmpl.file : r.file;
+              return { ...tmpl, ...r, file: cleanFile, altFile: tmpl.altFile, count: Math.min(3, Math.max(0, Number(r.count) || 0)) };
+            })
           : base.regions;
         const merged = {
           ...base,
@@ -1692,11 +1696,13 @@
             const isFull = (reg.count || 0) >= 3;
             const resAmt = getResourceAmount(pl, reg);
             const wasChanged = changedSet.has(`${pl.seat}:${reg.id}`);
+            const altSrc = reg.altFile ? `./assets/catan/${reg.altFile}` : "";
             return `
               <div class="region-tile${isMatch ? " matched-roll" : ""}${isFull ? " full-cap" : ""}${wasChanged ? " roll-changed" : ""}" data-anim-key="${state.rollSeq || 0}-${resAmt}">
                 <div class="region-art-wrap">
                   <img src="./assets/catan/${reg.file}" alt="${reg.name}"
-                       onerror="this.parentElement.classList.add('img-missing')" />
+                       data-alt-src="${altSrc}"
+                       onerror="if (this.dataset.altSrc && !this.dataset.triedAlt) { this.dataset.triedAlt = '1'; this.src = this.dataset.altSrc; } else { this.parentElement.classList.add('img-missing'); }" />
                   <div class="region-fallback">${reg.name}<br>(${reg.file})</div>
                   <span class="pip-badge">#${reg.pip}</span>
                   <span class="cap-badge">${reg.count}/3</span>
