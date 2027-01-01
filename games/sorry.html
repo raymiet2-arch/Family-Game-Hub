@@ -106,6 +106,15 @@
       background: rgba(255, 255, 255, 0.12);
       border: 1px solid rgba(255, 255, 255, 0.16);
     }
+    .belt-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 900;
+      background: rgba(251, 191, 36, 0.22);
+      border: 1px solid var(--amber);
+      color: #fef08a;
+    }
     .color-row {
       display: flex;
       align-items: center;
@@ -168,7 +177,7 @@
       font-size: 0.56rem;
       font-weight: 900;
       cursor: default;
-      overflow: hidden;
+      overflow: visible;
     }
     .cell.track {
       background: rgba(248, 250, 252, 0.12);
@@ -218,6 +227,7 @@
       box-shadow: 0 2px 5px rgba(0, 0, 0, 0.6);
       z-index: 2;
       flex-shrink: 0;
+      position: relative;
     }
     .pawn.p1 { background: var(--p1); }
     .pawn.p2 { background: var(--p2); }
@@ -227,6 +237,15 @@
       transform: scale(1.12);
       border-color: #fef08a;
       box-shadow: 0 0 8px #fef08a;
+    }
+    .pawn.belt-holder::after {
+      content: "🥋";
+      position: absolute;
+      top: -8px;
+      right: -7px;
+      font-size: 0.58rem;
+      line-height: 1;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85));
     }
 
     .center-hub {
@@ -630,6 +649,33 @@
       return state.players.filter(p => p.enabled);
     }
 
+    function getPawnProgressScore(pNum, pw) {
+      if (pw.zone === "home") return 1000;
+      if (pw.zone === "safe") return 900 + pw.pos;
+      if (pw.zone === "track") {
+        const startIdx = START_TRACK_IDX[pNum] ?? 0;
+        const traveled = ((pw.pos - startIdx) % TRACK_LEN + TRACK_LEN) % TRACK_LEN;
+        return 100 + traveled;
+      }
+      return 0;
+    }
+
+    function getPlayerLeadScore(pl) {
+      const homeCount = pl.pawns.filter(p => p.zone === "home").length;
+      const maxPawn = Math.max(0, ...pl.pawns.map(pw => getPawnProgressScore(pl.seat, pw)));
+      return homeCount * 10000 + maxPawn;
+    }
+
+    function getBeltHolderSeat() {
+      const enabled = activePlayers();
+      if (!enabled.length) return 0;
+      let best = enabled[0];
+      for (const p of enabled.slice(1)) {
+        if (getPlayerLeadScore(p) > getPlayerLeadScore(best)) best = p;
+      }
+      return best.seat;
+    }
+
     function canDeviceControl(playerObj) {
       if (!playerObj || !playerObj.enabled || playerObj.isBot) return false;
       if (roomCode && playerObj.claimedBy && playerObj.claimedBy !== deviceId) return false;
@@ -810,6 +856,8 @@
       const pNum = playerObj.seat;
       if (pawn.zone === "home" || pawn.zone === "start" || steps <= 0) return [];
 
+      // Pawn is already in its own 5-space safe lane (0..4): Home is at index SAFE_LEN (5).
+      // Overshooting SAFE_LEN is not allowed—pawn stays put in safe zone.
       if (pawn.zone === "safe") {
         const nextPos = pawn.pos + steps;
         if (nextPos === SAFE_LEN) {
@@ -824,6 +872,9 @@
         return [];
       }
 
+      // Pawn is on the main track: check if it reaches or enters its safe lane.
+      // If it passes the safe entry and overshoots Home (intoSafe > SAFE_LEN), it cannot enter Home
+      // and does not wrap back onto the main track.
       const distToSafe = stepsToSafeEntry(pNum, pawn.pos);
       if (steps > distToSafe) {
         const intoSafe = steps - distToSafe - 1;
@@ -967,6 +1018,12 @@
       const pw = move.pawn;
       const card = state.currentCard;
 
+      if (move.targetZone === "home" && pw.zone !== "safe") {
+        state.status = `Pawns can only enter Home from your Safe Zone.`;
+        render();
+        return;
+      }
+
       if (move.kind === "swap" && move.swapPawn) {
         pw.zone = "track";
         pw.pos = move.targetPos;
@@ -1064,6 +1121,7 @@
       if (!gridEl) return;
 
       const cur = state.players[state.turnIdx] || state.players[0];
+      const beltSeat = getBeltHolderSeat();
       const humanCanAct = !state.gameOver && canDeviceControl(cur) && state.currentCard !== null;
       const activePawn = humanCanAct && cur.pawns[selectedPawnIdx] ? cur.pawns[selectedPawnIdx] : null;
       const legalMovesForSelected = activePawn ? getLegalMovesForStep(cur, activePawn, state.currentCard, state.splitPlan) : [];
@@ -1150,10 +1208,11 @@
             const top = cellPawns[cellPawns.length - 1];
             const pawnEl = document.createElement("div");
             const isSelected = top.pl.seat === cur.seat && top.pIdx === selectedPawnIdx;
-            pawnEl.className = `pawn p${top.pl.seat}${isSelected ? " selected" : ""}`;
+            const hasBelt = top.pl.seat === beltSeat && (top.pIdx === 0 || top.pw.zone === "home" || top.pw.zone === "safe");
+            pawnEl.className = `pawn p${top.pl.seat}${isSelected ? " selected" : ""}${hasBelt ? " belt-holder" : ""}`;
             pawnEl.style.backgroundColor = getSeatColor(top.pl.seat);
             pawnEl.textContent = `${top.pl.seat}`;
-            pawnEl.title = `${top.pl.name} — Pawn ${top.pIdx + 1} (${top.pw.zone})`;
+            pawnEl.title = `${top.pl.name}${top.pl.seat === beltSeat ? " (Belt Leader)" : ""} — Pawn ${top.pIdx + 1} (${top.pw.zone})`;
             if (cellTargetMove) {
               pawnEl.style.cursor = "pointer";
               pawnEl.onclick = e => {
@@ -1195,10 +1254,12 @@
       const seatsGrid = document.getElementById("seats-grid");
       seatsGrid.innerHTML = "";
       const enabledCount = activePlayers().length;
+      const beltSeat = getBeltHolderSeat();
 
       state.players.forEach((p, idx) => {
         const isMine = Boolean(p.enabled && !p.isBot && p.claimedBy && p.claimedBy === deviceId);
         const homeCnt = p.pawns.filter(pw => pw.zone === "home").length;
+        const hasBelt = p.enabled && p.seat === beltSeat;
         const label = !p.enabled
           ? "Seat OFF"
           : p.isBot
@@ -1212,7 +1273,10 @@
         card.innerHTML = `
           <div class="row">
             <strong style="color:${p.color}">${p.name}</strong>
-            <span class="pill">Home: ${homeCnt}/3</span>
+            <div style="display:flex;gap:4px;align-items:center;">
+              ${hasBelt ? `<span class="belt-pill">🥋 Belt</span>` : ""}
+              <span class="pill">Home: ${homeCnt}/3</span>
+            </div>
           </div>
           <div class="row">
             <span class="pill">${label}</span>
