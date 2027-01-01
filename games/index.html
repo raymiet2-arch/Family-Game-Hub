@@ -1,0 +1,1678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Family Game Night Hub</title>
+  <style>
+    :root {
+      --bg-1: #1e263b;
+      --bg-2: #2f3b5c;
+      --cyan: #38bdf8;
+      --lime: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --card: rgba(255, 255, 255, 0.11);
+      --border: rgba(255, 255, 255, 0.22);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #f8fafc;
+      background: linear-gradient(160deg, var(--bg-1), var(--bg-2));
+      touch-action: pan-y;
+    }
+    .wrap {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .hub-header, .room-bar, .room-pass, .room-lobby, .tally-panel, .arcade-spotlight {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 14px 18px;
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .arcade-spotlight {
+      background: linear-gradient(125deg, rgba(14, 116, 144, 0.42), rgba(15, 23, 42, 0.85) 55%, rgba(180, 83, 9, 0.28));
+      border: 1.5px solid rgba(56, 189, 248, 0.65);
+      box-shadow: 0 10px 28px rgba(14, 165, 233, 0.18);
+      padding: 16px 20px;
+    }
+    .arcade-spotlight-main {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex: 1;
+      min-width: 240px;
+    }
+    .arcade-cabinet-badge {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.85rem;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1.5px solid rgba(251, 191, 36, 0.65);
+      box-shadow: 0 0 16px rgba(251, 191, 36, 0.22);
+      flex-shrink: 0;
+    }
+    .arcade-spotlight-title {
+      font-size: 1.18rem;
+      font-weight: 950;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .arcade-pill {
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: rgba(56, 189, 248, 0.2);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      color: #bae6fd;
+    }
+    .arcade-spotlight-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .tally-panel {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 14px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      font-weight: 950;
+    }
+    h2 {
+      margin: 0;
+      font-size: 1.12rem;
+      font-weight: 900;
+    }
+    .subtitle {
+      margin: 2px 0 0;
+      font-size: 0.88rem;
+      color: rgba(248, 250, 252, 0.82);
+    }
+    .room-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .room-input, .name-input, .chat-input, .tally-select, .tally-input {
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.55);
+      color: #f8fafc;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    .room-input {
+      width: 112px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .name-input {
+      width: 165px;
+    }
+    .chat-input {
+      flex: 1;
+      min-width: 180px;
+      font-weight: 500;
+    }
+    .tally-select {
+      min-width: 170px;
+    }
+    .tally-input {
+      min-width: 165px;
+      font-weight: 600;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-weight: 800;
+      font-size: 0.85rem;
+      cursor: pointer;
+      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.14);
+      text-decoration: none;
+    }
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+    .btn.primary {
+      background: linear-gradient(135deg, var(--cyan), var(--lime));
+      color: #0f172a;
+      border: none;
+    }
+    .btn.arcade-launch {
+      background: linear-gradient(135deg, var(--amber), #f59e0b);
+      color: #0f172a;
+      border: none;
+      padding: 10px 18px;
+      font-size: 0.9rem;
+    }
+    .btn.tv {
+      background: rgba(251, 191, 36, 0.18);
+      border-color: rgba(251, 191, 36, 0.45);
+      color: #fde68a;
+    }
+    .room-status {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--amber);
+    }
+    .error-msg {
+      width: 100%;
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--rose);
+      display: none;
+    }
+    .error-msg.show {
+      display: block;
+    }
+    .room-pass, .room-lobby {
+      display: none;
+      justify-content: flex-start;
+      align-items: center;
+      gap: 18px;
+    }
+    .room-pass.active, .room-lobby.active {
+      display: flex;
+    }
+    .room-lobby {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 12px;
+    }
+    .lobby-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .players-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .player-chip {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #e0f2fe;
+    }
+    .chat-box {
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      max-height: 180px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .chat-msg {
+      font-size: 0.86rem;
+      line-height: 1.35;
+    }
+    .chat-sender {
+      font-weight: 900;
+      color: var(--lime);
+      margin-right: 6px;
+    }
+    .chat-form {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .qr-box {
+      background: #ffffff;
+      padding: 8px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .room-pass-info {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 220px;
+      flex: 1;
+    }
+    .room-code-big {
+      font-size: 1.35rem;
+      font-weight: 950;
+      letter-spacing: 0.14em;
+      color: var(--lime);
+    }
+    .join-url {
+      font-size: 0.8rem;
+      color: rgba(248, 250, 252, 0.78);
+      word-break: break-all;
+      background: rgba(15, 23, 42, 0.45);
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    /* WWE-style FGH Championship Belt Badge */
+    .fgh-belt {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px 2px 4px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #271207, #4a1e09);
+      border: 1px solid rgba(251, 191, 36, 0.78);
+      box-shadow: 0 2px 10px rgba(251, 191, 36, 0.28);
+      flex-shrink: 0;
+    }
+    .fgh-belt-svg {
+      width: 44px;
+      height: 22px;
+      display: block;
+      flex-shrink: 0;
+    }
+    .fgh-belt-text {
+      font-size: 0.68rem;
+      font-weight: 950;
+      letter-spacing: 0.06em;
+      color: #fde68a;
+    }
+
+    .tally-top-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 12px;
+    }
+    .standings-box, .champs-box {
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .standings-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+    .standings-table th, .standings-table td {
+      padding: 6px 8px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .standings-table th {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--amber);
+    }
+    .standings-table tr:last-child td {
+      border-bottom: none;
+    }
+    .win-val { color: var(--lime); font-weight: 900; }
+    .loss-val { color: var(--rose); font-weight: 900; }
+
+    .champs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
+      gap: 8px;
+      max-height: 260px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .champ-item {
+      background: rgba(30, 41, 59, 0.78);
+      border: 1px solid rgba(251, 191, 36, 0.32);
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .champ-game {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: rgba(248, 250, 252, 0.88);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .champ-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .champ-holder {
+      font-size: 0.84rem;
+      font-weight: 900;
+      color: var(--amber);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .log-result-form {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .game-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 16px;
+      border-radius: 18px;
+      text-decoration: none;
+      color: #f8fafc;
+      background: var(--card);
+      border: 1px solid var(--border);
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+    .game-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--cyan);
+      background: rgba(255, 255, 255, 0.16);
+    }
+    .game-card.under-construction {
+      opacity: 0.72;
+      border-style: dashed;
+      border-color: rgba(251, 191, 36, 0.55);
+      background: rgba(15, 23, 42, 0.52);
+      cursor: not-allowed;
+    }
+    .game-card.under-construction:hover {
+      transform: none;
+      border-color: rgba(251, 191, 36, 0.55);
+      background: rgba(15, 23, 42, 0.52);
+    }
+    .game-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .game-icon {
+      font-size: 1.75rem;
+      line-height: 1;
+    }
+    .game-title {
+      font-size: 1.08rem;
+      font-weight: 900;
+    }
+    .game-desc {
+      font-size: 0.85rem;
+      line-height: 1.35;
+      color: rgba(248, 250, 252, 0.82);
+    }
+    .game-tags {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--lime);
+    }
+    .construction-badge {
+      display: inline-block;
+      align-self: flex-start;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: rgba(251, 191, 36, 0.2);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      color: var(--amber);
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 380px;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+    }
+    .modal-card h2 {
+      margin: 0;
+      font-size: 1.2rem;
+    }
+    body.tv-mode .games-grid {
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    }
+    body.tv-mode h1 {
+      font-size: 1.85rem;
+    }
+    body.tv-mode .game-title {
+      font-size: 1.22rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hub-header">
+      <div>
+        <h1>🎮 Family Game Night Hub</h1>
+        <p class="subtitle">Pick a game on your phone or TV screen—local pass-and-play, bots, or shared room sync.</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <button id="host-tv-btn" class="btn tv" type="button">📺 Host on TV</button>
+        <div id="room-status" class="room-status">Local Mode (No Room Code)</div>
+      </div>
+    </header>
+
+    <section class="room-bar" aria-label="Room controls">
+      <div class="room-controls">
+        <label for="player-name-input" class="subtitle" style="margin:0;font-weight:800;">Your Name*:</label>
+        <input id="player-name-input" class="name-input" type="text" maxlength="24" placeholder="Enter your name" required />
+
+        <label for="room-input" class="subtitle" style="margin:0;font-weight:800;">Room:</label>
+        <input id="room-input" class="room-input" type="text" maxlength="8" placeholder="ABCD" />
+
+        <button id="set-room-btn" class="btn primary" type="button">Join Room</button>
+        <button id="random-room-btn" class="btn" type="button">New Room</button>
+        <button id="clear-room-btn" class="btn" type="button">Leave</button>
+      </div>
+      <div id="firebase-indicator" class="subtitle" style="margin:0;">Local / Pass-and-Play Ready</div>
+      <div id="room-error" class="error-msg" role="alert">Please enter your name before joining a room or chat.</div>
+    </section>
+
+    <section id="room-lobby" class="room-lobby" aria-label="Room players and chat">
+      <div class="lobby-top">
+        <div>
+          <strong>Room Chat &amp; Players</strong>
+          <span class="subtitle" style="margin-left:8px;">Signed in as <strong id="active-player-label" style="color:var(--lime);">—</strong></span>
+        </div>
+        <div id="players-list" class="players-list"></div>
+      </div>
+
+      <div id="chat-box" class="chat-box" aria-live="polite"></div>
+
+      <form id="chat-form" class="chat-form">
+        <input id="chat-input" class="chat-input" type="text" maxlength="240" placeholder="Say something in the room chat..." />
+        <button class="btn primary" type="submit">Send</button>
+      </form>
+    </section>
+
+    <section id="room-pass" class="room-pass" aria-label="Room pass and QR code">
+      <div class="qr-box">
+        <canvas id="qr-canvas" width="132" height="132" aria-label="Room join QR code"></canvas>
+      </div>
+      <div class="room-pass-info">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span class="subtitle" style="margin:0;font-weight:800;">Room Pass:</span>
+          <span id="room-pass-code" class="room-code-big">----</span>
+        </div>
+        <p class="subtitle" style="margin:0;">Scan on a phone or share the link so everyone joins the same room.</p>
+        <div id="room-join-url" class="join-url"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px;">
+          <button id="copy-link-btn" class="btn" type="button">Copy Join Link</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="tally-panel" aria-label="Running win loss tally and game champions">
+      <div class="row">
+        <div>
+          <h2>🏆 Running Win / Loss Tally &amp; Present FGH Champions</h2>
+          <p class="subtitle">Tracks wins and losses per player and shows each game's current champion wearing the FGH belt.</p>
+        </div>
+      </div>
+
+      <form id="log-result-form" class="log-result-form">
+        <label for="tally-game-select" class="subtitle" style="margin:0;font-weight:800;">Game:</label>
+        <select id="tally-game-select" class="tally-select"></select>
+
+        <input id="tally-winner-input" class="tally-input" type="text" maxlength="24" placeholder="Winner name" required />
+        <input id="tally-losers-input" class="tally-input" type="text" maxlength="80" placeholder="Loser(s), comma-separated" />
+
+        <button class="btn primary" type="submit">Record Match</button>
+      </form>
+
+      <div class="tally-top-grid">
+        <div class="standings-box">
+          <strong>Player Win / Loss Tally</strong>
+          <div style="overflow-x:auto;">
+            <table class="standings-table">
+              <thead>
+                <tr>
+                  <th>Player</th>
+                  <th>Wins</th>
+                  <th>Losses</th>
+                  <th>Win %</th>
+                </tr>
+              </thead>
+              <tbody id="standings-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="champs-box">
+          <strong>Present Game Champions (FGH Belt)</strong>
+          <div id="champs-grid" class="champs-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="arcade-spotlight" aria-label="Featured Local ROM Arcade">
+      <div class="arcade-spotlight-main">
+        <div class="arcade-cabinet-badge" aria-hidden="true">🕹️</div>
+        <div>
+          <div class="arcade-spotlight-title">
+            <span>Local ROM Arcade</span>
+            <span class="arcade-pill">Zero Conflicts</span>
+            <span id="hub-local-rom-count" class="pill">0 Local ROMs on Device</span>
+          </div>
+          <p class="subtitle">
+            Each player loads and keeps ROMs locally in their own browser—no uploads, no shared file collisions.
+          </p>
+        </div>
+      </div>
+      <div class="arcade-spotlight-actions">
+        <a id="arcade-spotlight-link" class="btn arcade-launch" href="games/arcade.html">Launch Arcade →</a>
+      </div>
+    </section>
+
+    <main id="games-grid" class="games-grid">
+      <a class="game-card" data-game-key="among-us" href="games/among-us.html">
+        <div class="game-card-top">
+          <div class="game-icon">🔪</div>
+          <div class="game-champ-slot"></div>
+        </div>
+        <div class="game-title">Shadow Crew (3-Round Mystery)</div>
+        <div class="game-desc">Watch moving icons on the TV while phones drive, strike secretly as the Bad Guy, and guess each round for a 3-round winner.</div>
+        <div class="game-tags">TV + Phones • 3 Rounds &amp; Guess</div>
+      </a>
+
+      <a class="game-card" data-game-key="battleship" href="games/battleship.html">
+        <div class="game-card-top">
+          <div class="game-icon">🚢</div>
+          <div class="game-champ-slot"></div>
+        </div>
+        <div class="game-title">Battleship</div>
+        <div class="game-desc">Deploy your fleet, lock in your board, and fire on enemy radar with bot AI for unclaimed seats.</div>
+        <div class="game-tags">2P • Fleet &amp; Radar Bots</div>
+      </a>
+
+      <a class="game-card" data-game-key="black-hole" href="games/black-hole.html">
+        <div class="game-card-top">
+          <div class="game-icon">🕳️</div>
+          <div class="game-champ-slot"></div>
+        </div>
+        <div class="game-title">Black Hole Frenzy</div>
+        <div class="game-desc">Steer your black hole around the arena, pull in smaller objects, and grow bigger before time runs out.</div>
+        <div class="game-tags">Up to 4P • Arena Growth</div>
+      </a>
+
+      <a class="game-card" data-game-key="catan" href="games/catan.html">
+        <div class="game-card-top">
+          <div class="game-icon">🏝️</div>
+          <div class="game-champ-slot"></div>
+        </div>
+        <div class="game-title">Catan</div>
+        <div class="game-desc">Settle a 19-hex island, roll for resources, trade with the bank, move the robber on 7s, and race to 10 VP.</div>
+        <div class="game-tags">Up to 4P • Hex Island &amp; Bots</div>
+      </a>
+
+      <a class="game-card" data-game-key="rivals-catan" href="games/rivals-catan.html">
+        <div class="game-card-top">
+          <div class="game-icon">🃏</div>
+          <div class="game-champ-slot"></div>
+        </div>
+        <div class="game-title">Catan 2P Card Duel</div>
+        <div class="game-desc">Head-to-head principality card duel with production/event dice, regions, buildings, and bot or pass-and-play seats.</div>
+        <div class="game-tags">2P • Card Duel &amp; Bot</div>
+      </a>
+
+      <a class="game-card" data-game-key="connect4" href="games/connect4.html">
+        <div class="game-card-top">
+          <div class="game-icon">🔴</div>
+          <div class="game-champ-slot"></div>
+        </div>
+        <div class="game-title">Connect Four</div>
+        <div class="game-desc">Drop discs into columns with seat locking, bot fill for open seats, and custom player colors.</div>
+        <div class="game-tags">2P • Seat Lock &amp; Bots</div>
+      </a>
+
+      <a class="game-card" data-game-key="dots" href="games/dots.html">
+        <div class="game-card-top">
+          <div class="game-icon">⬜</div>
+          <div class="game-champ-slot"></div>
+        </div>
+        <div class="game-title">Dots &amp; Boxes (9×9)</div>
+        <div class="game-desc">Claim edges on a 9×9 grid, box in territory, take bonus turns, and let bots fill open seats.</div>
+        <div class="game-tags">2P • 9×9 Territory Grid</div>
+      </a>
+
+      <a class="game-card" data-game-key="tictactoe" href="games/tictactoe.html">
+        <div class="game-card-top">
+          <div class="game-icon">❌</div>
+          <div class="game-champ-slot"></div>
+        </div>
+        <div class="game-title">Neon Tic-Tac-Toe</div>
+        <div class="game-desc">Classic 3-in-a-row or Infinite 3-Mark mode with X/O seat lock, bot fill, and custom color picks.</div>
+        <div class="game-tags">2P • Classic &amp; Infinite</div>
+      </a>
+
+      <a class="game-card" data-game-key="panic5" href="games/panic5.html">
+        <div class="game-card-top">
+          <div class="game-icon">⏱️</div>
+          <div class="game-champ-slot"></div>
+        </div>
+        <div class="game-title">5-Second Panic</div>
+        <div class="game-desc">Name three things before the 5-second buzzer hits with live synced prompts and hot-seat rotation.</div>
+        <div class="game-tags">Party • Fast Buzzer</div>
+      </a>
+
+      <a class="game-card" data-game-key="spy" href="games/spy.html">
+        <div class="game-card-top">
+          <div class="game-icon">🕵️</div>
+          <div class="game-champ-slot"></div>
+        </div>
+        <div class="game-title">Who's the Spy?</div>
+        <div class="game-desc">Private phone cards reveal the secret word to civilians while the Spy bluffs and tries to guess it.</div>
+        <div class="game-tags">Party • Secret Roles</div>
+      </a>
+
+      <a class="game-card" data-game-key="spectrum" href="games/spectrum.html">
+        <div class="game-card-top">
+          <div class="game-icon">🏁</div>
+          <div class="game-champ-slot"></div>
+        </div>
+        <div class="game-title">Stick Kart Racer</div>
+        <div class="game-desc">Stick-figure drivers, seat locking, color picks, bot fill, track physics, and power-ups.</div>
+        <div class="game-tags">Up to 4P • HD Stick Figures</div>
+      </a>
+
+      <a class="game-card" data-game-key="hangman" href="games/hangman.html">
+        <div class="game-card-top">
+          <div class="game-icon">🪢</div>
+          <div class="game-champ-slot"></div>
+        </div>
+        <div class="game-title">Hangman</div>
+        <div class="game-desc">Guess letters with category hints, custom secret words, and keyboard or tap keypad play.</div>
+        <div class="game-tags">Party • Word &amp; Hint</div>
+      </a>
+
+      <a class="game-card" data-game-key="uno" href="games/uno.html">
+        <div class="game-card-top">
+          <div class="game-icon">🃏</div>
+          <div class="game-champ-slot"></div>
+        </div>
+        <div class="game-title">Color Clash Cards</div>
+        <div class="game-desc">Match colors, numbers, or action cards—and drop Wilds to clear your hand first.</div>
+        <div class="game-tags">Up to 4P • Cards &amp; Bots</div>
+      </a>
+
+      <a class="game-card" data-game-key="monopoly" href="games/monopoly.html">
+        <div class="game-card-top">
+          <div class="game-icon">🎩</div>
+          <div class="game-champ-slot"></div>
+        </div>
+        <div class="game-title">Property Tycoon</div>
+        <div class="game-desc">Roll the dice, buy properties, upgrade buildings, and collect rent around the block.</div>
+        <div class="game-tags">Up to 4P • Board &amp; Bots</div>
+      </a>
+
+      <a class="game-card" data-game-key="rps" href="games/rps.html">
+        <div class="game-card-top">
+          <div class="game-icon">✊✋✌️</div>
+          <div class="game-champ-slot"></div>
+        </div>
+        <div class="game-title">Rock-Paper-Scissors Showdown</div>
+        <div class="game-desc">First to 3 points with a 1× per-match 2× Double Down boost, live seats, and bots.</div>
+        <div class="game-tags">2P • Quick Mind Game</div>
+      </a>
+
+      <a class="game-card" data-game-key="yahtzee" href="games/yahtzee.html">
+        <div class="game-card-top">
+          <div class="game-icon">🎲</div>
+          <div class="game-champ-slot"></div>
+        </div>
+        <div class="game-title">Yahtzee</div>
+        <div class="game-desc">Roll five dice, hold keepers, chase straights and Yahtzees, and play solo, with bots, or in room sync.</div>
+        <div class="game-tags">Up to 4P • Dice &amp; Scorecard</div>
+      </a>
+
+      <a class="game-card" data-game-key="chess" href="games/chess.html">
+        <div class="game-card-top">
+          <div class="game-icon">♟️</div>
+          <div class="game-champ-slot"></div>
+        </div>
+        <div class="game-title">Chess</div>
+        <div class="game-desc">Outsmart your opponent across 64 squares with castling, en passant, promotion, checkmate, and bot play.</div>
+        <div class="game-tags">2P • Strategy &amp; Bot</div>
+      </a>
+
+      <a class="game-card" data-game-key="checkers" href="games/checkers.html">
+        <div class="game-card-top">
+          <div class="game-icon">🔴⚫</div>
+          <div class="game-champ-slot"></div>
+        </div>
+        <div class="game-title">Checkers</div>
+        <div class="game-desc">Jump across diagonal squares, chain multi-captures, crown kings, and play head-to-head or vs a bot.</div>
+        <div class="game-tags">2P • Jumps &amp; Kings</div>
+      </a>
+
+      <a class="game-card" data-game-key="mancala" href="games/mancala.html">
+        <div class="game-card-top">
+          <div class="game-icon">🫘</div>
+          <div class="game-champ-slot"></div>
+        </div>
+        <div class="game-title">Mancala</div>
+        <div class="game-desc">Sow seeds around the board, earn bonus turns in your store, capture on empty pits, and beat the bot.</div>
+        <div class="game-tags">2P • Seeds &amp; Captures</div>
+      </a>
+
+      <a class="game-card" data-game-key="hp-life" href="games/hp-life_2.html">
+        <div class="game-card-top">
+          <div class="game-icon">⚡</div>
+          <div class="game-champ-slot"></div>
+        </div>
+        <div class="game-title">Wizarding Life</div>
+        <div class="game-desc">Pick your Hogwarts House, spin the wand dial, draw wizarding cards, and earn retirement odd/even spin bonuses.</div>
+        <div class="game-tags">4P Seats • Harry Potter Life &amp; Bots</div>
+      </a>
+
+      <a class="game-card" data-game-key="bingo" href="games/bingo.html">
+        <div class="game-card-top">
+          <div class="game-icon">🎱</div>
+          <div class="game-champ-slot"></div>
+        </div>
+        <div class="game-title">Bingo</div>
+        <div class="game-desc">Draw 1–75 balls on the caller board, tap your 5×5 card, and race for 5-in-a-row, 4 corners, or blackout.</div>
+        <div class="game-tags">4P Seats • Caller &amp; Auto-Daub</div>
+      </a>
+
+      <div class="game-card under-construction" data-game-key="chinese-checkers" aria-disabled="true">
+        <div class="game-card-top">
+          <div class="game-icon">🚧</div>
+          <span class="construction-badge">Under Construction</span>
+        </div>
+        <div class="game-title">Chinese Checkers</div>
+        <div class="game-desc">Paused while star-board geometry and jump mechanics are being rebuilt. Check back soon!</div>
+        <div class="game-tags">Coming Soon • Board Rebuild</div>
+      </div>
+
+      <a class="game-card" data-game-key="scattergories" href="games/scattergories.html">
+        <div class="game-card-top">
+          <div class="game-icon">🎲</div>
+          <div class="game-champ-slot"></div>
+        </div>
+        <div class="game-title">Scattergories</div>
+        <div class="game-desc">Roll a starting letter, beat the clock across 8 categories, and score unique answers while duplicates cancel out.</div>
+        <div class="game-tags">4P Seats • Timed Categories &amp; Bots</div>
+      </a>
+
+      <a class="game-card" data-game-key="starts-with-ends-with" href="games/starts-with-ends-with.html">
+        <div class="game-card-top">
+          <div class="game-icon">🔤</div>
+          <div class="game-champ-slot"></div>
+        </div>
+        <div class="game-title">Starts With / Ends With</div>
+        <div class="game-desc">Chain words fast where each new word starts with the previous word's ending letter and builds streaks.</div>
+        <div class="game-tags">4P Seats • Word Chain &amp; Bots</div>
+      </a>
+
+      <a class="game-card" data-game-key="scrabble" href="games/scrabble.html">
+        <div class="game-card-top">
+          <div class="game-icon">🔠</div>
+          <div class="game-champ-slot"></div>
+        </div>
+        <div class="game-title">Scrabble</div>
+        <div class="game-desc">Place letter tiles onto a 15×15 bonus board, stack TW/DW/TL/DL multipliers, and draw from the tile bag.</div>
+        <div class="game-tags">4P Seats • 15×15 Board &amp; Bots</div>
+      </a>
+
+      <a class="game-card" data-game-key="guess-who" href="games/guess-who.html">
+        <div class="game-card-top">
+          <div class="game-icon">🕵️‍♂️</div>
+          <div class="game-champ-slot"></div>
+        </div>
+        <div class="game-title">Guess Who</div>
+        <div class="game-desc">Ask yes/no clue questions, flip down suspects on your 24-face grid, and make the final character guess.</div>
+        <div class="game-tags">4P Seats • 24 Suspects &amp; Clues</div>
+      </a>
+    </main>
+  </div>
+
+  <div id="name-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <form id="modal-name-form" class="modal-card">
+      <h2 id="modal-title">Enter Your Name to Join</h2>
+      <p class="subtitle" style="margin:0;">A name is required to enter room <strong id="modal-room-code">----</strong> and use the room chat.</p>
+      <input id="modal-name-input" class="name-input" style="width:100%;" type="text" maxlength="24" placeholder="Your name" required />
+      <div id="modal-error" class="error-msg">Please enter a name to continue.</div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+        <button id="modal-cancel-btn" class="btn" type="button">Cancel</button>
+        <button class="btn primary" type="submit">Join Room</button>
+      </div>
+    </form>
+  </div>
+
+  <script type="module">
+    const nameInputEl = document.getElementById("player-name-input");
+    const inputEl = document.getElementById("room-input");
+    const statusEl = document.getElementById("room-status");
+    const fbEl = document.getElementById("firebase-indicator");
+    const errorEl = document.getElementById("room-error");
+    const lobbyEl = document.getElementById("room-lobby");
+    const activePlayerLabelEl = document.getElementById("active-player-label");
+    const playersListEl = document.getElementById("players-list");
+    const chatBoxEl = document.getElementById("chat-box");
+    const chatFormEl = document.getElementById("chat-form");
+    const chatInputEl = document.getElementById("chat-input");
+    const passEl = document.getElementById("room-pass");
+    const passCodeEl = document.getElementById("room-pass-code");
+    const joinUrlEl = document.getElementById("room-join-url");
+    const qrCanvas = document.getElementById("qr-canvas");
+    const hostTvBtn = document.getElementById("host-tv-btn");
+    const copyLinkBtn = document.getElementById("copy-link-btn");
+    const arcadeSpotlightLinkEl = document.getElementById("arcade-spotlight-link");
+    const hubLocalRomCountEl = document.getElementById("hub-local-rom-count");
+
+    const tallyGameSelectEl = document.getElementById("tally-game-select");
+    const logResultFormEl = document.getElementById("log-result-form");
+    const tallyWinnerInputEl = document.getElementById("tally-winner-input");
+    const tallyLosersInputEl = document.getElementById("tally-losers-input");
+    const standingsTbodyEl = document.getElementById("standings-tbody");
+    const champsGridEl = document.getElementById("champs-grid");
+
+    const modalEl = document.getElementById("name-modal");
+    const modalFormEl = document.getElementById("modal-name-form");
+    const modalInputEl = document.getElementById("modal-name-input");
+    const modalRoomEl = document.getElementById("modal-room-code");
+    const modalErrorEl = document.getElementById("modal-error");
+    const modalCancelBtn = document.getElementById("modal-cancel-btn");
+
+    const GAME_CATALOG = Array.from(document.querySelectorAll("#games-grid .game-card")).map(card => ({
+      key: card.dataset.gameKey || card.querySelector(".game-title")?.textContent?.trim() || "game",
+      title: card.querySelector(".game-title")?.textContent?.trim() || "Game"
+    }));
+
+    function makeFghBeltBadge(holderLabel = "Open Title") {
+      return `
+        <span class="fgh-belt" title="FGH Championship Belt — ${holderLabel}">
+          <svg class="fgh-belt-svg" viewBox="0 0 88 44" aria-hidden="true">
+            <path d="M2,16 L20,14 L20,30 L2,28 Z" fill="#3b1808" stroke="#fbbf24" stroke-width="1.5" />
+            <path d="M86,16 L68,14 L68,30 L86,28 Z" fill="#3b1808" stroke="#fbbf24" stroke-width="1.5" />
+            <rect x="6" y="17" width="11" height="10" rx="2" fill="#eab308" stroke="#fef9c3" stroke-width="1" />
+            <rect x="71" y="17" width="11" height="10" rx="2" fill="#eab308" stroke="#fef9c3" stroke-width="1" />
+            <polygon points="22,9 34,4 44,10 54,4 66,9 70,22 66,35 44,40 22,35 18,22" fill="#f59e0b" stroke="#fef08a" stroke-width="2" />
+            <polygon points="26,12 44,8 62,12 65,22 62,32 44,36 26,32 23,22" fill="#b45309" stroke="#fde047" stroke-width="1.2" />
+            <circle cx="44" cy="9.5" r="2" fill="#fef9c3" />
+            <text x="44" y="25.5" text-anchor="middle" fill="#fef9c3" font-size="11.5" font-weight="950" letter-spacing="0.8" font-family="system-ui, sans-serif">FGH</text>
+          </svg>
+          <span class="fgh-belt-text">FGH</span>
+        </span>
+      `;
+    }
+
+    function defaultTallyState() {
+      return {
+        players: {},
+        gameWins: {},
+        lastWinner: {},
+        updatedAt: Date.now()
+      };
+    }
+
+    let tallyState = defaultTallyState();
+
+    function tallyStorageKey(code) {
+      return `family_hub_tally_${code || "global"}`;
+    }
+
+    function loadTallyState(code) {
+      tallyState = defaultTallyState();
+      try {
+        const raw = localStorage.getItem(tallyStorageKey(code)) || localStorage.getItem("family_hub_tally_global");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            tallyState = {
+              players: parsed.players && typeof parsed.players === "object" ? parsed.players : {},
+              gameWins: parsed.gameWins && typeof parsed.gameWins === "object" ? parsed.gameWins : {},
+              lastWinner: parsed.lastWinner && typeof parsed.lastWinner === "object" ? parsed.lastWinner : {},
+              updatedAt: Number(parsed.updatedAt) || Date.now()
+            };
+          }
+        }
+      } catch (_) {}
+    }
+
+    function saveTallyState(pushRemote = true) {
+      tallyState.updatedAt = Date.now();
+      const key = tallyStorageKey(activeRoom);
+      try {
+        localStorage.setItem(key, JSON.stringify(tallyState));
+        localStorage.setItem("family_hub_tally_global", JSON.stringify(tallyState));
+      } catch (_) {}
+
+      if (pushRemote && activeRoom && fb && fb.isFirebaseConfigured && fb.db && typeof fb.ref === "function" && typeof fb.set === "function") {
+        fb.set(fb.ref(fb.db, `rooms/${activeRoom}/tally`), tallyState).catch(() => {});
+      }
+    }
+
+    function ensurePlayerStat(name) {
+      const clean = normalizeName(name);
+      if (!clean) return null;
+      if (!tallyState.players[clean]) {
+        tallyState.players[clean] = { wins: 0, losses: 0 };
+      }
+      return clean;
+    }
+
+    function getGameChampion(gameKey) {
+      const perGame = tallyState.gameWins[gameKey];
+      if (!perGame || typeof perGame !== "object") return null;
+
+      const recentName = tallyState.lastWinner[gameKey] || "";
+      let bestName = "";
+      let bestWins = 0;
+      for (const [pName, wCount] of Object.entries(perGame)) {
+        const n = Number(wCount) || 0;
+        if (n > bestWins || (n > 0 && n === bestWins && pName === recentName)) {
+          bestWins = n;
+          bestName = pName;
+        }
+      }
+      return bestName && bestWins > 0 ? { name: bestName, wins: bestWins } : null;
+    }
+
+    function renderTallyAndChampions() {
+      const entries = Object.entries(tallyState.players || {})
+        .map(([name, stat]) => {
+          const wins = Number(stat && stat.wins) || 0;
+          const losses = Number(stat && stat.losses) || 0;
+          const total = wins + losses;
+          const pct = total > 0 ? Math.round((wins / total) * 100) : 0;
+          return { name, wins, losses, total, pct };
+        })
+        .sort((a, b) => (b.wins - a.wins) || (b.pct - a.pct) || a.name.localeCompare(b.name));
+
+      standingsTbodyEl.innerHTML = "";
+      if (!entries.length) {
+        standingsTbodyEl.innerHTML = `<tr><td colspan="4" class="subtitle">No matches recorded yet. Log a winner above to start the tally.</td></tr>`;
+      } else {
+        entries.forEach((row, index) => {
+          const tr = document.createElement("tr");
+          const crown = index === 0 && row.wins > 0 ? " 👑" : "";
+          tr.innerHTML = `
+            <td><strong>${row.name}</strong>${crown}</td>
+            <td class="win-val">${row.wins}</td>
+            <td class="loss-val">${row.losses}</td>
+            <td>${row.pct}%</td>
+          `;
+          standingsTbodyEl.appendChild(tr);
+        });
+      }
+
+      champsGridEl.innerHTML = "";
+      GAME_CATALOG.forEach(g => {
+        const champ = getGameChampion(g.key);
+        const holderText = champ ? `${champ.name} (${champ.wins}W)` : "Open Title";
+        const item = document.createElement("div");
+        item.className = "champ-item";
+        item.innerHTML = `
+          <div class="champ-game" title="${g.title}">${g.title}</div>
+          <div class="champ-row">
+            <span class="champ-holder">${holderText}</span>
+            ${makeFghBeltBadge(holderText)}
+          </div>
+        `;
+        champsGridEl.appendChild(item);
+      });
+
+      document.querySelectorAll("#games-grid .game-card[data-game-key]").forEach(card => {
+        const slot = card.querySelector(".game-champ-slot");
+        if (!slot) return;
+        const key = card.dataset.gameKey;
+        const champ = getGameChampion(key);
+        const label = champ ? `${champ.name} (${champ.wins}W)` : "FGH Title";
+        slot.innerHTML = makeFghBeltBadge(label);
+      });
+    }
+
+    function refreshLocalRomCountBadge() {
+      if (!hubLocalRomCountEl || !("indexedDB" in window)) return;
+      const req = indexedDB.open("family_hub_local_roms_v1", 1);
+      req.onsuccess = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains("roms")) return;
+        const tx = db.transaction("roms", "readonly");
+        const countReq = tx.objectStore("roms").count();
+        countReq.onsuccess = () => {
+          const n = Number(countReq.result) || 0;
+          hubLocalRomCountEl.textContent = `${n} Local ROM${n === 1 ? "" : "s"} on Device`;
+        };
+      };
+    }
+
+    function populateGameSelect() {
+      tallyGameSelectEl.innerHTML = "";
+      GAME_CATALOG.forEach(g => {
+        const opt = document.createElement("option");
+        opt.value = g.key;
+        opt.textContent = g.title;
+        tallyGameSelectEl.appendChild(opt);
+      });
+    }
+
+    logResultFormEl.addEventListener("submit", e => {
+      e.preventDefault();
+      const gameKey = tallyGameSelectEl.value;
+      const winner = ensurePlayerStat(tallyWinnerInputEl.value);
+      if (!winner) {
+        tallyWinnerInputEl.focus();
+        return;
+      }
+
+      tallyState.players[winner].wins = (Number(tallyState.players[winner].wins) || 0) + 1;
+      if (!tallyState.gameWins[gameKey]) tallyState.gameWins[gameKey] = {};
+      tallyState.gameWins[gameKey][winner] = (Number(tallyState.gameWins[gameKey][winner]) || 0) + 1;
+      tallyState.lastWinner[gameKey] = winner;
+
+      const rawLosers = (tallyLosersInputEl.value || "")
+        .split(",")
+        .map(s => normalizeName(s))
+        .filter(n => n && n.toLowerCase() !== winner.toLowerCase());
+
+      rawLosers.forEach(loserName => {
+        const loser = ensurePlayerStat(loserName);
+        if (loser) {
+          tallyState.players[loser].losses = (Number(tallyState.players[loser].losses) || 0) + 1;
+        }
+      });
+
+      tallyLosersInputEl.value = "";
+      saveTallyState(true);
+      renderTallyAndChampions();
+    });
+
+    let fb = null;
+    let activeRoom = "";
+    let pendingRoomCode = "";
+    let roomMessages = [];
+    let roomPlayers = {};
+
+    let deviceId = "dev_local";
+    try {
+      deviceId = localStorage.getItem("family_hub_device_id") || ("dev_" + Math.random().toString(36).slice(2, 9));
+      localStorage.setItem("family_hub_device_id", deviceId);
+    } catch (_) {}
+
+    function normalizeCode(raw) {
+      return (raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+    }
+
+    function normalizeName(raw) {
+      return (raw || "").replace(/\s+/g, " ").trim().slice(0, 24);
+    }
+
+    function getSavedName() {
+      try { return normalizeName(localStorage.getItem("family_hub_player_name") || ""); } catch (_) { return ""; }
+    }
+
+    function saveName(name) {
+      try {
+        if (name) localStorage.setItem("family_hub_player_name", name);
+        else localStorage.removeItem("family_hub_player_name");
+      } catch (_) {}
+    }
+
+    function generateRoomCode(length = 4) {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let out = "";
+      for (let i = 0; i < length; i++) {
+        out += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return out;
+    }
+
+    function showNameError(msg = "Please enter your name before joining a room or chat.") {
+      errorEl.textContent = msg;
+      errorEl.classList.add("show");
+      nameInputEl.focus();
+    }
+
+    function clearNameError() {
+      errorEl.classList.remove("show");
+    }
+
+    function openNameModal(targetRoom) {
+      pendingRoomCode = normalizeCode(targetRoom);
+      modalRoomEl.textContent = pendingRoomCode || "----";
+      modalInputEl.value = getSavedName();
+      modalErrorEl.classList.remove("show");
+      modalEl.classList.add("open");
+      setTimeout(() => modalInputEl.focus(), 30);
+    }
+
+    function closeNameModal() {
+      pendingRoomCode = "";
+      modalEl.classList.remove("open");
+    }
+
+    modalCancelBtn.addEventListener("click", () => {
+      closeNameModal();
+      if (!activeRoom) {
+        inputEl.value = "";
+      }
+    });
+
+    modalFormEl.addEventListener("submit", e => {
+      e.preventDefault();
+      const cleanName = normalizeName(modalInputEl.value);
+      if (!cleanName) {
+        modalErrorEl.classList.add("show");
+        modalInputEl.focus();
+        return;
+      }
+      const target = pendingRoomCode;
+      nameInputEl.value = cleanName;
+      saveName(cleanName);
+      clearNameError();
+      closeNameModal();
+      applyRoom(target, cleanName);
+    });
+
+    function renderQrMatrix(canvas, text) {
+      const ctx = canvas.getContext("2d");
+      const size = canvas.width;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, size, size);
+
+      const grid = 25;
+      const margin = 2;
+      const total = grid + margin * 2;
+      const cell = Math.floor(size / total);
+      const offset = Math.floor((size - cell * total) / 2);
+
+      const matrix = Array.from({ length: grid }, () => Array(grid).fill(false));
+
+      function drawFinder(r0, c0) {
+        for (let r = -1; r <= 7; r++) {
+          for (let c = -1; c <= 7; c++) {
+            const rr = r0 + r;
+            const cc = c0 + c;
+            if (rr < 0 || rr >= grid || cc < 0 || cc >= grid) continue;
+            const onBorder = r === 0 || r === 6 || c === 0 || c === 6;
+            const onCenter = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+            matrix[rr][cc] = onBorder || onCenter;
+          }
+        }
+      }
+
+      drawFinder(0, 0);
+      drawFinder(0, grid - 7);
+      drawFinder(grid - 7, 0);
+
+      let hash = 2166136261;
+      for (let i = 0; i < text.length; i++) {
+        hash ^= text.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+
+      for (let r = 0; r < grid; r++) {
+        for (let c = 0; c < grid; c++) {
+          const inTopLeft = r < 8 && c < 8;
+          const inTopRight = r < 8 && c >= grid - 8;
+          const inBottomLeft = r >= grid - 8 && c < 8;
+          if (inTopLeft || inTopRight || inBottomLeft) continue;
+
+          hash ^= (r * 131 + c * 17 + text.charCodeAt(c % Math.max(1, text.length)));
+          hash = Math.imul(hash, 16777619);
+          matrix[r][c] = ((hash >>> ((r + c) % 24)) & 1) === 1;
+        }
+      }
+
+      ctx.fillStyle = "#0f172a";
+      for (let r = 0; r < grid; r++) {
+        for (let c = 0; c < grid; c++) {
+          if (matrix[r][c]) {
+            ctx.fillRect(
+              offset + (c + margin) * cell,
+              offset + (r + margin) * cell,
+              cell,
+              cell
+            );
+          }
+        }
+      }
+    }
+
+    function localRoomStorageKey(code, suffix) {
+      return `family_hub_room_${code}_${suffix}`;
+    }
+
+    function renderPlayersAndChat() {
+      if (!activeRoom) {
+        lobbyEl.classList.remove("active");
+        return;
+      }
+      lobbyEl.classList.add("active");
+      const currentName = normalizeName(nameInputEl.value) || getSavedName();
+      activePlayerLabelEl.textContent = currentName || "Guest";
+
+      const mergedPlayers = { ...roomPlayers };
+      if (currentName) {
+        mergedPlayers[deviceId] = { name: currentName, updatedAt: Date.now() };
+      }
+
+      const names = Object.values(mergedPlayers)
+        .map(p => (typeof p === "string" ? p : p && p.name))
+        .filter(Boolean);
+
+      playersListEl.innerHTML = "";
+      names.forEach(n => {
+        const chip = document.createElement("span");
+        chip.className = "player-chip";
+        chip.textContent = n;
+        playersListEl.appendChild(chip);
+      });
+
+      chatBoxEl.innerHTML = "";
+      if (!roomMessages.length) {
+        const empty = document.createElement("div");
+        empty.className = "subtitle";
+        empty.textContent = "No messages yet. Say hello to the room!";
+        chatBoxEl.appendChild(empty);
+      } else {
+        roomMessages.slice(-40).forEach(m => {
+          const row = document.createElement("div");
+          row.className = "chat-msg";
+          const sender = document.createElement("span");
+          sender.className = "chat-sender";
+          sender.textContent = (m.sender || "Player") + ":";
+          const body = document.createElement("span");
+          body.textContent = m.text || "";
+          row.appendChild(sender);
+          row.appendChild(body);
+          chatBoxEl.appendChild(row);
+        });
+        chatBoxEl.scrollTop = chatBoxEl.scrollHeight;
+      }
+    }
+
+    function loadLocalRoomData(code) {
+      roomPlayers = {};
+      roomMessages = [];
+      try {
+        const pRaw = localStorage.getItem(localRoomStorageKey(code, "players"));
+        if (pRaw) roomPlayers = JSON.parse(pRaw) || {};
+      } catch (_) {}
+      try {
+        const mRaw = localStorage.getItem(localRoomStorageKey(code, "chat"));
+        if (mRaw) roomMessages = JSON.parse(mRaw) || [];
+      } catch (_) {}
+    }
+
+    function saveLocalRoomData(code) {
+      try {
+        localStorage.setItem(localRoomStorageKey(code, "players"), JSON.stringify(roomPlayers));
+        localStorage.setItem(localRoomStorageKey(code, "chat"), JSON.stringify(roomMessages.slice(-60)));
+      } catch (_) {}
+    }
+
+    function syncPresenceToRoom(code, playerName) {
+      if (!code || !playerName) return;
+      roomPlayers[deviceId] = { name: playerName, updatedAt: Date.now() };
+      saveLocalRoomData(code);
+      if (fb && fb.isFirebaseConfigured && fb.db && typeof fb.ref === "function" && typeof fb.set === "function") {
+        fb.set(fb.ref(fb.db, `rooms/${code}/players/${deviceId}`), {
+          name: playerName,
+          updatedAt: Date.now()
+        }).catch(() => {});
+      }
+    }
+
+    function attachFirebaseRoomListeners(code) {
+      if (!fb || !fb.isFirebaseConfigured || !fb.db || typeof fb.ref !== "function" || typeof fb.onValue !== "function") {
+        return;
+      }
+      fb.onValue(fb.ref(fb.db, `rooms/${code}/players`), snap => {
+        roomPlayers = snap.val() || {};
+        renderPlayersAndChat();
+      });
+      fb.onValue(fb.ref(fb.db, `rooms/${code}/chat`), snap => {
+        const val = snap.val() || {};
+        roomMessages = Object.values(val).sort((a, b) => (a.ts || 0) - (b.ts || 0));
+        renderPlayersAndChat();
+      });
+      fb.onValue(fb.ref(fb.db, `rooms/${code}/tally`), snap => {
+        const val = snap.val();
+        if (val && typeof val === "object" && (Number(val.updatedAt) || 0) >= (Number(tallyState.updatedAt) || 0)) {
+          tallyState = {
+            players: val.players && typeof val.players === "object" ? val.players : {},
+            gameWins: val.gameWins && typeof val.gameWins === "object" ? val.gameWins : {},
+            lastWinner: val.lastWinner && typeof val.lastWinner === "object" ? val.lastWinner : {},
+            updatedAt: Number(val.updatedAt) || Date.now()
+          };
+          saveTallyState(false);
+          renderTallyAndChampions();
+        }
+      });
+    }
+
+    function updateRoomPass(clean, url) {
+      if (!clean) {
+        passEl.classList.remove("active");
+        passCodeEl.textContent = "----";
+        joinUrlEl.textContent = "";
+        return;
+      }
+      const shareUrl = url.toString();
+      passEl.classList.add("active");
+      passCodeEl.textContent = clean;
+      joinUrlEl.textContent = shareUrl;
+      renderQrMatrix(qrCanvas, shareUrl);
+    }
+
+    function updateSyncIndicator(clean) {
+      const hasFb = Boolean(fb && fb.isFirebaseConfigured && fb.db);
+      if (!hasFb) {
+        fbEl.textContent = clean
+          ? `Room ${clean} ready (Local / URL room sharing active)`
+          : "Local / Pass-and-Play Ready";
+        return;
+      }
+      fbEl.textContent = clean
+        ? `Room sync active for ${clean}`
+        : "Room sync idle (No room code)";
+    }
+
+    function syncGameCardLinks(clean, playerName) {
+      const qs = new URLSearchParams();
+      if (clean) qs.set("room", clean);
+      if (playerName) qs.set("name", playerName);
+      const query = qs.toString();
+
+      if (arcadeSpotlightLinkEl) {
+        const baseArcade = (arcadeSpotlightLinkEl.getAttribute("href") || "games/arcade.html").split("?")[0];
+        arcadeSpotlightLinkEl.setAttribute("href", query ? `${baseArcade}?${query}` : baseArcade);
+      }
+
+      document.querySelectorAll("#games-grid .game-card[href]").forEach(card => {
+        const baseHref = card.getAttribute("href").split("?")[0];
+        card.setAttribute("href", query ? `${baseHref}?${query}` : baseHref);
+      });
+    }
+
+    function applyRoom(code, explicitName = null) {
+      const clean = normalizeCode(code);
+      const playerName = normalizeName(explicitName !== null ? explicitName : nameInputEl.value);
+
+      if (clean && !playerName) {
+        showNameError();
+        return false;
+      }
+
+      clearNameError();
+      const url = new URL(window.location.href);
+
+      if (clean) {
+        activeRoom = clean;
+        saveName(playerName);
+        nameInputEl.value = playerName;
+        url.searchParams.set("room", clean);
+        try { localStorage.setItem("family_hub_room", clean); } catch (_) {}
+        statusEl.textContent = `Room ${clean} • ${playerName}`;
+        loadTallyState(clean);
+        loadLocalRoomData(clean);
+        syncPresenceToRoom(clean, playerName);
+        attachFirebaseRoomListeners(clean);
+      } else {
+        activeRoom = "";
+        url.searchParams.delete("room");
+        try { localStorage.removeItem("family_hub_room"); } catch (_) {}
+        statusEl.textContent = playerName ? `Local Mode • ${playerName}` : "Local Mode (No Room Code)";
+        loadTallyState("");
+      }
+
+      inputEl.value = clean;
+      try { window.history.replaceState({}, "", url.toString()); } catch (_) {}
+
+      syncGameCardLinks(clean, playerName);
+      updateRoomPass(clean, url);
+      updateSyncIndicator(clean);
+      renderPlayersAndChat();
+      renderTallyAndChampions();
+      return true;
+    }
+
+    nameInputEl.addEventListener("input", () => {
+      const cleanName = normalizeName(nameInputEl.value);
+      if (cleanName && !tallyWinnerInputEl.value) {
+        tallyWinnerInputEl.value = cleanName;
+      }
+      if (cleanName) {
+        clearNameError();
+        saveName(cleanName);
+        if (activeRoom) {
+          statusEl.textContent = `Room ${activeRoom} • ${cleanName}`;
+          syncPresenceToRoom(activeRoom, cleanName);
+          applyRoom(activeRoom, cleanName);
+        } else {
+          statusEl.textContent = `Local Mode • ${cleanName}`;
+          syncGameCardLinks("", cleanName);
+        }
+      } else {
+        syncGameCardLinks(activeRoom, "");
+      }
+    });
+
+    document.getElementById("set-room-btn").addEventListener("click", () => {
+      const code = normalizeCode(inputEl.value) || generateRoomCode(4);
+      const name = normalizeName(nameInputEl.value);
+      if (!name) {
+        openNameModal(code);
+        return;
+      }
+      applyRoom(code, name);
+    });
+
+    inputEl.addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        const code = normalizeCode(inputEl.value) || generateRoomCode(4);
+        const name = normalizeName(nameInputEl.value);
+        if (!name) {
+          openNameModal(code);
+          return;
+        }
+        applyRoom(code, name);
+      }
+    });
+
+    document.getElementById("random-room-btn").addEventListener("click", () => {
+      const code = generateRoomCode(4);
+      const name = normalizeName(nameInputEl.value);
+      if (!name) {
+        openNameModal(code);
+        return;
+      }
+      applyRoom(code, name);
+    });
+
+    document.getElementById("clear-room-btn").addEventListener("click", () => {
+      applyRoom("");
+    });
+
+    chatFormEl.addEventListener("submit", e => {
+      e.preventDefault();
+      if (!activeRoom) return;
+      const playerName = normalizeName(nameInputEl.value) || getSavedName();
+      if (!playerName) {
+        openNameModal(activeRoom);
+        return;
+      }
+      const text = (chatInputEl.value || "").trim();
+      if (!text) return;
+
+      const msg = {
+        sender: playerName,
+        senderId: deviceId,
+        text,
+        ts: Date.now()
+      };
+      roomMessages.push(msg);
+      saveLocalRoomData(activeRoom);
+      chatInputEl.value = "";
+      renderPlayersAndChat();
+
+      if (fb && fb.isFirebaseConfigured && fb.db && typeof fb.ref === "function" && typeof fb.push === "function") {
+        fb.push(fb.ref(fb.db, `rooms/${activeRoom}/chat`), msg).catch(() => {});
+      }
+    });
+
+    copyLinkBtn.addEventListener("click", async () => {
+      const text = joinUrlEl.textContent;
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        copyLinkBtn.textContent = "Copied!";
+        setTimeout(() => { copyLinkBtn.textContent = "Copy Join Link"; }, 1500);
+      } catch (_) {
+        copyLinkBtn.textContent = "Select link below";
+        setTimeout(() => { copyLinkBtn.textContent = "Copy Join Link"; }, 1500);
+      }
+    });
+
+    hostTvBtn.addEventListener("click", async () => {
+      document.body.classList.toggle("tv-mode");
+      const isTv = document.body.classList.contains("tv-mode");
+      hostTvBtn.textContent = isTv ? "📺 Exit TV Mode" : "📺 Host on TV";
+
+      if (!normalizeCode(inputEl.value)) {
+        const code = generateRoomCode(4);
+        const name = normalizeName(nameInputEl.value);
+        if (!name) {
+          openNameModal(code);
+        } else {
+          applyRoom(code, name);
+        }
+      }
+
+      try {
+        if (isTv && !document.fullscreenElement && document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen();
+        } else if (!isTv && document.fullscreenElement && document.exitFullscreen) {
+          await document.exitFullscreen();
+        }
+      } catch (_) {}
+    });
+
+    populateGameSelect();
+    loadTallyState("");
+
+    const params = new URLSearchParams(window.location.search);
+    const urlName = normalizeName(params.get("name"));
+    const savedName = urlName || getSavedName();
+    if (savedName) {
+      nameInputEl.value = savedName;
+      tallyWinnerInputEl.value = savedName;
+      saveName(savedName);
+    }
+
+    let initialRoom = normalizeCode(params.get("room"));
+    if (!initialRoom) {
+      try { initialRoom = normalizeCode(localStorage.getItem("family_hub_room")); } catch (_) {}
+    }
+
+    if (initialRoom) {
+      if (savedName) {
+        applyRoom(initialRoom, savedName);
+      } else {
+        inputEl.value = initialRoom;
+        openNameModal(initialRoom);
+      }
+    } else if (savedName) {
+      statusEl.textContent = `Local Mode • ${savedName}`;
+      syncGameCardLinks("", savedName);
+    }
+
+    renderTallyAndChampions();
+    refreshLocalRomCountBadge();
+
+    import("./firebase-config.js")
+      .then(mod => {
+        if (!mod) return;
+        fb = mod;
+        updateSyncIndicator(activeRoom);
+        if (activeRoom && normalizeName(nameInputEl.value)) {
+          syncPresenceToRoom(activeRoom, normalizeName(nameInputEl.value));
+          attachFirebaseRoomListeners(activeRoom);
+        }
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>
