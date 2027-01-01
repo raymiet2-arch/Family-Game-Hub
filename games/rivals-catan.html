@@ -12,7 +12,6 @@
       --panel-inner: rgba(23, 34, 56, 0.75);
       --border: rgba(251, 191, 36, 0.25);
       --amber: #fbbf24;
-      --amber-dim: rgba(251, 191, 36, 0.16);
       --cyan: #38bdf8;
       --lime: #34d399;
       --rose: #fb7185;
@@ -451,25 +450,47 @@
     .res-sym.grain  { background: var(--res-grain); color: #1e293b; text-shadow: none; }
     .res-sym.ore    { background: var(--res-ore); }
 
-    /* Staggered Principality Board */
+    /* 3x3 Principality Sections */
     .principality-board {
       background: rgba(24, 15, 8, 0.65);
       border: 1px solid rgba(251, 191, 36, 0.22);
       border-radius: 14px;
       padding: 10px;
-      overflow-x: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
 
-    .principality-grid {
+    .sections-row {
       display: grid;
-      grid-template-columns: repeat(5, minmax(126px, 1fr));
-      gap: 8px;
-      min-width: 640px;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 12px;
     }
 
-    .grid-spacer {
-      pointer-events: none;
-      min-height: 40px;
+    .section-3x3-wrap {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(251, 191, 36, 0.25);
+      border-radius: 14px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .section-3x3-title {
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--amber);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 2px;
+    }
+
+    .grid-3x3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
     }
 
     @keyframes diceRollPulse {
@@ -486,11 +507,6 @@
       display: flex;
       flex-direction: column;
       transition: transform 0.25s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .region-tile.adj-open {
-      border-color: rgba(52, 211, 153, 0.65);
-      box-shadow: 0 0 10px rgba(52, 211, 153, 0.22);
     }
 
     .region-tile.roll-changed {
@@ -603,14 +619,16 @@
       align-items: center;
       text-align: center;
       font-size: 0.72rem;
-      color: rgba(248, 250, 252, 0.62);
-      gap: 4px;
+      color: rgba(248, 250, 252, 0.65);
+      gap: 3px;
     }
 
-    .board-card-tile.adj-open-slot {
-      border: 1px dashed rgba(52, 211, 153, 0.7);
-      background: rgba(16, 185, 129, 0.09);
-      color: #a7f3d0;
+    .slot-type-hint {
+      font-size: 0.62rem;
+      font-weight: 800;
+      color: rgba(251, 191, 36, 0.78);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
     }
 
     .board-card-tile.filled {
@@ -629,8 +647,8 @@
     }
 
     .board-card-thumb {
-      width: 54px;
-      height: 54px;
+      width: 50px;
+      height: 50px;
       border-radius: 8px;
       object-fit: cover;
       object-position: center 20%;
@@ -639,12 +657,12 @@
 
     .board-card-title {
       font-weight: 900;
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       line-height: 1.15;
     }
 
     .board-card-sub {
-      font-size: 0.65rem;
+      font-size: 0.64rem;
       color: var(--ink-muted);
       line-height: 1.15;
     }
@@ -959,7 +977,7 @@
           <strong id="turn-label">Turn 1 • Seat 1</strong>
           <span id="prod-pill" class="pill">Prod: —</span>
           <span id="event-pill" class="pill">Event: —</span>
-          <span class="meta" style="font-weight:800;">Goal: 8 VP • Max 3/Region • Regions: Settlement-Adjacent Only</span>
+          <span class="meta" style="font-weight:800;">Goal: 8 VP • Max 3/Region • 3x3 Settlement Sections</span>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button id="roll-btn" class="btn primary" type="button">🎲 Roll Dice</button>
@@ -969,7 +987,7 @@
       </div>
       <div class="build-bar">
         <button id="build-road-btn" class="btn build-btn" type="button" disabled>🛣️ Road (1 Brick + 1 Lumber)</button>
-        <button id="build-settlement-btn" class="btn build-btn" type="button" disabled>🏘️ Settlement + 2 Adj. Regions (1 Brick + 1 Lumber + 1 Grain + 1 Wool)</button>
+        <button id="build-settlement-btn" class="btn build-btn" type="button" disabled>🏘️ Settlement + 3x3 Section (1 Brick + 1 Lumber + 1 Grain + 1 Wool)</button>
         <button id="build-city-btn" class="btn build-btn" type="button" disabled>🏰 City +2 VP (3 Ore + 2 Grain)</button>
       </div>
       <div class="deck-row">
@@ -1027,6 +1045,106 @@
       { id: "pasture",    name: "Pasture",    pip: 4, resource: "Wool",   resKey: "wool",   file: "pasture.png",    altFile: "pasture.jpg" },
       { id: "mountains",  name: "Mountains",  pip: 6, resource: "Ore",    resKey: "ore",    file: "mountains.png",  altFile: "mountains.jpg" }
     ];
+
+    /*
+      3x3 Section Slot Map (indices 0..8):
+      0: Top-Left     -> Region
+      1: Top-Middle   -> Building or Hero card
+      2: Top-Right    -> Region
+      3: Middle-Left  -> Road
+      4: Middle       -> Settlement or City
+      5: Middle-Right -> Road
+      6: Bottom-Left  -> Region
+      7: Bottom-Middle-> Building or Hero card
+      8: Bottom-Right -> Region
+    */
+    function createEmpty3x3Section(label, centerCard = null, initialRegions = {}) {
+      return {
+        label,
+        slots: {
+          topLeft:      initialRegions.topLeft || null,      // Region
+          topMiddle:    null,                                // Building or Hero
+          topRight:     initialRegions.topRight || null,     // Region
+          middleLeft:   null,                                // Road
+          center:       centerCard,                          // Settlement or City
+          middleRight:  null,                                // Road
+          bottomLeft:   initialRegions.bottomLeft || null,   // Region
+          bottomMiddle: null,                                // Building or Hero
+          bottomRight:  initialRegions.bottomRight || null   // Region
+        }
+      };
+    }
+
+    function createInitialSections() {
+      const s1 = createEmpty3x3Section(
+        "West 3x3 Section",
+        { type: "BUILDING", vp: 1, isSettlement: true, slug: "settlement", artEmoji: "🏘️", name: "Settlement", desc: "1 VP • Center Settlement" },
+        {
+          topLeft:    { ...STARTING_REGIONS_TEMPLATE[0], count: 1 }, // Forest
+          topRight:   { ...STARTING_REGIONS_TEMPLATE[1], count: 1 }, // Gold Field
+          bottomLeft: { ...STARTING_REGIONS_TEMPLATE[3], count: 1 }  // Hills
+        }
+      );
+      const s2 = createEmpty3x3Section(
+        "East 3x3 Section",
+        { type: "BUILDING", vp: 1, isSettlement: true, slug: "settlement", artEmoji: "🏘️", name: "Settlement", desc: "1 VP • Center Settlement" },
+        {
+          topLeft:     { ...STARTING_REGIONS_TEMPLATE[2], count: 1 }, // Fields
+          bottomLeft:  { ...STARTING_REGIONS_TEMPLATE[4], count: 1 }, // Pasture
+          bottomRight: { ...STARTING_REGIONS_TEMPLATE[5], count: 1 }  // Mountains
+        }
+      );
+      return [s1, s2];
+    }
+
+    function collectAllRegionsFromSections(pl) {
+      const list = [];
+      (pl.sections || []).forEach((sec, sIdx) => {
+        ["topLeft", "topRight", "bottomLeft", "bottomRight"].forEach(pos => {
+          const item = sec.slots && sec.slots[pos];
+          if (item && item.resKey) {
+            list.push({ ...item, _sectionIdx: sIdx, _pos: pos, _ref: item });
+          }
+        });
+      });
+      return list;
+    }
+
+    function getOpenRegionSlots(pl) {
+      const open = [];
+      (pl.sections || []).forEach((sec, sIdx) => {
+        ["topLeft", "topRight", "bottomLeft", "bottomRight"].forEach(pos => {
+          if (!sec.slots[pos]) {
+            open.push({ sectionIdx: sIdx, pos });
+          }
+        });
+      });
+      return open;
+    }
+
+    function getOpenBuildingHeroSlots(pl) {
+      const open = [];
+      (pl.sections || []).forEach((sec, sIdx) => {
+        ["topMiddle", "bottomMiddle"].forEach(pos => {
+          if (!sec.slots[pos]) {
+            open.push({ sectionIdx: sIdx, pos });
+          }
+        });
+      });
+      return open;
+    }
+
+    function getOpenRoadSlots(pl) {
+      const open = [];
+      (pl.sections || []).forEach((sec, sIdx) => {
+        ["middleLeft", "middleRight"].forEach(pos => {
+          if (!sec.slots[pos]) {
+            open.push({ sectionIdx: sIdx, pos });
+          }
+        });
+      });
+      return open;
+    }
 
     const EVENT_DIE_FACES = [
       {
@@ -1087,39 +1205,39 @@
     };
 
     const CARD_CATALOG = [
-      { id: "alchemists-lab",        slug: "alchemists-lab",        artEmoji: "🧪", type: "BUILDING", vp: 1, name: "Alchemist's Lab",        story: "Bubbling glass flasks and brass scales hum late into the night.",            desc: "1x • Convert 1 resource on a region into 1 Ore or 1 Brick.",              cost: { ore: 1, grain: 1 }, gain: { ore: 1 } },
-      { id: "watchtower",            slug: "watchtower",            artEmoji: "🏰", type: "BUILDING", vp: 1, name: "Watchtower",            story: "Sentries scan the horizon from high stone battlements.",                   desc: "Adjacent regions resist raids and surprise attacks.",                     cost: { brick: 1, lumber: 1 } },
-      { id: "granary",               slug: "granary",               artEmoji: "🌾", type: "BUILDING", vp: 1, name: "Granary",               story: "Golden sheaves stack high inside timber barns after harvest.",             desc: "1x • Expands grain storage and grants +1 Grain.",                         cost: { grain: 2, lumber: 1 }, gain: { grain: 1 } },
-      { id: "smugglers-cove",        slug: "smugglers-cove",        artEmoji: "🏴‍☠️", type: "BUILDING", vp: 1, name: "Smuggler's Cove",        story: "Lanterns flicker inside hidden sea caves where contraband slips ashore.",    desc: "1x • Steal 1 random resource from your rival on play.",                   cost: { lumber: 1, wool: 1 }, steal: 1 },
-      { id: "clocktower",            slug: "clocktower",            artEmoji: "🕰️", type: "BUILDING", vp: 1, name: "Clocktower",            story: "Interlocking gears chime the hour above crowded rooftops.",                 desc: "1x • Triggers a bonus resource roll on play.",                            cost: { ore: 2, brick: 1 }, bonusRoll: true },
-      { id: "cartographers-guild",   slug: "cartographers-guild",   artEmoji: "🗺️", type: "BUILDING", vp: 1, name: "Cartographer's Guild",   story: "Ink-stained parchment maps chart every cove, ridge, and river bend.",       desc: "1x • Draw 1 extra card on play.",                                         cost: { lumber: 1, grain: 1, wool: 1 }, draw: 1 },
-      { id: "tax-collectors-office", slug: "tax-collectors-office", artEmoji: "📜", type: "BUILDING", vp: 1, name: "Tax Collector's Office", story: "Ledgers balance beneath heavy oak doors as dues are tallied.",             desc: "1x • Collect +1 Grain and +1 Wool on play.",                              cost: { brick: 2, grain: 1 }, gain: { grain: 1, wool: 1 } },
-      { id: "stonecutters-yard",     slug: "stonecutters-yard",     artEmoji: "🧱", type: "REGION",   vp: 1, name: "Stonecutter's Yard",     story: "Wooden cranes hoist dressed blocks along the quarry wall.",               desc: "Placed adjacent to a settlement • Stores Brick on the card.",            cost: { brick: 1, ore: 1 }, store: "brick", cap: 3 },
-      { id: "foresters-lodge",       slug: "foresters-lodge",       artEmoji: "🌲", type: "REGION",   vp: 1, name: "Forester's Lodge",       story: "Smoke curls from a woodland cabin surrounded by stacked timber.",         desc: "Placed adjacent to a settlement • Stores Lumber on the card.",          cost: { lumber: 1, grain: 1 }, store: "lumber", cap: 3 },
-      { id: "shepherds-fold",        slug: "shepherds-fold",        artEmoji: "🐑", type: "REGION",   vp: 1, name: "Shepherd's Fold",        story: "Woolly flocks graze peacefully inside stone-walled pastures.",             desc: "Placed adjacent to a settlement • Stores Wool on the card.",            cost: { wool: 1, lumber: 1 }, store: "wool", cap: 3 },
-      { id: "royal-mint",            slug: "royal-mint",            artEmoji: "🪙", type: "BUILDING", vp: 2, name: "Royal Mint",            story: "Heavy iron dies stamp gleaming coins in the vaulted hall.",               desc: "2 VP • Generates +1 Grain and +1 Ore on play.",                           cost: { ore: 2, grain: 2 }, gain: { grain: 1, ore: 1 } },
-      { id: "apothecary",            slug: "apothecary",            artEmoji: "🌿", type: "BUILDING", vp: 1, name: "Apothecary",            story: "Dried herbs hang from rafters above mortars and glass jars.",             desc: "Softens harsh event losses and grants +1 Wool.",                          cost: { grain: 1, wool: 1 }, gain: { wool: 1 } },
-      { id: "armory",                slug: "armory",                artEmoji: "🛡️", type: "BUILDING", vp: 2, name: "Armory",                story: "Polished blades, shields, and plate armor line the stone wall.",           desc: "2 VP • Fortifies your principality.",                                     cost: { ore: 2, lumber: 1 } },
-      { id: "grand-bazaar",          slug: "grand-bazaar",          artEmoji: "🏪", type: "BUILDING", vp: 1, name: "Grand Bazaar",          story: "Colorful canopies stretch down a bustling market lane.",                  desc: "1 VP • +1 Grain and draw 1 card on play.",                                cost: { brick: 1, grain: 1, wool: 1 }, gain: { grain: 1 }, draw: 1 },
-      { id: "lighthouse",            slug: "lighthouse",            artEmoji: "🚨", type: "BUILDING", vp: 1, name: "Lighthouse",            story: "A guiding beam cuts through coastal mist for incoming ships.",             desc: "1 VP • Improves trade efficiency (+1 Lumber).",                           cost: { brick: 2, ore: 1, lumber: 1 }, gain: { lumber: 1 } },
-      { id: "diplomats-villa",       slug: "diplomats-villa",       artEmoji: "🏛️", type: "BUILDING", vp: 1, name: "Diplomat's Villa",       story: "Courtyard fountains and banners host delicate truces and pacts.",          desc: "1 VP • Raises rival costs and draws 1 card.",                             cost: { brick: 1, wool: 1, grain: 2 }, draw: 1 },
-      { id: "foundry-district",      slug: "foundry-district",      artEmoji: "🔥", type: "BUILDING", vp: 2, name: "Foundry District",      story: "Molten metal pours from twin blast furnaces into casting troughs.",       desc: "2 VP • Grants +1 Ore on play.",                                           cost: { ore: 3, brick: 1 }, onPlayOre: 1 },
-      { id: "cathedral-of-catan",    slug: "cathedral-of-catan",    artEmoji: "⛪", type: "BUILDING", vp: 3, name: "Cathedral of Catan",    story: "Twin spires rise above the city square in sunlit stone.",                desc: "3 VP • Landmark building worth massive VP.",                              cost: { brick: 2, ore: 2, grain: 2 } },
+      { id: "alchemists-lab",        slug: "alchemists-lab",        artEmoji: "🧪", type: "BUILDING", vp: 1, name: "Alchemist's Lab",        story: "Bubbling glass flasks and brass scales hum late into the night.",            desc: "Top/Bottom Middle • Grants +1 Ore on play.",                              cost: { ore: 1, grain: 1 }, gain: { ore: 1 } },
+      { id: "watchtower",            slug: "watchtower",            artEmoji: "🏰", type: "BUILDING", vp: 1, name: "Watchtower",            story: "Sentries scan the horizon from high stone battlements.",                   desc: "Top/Bottom Middle • Adjacent regions resist raids and surprise attacks.",   cost: { brick: 1, lumber: 1 } },
+      { id: "granary",               slug: "granary",               artEmoji: "🌾", type: "BUILDING", vp: 1, name: "Granary",               story: "Golden sheaves stack high inside timber barns after harvest.",             desc: "Top/Bottom Middle • Grants +1 Grain on play.",                            cost: { grain: 2, lumber: 1 }, gain: { grain: 1 } },
+      { id: "smugglers-cove",        slug: "smugglers-cove",        artEmoji: "🏴‍☠️", type: "BUILDING", vp: 1, name: "Smuggler's Cove",        story: "Lanterns flicker inside hidden sea caves where contraband slips ashore.",    desc: "Top/Bottom Middle • Steals 1 random resource from your rival.",          cost: { lumber: 1, wool: 1 }, steal: 1 },
+      { id: "clocktower",            slug: "clocktower",            artEmoji: "🕰️", type: "BUILDING", vp: 1, name: "Clocktower",            story: "Interlocking gears chime the hour above crowded rooftops.",                 desc: "Top/Bottom Middle • Triggers a bonus resource roll on play.",             cost: { ore: 2, brick: 1 }, bonusRoll: true },
+      { id: "cartographers-guild",   slug: "cartographers-guild",   artEmoji: "🗺️", type: "BUILDING", vp: 1, name: "Cartographer's Guild",   story: "Ink-stained parchment maps chart every cove, ridge, and river bend.",       desc: "Top/Bottom Middle • Draws 1 extra card on play.",                         cost: { lumber: 1, grain: 1, wool: 1 }, draw: 1 },
+      { id: "tax-collectors-office", slug: "tax-collectors-office", artEmoji: "📜", type: "BUILDING", vp: 1, name: "Tax Collector's Office", story: "Ledgers balance beneath heavy oak doors as dues are tallied.",             desc: "Top/Bottom Middle • Collects +1 Grain and +1 Wool on play.",             cost: { brick: 2, grain: 1 }, gain: { grain: 1, wool: 1 } },
+      { id: "stonecutters-yard",     slug: "stonecutters-yard",     artEmoji: "🧱", type: "REGION",   vp: 1, name: "Stonecutter's Yard",     story: "Wooden cranes hoist dressed blocks along the quarry wall.",               desc: "Corner Region Slot • Stores Brick on the card.",                         cost: { brick: 1, ore: 1 }, store: "brick", cap: 3 },
+      { id: "foresters-lodge",       slug: "foresters-lodge",       artEmoji: "🌲", type: "REGION",   vp: 1, name: "Forester's Lodge",       story: "Smoke curls from a woodland cabin surrounded by stacked timber.",         desc: "Corner Region Slot • Stores Lumber on the card.",                       cost: { lumber: 1, grain: 1 }, store: "lumber", cap: 3 },
+      { id: "shepherds-fold",        slug: "shepherds-fold",        artEmoji: "🐑", type: "REGION",   vp: 1, name: "Shepherd's Fold",        story: "Woolly flocks graze peacefully inside stone-walled pastures.",             desc: "Corner Region Slot • Stores Wool on the card.",                         cost: { wool: 1, lumber: 1 }, store: "wool", cap: 3 },
+      { id: "royal-mint",            slug: "royal-mint",            artEmoji: "🪙", type: "BUILDING", vp: 2, name: "Royal Mint",            story: "Heavy iron dies stamp gleaming coins in the vaulted hall.",               desc: "Top/Bottom Middle • 2 VP • Generates +1 Grain and +1 Ore.",             cost: { ore: 2, grain: 2 }, gain: { grain: 1, ore: 1 } },
+      { id: "apothecary",            slug: "apothecary",            artEmoji: "🌿", type: "BUILDING", vp: 1, name: "Apothecary",            story: "Dried herbs hang from rafters above mortars and glass jars.",             desc: "Top/Bottom Middle • Grants +1 Wool on play.",                           cost: { grain: 1, wool: 1 }, gain: { wool: 1 } },
+      { id: "armory",                slug: "armory",                artEmoji: "🛡️", type: "BUILDING", vp: 2, name: "Armory",                story: "Polished blades, shields, and plate armor line the stone wall.",           desc: "Top/Bottom Middle • 2 VP • Fortifies your principality.",               cost: { ore: 2, lumber: 1 } },
+      { id: "grand-bazaar",          slug: "grand-bazaar",          artEmoji: "🏪", type: "BUILDING", vp: 1, name: "Grand Bazaar",          story: "Colorful canopies stretch down a bustling market lane.",                  desc: "Top/Bottom Middle • +1 Grain and draw 1 card on play.",                 cost: { brick: 1, grain: 1, wool: 1 }, gain: { grain: 1 }, draw: 1 },
+      { id: "lighthouse",            slug: "lighthouse",            artEmoji: "🚨", type: "BUILDING", vp: 1, name: "Lighthouse",            story: "A guiding beam cuts through coastal mist for incoming ships.",             desc: "Top/Bottom Middle • Improves trade efficiency (+1 Lumber).",            cost: { brick: 2, ore: 1, lumber: 1 }, gain: { lumber: 1 } },
+      { id: "diplomats-villa",       slug: "diplomats-villa",       artEmoji: "🏛️", type: "BUILDING", vp: 1, name: "Diplomat's Villa",       story: "Courtyard fountains and banners host delicate truces and pacts.",          desc: "Top/Bottom Middle • Draws 1 card on play.",                             cost: { brick: 1, wool: 1, grain: 2 }, draw: 1 },
+      { id: "foundry-district",      slug: "foundry-district",      artEmoji: "🔥", type: "BUILDING", vp: 2, name: "Foundry District",      story: "Molten metal pours from twin blast furnaces into casting troughs.",       desc: "Top/Bottom Middle • 2 VP • Grants +1 Ore on play.",                     cost: { ore: 3, brick: 1 }, onPlayOre: 1 },
+      { id: "cathedral-of-catan",    slug: "cathedral-of-catan",    artEmoji: "⛪", type: "BUILDING", vp: 3, name: "Cathedral of Catan",    story: "Twin spires rise above the city square in sunlit stone.",                desc: "Top/Bottom Middle • 3 VP Landmark building.",                         cost: { brick: 2, ore: 2, grain: 2 } },
 
-      { id: "roderick-the-bold",     slug: "roderick-the-bold",     artEmoji: "⚔️", type: "BUILDING", vp: 2, name: "Roderick the Bold",     story: "Dressed in crimson surcoat and steel, Roderick rallies the camp.",        desc: "2 VP Hero • Steals 1 rival resource on play.",                            cost: { ore: 1, grain: 1 }, steal: 1 },
-      { id: "elena-the-negotiator",  slug: "elena-the-negotiator",  artEmoji: "📜", type: "BUILDING", vp: 1, name: "Elena the Negotiator",  story: "With a sealed scroll in hand, Elena brokers deals across the square.",    desc: "1 VP Hero • Draw 1 extra card on play.",                                  cost: { wool: 1, grain: 1 }, draw: 1 },
-      { id: "garrick-stonefist",     slug: "garrick-stonefist",     artEmoji: "🔨", type: "BUILDING", vp: 3, name: "Garrick Stonefist",     story: "A colossal warhammer rests on Garrick's shoulder before the fortress.",    desc: "3 VP Hero • +1 Ore on play.",                                             cost: { ore: 2, brick: 1 }, onPlayOre: 1 },
-      { id: "lyra-swiftwind",        slug: "lyra-swiftwind",        artEmoji: "🏹", type: "BUILDING", vp: 1, name: "Lyra Swiftwind",        story: "Cloaked in forest green, Lyra moves silently beneath the canopy.",        desc: "1 VP Hero • Bonus resource roll on play.",                                cost: { lumber: 1, wool: 1 }, bonusRoll: true },
-      { id: "master-builder-orin",   slug: "master-builder-orin",   artEmoji: "📐", type: "BUILDING", vp: 1, name: "Master Builder Orin",   story: "Rolled blueprints and a mason's hammer guide every new wall.",           desc: "1 VP Hero • Builds +1 Road on play.",                                     cost: { brick: 1, lumber: 1, grain: 1 }, addRoad: 1 },
-      { id: "sister-theresa",        slug: "sister-theresa",        artEmoji: "🧺", type: "BUILDING", vp: 1, name: "Sister Theresa",        story: "Fresh loaves and garden greens fill her woven basket by the chapel.",      desc: "1 VP Hero • Grants +1 Grain and +1 Wool.",                                cost: { grain: 1, wool: 1 }, gain: { grain: 1, wool: 1 } },
-      { id: "vane-the-privateer",    slug: "vane-the-privateer",    artEmoji: "🏴", type: "BUILDING", vp: 1, name: "Vane the Privateer",    story: "Spyglass in hand on the quarterdeck, Vane eyes a glinting coin.",         desc: "1 VP Hero • Steals 1 resource from your rival.",                          cost: { ore: 1, lumber: 1 }, steal: 1 },
-      { id: "archmage-solon",        slug: "archmage-solon",        artEmoji: "🧙", type: "BUILDING", vp: 2, name: "Archmage Solon",        story: "Ancient tomes and a crystal staff guard arcane lore in the tower.",      desc: "2 VP Hero • Draws 1 card on play.",                                       cost: { ore: 1, grain: 2 }, draw: 1 },
-      { id: "swift-schooner",        slug: "swift-schooner",        artEmoji: "⛵", type: "BUILDING", vp: 1, name: "Swift Schooner",        story: "Billowing sails catch the sea breeze across open blue water.",            desc: "1 VP Ship • Grants +1 Wool and draws 1 card.",                            cost: { lumber: 1, wool: 1 }, gain: { wool: 1 }, draw: 1 },
-      { id: "ironclad-galleon",      slug: "ironclad-galleon",      artEmoji: "🚢", type: "BUILDING", vp: 1, name: "Ironclad Galleon",      story: "Dark sails and reinforced hull brave storm and cannon alike.",            desc: "1 VP Ship • Protected from rival action card removal.",                   cost: { lumber: 2, ore: 1 } },
-      { id: "treasure-brigantine",   slug: "treasure-brigantine",   artEmoji: "💰", type: "BUILDING", vp: 1, name: "Treasure Brigantine",   story: "Overflowing chests of gold wait along the sun-warmed pier.",             desc: "1 VP Ship • Triggers a bonus resource roll.",                             cost: { lumber: 1, grain: 1 }, bonusRoll: true },
-      { id: "spice-caravel",         slug: "spice-caravel",         artEmoji: "⚓", type: "BUILDING", vp: 1, name: "Spice Caravel",         story: "Striped sails arrive at the dock laden with crates and fragrant sacks.",  desc: "1 VP Ship • Grants +1 Grain and +1 Brick.",                               cost: { lumber: 1, grain: 1, wool: 1 }, gain: { grain: 1, brick: 1 } },
-      { id: "coastal-barge",         slug: "coastal-barge",         artEmoji: "🛶", type: "BUILDING", vp: 1, name: "Coastal Barge",         story: "A broad wooden barge ferries brick and grain along calm waterways.",      desc: "1 VP Ship • Grants +1 Brick and +1 Grain.",                               cost: { lumber: 1, brick: 1 }, gain: { brick: 1, grain: 1 } },
-      { id: "flagship-of-catan",     slug: "flagship-of-catan",     artEmoji: "👑", type: "BUILDING", vp: 2, name: "Flagship of Catan",     story: "Pennants fly high from the grandest vessel in the fleet.",                desc: "2 VP Ship • Draws 1 card and bonus resource roll.",                       cost: { lumber: 2, wool: 1, grain: 1 }, draw: 1, bonusRoll: true },
+      { id: "roderick-the-bold",     slug: "roderick-the-bold",     artEmoji: "⚔️", type: "BUILDING", vp: 2, name: "Roderick the Bold",     story: "Dressed in crimson surcoat and steel, Roderick rallies the camp.",        desc: "Top/Bottom Middle • 2 VP Hero • Steals 1 rival resource.",             cost: { ore: 1, grain: 1 }, steal: 1 },
+      { id: "elena-the-negotiator",  slug: "elena-the-negotiator",  artEmoji: "📜", type: "BUILDING", vp: 1, name: "Elena the Negotiator",  story: "With a sealed scroll in hand, Elena brokers deals across the square.",    desc: "Top/Bottom Middle • 1 VP Hero • Draw 1 extra card.",                   cost: { wool: 1, grain: 1 }, draw: 1 },
+      { id: "garrick-stonefist",     slug: "garrick-stonefist",     artEmoji: "🔨", type: "BUILDING", vp: 3, name: "Garrick Stonefist",     story: "A colossal warhammer rests on Garrick's shoulder before the fortress.",    desc: "Top/Bottom Middle • 3 VP Hero • +1 Ore on play.",                      cost: { ore: 2, brick: 1 }, onPlayOre: 1 },
+      { id: "lyra-swiftwind",        slug: "lyra-swiftwind",        artEmoji: "🏹", type: "BUILDING", vp: 1, name: "Lyra Swiftwind",        story: "Cloaked in forest green, Lyra moves silently beneath the canopy.",        desc: "Top/Bottom Middle • 1 VP Hero • Bonus resource roll.",                 cost: { lumber: 1, wool: 1 }, bonusRoll: true },
+      { id: "master-builder-orin",   slug: "master-builder-orin",   artEmoji: "📐", type: "BUILDING", vp: 1, name: "Master Builder Orin",   story: "Rolled blueprints and a mason's hammer guide every new wall.",           desc: "Top/Bottom Middle • 1 VP Hero • Builds +1 Road on play.",              cost: { brick: 1, lumber: 1, grain: 1 }, addRoad: 1 },
+      { id: "sister-theresa",        slug: "sister-theresa",        artEmoji: "🧺", type: "BUILDING", vp: 1, name: "Sister Theresa",        story: "Fresh loaves and garden greens fill her woven basket by the chapel.",      desc: "Top/Bottom Middle • 1 VP Hero • Grants +1 Grain and +1 Wool.",         cost: { grain: 1, wool: 1 }, gain: { grain: 1, wool: 1 } },
+      { id: "vane-the-privateer",    slug: "vane-the-privateer",    artEmoji: "🏴", type: "BUILDING", vp: 1, name: "Vane the Privateer",    story: "Spyglass in hand on the quarterdeck, Vane eyes a glinting coin.",         desc: "Top/Bottom Middle • 1 VP Hero • Steals 1 rival resource.",             cost: { ore: 1, lumber: 1 }, steal: 1 },
+      { id: "archmage-solon",        slug: "archmage-solon",        artEmoji: "🧙", type: "BUILDING", vp: 2, name: "Archmage Solon",        story: "Ancient tomes and a crystal staff guard arcane lore in the tower.",      desc: "Top/Bottom Middle • 2 VP Hero • Draws 1 card.",                        cost: { ore: 1, grain: 2 }, draw: 1 },
+      { id: "swift-schooner",        slug: "swift-schooner",        artEmoji: "⛵", type: "BUILDING", vp: 1, name: "Swift Schooner",        story: "Billowing sails catch the sea breeze across open blue water.",            desc: "Top/Bottom Middle • 1 VP Ship • Grants +1 Wool and draws 1 card.",     cost: { lumber: 1, wool: 1 }, gain: { wool: 1 }, draw: 1 },
+      { id: "ironclad-galleon",      slug: "ironclad-galleon",      artEmoji: "🚢", type: "BUILDING", vp: 1, name: "Ironclad Galleon",      story: "Dark sails and reinforced hull brave storm and cannon alike.",            desc: "Top/Bottom Middle • 1 VP Ship • Fortified hull.",                      cost: { lumber: 2, ore: 1 } },
+      { id: "treasure-brigantine",   slug: "treasure-brigantine",   artEmoji: "💰", type: "BUILDING", vp: 1, name: "Treasure Brigantine",   story: "Overflowing chests of gold wait along the sun-warmed pier.",             desc: "Top/Bottom Middle • 1 VP Ship • Bonus resource roll.",                 cost: { lumber: 1, grain: 1 }, bonusRoll: true },
+      { id: "spice-caravel",         slug: "spice-caravel",         artEmoji: "⚓", type: "BUILDING", vp: 1, name: "Spice Caravel",         story: "Striped sails arrive at the dock laden with crates and fragrant sacks.",  desc: "Top/Bottom Middle • 1 VP Ship • Grants +1 Grain and +1 Brick.",        cost: { lumber: 1, grain: 1, wool: 1 }, gain: { grain: 1, brick: 1 } },
+      { id: "coastal-barge",         slug: "coastal-barge",         artEmoji: "🛶", type: "BUILDING", vp: 1, name: "Coastal Barge",         story: "A broad wooden barge ferries brick and grain along calm waterways.",      desc: "Top/Bottom Middle • 1 VP Ship • Grants +1 Brick and +1 Grain.",        cost: { lumber: 1, brick: 1 }, gain: { brick: 1, grain: 1 } },
+      { id: "flagship-of-catan",     slug: "flagship-of-catan",     artEmoji: "👑", type: "BUILDING", vp: 2, name: "Flagship of Catan",     story: "Pennants fly high from the grandest vessel in the fleet.",                desc: "Top/Bottom Middle • 2 VP Ship • Draws 1 card and bonus roll.",        cost: { lumber: 2, wool: 1, grain: 1 }, draw: 1, bonusRoll: true },
 
       { id: "sabotage",              slug: "sabotage",              artEmoji: "🔦", type: "ACTION",   vp: 0, name: "Sabotage",              story: "Under moonlit eaves, a hooded figure pries loose timber and beams.",      desc: "Steals 1 resource from your rival.",                                      cost: { ore: 1, lumber: 1 }, steal: 1 },
       { id: "border-skirmish",       slug: "border-skirmish",       artEmoji: "⚔️", type: "ACTION",   vp: 0, name: "Border Skirmish",       story: "Spears and shields clash along the disputed frontier ridge.",             desc: "Steals up to 2 resources from your rival.",                               cost: { ore: 1, lumber: 1 }, steal: 2 },
@@ -1165,129 +1283,29 @@
       return pool;
     }
 
-    function makeRegions() {
-      return STARTING_REGIONS_TEMPLATE.map((r, idx) => ({ ...r, count: 1, gridIndex: [0, 2, 4, 10, 11, 13][idx] }));
-    }
-
-    /* Staggered 3x5 Grid Settlement Adjacency Logic */
-    const GRID_COLS = 5;
-    const GRID_ROWS = 3;
-
-    function getSettlementGridIndices(pl) {
-      const indices = new Set();
-      const s = pl.slots || {};
-      // Base staggered settlement positions: westSettlement -> index 6 (row 1, col 1), eastSettlement -> index 8 (row 1, col 3)
-      if (s.westSettlement) indices.add(6);
-      if (s.eastSettlement) indices.add(8);
-      // Any additional settlement placed in westBot (index 3) or eastBot (index 12)
-      if (s.westBot && s.westBot.isSettlement) indices.add(3);
-      if (s.eastBot && s.eastBot.isSettlement) indices.add(12);
-      return indices;
-    }
-
-    function getAdjacentIndices(idx) {
-      const r = Math.floor(idx / GRID_COLS);
-      const c = idx % GRID_COLS;
-      const adj = [];
-      const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
-      for (const [dr, dc] of dirs) {
-        const nr = r + dr;
-        const nc = c + dc;
-        if (nr >= 0 && nr < GRID_ROWS && nc >= 0 && nc < GRID_COLS) {
-          adj.push(nr * GRID_COLS + nc);
-        }
-      }
-      return adj;
-    }
-
-    // Slot-backed cells on the 3x5 board
-    const SLOT_CELL_MAP = {
-      1: "westRegion",
-      3: "westBot",
-      6: "westSettlement",
-      8: "eastSettlement",
-      9: "eastRegion",
-      12: "eastBot"
-    };
-
-    function getOpenSettlementAdjacentTargets(pl) {
-      const settlementIndices = getSettlementGridIndices(pl);
-      const occupiedRegionIndices = new Set(
-        (pl.regions || []).map((r, i) => typeof r.gridIndex === "number" ? r.gridIndex : i)
-      );
-      const candidates = new Set();
-      settlementIndices.forEach(sIdx => {
-        getAdjacentIndices(sIdx).forEach(aIdx => {
-          // Road is at index 7 (row 1, col 2)
-          if (aIdx === 7) return;
-          if (occupiedRegionIndices.has(aIdx)) return;
-          const slotKey = SLOT_CELL_MAP[aIdx];
-          if (slotKey && pl.slots && pl.slots[slotKey]) return;
-          candidates.add(aIdx);
-        });
-      });
-      return Array.from(candidates);
-    }
-
-    function placeRegionAdjacentToSettlement(pl, regionObj) {
-      const openTargets = getOpenSettlementAdjacentTargets(pl);
-      if (!openTargets.length) {
-        return { placed: false, reason: "no open slot adjacent to any settlement" };
-      }
-      const chosenIdx = openTargets[0];
-      const slotKey = SLOT_CELL_MAP[chosenIdx];
-      const placedRegion = {
-        ...regionObj,
-        gridIndex: chosenIdx,
-        count: Math.min(3, Math.max(0, Number(regionObj.count) || 0))
-      };
-
-      if (slotKey) {
-        pl.slots[slotKey] = {
-          ...placedRegion,
-          type: "REGION",
-          vp: placedRegion.vp || 1,
-          isRegionTile: true,
-          slug: placedRegion.slug || placedRegion.id,
-          desc: `${placedRegion.resource} (#${placedRegion.pip}) • Adjacent to settlement`
-        };
-      }
-      pl.regions = [...(pl.regions || []), placedRegion];
-      syncResFromRegions(pl);
-      return { placed: true, gridIndex: chosenIdx, region: placedRegion };
-    }
-
-    function syncResFromRegions(pl) {
+    function syncResFromSections(pl) {
       const totals = { brick: 0, lumber: 0, wool: 0, grain: 0, ore: 0 };
-      (pl.regions || []).forEach(reg => {
+      collectAllRegionsFromSections(pl).forEach(reg => {
         const key = reg.resKey || RESOURCE_META[reg.resource?.toLowerCase()]?.resKey || "grain";
         totals[key] = (totals[key] || 0) + (reg.count || 0);
       });
       pl.res = totals;
     }
 
-    function getResourceAmount(pl, reg) {
-      const key = reg.resKey || RESOURCE_META[reg.resource?.toLowerCase()]?.resKey || "grain";
-      if (pl && pl.res && typeof pl.res[key] === "number") {
-        return pl.res[key];
-      }
-      return reg.count || 0;
-    }
-
     function addToRegion(pl, regionObj, delta) {
       if (!regionObj) return 0;
       const before = regionObj.count || 0;
       regionObj.count = Math.min(3, Math.max(0, before + delta));
-      syncResFromRegions(pl);
+      syncResFromSections(pl);
       return regionObj.count - before;
     }
 
     function addResourceToPlayer(pl, resKey, amount) {
       let rem = amount;
-      const matching = (pl.regions || []).filter(r => r.resKey === resKey);
+      const matching = collectAllRegionsFromSections(pl).filter(r => r.resKey === resKey);
       for (const reg of matching) {
         if (rem <= 0) break;
-        const added = addToRegion(pl, reg, rem);
+        const added = addToRegion(pl, reg._ref, rem);
         rem -= added;
       }
       if (rem > 0) {
@@ -1297,14 +1315,14 @@
 
     function spendResourceFromPlayer(pl, resKey, amount) {
       let rem = amount;
-      const matching = (pl.regions || []).filter(r => r.resKey === resKey).sort((a, b) => b.count - a.count);
+      const matching = collectAllRegionsFromSections(pl).filter(r => r.resKey === resKey).sort((a, b) => b.count - a.count);
       for (const reg of matching) {
         if (rem <= 0) break;
         const take = Math.min(reg.count, rem);
-        reg.count -= take;
+        reg._ref.count -= take;
         rem -= take;
       }
-      syncResFromRegions(pl);
+      syncResFromSections(pl);
       if (rem > 0) {
         pl.res[resKey] = Math.max(0, (pl.res[resKey] || 0) - rem);
       }
@@ -1322,12 +1340,12 @@
       const changed = [];
       state.players.forEach(p => {
         const prev = beforeSnap[p.seat] || {};
-        (p.regions || []).forEach(reg => {
+        collectAllRegionsFromSections(p).forEach(reg => {
           const rk = reg.resKey;
           const resChanged = (prev[rk] || 0) !== ((p.res && p.res[rk]) || 0);
           const pipMatched = extraMatchedPip !== null && reg.pip === extraMatchedPip;
           if (resChanged || pipMatched) {
-            changed.push(`${p.seat}:${reg.id}`);
+            changed.push(`${p.seat}:${reg._sectionIdx}:${reg._pos}`);
           }
         });
       });
@@ -1450,7 +1468,7 @@
     applyHeader();
 
     function createPlayerState(seatNum, color, name = "", claimedBy = "", isBot = false, enabled = true) {
-      const regions = makeRegions();
+      const sections = createInitialSections();
       const pl = {
         seat: seatNum,
         enabled,
@@ -1458,21 +1476,12 @@
         isBot,
         name: name || `Seat ${seatNum}`,
         color,
-        regions,
+        sections,
         res: { brick: 1, lumber: 1, wool: 1, grain: 1, ore: 2 },
         roads: 1,
-        settlementVp: 2,
-        slots: {
-          westSettlement: { type: "BUILDING", vp: 1, isSettlement: true, slug: "settlement", artEmoji: "🏘️", name: "Settlement", desc: "1 VP • Principality settlement." },
-          eastSettlement: { type: "BUILDING", vp: 1, isSettlement: true, slug: "settlement", artEmoji: "🏘️", name: "Settlement", desc: "1 VP • Principality settlement." },
-          westRegion: null,
-          eastRegion: null,
-          westBot: null,
-          eastBot: null
-        },
         hand: []
       };
-      syncResFromRegions(pl);
+      syncResFromSections(pl);
       return pl;
     }
 
@@ -1525,23 +1534,25 @@
       if (!Array.isArray(list) || list.length !== 2) return freshState(false).players;
       return list.map((p, idx) => {
         const base = createPlayerState(idx + 1, DEFAULT_COLORS[idx]);
-        const regions = Array.isArray(p && p.regions) && p.regions.length > 0
-          ? p.regions.map((r, rIdx) => {
-              const tmpl = base.regions[rIdx % base.regions.length];
-              const cleanFile = (!r.file || r.file.endsWith(".jpg")) ? tmpl.file : r.file;
-              return { ...tmpl, ...r, file: cleanFile, altFile: tmpl.altFile, count: Math.min(3, Math.max(0, Number(r.count) || 0)) };
+        const sections = Array.isArray(p && p.sections) && p.sections.length > 0
+          ? p.sections.map((sec, sIdx) => {
+              const fallbackSec = base.sections[sIdx] || createEmpty3x3Section(`3x3 Section ${sIdx + 1}`);
+              return {
+                ...fallbackSec,
+                ...sec,
+                slots: { ...fallbackSec.slots, ...(sec && sec.slots ? sec.slots : {}) }
+              };
             })
-          : base.regions;
+          : base.sections;
         const merged = {
           ...base,
           ...p,
           seat: idx + 1,
           color: (p && p.color) || DEFAULT_COLORS[idx],
-          regions,
-          slots: { ...base.slots, ...(p && p.slots ? p.slots : {}) },
+          sections,
           hand: Array.isArray(p && p.hand) ? p.hand : base.hand
         };
-        syncResFromRegions(merged);
+        syncResFromSections(merged);
         return merged;
       });
     }
@@ -1563,9 +1574,11 @@
 
     function computeVp(pl) {
       let vp = 0;
-      for (const sl of Object.values(pl.slots || {})) {
-        if (sl && sl.vp) vp += sl.vp;
-      }
+      (pl.sections || []).forEach(sec => {
+        Object.values(sec.slots || {}).forEach(sl => {
+          if (sl && sl.vp) vp += sl.vp;
+        });
+      });
       vp += Math.floor((pl.roads || 0) / 2);
       return vp;
     }
@@ -1592,7 +1605,7 @@
     }
 
     function canBuildRoad(pl) {
-      return canAfford(pl, BUILD_COSTS.road);
+      return canAfford(pl, BUILD_COSTS.road) && getOpenRoadSlots(pl).length > 0;
     }
 
     function canBuildSettlement(pl) {
@@ -1601,9 +1614,7 @@
 
     function canUpgradeCity(pl) {
       if (!canAfford(pl, BUILD_COSTS.city)) return false;
-      const w = pl.slots?.westSettlement;
-      const e = pl.slots?.eastSettlement;
-      return (w && !w.isCity) || (e && !e.isCity);
+      return (pl.sections || []).some(sec => sec.slots?.center && !sec.slots.center.isCity);
     }
 
     function drawNewRegions(count) {
@@ -1621,11 +1632,23 @@
     function buildRoadAction() {
       const cur = state.players[state.turnIdx];
       if (!cur || !cur.enabled || state.phase !== "PLAY" || state.gameOver || !canBuildRoad(cur)) return;
+      const openRoads = getOpenRoadSlots(cur);
+      if (!openRoads.length) return;
+
       const beforeRes = snapshotAllPlayerRes();
       spendCost(cur, BUILD_COSTS.road);
+      const target = openRoads[0];
+      cur.sections[target.sectionIdx].slots[target.pos] = {
+        type: "ROAD",
+        vp: 0,
+        slug: "road",
+        artEmoji: "🛣️",
+        name: "Road",
+        desc: "Road connection"
+      };
       cur.roads = (cur.roads || 0) + 1;
       finalizeRegionChanges(beforeRes);
-      state.log = `${cur.name} built a Road (${cur.roads} total) for 1 Brick + 1 Lumber.`;
+      state.log = `${cur.name} built a Road in ${cur.sections[target.sectionIdx].label} (${cur.roads} total).`;
       checkWin(cur);
       saveAndRender();
     }
@@ -1637,47 +1660,23 @@
       spendCost(cur, BUILD_COSTS.settlement);
       cur.roads = Math.max(0, (cur.roads || 0) - 1);
 
-      const newSettlement = {
-        type: "BUILDING",
-        vp: 1,
-        isSettlement: true,
-        slug: "settlement",
-        artEmoji: "🏘️",
-        name: "Settlement",
-        desc: "1 VP • Expanded settlement."
-      };
+      const newSectionIdx = cur.sections.length;
+      const newSection = createEmpty3x3Section(
+        `3x3 Section ${newSectionIdx + 1}`,
+        { type: "BUILDING", vp: 1, isSettlement: true, slug: "settlement", artEmoji: "🏘️", name: "Settlement", desc: "1 VP • Center Settlement" }
+      );
 
-      if (!cur.slots.westSettlement) {
-        cur.slots.westSettlement = newSettlement;
-      } else if (!cur.slots.eastSettlement) {
-        cur.slots.eastSettlement = newSettlement;
-      } else if (!cur.slots.westBot) {
-        cur.slots.westBot = newSettlement;
-      } else {
-        cur.slots.eastBot = newSettlement;
-      }
-
-      const candidates = drawNewRegions(2);
-      const placedNames = [];
-      let blockedCount = 0;
-
-      for (const cand of candidates) {
-        const res = placeRegionAdjacentToSettlement(cur, cand);
-        if (res.placed) {
-          placedNames.push(`${res.region.name} (#${res.region.pip})`);
-        } else {
-          blockedCount += 1;
+      const drawnRegs = drawNewRegions(2);
+      const cornerOrder = ["topLeft", "topRight", "bottomLeft", "bottomRight"];
+      drawnRegs.forEach((reg, idx) => {
+        if (cornerOrder[idx]) {
+          newSection.slots[cornerOrder[idx]] = { ...reg, count: 0 };
         }
-      }
+      });
 
+      cur.sections.push(newSection);
       finalizeRegionChanges(beforeRes);
-      if (placedNames.length && blockedCount === 0) {
-        state.log = `${cur.name} built a Settlement (+1 VP) off a road and placed 2 settlement-adjacent regions: ${placedNames.join(" & ")}!`;
-      } else if (placedNames.length) {
-        state.log = `${cur.name} built a Settlement (+1 VP), placed ${placedNames.join(", ")} adjacent to a settlement, and skipped ${blockedCount} region (no settlement-adjacent slot left).`;
-      } else {
-        state.log = `${cur.name} built a Settlement (+1 VP), but no open slots adjacent to a settlement remained for new regions.`;
-      }
+      state.log = `${cur.name} built a Settlement (+1 VP) with a new 3x3 section and 2 regions!`;
       checkWin(cur);
       saveAndRender();
     }
@@ -1688,24 +1687,23 @@
       const beforeRes = snapshotAllPlayerRes();
       spendCost(cur, BUILD_COSTS.city);
 
-      const cityCard = {
-        type: "BUILDING",
-        vp: 2,
-        isCity: true,
-        slug: "city",
-        artEmoji: "🏰",
-        name: "City",
-        desc: "2 VP • Upgraded city."
-      };
-
-      if (cur.slots.westSettlement && !cur.slots.westSettlement.isCity) {
-        cur.slots.westSettlement = cityCard;
-      } else if (cur.slots.eastSettlement && !cur.slots.eastSettlement.isCity) {
-        cur.slots.eastSettlement = cityCard;
+      for (const sec of (cur.sections || [])) {
+        if (sec.slots?.center && !sec.slots.center.isCity) {
+          sec.slots.center = {
+            type: "BUILDING",
+            vp: 2,
+            isCity: true,
+            slug: "city",
+            artEmoji: "🏰",
+            name: "City",
+            desc: "2 VP • Upgraded City"
+          };
+          break;
+        }
       }
 
       finalizeRegionChanges(beforeRes);
-      state.log = `${cur.name} upgraded a Settlement into a City (+2 VP) for 3 Ore + 2 Grain!`;
+      state.log = `${cur.name} upgraded a center Settlement into a City (+2 VP)!`;
       checkWin(cur);
       saveAndRender();
     }
@@ -1753,18 +1751,19 @@
         const losses = [];
         state.players.forEach(p => {
           if (!p.enabled) return;
-          const tot = (p.regions || []).reduce((s, r) => s + (r.count || 0), 0);
+          const regs = collectAllRegionsFromSections(p);
+          const tot = regs.reduce((s, r) => s + (r.count || 0), 0);
           if (tot > 7) {
             let toLose = Math.floor(tot / 2);
             let lost = 0;
             while (toLose > 0) {
-              const cand = (p.regions || []).filter(r => r.count > 0).sort((a, b) => b.count - a.count);
+              const cand = collectAllRegionsFromSections(p).filter(r => r.count > 0).sort((a, b) => b.count - a.count);
               if (!cand.length) break;
-              cand[0].count -= 1;
+              cand[0]._ref.count -= 1;
               toLose -= 1;
               lost += 1;
             }
-            syncResFromRegions(p);
+            syncResFromSections(p);
             losses.push(`${p.name} lost ${lost} (had ${tot})`);
           }
         });
@@ -1776,13 +1775,12 @@
       const prodNotes = [];
       state.players.forEach(p => {
         if (!p.enabled) return;
-        (p.regions || []).forEach(reg => {
+        collectAllRegionsFromSections(p).forEach(reg => {
           if (reg.pip === prodRoll) {
-            const added = addToRegion(p, reg, 1);
-            const amt = getResourceAmount(p, reg);
+            const added = addToRegion(p, reg._ref, 1);
             prodNotes.push(
               added > 0
-                ? `${p.name} +1 ${reg.resource} (${amt} held)`
+                ? `${p.name} +1 ${reg.resource} (${reg._ref.count}/3)`
                 : `${p.name} ${reg.name} full (3/3)`
             );
           }
@@ -1794,10 +1792,12 @@
         const hNotes = [];
         state.players.forEach(p => {
           if (!p.enabled) return;
-          const target = (p.regions || []).find(r => r.count < 3) || p.regions[0];
-          const added = addToRegion(p, target, 1);
-          const amt = getResourceAmount(p, target);
-          hNotes.push(`${p.name}: ${added ? `+1 ${target.resource} (${amt} held)` : `${target.name} 3/3`}`);
+          const regs = collectAllRegionsFromSections(p);
+          const target = regs.find(r => r.count < 3) || regs[0];
+          if (target) {
+            const added = addToRegion(p, target._ref, 1);
+            hNotes.push(`${p.name}: ${added ? `+1 ${target.resource} (${target._ref.count}/3)` : `${target.name} 3/3`}`);
+          }
         });
         harvestSummary = ` Harvest: ${hNotes.join(" • ")}.`;
       }
@@ -1846,9 +1846,16 @@
       if (!canAfford(cur, card.cost)) return;
 
       if (card.type === "REGION") {
-        const openTargets = getOpenSettlementAdjacentTargets(cur);
-        if (!openTargets.length) {
-          state.log = `Cannot play ${card.name}: region cards can only be placed adjacent to a settlement, and no adjacent open space is available.`;
+        const openRegSlots = getOpenRegionSlots(cur);
+        if (!openRegSlots.length) {
+          state.log = `No open corner Region slot available in any 3x3 section.`;
+          saveAndRender();
+          return;
+        }
+      } else if (card.type === "BUILDING") {
+        const openBldSlots = getOpenBuildingHeroSlots(cur);
+        if (!openBldSlots.length) {
+          state.log = `No open Top/Bottom Middle Building/Hero slot available in any 3x3 section.`;
           saveAndRender();
           return;
         }
@@ -1857,9 +1864,10 @@
       const beforeRes = snapshotAllPlayerRes();
 
       if (card.type === "REGION") {
+        const target = getOpenRegionSlots(cur)[0];
         const resKey = card.store || "brick";
         const resLabel = RESOURCE_META[resKey]?.label || "Brick";
-        const newReg = {
+        cur.sections[target.sectionIdx].slots[target.pos] = {
           id: `${card.id}_${Date.now()}`,
           name: card.name,
           pip: Math.floor(Math.random() * 6) + 1,
@@ -1870,18 +1878,27 @@
           count: 0,
           vp: card.vp || 1
         };
-        placeRegionAdjacentToSettlement(cur, newReg);
       } else if (card.type === "BUILDING") {
-        if (!cur.slots.westBot) cur.slots.westBot = { ...card };
-        else if (!cur.slots.eastBot) cur.slots.eastBot = { ...card };
-        else {
-          if ((cur.slots.westBot.vp || 0) <= (cur.slots.eastBot.vp || 0)) cur.slots.westBot = { ...card };
-          else cur.slots.eastBot = { ...card };
-        }
+        const target = getOpenBuildingHeroSlots(cur)[0];
+        cur.sections[target.sectionIdx].slots[target.pos] = { ...card };
       }
 
       spendCost(cur, card.cost);
-      if (card.addRoad) cur.roads = (cur.roads || 0) + card.addRoad;
+      if (card.addRoad) {
+        const openRoads = getOpenRoadSlots(cur);
+        if (openRoads.length) {
+          const rt = openRoads[0];
+          cur.sections[rt.sectionIdx].slots[rt.pos] = {
+            type: "ROAD",
+            vp: 0,
+            slug: "road",
+            artEmoji: "🛣️",
+            name: "Road",
+            desc: "Road connection"
+          };
+        }
+        cur.roads = (cur.roads || 0) + card.addRoad;
+      }
       if (card.gain) {
         for (const [k, v] of Object.entries(card.gain)) {
           addResourceToPlayer(cur, k, Number(v) || 0);
@@ -1917,9 +1934,7 @@
 
       cur.hand.splice(idx, 1);
       finalizeRegionChanges(beforeRes);
-      state.log = card.type === "REGION"
-        ? `${cur.name} played ${card.name} adjacent to a settlement.`
-        : `${cur.name} played ${card.name} — region counters updated.`;
+      state.log = `${cur.name} played ${card.name}.`;
       checkWin(cur);
       saveAndRender();
     }
@@ -1965,7 +1980,8 @@
         }
         const affordable = (p.hand || []).find(c => {
           if (!canAfford(p, c.cost)) return false;
-          if (c.type === "REGION" && getOpenSettlementAdjacentTargets(p).length === 0) return false;
+          if (c.type === "REGION" && getOpenRegionSlots(p).length === 0) return false;
+          if (c.type === "BUILDING" && getOpenBuildingHeroSlots(p).length === 0) return false;
           return true;
         });
         if (affordable) {
@@ -1996,14 +2012,21 @@
       document.getElementById("prodDieCaption").textContent = val ? `Rolled ${val}` : "Roll: —";
     }
 
-    function renderRegionCardHtml(pl, reg, canEditRegions, changedSet, isAdjOpen = false) {
+    function renderRegionSlotHtml(pl, secIdx, pos, reg, canEditRegions, changedSet) {
+      if (!reg) {
+        return `
+          <div class="board-card-tile">
+            <div class="slot-type-hint">Region</div>
+            <div>Empty</div>
+          </div>
+        `;
+      }
       const isMatch = state.lastProdRoll === reg.pip;
       const isFull = (reg.count || 0) >= 3;
-      const resAmt = getResourceAmount(pl, reg);
-      const wasChanged = changedSet.has(`${pl.seat}:${reg.id}`);
+      const wasChanged = changedSet.has(`${pl.seat}:${secIdx}:${pos}`);
       const altSrc = reg.altFile ? `./assets/catan/${reg.altFile}` : "";
       return `
-        <div class="region-tile${isAdjOpen ? " adj-open" : ""}${isMatch ? " matched-roll" : ""}${isFull ? " full-cap" : ""}${wasChanged ? " roll-changed" : ""}" data-anim-key="${state.rollSeq || 0}-${resAmt}">
+        <div class="region-tile${isMatch ? " matched-roll" : ""}${isFull ? " full-cap" : ""}${wasChanged ? " roll-changed" : ""}" data-anim-key="${state.rollSeq || 0}-${reg.count}">
           <div class="region-art-wrap">
             <img src="./assets/catan/${reg.file}" alt="${reg.name}"
                  data-alt-src="${altSrc}"
@@ -2015,12 +2038,80 @@
           <div class="region-foot">
             <div class="region-foot-top">
               <span>${reg.name}</span>
-              <span class="meta">${reg.resource}: ${resAmt}</span>
+              <span class="meta">${reg.resource}: ${reg.count}</span>
             </div>
             <div class="region-step-btns">
-              <button type="button" data-reg-seat="${pl.seat}" data-reg-id="${reg.id}" data-delta="-1" ${!canEditRegions || reg.count <= 0 ? "disabled" : ""}>-1</button>
-              <button type="button" data-reg-seat="${pl.seat}" data-reg-id="${reg.id}" data-delta="1" ${!canEditRegions || reg.count >= 3 ? "disabled" : ""}>+1</button>
+              <button type="button" data-sec="${secIdx}" data-pos="${pos}" data-seat="${pl.seat}" data-delta="-1" ${!canEditRegions || reg.count <= 0 ? "disabled" : ""}>-1</button>
+              <button type="button" data-sec="${secIdx}" data-pos="${pos}" data-seat="${pl.seat}" data-delta="1" ${!canEditRegions || reg.count >= 3 ? "disabled" : ""}>+1</button>
             </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBuildingOrHeroSlotHtml(slotObj, slotLabel) {
+      if (!slotObj) {
+        return `
+          <div class="board-card-tile">
+            <div class="slot-type-hint">${slotLabel}</div>
+            <div>Building / Hero</div>
+          </div>
+        `;
+      }
+      const thumb = slotObj.slug
+        ? `<img class="board-card-thumb" src="./assets/catan/${slotObj.slug}.png" alt="${slotObj.name}" loading="lazy" onerror="this.style.display='none';" />`
+        : `<div style="font-size:1.3rem;">${slotObj.artEmoji || "🏛️"}</div>`;
+      return `
+        <div class="board-card-tile filled">
+          <div class="card-tag">${slotObj.vp ? `+${slotObj.vp} VP` : slotLabel}</div>
+          ${thumb}
+          <div>
+            <div class="board-card-title">${slotObj.name}</div>
+            <div class="board-card-sub">${slotObj.desc || ""}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRoadSlotHtml(slotObj, sideLabel) {
+      if (!slotObj) {
+        return `
+          <div class="board-card-tile">
+            <div class="slot-type-hint">Road</div>
+            <div>${sideLabel}</div>
+          </div>
+        `;
+      }
+      return `
+        <div class="board-card-tile road-tile">
+          <img class="board-card-thumb" src="./assets/catan/road.png" alt="Road" loading="lazy"
+               onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+          <div style="display:none;font-size:1.35rem;">🛣️</div>
+          <div class="board-card-title">Road</div>
+          <div class="board-card-sub" style="color:#bae6fd;">${sideLabel}</div>
+        </div>
+      `;
+    }
+
+    function renderCenterSettlementSlotHtml(slotObj) {
+      if (!slotObj) {
+        return `
+          <div class="board-card-tile">
+            <div class="slot-type-hint">Center</div>
+            <div>Settlement / City</div>
+          </div>
+        `;
+      }
+      const thumb = slotObj.slug
+        ? `<img class="board-card-thumb" src="./assets/catan/${slotObj.slug}.png" alt="${slotObj.name}" loading="lazy" onerror="this.style.display='none';" />`
+        : `<div style="font-size:1.3rem;">${slotObj.artEmoji || "🏘️"}</div>`;
+      return `
+        <div class="board-card-tile filled">
+          <div class="card-tag">+${slotObj.vp || 1} VP</div>
+          ${thumb}
+          <div>
+            <div class="board-card-title">${slotObj.name}</div>
+            <div class="board-card-sub">${slotObj.desc || ""}</div>
           </div>
         </div>
       `;
@@ -2032,94 +2123,44 @@
       const canEditRegions = canControlSeat(pl);
       const interactive = isBottom && canEditRegions && isCurTurn && state.phase === "PLAY";
       const changedSet = new Set(state.changedRegionKeys || []);
-      const regions = pl.regions || [];
-      const regById = Object.fromEntries(regions.slice(0, 6).map(r => [r.id, r]));
-      const expandedRegions = regions.slice(6);
-      const adjSet = new Set(getOpenSettlementAdjacentTargets(pl));
+      const sections = pl.sections || [];
 
-      const renderRegionCell = (regId, gridIdx) => {
-        const reg = regById[regId];
-        if (!reg) return `<div class="grid-spacer"></div>`;
-        return renderRegionCardHtml(pl, reg, canEditRegions, changedSet, adjSet.has(gridIdx));
-      };
-
-      const renderCardSlotCell = (slotObj, emptyLabel, isRoad = false, gridIdx = -1) => {
-        if (isRoad) {
-          return `
-            <div class="board-card-tile road-tile">
-              <img class="board-card-thumb" src="./assets/catan/road.png" alt="Road" loading="lazy"
-                   onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
-              <div style="display:none;font-size:1.35rem;">🛣️</div>
-              <div class="board-card-title">Road</div>
-              <div class="board-card-sub" style="color:#bae6fd;">+${pl.roads || 0}</div>
-            </div>
-          `;
-        }
-        if (!slotObj) {
-          const isAdj = adjSet.has(gridIdx);
-          return `
-            <div class="board-card-tile${isAdj ? " adj-open-slot" : ""}">
-              <div>${emptyLabel}</div>
-              ${isAdj ? `<div style="font-size:0.62rem;font-weight:800;">Adj. Region Slot</div>` : ""}
-            </div>
-          `;
-        }
-        const thumb = slotObj.slug
-          ? `<img class="board-card-thumb" src="./assets/catan/${slotObj.slug}.png" alt="${slotObj.name}" loading="lazy" onerror="this.style.display='none';" />`
-          : `<div style="font-size:1.3rem;">${slotObj.artEmoji || "🏘️"}</div>`;
+      const sectionsHtml = sections.map((sec, sIdx) => {
+        const sl = sec.slots || {};
         return `
-          <div class="board-card-tile filled">
-            <div class="card-tag">+${slotObj.vp || 0} VP</div>
-            ${thumb}
-            <div>
-              <div class="board-card-title">${slotObj.name}</div>
-              <div class="board-card-sub">${slotObj.desc || ""}</div>
+          <div class="section-3x3-wrap">
+            <div class="section-3x3-title">
+              <span>${sec.label || `3x3 Section ${sIdx + 1}`}</span>
+              <span>${sl.center ? sl.center.name : "Open Center"}</span>
+            </div>
+            <div class="grid-3x3">
+              ${renderRegionSlotHtml(pl, sIdx, "topLeft", sl.topLeft, canEditRegions, changedSet)}
+              ${renderBuildingOrHeroSlotHtml(sl.topMiddle, "Top Mid")}
+              ${renderRegionSlotHtml(pl, sIdx, "topRight", sl.topRight, canEditRegions, changedSet)}
+
+              ${renderRoadSlotHtml(sl.middleLeft, "Left Road")}
+              ${renderCenterSettlementSlotHtml(sl.center)}
+              ${renderRoadSlotHtml(sl.middleRight, "Right Road")}
+
+              ${renderRegionSlotHtml(pl, sIdx, "bottomLeft", sl.bottomLeft, canEditRegions, changedSet)}
+              ${renderBuildingOrHeroSlotHtml(sl.bottomMiddle, "Bot Mid")}
+              ${renderRegionSlotHtml(pl, sIdx, "bottomRight", sl.bottomRight, canEditRegions, changedSet)}
             </div>
           </div>
         `;
-      };
-
-      const expandedHtml = expandedRegions.length ? `
-        <div style="margin-top:8px;padding-top:8px;border-top:1px dashed rgba(251,191,36,0.28);">
-          <div class="meta" style="font-weight:800;margin-bottom:6px;color:var(--amber);">Settlement-Adjacent Expanded Regions (${expandedRegions.length})</div>
-          <div class="principality-grid">
-            ${expandedRegions.map(r => renderRegionCardHtml(pl, r, canEditRegions, changedSet, false)).join("")}
-          </div>
-        </div>
-      ` : "";
-
-      const boardHtml = `
-        <div class="principality-board">
-          <div class="principality-grid">
-            ${renderRegionCell("forest", 0)}
-            ${renderCardSlotCell(pl.slots.westRegion, "West Region", false, 1)}
-            ${renderRegionCell("gold-field", 2)}
-            ${renderCardSlotCell(pl.slots.westBot, "West Slot", false, 3)}
-            ${renderRegionCell("fields", 4)}
-
-            <div class="grid-spacer"></div>
-            ${renderCardSlotCell(pl.slots.westSettlement, "Settlement", false, 6)}
-            ${renderCardSlotCell(null, "Road", true, 7)}
-            ${renderCardSlotCell(pl.slots.eastSettlement, "Settlement", false, 8)}
-            ${renderCardSlotCell(pl.slots.eastRegion, "East Region", false, 9)}
-
-            ${renderRegionCell("hills", 10)}
-            ${renderRegionCell("pasture", 11)}
-            ${renderCardSlotCell(pl.slots.eastBot, "East Slot", false, 12)}
-            ${renderRegionCell("mountains", 13)}
-            <div class="grid-spacer"></div>
-          </div>
-          ${expandedHtml}
-        </div>
-      `;
+      }).join("");
 
       const handHtml = isBottom ? `
         <div>
           <div class="meta" style="font-weight:800;">Your Hand (${(pl.hand || []).length}) — tap art to inspect</div>
           <div class="hand-grid">
             ${(pl.hand || []).map(c => {
-              const hasAdjSpace = c.type !== "REGION" || adjSet.size > 0;
-              const ok = interactive && canAfford(pl, c.cost) && hasAdjSpace;
+              const hasSpace = c.type === "REGION"
+                ? getOpenRegionSlots(pl).length > 0
+                : c.type === "BUILDING"
+                  ? getOpenBuildingHeroSlots(pl).length > 0
+                  : true;
+              const ok = interactive && canAfford(pl, c.cost) && hasSpace;
               const typeClass = String(c.type || "ACTION").toLowerCase();
               return `
                 <div class="card-item${ok ? " playable" : ""}">
@@ -2137,7 +2178,7 @@
                   </div>
                   <div>
                     ${renderCostSymbols(c.cost)}
-                    <button class="btn ${ok ? "primary" : ""}" style="width:100%;padding:5px 8px;font-size:0.72rem;" ${ok ? "" : "disabled"} data-uid="${c.uid}">${c.type === "REGION" && !hasAdjSpace ? "No Adj. Slot" : "Play Card"}</button>
+                    <button class="btn ${ok ? "primary" : ""}" style="width:100%;padding:5px 8px;font-size:0.72rem;" ${ok ? "" : "disabled"} data-uid="${c.uid}">${!hasSpace ? "No Open Slot" : "Play Card"}</button>
                   </div>
                 </div>
               `;
@@ -2154,7 +2195,7 @@
             <strong style="color:${pl.color || "#f8fafc"};">${pl.name}${pl.isBot ? " 🤖" : ""}</strong>
             <span class="pill">${vp} VP</span>
             <span class="pill">Roads: ${pl.roads || 0}</span>
-            <span class="pill">Adj. Slots: ${adjSet.size}</span>
+            <span class="pill">3x3 Sections: ${sections.length}</span>
             ${!isBottom ? `<span class="meta">Hand: ${(pl.hand || []).length}</span>` : ""}
           </div>
           <div class="res-bar">
@@ -2165,18 +2206,21 @@
             ${renderResourceChip("ore", pl.res.ore)}
           </div>
         </div>
-        ${boardHtml}
+        <div class="principality-board">
+          <div class="sections-row">${sectionsHtml}</div>
+        </div>
         ${handHtml}
       `;
 
-      el.querySelectorAll("button[data-reg-id]").forEach(btn => {
+      el.querySelectorAll("button[data-sec][data-pos]").forEach(btn => {
         btn.onclick = () => {
-          const seatNum = Number(btn.getAttribute("data-reg-seat"));
-          const regId = btn.getAttribute("data-reg-id");
+          const seatNum = Number(btn.getAttribute("data-seat"));
+          const secIdx = Number(btn.getAttribute("data-sec"));
+          const pos = btn.getAttribute("data-pos");
           const delta = Number(btn.getAttribute("data-delta"));
           const targetPlayer = state.players.find(p => p.seat === seatNum);
           if (!targetPlayer || !canControlSeat(targetPlayer)) return;
-          const reg = (targetPlayer.regions || []).find(r => r.id === regId);
+          const reg = targetPlayer.sections?.[secIdx]?.slots?.[pos];
           if (!reg) return;
           const beforeRes = snapshotAllPlayerRes();
           const changed = addToRegion(targetPlayer, reg, delta);
