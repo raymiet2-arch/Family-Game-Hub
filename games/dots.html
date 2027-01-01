@@ -663,7 +663,6 @@
 
     function drawSegment(x1, y1, x2, y2, color, isLast) {
       if (isLast) {
-        // Outer glow highlight for the last played line
         ctx.save();
         ctx.strokeStyle = "#ffffff";
         ctx.lineWidth = 12;
@@ -724,7 +723,6 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       const { pad, step } = getBoardGeometry();
 
-      // Claimed boxes
       for (let r = 0; r < BOXES_PER_SIDE; r++) {
         for (let c = 0; c < BOXES_PER_SIDE; c++) {
           const owner = state.boxes[r][c];
@@ -742,7 +740,6 @@
         }
       }
 
-      // Faint undrawn guide edges
       ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
       ctx.lineWidth = 2;
       for (let r = 0; r < DOTS; r++) {
@@ -768,7 +765,6 @@
 
       let lastCoords = null;
 
-      // Drawn horizontal lines
       for (let r = 0; r < DOTS; r++) {
         for (let c = 0; c < BOXES_PER_SIDE; c++) {
           const owner = state.hLines[r][c];
@@ -783,7 +779,6 @@
         }
       }
 
-      // Drawn vertical lines
       for (let r = 0; r < BOXES_PER_SIDE; r++) {
         for (let c = 0; c < DOTS; c++) {
           const owner = state.vLines[r][c];
@@ -798,7 +793,6 @@
         }
       }
 
-      // 9x9 dots
       for (let r = 0; r < DOTS; r++) {
         for (let c = 0; c < DOTS; c++) {
           const dx = pad + c * step;
