@@ -474,6 +474,23 @@
         { x: 480, y: 340 }
       ];
 
+      // Safe interior & corridor waypoints so bots patrol rooms/hallways without hugging outer corners
+      const BOT_WAYPOINTS = [
+        { x: 480, y: 300 },
+        { x: 420, y: 275 },
+        { x: 540, y: 320 },
+        { x: 195, y: 155 },
+        { x: 340, y: 155 },
+        { x: 620, y: 155 },
+        { x: 765, y: 155 },
+        { x: 195, y: 450 },
+        { x: 340, y: 450 },
+        { x: 620, y: 450 },
+        { x: 765, y: 450 },
+        { x: 170, y: 300 },
+        { x: 790, y: 300 }
+      ];
+
       function getQueryParam(name) {
         const p = new URLSearchParams(window.location.search);
         for (const [k, v] of p.entries()) {
@@ -505,6 +522,13 @@
       let lastRenderedSignature = "";
       const heldDirs = { up: false, down: false, left: false, right: false };
 
+      function pickBotWaypoint(excludePt = null) {
+        const pool = BOT_WAYPOINTS.filter(pt => !excludePt || Math.hypot(pt.x - excludePt.x, pt.y - excludePt.y) > 85);
+        const list = pool.length ? pool : BOT_WAYPOINTS;
+        const pick = list[Math.floor(Math.random() * list.length)];
+        return { x: pick.x, y: pick.y, stuckMs: 0 };
+      }
+
       function makeSeat(idx, opts = {}) {
         const sp = SPAWN_POINTS[idx % SPAWN_POINTS.length];
         const enabled = opts.enabled !== undefined ? Boolean(opts.enabled) : idx < 3;
@@ -529,7 +553,7 @@
           vy: 0,
           score: Number(opts.score) || 0,
           lastKillAt: 0,
-          botTarget: SPAWN_POINTS[(idx + 2) % SPAWN_POINTS.length]
+          botTarget: pickBotWaypoint(sp)
         };
       }
 
@@ -576,7 +600,9 @@
             vy: Number(src.vy) || 0,
             score: Number(src.score) || 0,
             lastKillAt: Number(src.lastKillAt) || 0,
-            botTarget: src.botTarget || SPAWN_POINTS[(idx + 2) % SPAWN_POINTS.length]
+            botTarget: src.botTarget && Number.isFinite(Number(src.botTarget.x))
+              ? { x: Number(src.botTarget.x), y: Number(src.botTarget.y), stuckMs: Number(src.botTarget.stuckMs) || 0 }
+              : pickBotWaypoint(sp)
           };
         });
         if (!seats.some(s => s.enabled)) {
@@ -756,6 +782,7 @@
           seat.y = sp.y;
           seat.vx = 0;
           seat.vy = 0;
+          seat.botTarget = pickBotWaypoint(sp);
           state.statusText = `Seat ${idx + 1} turned ON!`;
         }
         pushState(true);
@@ -772,7 +799,7 @@
           seat.claimedBy = "";
           seat.alive = true;
           seat.name = `Crew Bot ${idx + 1}`;
-          seat.botTarget = SPAWN_POINTS[(idx + 2) % SPAWN_POINTS.length];
+          seat.botTarget = pickBotWaypoint({ x: seat.x, y: seat.y });
           state.statusText = `Bot turned ON for Seat ${idx + 1} (${seat.name}).`;
         } else {
           seat.isBot = false;
@@ -799,7 +826,7 @@
         seat.claimedBy = "";
         seat.alive = true;
         seat.name = `Crew Bot ${targetIdx + 1}`;
-        seat.botTarget = SPAWN_POINTS[(targetIdx + 2) % SPAWN_POINTS.length];
+        seat.botTarget = pickBotWaypoint({ x: seat.x, y: seat.y });
         state.statusText = `Turned Bot ON in Seat ${targetIdx + 1} (${seat.name})!`;
         pushState(true);
       }
@@ -819,9 +846,7 @@
           addBotPlayer();
         }
         const enabledList = state.players.filter(p => p.enabled);
-        const candidates = enabledList.filter(p => !p.isBot);
-        const pool = candidates.length > 0 ? candidates : enabledList;
-        const imposter = pool[Math.floor(Math.random() * pool.length)];
+        const imposter = enabledList[Math.floor(Math.random() * enabledList.length)];
 
         state.players.forEach((p, i) => {
           const sp = SPAWN_POINTS[i % SPAWN_POINTS.length];
@@ -832,6 +857,7 @@
           p.vy = 0;
           p.score = 0;
           p.lastKillAt = 0;
+          p.botTarget = pickBotWaypoint(sp);
         });
 
         state.round = 1;
@@ -887,6 +913,7 @@
               p.y = sp.y;
               p.vx = 0;
               p.vy = 0;
+              p.botTarget = pickBotWaypoint(sp);
             });
             state.phaseEndsAt = Date.now() + MOVE_SECONDS * 1000;
             state.statusText = `Round ${state.round} of 3 — Everyone is back in action!`;
@@ -898,6 +925,21 @@
           }
           pushState(true);
         }
+      }
+
+      function performElimination(attacker, victim, now) {
+        victim.alive = false;
+        victim.vx = 0;
+        victim.vy = 0;
+        attacker.lastKillAt = now;
+        attacker.score += 25;
+        state.bodies.push({
+          id: "b_" + now + "_" + victim.id,
+          x: victim.x,
+          y: victim.y,
+          round: state.round
+        });
+        state.statusText = `Round ${state.round} of 3 — Someone was eliminated! Stay sharp.`;
       }
 
       function attemptKill() {
@@ -912,18 +954,7 @@
         );
         if (!target) return;
 
-        target.alive = false;
-        target.vx = 0;
-        target.vy = 0;
-        me.lastKillAt = now;
-        me.score += 25;
-        state.bodies.push({
-          id: "b_" + now + "_" + target.id,
-          x: target.x,
-          y: target.y,
-          round: state.round
-        });
-        state.statusText = `Round ${state.round} of 3 — Someone was eliminated! Stay sharp.`;
+        performElimination(me, target, now);
         pushState(true);
       }
 
@@ -967,6 +998,67 @@
         }
       }
 
+      function stepBotMovementAndKill(p, dt, now) {
+        if (!p.botTarget || !Number.isFinite(Number(p.botTarget.x)) || Math.hypot(p.botTarget.x - p.x, p.botTarget.y - p.y) < 34) {
+          p.botTarget = pickBotWaypoint({ x: p.x, y: p.y });
+        }
+
+        const isBotImposter = p.id === state.imposterId;
+        let goalX = p.botTarget.x;
+        let goalY = p.botTarget.y;
+
+        if (isBotImposter) {
+          const nearbyCrew = state.players.find(
+            other => other.enabled && other.id !== p.id && other.alive && Math.hypot(other.x - p.x, other.y - p.y) <= 170
+          );
+          if (nearbyCrew && isWalkable(nearbyCrew.x, nearbyCrew.y)) {
+            goalX = nearbyCrew.x;
+            goalY = nearbyCrew.y;
+          }
+        }
+
+        const ang = Math.atan2(goalY - p.y, goalX - p.x);
+        const botSpeed = SPEED * (isBotImposter ? 0.72 : 0.64);
+        p.vx = Math.cos(ang) * botSpeed;
+        p.vy = Math.sin(ang) * botSpeed;
+
+        const oldX = p.x;
+        const oldY = p.y;
+        const nx = p.x + p.vx * dt;
+        const ny = p.y + p.vy * dt;
+        let moved = false;
+
+        if (isWalkable(nx, p.y)) {
+          p.x = nx;
+          moved = true;
+        }
+        if (isWalkable(p.x, ny)) {
+          p.y = ny;
+          moved = true;
+        }
+
+        if (!moved || Math.hypot(p.x - oldX, p.y - oldY) < 0.25) {
+          p.botTarget.stuckMs = (p.botTarget.stuckMs || 0) + dt * 1000;
+          if (p.botTarget.stuckMs > 650) {
+            p.botTarget = pickBotWaypoint({ x: p.x, y: p.y });
+          }
+        } else {
+          p.botTarget.stuckMs = 0;
+        }
+
+        if (isBotImposter && now - (p.lastKillAt || 0) >= KILL_COOLDOWN_MS) {
+          const victim = state.players.find(
+            other => other.enabled && other.id !== p.id && other.alive && Math.hypot(other.x - p.x, other.y - p.y) <= KILL_RANGE
+          );
+          if (victim) {
+            performElimination(p, victim, now);
+            return true;
+          }
+        }
+
+        return moved;
+      }
+
       function stepSimulation(dt) {
         if (state.phase === "move" || state.phase === "guess") {
           const now = Date.now();
@@ -978,17 +1070,20 @@
 
         if (state.phase !== "move") return;
 
+        const now = Date.now();
         let changed = false;
+        let killedThisStep = false;
+
         for (const p of state.players) {
           if (!p.enabled || !p.alive) continue;
 
           if (p.isBot) {
-            if (!p.botTarget || Math.hypot(p.botTarget.x - p.x, p.botTarget.y - p.y) < 22) {
-              p.botTarget = SPAWN_POINTS[Math.floor(Math.random() * SPAWN_POINTS.length)];
+            const res = stepBotMovementAndKill(p, dt, now);
+            if (res) changed = true;
+            if (p.id === state.imposterId && p.lastKillAt === now) {
+              killedThisStep = true;
             }
-            const ang = Math.atan2(p.botTarget.y - p.y, p.botTarget.x - p.x);
-            p.vx = Math.cos(ang) * (SPEED * 0.6);
-            p.vy = Math.sin(ang) * (SPEED * 0.6);
+            continue;
           }
 
           if (p.vx !== 0 || p.vy !== 0) {
@@ -1005,8 +1100,13 @@
           }
         }
 
-        if (changed && Date.now() - lastPushAt > 90) {
-          lastPushAt = Date.now();
+        if (killedThisStep) {
+          pushState(true);
+          return;
+        }
+
+        if (changed && now - lastPushAt > 90) {
+          lastPushAt = now;
           saveLocal(state);
           if (window.__shadowSync && typeof window.__shadowSync.push === "function") {
             window.__shadowSync.push(state, false);
@@ -1303,7 +1403,8 @@
           vx: 0,
           vy: 0,
           score: 0,
-          lastKillAt: 0
+          lastKillAt: 0,
+          botTarget: pickBotWaypoint(SPAWN_POINTS[idx % SPAWN_POINTS.length])
         }));
         state = {
           ...defaultState(),
