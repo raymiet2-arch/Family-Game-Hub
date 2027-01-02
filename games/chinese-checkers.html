@@ -385,7 +385,7 @@
         turnPlayerIdx: act[0],
         selectedHole: "",
         chainHole: "",
-        lastMove: null,
+        recentMoves: [],
         winnerPlayerIdx: -1,
         status: "",
         updatedAt: Date.now()
@@ -452,7 +452,9 @@
 
       const nextBoard = { ...state.board, [fromId]: null, [toId]: spec.id };
       state.board = nextBoard;
-      state.lastMove = { playerId: spec.id, fromId, toId, isJump };
+
+      const prevList = Array.isArray(state.recentMoves) ? state.recentMoves : [];
+      state.recentMoves = [...prevList, { playerId: spec.id, fromId, toId }].slice(-24);
 
       const winIdx = checkWinner(nextBoard);
       if (winIdx !== -1) {
@@ -544,7 +546,7 @@
       }
     }
 
-    function goalProgressMetric(cell, spec, board) {
+    function distToOpenGoal(cell, spec, board) {
       const openGoalCells = Array.from(spec.goalSet)
         .map(id => holeMap.get(id))
         .filter(g => g && board[g.id] !== spec.id);
@@ -553,83 +555,82 @@
         : Array.from(spec.goalSet).map(id => holeMap.get(id)).filter(Boolean);
 
       if (!targets.length) return 0;
-      let minSteps = Infinity;
+      let minDist = Infinity;
       for (const g of targets) {
         const d = hexDistance(cell, g);
-        if (d < minSteps) minSteps = d;
+        if (d < minDist) minDist = d;
       }
-      return -minSteps;
+      return minDist;
     }
 
     function pickBotMove(pIdx) {
       const spec = PLAYER_SPECS[pIdx];
       const myHoles = holes.filter(h => state.board[h.id] === spec.id);
-      const prevMove = state.lastMove && state.lastMove.playerId === spec.id ? state.lastMove : null;
+      const playerRecent = (Array.isArray(state.recentMoves) ? state.recentMoves : [])
+        .filter(m => m.playerId === spec.id);
+      const lastMove = playerRecent.length ? playerRecent[playerRecent.length - 1] : null;
 
       if (state.chainHole) {
         const curCell = holeMap.get(state.chainHole);
-        const curScore = curCell ? goalProgressMetric(curCell, spec, state.board) : -999;
+        const curDist = curCell ? distToOpenGoal(curCell, spec, state.board) : Infinity;
         const { jumps } = legalMovesFor(state.chainHole, state.board, true);
         const improvingJumps = jumps
-          .map(toId => ({ toId, score: goalProgressMetric(holeMap.get(toId), spec, state.board) }))
-          .filter(x => x.score > curScore);
+          .map(toId => ({ toId, newDist: distToOpenGoal(holeMap.get(toId), spec, state.board) }))
+          .filter(x => x.newDist < curDist);
 
         if (!improvingJumps.length) {
           return { endChain: true };
         }
-        improvingJumps.sort((a, b) => b.score - a.score);
+        improvingJumps.sort((a, b) => a.newDist - b.newDist);
         return { fromId: state.chainHole, toId: improvingJumps[0].toId, isJump: true };
       }
 
       const candidates = [];
       for (const h of myHoles) {
         const fromInGoal = spec.goalSet.has(h.id);
-        const fromScore = goalProgressMetric(h, spec, state.board);
+        const oldDist = distToOpenGoal(h, spec, state.board);
         const { steps, jumps } = legalMovesFor(h.id, state.board, false);
 
-        for (const j of jumps) {
-          const toInGoal = spec.goalSet.has(j);
-          if (fromInGoal && !toInGoal) continue;
-          if (prevMove && prevMove.fromId === j && prevMove.toId === h.id) continue;
-          const toScore = goalProgressMetric(holeMap.get(j), spec, state.board);
-          const delta = toScore - fromScore;
-          const goalBonus = (!fromInGoal && toInGoal) ? 40 : 0;
-          candidates.push({
-            fromId: h.id,
-            toId: j,
-            isJump: true,
-            score: toScore * 10 + delta * 15 + goalBonus + 4
-          });
-        }
+        const addCandidate = (toId, isJump) => {
+          const toCell = holeMap.get(toId);
+          const toInGoal = spec.goalSet.has(toId);
+          const newDist = distToOpenGoal(toCell, spec, state.board);
+          const progress = oldDist - newDist;
 
-        for (const s of steps) {
-          const toInGoal = spec.goalSet.has(s);
-          if (fromInGoal && !toInGoal) continue;
-          if (prevMove && prevMove.fromId === s && prevMove.toId === h.id) continue;
-          const toScore = goalProgressMetric(holeMap.get(s), spec, state.board);
-          const delta = toScore - fromScore;
-          const goalBonus = (!fromInGoal && toInGoal) ? 35 : 0;
-          candidates.push({
-            fromId: h.id,
-            toId: s,
-            isJump: false,
-            score: toScore * 10 + delta * 15 + goalBonus
-          });
-        }
+          // Avoid leaving the goal triangle once settled inside
+          if (fromInGoal && !toInGoal) return;
+          // Avoid immediate back-and-forth
+          if (lastMove && lastMove.fromId === toId && lastMove.toId === h.id) return;
+
+          const recentCountForPeg = playerRecent.filter(m => m.fromId === h.id || m.toId === h.id).length;
+          const shufflePenalty = recentCountForPeg * 18;
+          const outsidePegBoost = !fromInGoal ? 45 : -30;
+          const enteringGoalBoost = (!fromInGoal && toInGoal) ? 60 : 0;
+          const jumpBonus = isJump ? 8 : 0;
+
+          const score =
+            outsidePegBoost +
+            enteringGoalBoost +
+            progress * 30 +
+            (12 - Math.min(12, newDist)) * 2 +
+            jumpBonus -
+            shufflePenalty;
+
+          candidates.push({ fromId: h.id, toId, isJump, progress, score });
+        };
+
+        for (const j of jumps) addCandidate(j, true);
+        for (const s of steps) addCandidate(s, false);
       }
 
-      if (!candidates.length) {
-        for (const h of myHoles) {
-          const { steps, jumps } = legalMovesFor(h.id, state.board, false);
-          for (const j of jumps) candidates.push({ fromId: h.id, toId: j, isJump: true, score: goalProgressMetric(holeMap.get(j), spec, state.board) });
-          for (const s of steps) candidates.push({ fromId: h.id, toId: s, isJump: false, score: goalProgressMetric(holeMap.get(s), spec, state.board) });
-        }
-      }
+      // Prefer moves that actually make forward progress toward the goal
+      const advancing = candidates.filter(c => c.progress > 0);
+      const pool = advancing.length ? advancing : candidates;
 
-      if (!candidates.length) return null;
-      candidates.sort((a, b) => b.score - a.score);
-      const bestScore = candidates[0].score;
-      const topTies = candidates.filter(c => Math.abs(c.score - bestScore) < 0.001);
+      if (!pool.length) return null;
+      pool.sort((a, b) => b.score - a.score);
+      const bestScore = pool[0].score;
+      const topTies = pool.filter(c => Math.abs(c.score - bestScore) < 0.001);
       return topTies[Math.floor(Math.random() * topTies.length)];
     }
 
