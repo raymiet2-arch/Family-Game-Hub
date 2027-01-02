@@ -330,10 +330,10 @@
           <span class="meta">3 Rounds</span>
         </div>
         <div class="meta" style="margin-top:4px;">
-          Room <strong id="tv-room-code-inline" style="color:var(--amber);">LOCAL</strong> • Claim seats, toggle Seat ON/OFF or Bot ON/OFF.
+          Room <strong id="tv-room-code-inline" style="color:var(--amber);">LOCAL</strong> • Claim/Unclaim seats, toggle Seat ON/OFF or Bot ON/OFF.
         </div>
         <div id="tv-roster" class="roster-list"></div>
-        <div class="panel" style="margin-top:12px;padding:10px;background:rgba(2,6,23,0.55);">
+        <div class="panel" style="margin-top:12px;padding:10px;background:rgba(2, 6, 23, 0.55);">
           <div style="font-weight:800;font-size:0.84rem;color:var(--cyan);">How 3-Round Scoring Works</div>
           <ul class="meta" style="margin:6px 0 0 16px;padding:0;line-height:1.45;">
             <li><b>+15 pts</b> per round survived as Crew</li>
@@ -364,7 +364,8 @@
           </div>
 
           <div class="row" style="margin-top:10px;">
-            <button id="join-seat-btn" class="btn cyan" type="button">Claim / Update Seat</button>
+            <button id="join-seat-btn" class="btn cyan" type="button">Claim Seat</button>
+            <button id="unclaim-seat-btn" class="btn" type="button" disabled>Unclaim Seat</button>
             <button id="add-bot-btn" class="btn" type="button">+ Turn Next Bot ON</button>
           </div>
 
@@ -532,30 +533,30 @@
         };
       }
 
-      function makeEightSeats(seedMySeat = true) {
+      function makeEightSeats(autoAssignMe = false) {
         return Array.from({ length: SEAT_COUNT }, (_, idx) => {
-          if (idx === 0 && seedMySeat) {
-            return makeSeat(idx, { enabled: true, claimedBy: myClientId, name: playerName || "Seat 1" });
+          if (idx === 0 && autoAssignMe && myClientId) {
+            return makeSeat(idx, { enabled: true, isBot: false, claimedBy: myClientId, name: playerName || "Seat 1" });
           }
-          if (idx === 1 && seedMySeat) {
-            return makeSeat(idx, { enabled: true, isBot: true, name: "Crew Bot 2" });
+          if (idx === 1) {
+            return makeSeat(idx, { enabled: true, isBot: true, claimedBy: "", name: "Crew Bot 2" });
           }
-          if (idx === 2 && seedMySeat) {
-            return makeSeat(idx, { enabled: true, isBot: false, name: "Seat 3" });
+          if (idx === 2) {
+            return makeSeat(idx, { enabled: true, isBot: false, claimedBy: "", name: "Seat 3" });
           }
-          return makeSeat(idx, { enabled: false, isBot: false, name: `Seat ${idx + 1}` });
+          return makeSeat(idx, { enabled: false, isBot: false, claimedBy: "", name: `Seat ${idx + 1}` });
         });
       }
 
-      function normalizeSeats(list, seedMySeat = false) {
+      function normalizeSeats(list) {
         const arr = Array.isArray(list) ? list : [];
-        const base = makeEightSeats(seedMySeat);
+        const base = makeEightSeats(false);
         const seats = Array.from({ length: SEAT_COUNT }, (_, idx) => {
           const src = arr[idx] || {};
           const fallback = base[idx];
           const isBot = Boolean(src.isBot);
           const enabled = src.enabled !== undefined ? Boolean(src.enabled) : fallback.enabled;
-          const claimedBy = isBot ? "" : (typeof src.claimedBy === "string" ? src.claimedBy : fallback.claimedBy);
+          const claimedBy = isBot ? "" : (typeof src.claimedBy === "string" ? src.claimedBy : "");
           const sp = SPAWN_POINTS[idx % SPAWN_POINTS.length];
           return {
             ...fallback,
@@ -584,17 +585,17 @@
         return seats;
       }
 
-      function defaultState(seedMySeat = true) {
+      function defaultState() {
         return {
           round: 0,
           phase: "lobby",
           phaseEndsAt: 0,
           imposterId: "",
-          players: makeEightSeats(seedMySeat),
+          players: makeEightSeats(false),
           bodies: [],
           guesses: {},
           roundScored: false,
-          statusText: "8 seats ready — Claim a seat, toggle Seat ON/OFF or Bot ON/OFF, and start!",
+          statusText: "8 seats ready — Click Claim on any open seat to join, or toggle Seat / Bot ON or OFF.",
           updatedAt: Date.now()
         };
       }
@@ -610,9 +611,9 @@
             const parsed = JSON.parse(raw);
             if (parsed && Array.isArray(parsed.players)) {
               return {
-                ...defaultState(false),
+                ...defaultState(),
                 ...parsed,
-                players: normalizeSeats(parsed.players, false)
+                players: normalizeSeats(parsed.players)
               };
             }
           }
@@ -624,7 +625,7 @@
         try { localStorage.setItem(storageKey(), JSON.stringify(st)); } catch (_) {}
       }
 
-      let state = loadLocal() || defaultState(true);
+      let state = loadLocal() || defaultState();
 
       function pushState(force = false) {
         state.updatedAt = Date.now();
@@ -659,7 +660,7 @@
       }
 
       function getMySeat() {
-        return state.players.find(p => p.claimedBy === myClientId) || null;
+        return state.players.find(p => p.enabled && !p.isBot && p.claimedBy === myClientId) || null;
       }
 
       function ensureMeInRoster(customName, preferredSeatIdx = -1) {
@@ -694,6 +695,8 @@
         seat.isBot = false;
         seat.claimedBy = myClientId;
         seat.alive = true;
+        seat.vx = 0;
+        seat.vy = 0;
         seat.name = cleanName || (seat.name && !/^Crew Bot \d+$/i.test(seat.name) ? seat.name : `Seat ${targetIdx + 1}`);
         return seat;
       }
@@ -704,6 +707,26 @@
         const typed = inp ? inp.value.trim() : "";
         const seat = ensureMeInRoster(typed || playerName, idx);
         state.statusText = `${seat.avatar} ${seat.name} claimed Seat ${idx + 1}!`;
+        pushState(true);
+      }
+
+      function unclaimSeatAt(idx = -1) {
+        let targetIdx = idx;
+        if (targetIdx < 0 || targetIdx >= SEAT_COUNT) {
+          targetIdx = state.players.findIndex(p => p.claimedBy === myClientId);
+        }
+        if (targetIdx < 0 || targetIdx >= SEAT_COUNT) return;
+        const seat = state.players[targetIdx];
+        if (!seat || seat.claimedBy !== myClientId) return;
+
+        seat.claimedBy = "";
+        seat.vx = 0;
+        seat.vy = 0;
+        if (!seat.isBot) {
+          seat.name = `Seat ${targetIdx + 1}`;
+        }
+        heldDirs.up = heldDirs.down = heldDirs.left = heldDirs.right = false;
+        state.statusText = `Unclaimed Seat ${targetIdx + 1} — seat is now open.`;
         pushState(true);
       }
 
@@ -783,12 +806,10 @@
 
       function resetSeats() {
         state.players = makeEightSeats(false);
-        state.players[0].enabled = true;
-        state.players[0].claimedBy = myClientId;
-        state.players[0].name = playerName || "Seat 1";
         state.bodies = [];
         state.guesses = {};
-        state.statusText = "All 8 seats reset — Seat 1 claimed, Seats 2–8 open/bot-ready.";
+        heldDirs.up = heldDirs.down = heldDirs.left = heldDirs.right = false;
+        state.statusText = "All 8 seats reset — no seats auto-assigned; click Claim on any open seat.";
         pushState(true);
       }
 
@@ -908,7 +929,8 @@
 
       function submitGuess(targetId) {
         if (state.phase !== "guess") return;
-        const me = getMySeat() || ensureMeInRoster();
+        const me = getMySeat();
+        if (!me) return;
         state.guesses[me.id] = targetId;
         pushState(true);
       }
@@ -1146,11 +1168,13 @@
             </div>
             <div class="row" style="justify-content:flex-start;gap:5px;">
               <button type="button" class="btn mini claim-seat-btn" ${isMine ? "disabled" : ""}>Claim</button>
+              <button type="button" class="btn mini unclaim-seat-btn" ${!isMine ? "disabled" : ""}>Unclaim</button>
               <button type="button" class="btn mini seat-onoff-btn${!p.enabled ? " seat-off-btn" : ""}" ${p.enabled && enabledSeats.length <= 1 ? "disabled" : ""}>${p.enabled ? "Seat: ON" : "Seat: OFF"}</button>
               <button type="button" class="btn mini bot-onoff-btn${p.isBot ? " bot-on" : ""}">${p.isBot ? "Bot: ON" : "Bot: OFF"}</button>
             </div>
           `;
           row.querySelector(".claim-seat-btn").onclick = () => claimSeatAt(idx);
+          row.querySelector(".unclaim-seat-btn").onclick = () => unclaimSeatAt(idx);
           row.querySelector(".seat-onoff-btn").onclick = () => toggleSeatOnOff(idx);
           row.querySelector(".bot-onoff-btn").onclick = () => toggleBotOnOff(idx);
           rosterEl.appendChild(row);
@@ -1164,10 +1188,15 @@
             const b = document.createElement("button");
             b.type = "button";
             b.className = isMine ? "btn mini lime" : (p.isBot ? "btn mini bot-on" : "btn mini");
-            b.textContent = `S${idx + 1}: ${p.enabled ? (p.isBot ? "🤖 Bot" : p.name) : "OFF"}`;
-            b.onclick = () => claimSeatAt(idx);
+            b.textContent = `S${idx + 1}: ${p.enabled ? (p.isBot ? "🤖 Bot" : (isMine ? `${p.name} (You)` : p.name)) : "OFF"}`;
+            b.onclick = () => isMine ? unclaimSeatAt(idx) : claimSeatAt(idx);
             phoneSeatQuick.appendChild(b);
           });
+        }
+
+        const unclaimPhoneBtn = document.getElementById("unclaim-seat-btn");
+        if (unclaimPhoneBtn) {
+          unclaimPhoneBtn.disabled = !getMySeat();
         }
 
         const winBox = document.getElementById("tv-winner-box");
@@ -1277,13 +1306,14 @@
           lastKillAt: 0
         }));
         state = {
-          ...defaultState(false),
+          ...defaultState(),
           players: preservedSeats
         };
         pushState(true);
       };
       document.getElementById("tv-advance-btn").onclick = () => scoreRoundAndAdvance();
       document.getElementById("add-bot-btn").onclick = () => addBotPlayer();
+      document.getElementById("unclaim-seat-btn").onclick = () => unclaimSeatAt(-1);
 
       document.getElementById("join-seat-btn").onclick = () => {
         const nameInp = document.getElementById("phone-name-input");
@@ -1369,7 +1399,7 @@
         const remoteTs = Number(remote.updatedAt) || 0;
         if (remoteTs <= (Number(state.updatedAt) || 0) && Date.now() - lastLocalMoveSentAt < 250) return;
 
-        const normalizedRemoteSeats = normalizeSeats(remote.players, false);
+        const normalizedRemoteSeats = normalizeSeats(remote.players);
         const localMe = getMySeat();
         const mergedPlayers = normalizedRemoteSeats.map(rp => {
           if (localMe && rp.id === localMe.id && (heldDirs.up || heldDirs.down || heldDirs.left || heldDirs.right)) {
