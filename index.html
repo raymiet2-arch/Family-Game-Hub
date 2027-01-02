@@ -833,15 +833,15 @@
         <div class="game-tags">Up to 4P • Slides, Bumps &amp; Split 7</div>
       </a>
 
-      <div class="game-card under-construction" data-game-key="chinese-checkers" aria-disabled="true">
+      <a class="game-card" data-game-key="chinese-checkers" href="games/chinese-checkers.html">
         <div class="game-card-top">
-          <div class="game-icon">🚧</div>
-          <span class="construction-badge">Under Construction</span>
+          <div class="game-icon">⭐</div>
+          <div class="game-champ-slot"></div>
         </div>
         <div class="game-title">Chinese Checkers</div>
-        <div class="game-desc">Paused while star-board geometry and jump mechanics are being rebuilt. Check back soon!</div>
-        <div class="game-tags">Coming Soon • Board Rebuild</div>
-      </div>
+        <div class="game-desc">Race all 10 pegs across the 121-hole star board into your opposite corner with single steps and chain jumps.</div>
+        <div class="game-tags">2P / 4P / 6P • Star Board &amp; Bots</div>
+      </a>
 
       <a class="game-card" data-game-key="scattergories" href="games/scattergories.html">
         <div class="game-card-top">
@@ -1016,6 +1016,7 @@
       return clean;
     }
 
+    // Only games with a verified matchId and at least one real opponent may log a win.
     function ingestVerifiedMatch(payload) {
       if (!payload || typeof payload !== "object") return false;
       const matchId = String(payload.matchId || "").trim();
@@ -1829,4 +1830,3 @@
   </script>
 </body>
 </html>
-```[cite: 9]
