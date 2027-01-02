@@ -94,6 +94,7 @@
     .btn.trade-btn { background: rgba(56, 189, 248, 0.18); border-color: rgba(56, 189, 248, 0.55); color: #bae6fd; }
     .btn.bot-on { background: rgba(56, 189, 248, 0.25); border-color: var(--cyan); color: #bae6fd; }
     .btn.seat-off-btn { background: rgba(244, 63, 94, 0.22); border-color: var(--rose); color: #fecdd3; }
+    .btn.discard-btn { background: rgba(251, 113, 133, 0.22); border-color: rgba(251, 113, 133, 0.65); color: #ffe4e6; }
 
     .meta { font-size: 0.82rem; color: rgba(248, 250, 252, 0.84); }
 
@@ -104,6 +105,12 @@
       font-weight: 700;
       background: rgba(255, 255, 255, 0.12);
       border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .pill.warn {
+      background: rgba(251, 113, 133, 0.22);
+      border-color: var(--rose);
+      color: #fecdd3;
     }
 
     .win-banner {
@@ -118,6 +125,18 @@
       gap: 10px;
     }
     .win-banner.show { display: flex; }
+
+    .discard-banner {
+      background: rgba(251, 113, 133, 0.16);
+      border: 2px solid var(--rose);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
 
     /* Seat & Bot Controls */
     .seats-grid {
@@ -362,11 +381,15 @@
 
     .deck-row {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(6, 1fr);
       gap: 8px;
     }
 
-    @media (max-width: 700px) {
+    @media (max-width: 860px) {
+      .deck-row { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    @media (max-width: 520px) {
       .deck-row { grid-template-columns: repeat(2, 1fr); }
     }
 
@@ -384,6 +407,16 @@
       font-size: 0.68rem;
       color: var(--amber);
       letter-spacing: 0.04em;
+    }
+
+    .logs-split-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 860px) {
+      .logs-split-grid { grid-template-columns: 1fr; }
     }
 
     .game-log-box {
@@ -407,6 +440,25 @@
     }
 
     .log-entry:first-child {
+      background: rgba(251, 191, 36, 0.12);
+      color: #fde68a;
+      font-weight: 700;
+    }
+
+    .discard-log-entry {
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: rgba(248, 250, 252, 0.9);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .discard-log-entry:first-child {
+      border-color: rgba(251, 191, 36, 0.45);
       background: rgba(251, 191, 36, 0.12);
       color: #fde68a;
       font-weight: 700;
@@ -720,6 +772,11 @@
       box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.45), 0 8px 16px rgba(0, 0, 0, 0.35);
     }
 
+    .card-item.must-discard {
+      border-color: var(--rose);
+      box-shadow: 0 0 0 2px rgba(251, 113, 133, 0.55), 0 8px 16px rgba(0, 0, 0, 0.35);
+    }
+
     .card-head {
       display: flex;
       align-items: center;
@@ -921,7 +978,7 @@
         <div class="roll-explanation" id="rollExplanation">
           <div class="roll-explanation-title" id="rollExpTitle">How a Roll Works</div>
           <div class="roll-explanation-body" id="rollExpBody">
-            Click <strong>Roll Dice</strong> to roll both dice. Resources come from rolls, cards, events, or 3:1 trades.
+            Click <strong>Roll Dice</strong> to roll both dice. Resources come from rolls, cards, events, or 3:1 trades. Hand limit is 5 cards at end of turn.
           </div>
         </div>
       </div>
@@ -994,11 +1051,13 @@
           <span id="prod-pill" class="pill">Prod: —</span>
           <span id="event-pill" class="pill">Event: —</span>
           <span id="draw-pill" class="pill">Draws Left: 1</span>
-          <span class="meta" style="font-weight:800;">Goal: 8 VP • Max 3/Region • 1 Set of 6 Regions</span>
+          <span id="hand-limit-pill" class="pill">Hand: 0/5 Max</span>
+          <span class="meta" style="font-weight:800;">Goal: 8 VP • Max 3/Region • Max 5 Cards at End Turn</span>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button id="roll-btn" class="btn primary" type="button">🎲 Roll Dice</button>
           <button id="draw-card-btn" class="btn alt" type="button" disabled>🃏 Draw Card (1/turn)</button>
+          <button id="draw-discard-btn" class="btn trade-btn" type="button" disabled>♻️ Draw Discard (0)</button>
           <button id="end-turn-btn" class="btn" type="button" disabled>End Turn</button>
         </div>
       </div>
@@ -1032,15 +1091,22 @@
 
       <div class="deck-row">
         <div class="deck-tile"><strong>DRAW DECK</strong><span id="deck-rem">0</span></div>
+        <div class="deck-tile"><strong>DISCARD PILE</strong><span id="discard-rem">0</span></div>
         <div class="deck-tile"><strong>REGIONS</strong><span id="reg-rem">0</span></div>
         <div class="deck-tile"><strong>BUILDINGS</strong><span id="bld-rem">0</span></div>
         <div class="deck-tile"><strong>ACTIONS</strong><span id="act-rem">0</span></div>
         <div class="deck-tile"><strong>EVENT DIE</strong><span id="ev-state">Ready</span></div>
       </div>
 
-      <div>
-        <div class="meta" style="font-weight:800;margin-bottom:4px;">📜 Game Log (Rolls, Events &amp; Actions)</div>
-        <div id="game-log-list" class="game-log-box"></div>
+      <div class="logs-split-grid">
+        <div>
+          <div class="meta" style="font-weight:800;margin-bottom:4px;">📜 Game Log (Rolls, Events &amp; Actions)</div>
+          <div id="game-log-list" class="game-log-box"></div>
+        </div>
+        <div>
+          <div class="meta" style="font-weight:800;margin-bottom:4px;">🗑️ Discard Pile Log (Newest First)</div>
+          <div id="discard-log-list" class="game-log-box"></div>
+        </div>
       </div>
     </div>
 
@@ -1066,6 +1132,7 @@
     const BOT_NAMES = ["Rival Bot", "Trade Bot"];
     const DEFAULT_COLORS = ["#fb7185", "#38bdf8"];
     const TRADEABLE_RES = ["brick", "lumber", "wool", "grain", "ore"];
+    const HAND_LIMIT = 5;
 
     const BUILD_COSTS = {
       road:       { brick: 1, lumber: 1 },
@@ -1404,7 +1471,56 @@
       if (list[0] !== entry) {
         list.unshift(entry);
       }
-      state.logs = list.slice(0, 40);
+      state.logs = list.slice(0, 50);
+    }
+
+    function pushDiscardCard(card, reason = "Discarded", actorName = "") {
+      if (!card) return;
+      if (!Array.isArray(state.discardPile)) state.discardPile = [];
+      if (!Array.isArray(state.discardLogs)) state.discardLogs = [];
+      state.discardPile.push({ ...card, uid: card.uid || `${card.id}_disc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}` });
+      const label = `${card.name || "Card"} (${reason}${actorName ? ` by ${actorName}` : ""})`;
+      state.discardLogs.unshift(`[T${state.turnNum || 1}] ${label}`);
+      state.discardLogs = state.discardLogs.slice(0, 50);
+    }
+
+    function drawFromDeck(count = 1) {
+      const drawnCards = [];
+      for (let i = 0; i < count; i++) {
+        if (!state.deck || state.deck.length === 0) {
+          if (Array.isArray(state.discardPile) && state.discardPile.length > 0) {
+            state.deck = [...state.discardPile];
+            for (let k = state.deck.length - 1; k > 0; k--) {
+              const j = Math.floor(Math.random() * (k + 1));
+              [state.deck[k], state.deck[j]] = [state.deck[j], state.deck[k]];
+            }
+            state.discardPile = [];
+            pushLog("Draw deck was empty — reshuffled Discard Pile into Draw Deck.");
+          } else {
+            state.deck = makeDeck();
+          }
+        }
+        const c = state.deck.pop();
+        if (c) drawnCards.push(c);
+      }
+      return drawnCards;
+    }
+
+    function getExcessHandCount(pl) {
+      const handLen = Array.isArray(pl?.hand) ? pl.hand.length : 0;
+      return Math.max(0, handLen - HAND_LIMIT);
+    }
+
+    function discardCardFromHand(cardUid, actorSeat = null) {
+      const seat = actorSeat ?? state.players[state.turnIdx]?.seat;
+      const pl = state.players.find(p => p.seat === seat);
+      if (!pl || !Array.isArray(pl.hand)) return;
+      const idx = pl.hand.findIndex(c => c.uid === cardUid);
+      if (idx < 0) return;
+      const [removed] = pl.hand.splice(idx, 1);
+      pushDiscardCard(removed, "Discarded", pl.name);
+      pushLog(`${pl.name} discarded ${removed.name} (${pl.hand.length}/${HAND_LIMIT} cards in hand).`);
+      saveAndRender();
     }
 
     function renderResourceIcon(key, className = "res-icon-img") {
@@ -1479,7 +1595,7 @@
     };
 
     function makeDeck() {
-      const d = CARD_CATALOG.map((c, idx) => ({ ...c, uid: `${c.id}_${idx}` }));
+      const d = CARD_CATALOG.map((c, idx) => ({ ...c, uid: `${c.id}_${idx}_${Math.random().toString(36).slice(2, 6)}` }));
       for (let i = d.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [d[i], d[j]] = [d[j], d[i]];
@@ -1547,6 +1663,8 @@
       return {
         players,
         deck,
+        discardPile: [],
+        discardLogs: [],
         regionDeck,
         turnNum: 1,
         turnIdx: firstIdx,
@@ -1561,7 +1679,7 @@
         changedRegionKeys: [],
         rollSeq: 0,
         expTitle: "How a Roll Works",
-        expBody: "Click Roll Dice to roll both dice. Resources come from rolls, cards, events, or 3:1 trades.",
+        expBody: "Click Roll Dice to roll both dice. Resources come from rolls, cards, events, or 3:1 trades. End your turn with 5 or fewer cards.",
         log: "Duel started! First to 8 VP wins.",
         logs: ["[T1] Duel started! First to 8 VP wins."],
         gameOver: false,
@@ -1603,7 +1721,7 @@
       });
     }
 
-    const STORAGE_KEY = `catan_duel_v4_${roomCode || "local"}`;
+    const STORAGE_KEY = `catan_duel_v5_${roomCode || "local"}`;
 
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -1613,6 +1731,8 @@
           state = {
             ...freshState(false),
             ...parsed,
+            discardPile: Array.isArray(parsed.discardPile) ? parsed.discardPile : [],
+            discardLogs: Array.isArray(parsed.discardLogs) ? parsed.discardLogs : [],
             regionDeck: Array.isArray(parsed.regionDeck) ? parsed.regionDeck : makeRegionDeck(),
             players: normalizePlayers(parsed.players),
             logs: Array.isArray(parsed.logs) && parsed.logs.length ? parsed.logs : [parsed.log || "Duel resumed."]
@@ -1673,6 +1793,13 @@
 
     function canDrawCard(pl) {
       if (!pl || !pl.enabled || state.phase !== "PLAY" || state.gameOver) return false;
+      const maxDraws = 1 + (Number(state.extraDrawsAvailable) || 0);
+      return (Number(state.drawsThisTurn) || 0) < maxDraws;
+    }
+
+    function canDrawFromDiscard(pl) {
+      if (!pl || !pl.enabled || state.phase !== "PLAY" || state.gameOver) return false;
+      if (!Array.isArray(state.discardPile) || state.discardPile.length === 0) return false;
       const maxDraws = 1 + (Number(state.extraDrawsAvailable) || 0);
       return (Number(state.drawsThisTurn) || 0) < maxDraws;
     }
@@ -1863,8 +1990,7 @@
 
       let drewCardMsg = "";
       if (eventFace.drawsEvent) {
-        if (!state.deck || state.deck.length === 0) state.deck = makeDeck();
-        const drawn = state.deck.pop();
+        const [drawn] = drawFromDeck(1);
         if (drawn) {
           cur.hand = [...(cur.hand || []), drawn];
           drewCardMsg = ` Drew Event Card: ${drawn.name}.`;
@@ -1887,12 +2013,27 @@
         saveAndRender();
         return;
       }
-      if (!state.deck || state.deck.length === 0) state.deck = makeDeck();
-      const card = state.deck.pop();
+      const [card] = drawFromDeck(1);
       if (card) {
         cur.hand = [...(cur.hand || []), card];
         state.drawsThisTurn = (Number(state.drawsThisTurn) || 0) + 1;
         pushLog(`${cur.name} drew ${card.name} (${state.drawsThisTurn}/${1 + (Number(state.extraDrawsAvailable) || 0)} draws this turn).`);
+      }
+      saveAndRender();
+    }
+
+    function drawFromDiscardAction() {
+      const cur = state.players[state.turnIdx];
+      if (!canDrawFromDiscard(cur)) return;
+      const topCard = state.discardPile.pop();
+      if (topCard) {
+        cur.hand = [...(cur.hand || []), topCard];
+        state.drawsThisTurn = (Number(state.drawsThisTurn) || 0) + 1;
+        if (Array.isArray(state.discardLogs)) {
+          state.discardLogs.unshift(`[T${state.turnNum || 1}] ${topCard.name} (Drawn from Discard by ${cur.name})`);
+          state.discardLogs = state.discardLogs.slice(0, 50);
+        }
+        pushLog(`${cur.name} drew ${topCard.name} from the Discard Pile.`);
       }
       saveAndRender();
     }
@@ -1918,12 +2059,16 @@
       }
 
       const beforeRes = snapshotAllPlayerRes();
+      cur.hand.splice(idx, 1);
+      spendCost(cur, card.cost);
+
       if (card.type === "BUILDING") {
         const target = getOpenBuildingHeroSlots(cur)[0];
         cur.sections[target.sectionIdx].slots[target.pos] = { ...card, slotKind: "BUILDING" };
+      } else {
+        pushDiscardCard(card, "Played", cur.name);
       }
 
-      spendCost(cur, card.cost);
       const gainParts = [];
 
       if (card.addRoad) {
@@ -1950,14 +2095,11 @@
         gainParts.push(`+${amt} Ore`);
       }
       if (card.draw) {
-        for (let i = 0; i < card.draw; i++) {
-          if (!state.deck || state.deck.length === 0) state.deck = makeDeck();
-          const drawn = state.deck.pop();
-          if (drawn) {
-            cur.hand.push(drawn);
-            gainParts.push(`drew ${drawn.name}`);
-          }
-        }
+        const extraCards = drawFromDeck(Number(card.draw) || 1);
+        extraCards.forEach(drawn => {
+          cur.hand.push(drawn);
+          gainParts.push(`drew ${drawn.name}`);
+        });
       }
       if (card.steal) {
         const opp = state.players.find(p => p.seat !== cur.seat && p.enabled);
@@ -1979,7 +2121,6 @@
         gainParts.push(`bonus +1 ${RESOURCE_META[rk]?.label || rk}`);
       }
 
-      cur.hand.splice(idx, 1);
       finalizeRegionChanges(beforeRes);
       const effectText = gainParts.length ? ` (${gainParts.join(", ")})` : "";
       pushLog(`${cur.name} played ${card.name}${effectText}.`);
@@ -1990,6 +2131,11 @@
     function endTurnAction() {
       if (state.gameOver || state.phase === "ROLL") return;
       const prev = state.players[state.turnIdx];
+      if (getExcessHandCount(prev) > 0) {
+        pushLog(`${prev.name} has ${(prev.hand || []).length} cards — must discard down to ${HAND_LIMIT} before ending turn.`);
+        saveAndRender();
+        return;
+      }
       checkWin(prev);
       if (state.gameOver) { saveAndRender(); return; }
       state.turnIdx = nextEnabledTurnIdx();
@@ -2036,7 +2182,12 @@
         });
         if (affordable) { playCardAction(affordable.uid); return; }
         if (tryBotTrade3For1(p)) return;
-        if (canDrawCard(p) && (p.hand || []).length < 4) { drawCardAction(); return; }
+        if (canDrawCard(p) && (p.hand || []).length < HAND_LIMIT) { drawCardAction(); return; }
+        if (getExcessHandCount(p) > 0 && Array.isArray(p.hand) && p.hand.length > 0) {
+          const toDrop = p.hand[p.hand.length - 1];
+          discardCardFromHand(toDrop.uid, p.seat);
+          return;
+        }
         endTurnAction();
       }, 650);
     }
@@ -2171,6 +2322,8 @@
       const isCurTurn = state.players[state.turnIdx]?.seat === pl.seat && !state.gameOver;
       const canEdit = canControlSeat(pl);
       const interactive = isBottom && canEdit && isCurTurn && state.phase === "PLAY";
+      const excessCount = getExcessHandCount(pl);
+      const mustDiscardNow = isBottom && canEdit && isCurTurn && excessCount > 0 && !state.gameOver;
       const changedSet = new Set(state.changedRegionKeys || []);
       const sec = (pl.sections && pl.sections[0]) || createSingleInterlockingSet();
       const sl = sec.slots || {};
@@ -2204,19 +2357,30 @@
         </div>
       `;
 
+      const discardNoticeHtml = mustDiscardNow ? `
+        <div class="discard-banner">
+          <div>
+            <strong style="color:#fecdd3;">⚠️ Hand Limit Exceeded (${(pl.hand || []).length}/${HAND_LIMIT} cards)</strong>
+            <div class="meta">Discard ${excessCount} card(s) to the Discard Pile before ending your turn.</div>
+          </div>
+        </div>
+      ` : "";
+
       const handHtml = isBottom ? `
         <div>
-          <div class="meta" style="font-weight:800;">Your Hand (${(pl.hand || []).length}) — tap art to inspect</div>
+          <div class="meta" style="font-weight:800;">Your Hand (${(pl.hand || []).length}/${HAND_LIMIT} max) — tap art to inspect</div>
+          ${discardNoticeHtml}
           <div class="hand-grid">
             ${(pl.hand || []).map(c => {
               const slotOk = c.type === "BUILDING"
                 ? getOpenBuildingHeroSlots(pl).length > 0
                 : c.type !== "REGION";
-              const ok = interactive && canAfford(pl, c.cost) && slotOk;
+              const ok = interactive && !mustDiscardNow && canAfford(pl, c.cost) && slotOk;
               const typeClass = String(c.type || "ACTION").toLowerCase();
               const btnLabel = !slotOk ? "No Open Slot" : (!canAfford(pl, c.cost) ? "Need Materials" : "Play Card");
+              const canDiscardCard = canEdit && isCurTurn && !state.gameOver;
               return `
-                <div class="card-item${ok ? " playable" : ""}">
+                <div class="card-item${ok ? " playable" : ""}${mustDiscardNow ? " must-discard" : ""}">
                   <div>
                     <div class="card-head">
                       <span class="card-tag">${c.type}</span>
@@ -2231,7 +2395,10 @@
                   </div>
                   <div>
                     ${renderCostSymbols(c.cost)}
-                    <button class="btn ${ok ? "primary" : ""}" style="width:100%;padding:5px 8px;font-size:0.72rem;" ${ok ? "" : "disabled"} data-uid="${c.uid}">${btnLabel}</button>
+                    <div style="display:flex;gap:5px;">
+                      <button class="btn ${ok ? "primary" : ""}" style="flex:1;padding:5px 8px;font-size:0.72rem;" ${ok ? "" : "disabled"} data-uid="${c.uid}">${btnLabel}</button>
+                      <button class="btn discard-btn" style="padding:5px 8px;font-size:0.72rem;" ${canDiscardCard ? "" : "disabled"} data-discard-uid="${c.uid}" title="Discard card to Discard Pile">Discard</button>
+                    </div>
                   </div>
                 </div>
               `;
@@ -2249,7 +2416,7 @@
             <span class="pill">${vp} VP</span>
             <span class="pill">Roads: ${pl.roads || 0}</span>
             <span class="pill">Regions: ${regionCount}/6</span>
-            ${!isBottom ? `<span class="meta">Hand: ${(pl.hand || []).length}</span>` : ""}
+            <span class="pill${excessCount > 0 ? " warn" : ""}">Cards: ${(pl.hand || []).length}/${HAND_LIMIT}</span>
           </div>
           <div class="res-bar">
             ${renderResourceChip("brick", res.brick)}
@@ -2266,6 +2433,9 @@
       if (isBottom) {
         el.querySelectorAll("button[data-uid]").forEach(btn => {
           btn.onclick = () => playCardAction(btn.getAttribute("data-uid"));
+        });
+        el.querySelectorAll("button[data-discard-uid]").forEach(btn => {
+          btn.onclick = () => discardCardFromHand(btn.getAttribute("data-discard-uid"), pl.seat);
         });
         el.querySelectorAll("[data-preview-id]").forEach(node => {
           node.onclick = () => openCardModal(node.getAttribute("data-preview-id"));
@@ -2352,6 +2522,7 @@
       const opp = state.players[state.turnIdx === 0 ? 1 : 0];
       const humanTurn = !state.gameOver && canControlSeat(cur);
       const playPhase = humanTurn && state.phase === "PLAY";
+      const curExcess = getExcessHandCount(cur);
 
       renderProdDie(state.lastProdRoll);
       const eventImg = document.getElementById("eventDieImg");
@@ -2366,6 +2537,7 @@
 
       const maxDraws = 1 + (Number(state.extraDrawsAvailable) || 0);
       const drawsLeft = Math.max(0, maxDraws - (Number(state.drawsThisTurn) || 0));
+      const discardPile = Array.isArray(state.discardPile) ? state.discardPile : [];
 
       const d = state.deck || [];
       document.getElementById("seat-status").textContent = state.log || "";
@@ -2373,7 +2545,13 @@
       document.getElementById("prod-pill").textContent = `Prod: ${state.lastProd || "—"}`;
       document.getElementById("event-pill").textContent = `Event: ${state.lastEvent || "—"}`;
       document.getElementById("draw-pill").textContent = `Draws Left: ${drawsLeft}`;
+
+      const handLimitPill = document.getElementById("hand-limit-pill");
+      handLimitPill.textContent = `Hand: ${(cur.hand || []).length}/${HAND_LIMIT} Max`;
+      handLimitPill.classList.toggle("warn", curExcess > 0);
+
       document.getElementById("deck-rem").textContent = String(d.length);
+      document.getElementById("discard-rem").textContent = String(discardPile.length);
       document.getElementById("reg-rem").textContent = String((state.regionDeck || []).length);
       document.getElementById("bld-rem").textContent = String(d.filter(c => c.type === "BUILDING").length);
       document.getElementById("act-rem").textContent = String(d.filter(c => c.type === "ACTION").length);
@@ -2388,9 +2566,23 @@
         logListEl.innerHTML = logEntries.map(line => `<div class="log-entry">${line}</div>`).join("");
       }
 
+      const discardLogEl = document.getElementById("discard-log-list");
+      if (discardLogEl) {
+        const dLogs = Array.isArray(state.discardLogs) ? state.discardLogs : [];
+        if (!dLogs.length) {
+          discardLogEl.innerHTML = `<div class="log-entry" style="opacity:0.7;">No cards in discard pile yet.</div>`;
+        } else {
+          discardLogEl.innerHTML = dLogs.map(item => `<div class="discard-log-entry"><span>${item}</span></div>`).join("");
+        }
+      }
+
+      const drawDiscardBtn = document.getElementById("draw-discard-btn");
+      drawDiscardBtn.textContent = `♻️ Draw Discard (${discardPile.length})`;
+      drawDiscardBtn.disabled = !playPhase || !canDrawFromDiscard(cur);
+
       document.getElementById("roll-btn").disabled = !humanTurn || state.phase !== "ROLL";
       document.getElementById("draw-card-btn").disabled = !playPhase || !canDrawCard(cur);
-      document.getElementById("end-turn-btn").disabled = !humanTurn || state.phase === "ROLL";
+      document.getElementById("end-turn-btn").disabled = !humanTurn || state.phase === "ROLL" || curExcess > 0;
 
       document.getElementById("build-road-btn").disabled = !playPhase || !canBuildRoad(cur);
       document.getElementById("build-settlement-btn").disabled = !playPhase || !canBuildSettlement(cur);
@@ -2417,6 +2609,7 @@
 
     document.getElementById("roll-btn").onclick = rollDiceAction;
     document.getElementById("draw-card-btn").onclick = drawCardAction;
+    document.getElementById("draw-discard-btn").onclick = drawFromDiscardAction;
     document.getElementById("end-turn-btn").onclick = endTurnAction;
     document.getElementById("build-road-btn").onclick = buildRoadAction;
     document.getElementById("build-settlement-btn").onclick = buildSettlementAction;
@@ -2462,6 +2655,8 @@
               state = {
                 ...freshState(false),
                 ...remote,
+                discardPile: Array.isArray(remote.discardPile) ? remote.discardPile : state.discardPile,
+                discardLogs: Array.isArray(remote.discardLogs) ? remote.discardLogs : state.discardLogs,
                 regionDeck: Array.isArray(remote.regionDeck) ? remote.regionDeck : state.regionDeck,
                 players: normalizePlayers(remote.players),
                 logs: Array.isArray(remote.logs) && remote.logs.length ? remote.logs : state.logs
