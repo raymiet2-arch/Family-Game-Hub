@@ -203,8 +203,6 @@
     function activeMark() {
       if (isSeatEnabled("X") && seats.X === deviceId && !botSeats.X) return "X";
       if (isSeatEnabled("O") && seats.O === deviceId && !botSeats.O) return "O";
-      if (!useRoomSync && isSeatEnabled("X") && !seats.X && !botSeats.X) return "X";
-      if (!useRoomSync && isSeatEnabled("O") && !seats.O && !botSeats.O) return "O";
       return "";
     }
 
@@ -455,8 +453,8 @@
       } else {
         const turnWho = isBotMark(state.turn) ? `Bot ${state.turn}` : `${markDisplayName(state.turn)} (${state.turn})`;
         turnBadge.textContent = `${turnWho}'s Turn`;
-        if (useRoomSync && !me) {
-          statusLine.textContent = "Host / Spectator view — claim X or O (or turn Bot: On) to play.";
+        if (!me) {
+          statusLine.textContent = "No seat claimed yet — click Claim X or Claim O (or turn Bot: On) to play.";
         } else if (state.turn === me && !isBotMark(me)) {
           statusLine.textContent = `Your turn (${markDisplayName(me)} • ${me}) — tap any open square.`;
         } else {
@@ -509,3 +507,4 @@
   </script>
 </body>
 </html>
+```[cite: 8]
