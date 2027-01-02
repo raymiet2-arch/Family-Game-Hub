@@ -803,7 +803,7 @@
         <div class="game-tags">2P • Seeds &amp; Captures</div>
       </a>
 
-      <a class="game-card" data-game-key="hp-life" href="games/hp-life_2.html">
+      <a class="game-card" data-game-key="hp-life" href="games/hp-life.html">
         <div class="game-card-top">
           <div class="game-icon">⚡</div>
           <div class="game-champ-slot"></div>
@@ -1016,7 +1016,6 @@
       return clean;
     }
 
-    // Only games with a verified matchId and at least one real opponent may log a win.
     function ingestVerifiedMatch(payload) {
       if (!payload || typeof payload !== "object") return false;
       const matchId = String(payload.matchId || "").trim();
@@ -1830,3 +1829,4 @@
   </script>
 </body>
 </html>
+```[cite: 9]
