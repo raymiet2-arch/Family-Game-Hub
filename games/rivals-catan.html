@@ -1077,7 +1077,7 @@
           <span id="prod-pill" class="pill">Prod: —</span>
           <span id="event-pill" class="pill">Event: —</span>
           <span id="hand-limit-pill" class="pill">Hand: 0/5 Max</span>
-          <span class="meta" style="font-weight:800;">Goal: 8 VP • Auto +1 Draw on Roll • Max 5 Cards at End Turn</span>
+          <span class="meta" style="font-weight:800;">Goal: 12 VP • Auto +1 Draw on Roll • Max 5 Cards at End Turn</span>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button id="roll-btn" class="btn primary" type="button">🎲 Roll Dice (+1 Draw)</button>
@@ -1156,6 +1156,7 @@
     const DEFAULT_COLORS = ["#fb7185", "#38bdf8"];
     const TRADEABLE_RES = ["brick", "lumber", "wool", "grain", "ore"];
     const HAND_LIMIT = 5;
+    const WIN_VP_TARGET = 12;
 
     const BUILD_COSTS = {
       road:       { brick: 1, lumber: 1 },
@@ -1389,7 +1390,7 @@
       { id: "foundry-district",      slug: "foundry-district",      artEmoji: "🔥", type: "BUILDING", vp: 2, name: "Foundry District",      story: "Molten metal pours from twin blast furnaces into casting troughs.",       desc: "Building / Hero Slot • 2 VP • Grants +1 Ore on play.",                  cost: { ore: 3, brick: 1 }, onPlayOre: 1 },
       { id: "cathedral-of-catan",    slug: "cathedral-of-catan",    artEmoji: "⛪", type: "BUILDING", vp: 3, name: "Cathedral of Catan",    story: "Twin spires rise above the city square in sunlit stone.",                desc: "Building / Hero Slot • 3 VP Landmark building.",                      cost: { brick: 2, ore: 2, grain: 2 } },
 
-      { id: "roderick-the-bold",     slug: "roderick-the-bold",     artEmoji: "⚔️", type: "BUILDING", vp: 2, name: "Roderick the Bold",     story: "Dressed in crimson surcoat and steel, Roderick rallies the camp.",        desc: "Building / Hero Slot • 2 VP Hero • Steals 1 rival resource.",          cost: { ore: 1, grain: 1 }, steal: 1 },
+      { id: "roderick-the-bold",     slug: "roderick-the-bold",     artEmoji: "⚔️", type: "HERO",     vp: 2, name: "Roderick the Bold",     story: "Dressed in crimson surcoat and steel, Roderick rallies the camp.",        desc: "Building / Hero Slot • 2 VP Hero • Steals 1 rival resource.",          cost: { ore: 1, grain: 1 }, steal: 1 },
       { id: "elena-the-negotiator",  slug: "elena-the-negotiator",  artEmoji: "📜", type: "BUILDING", vp: 1, name: "Elena the Negotiator",  story: "With a sealed scroll in hand, Elena brokers deals across the square.",    desc: "Building / Hero Slot • 1 VP Hero • Draw 1 extra card.",                cost: { wool: 1, grain: 1 }, draw: 1 },
       { id: "garrick-stonefist",     slug: "garrick-stonefist",     artEmoji: "🔨", type: "BUILDING", vp: 3, name: "Garrick Stonefist",     story: "A colossal warhammer rests on Garrick's shoulder before the fortress.",    desc: "Building / Hero Slot • 3 VP Hero • +1 Ore on play.",                   cost: { ore: 2, brick: 1 }, onPlayOre: 1 },
       { id: "lyra-swiftwind",        slug: "lyra-swiftwind",        artEmoji: "🏹", type: "HERO",     vp: 1, name: "Lyra Swiftwind",        story: "Cloaked in forest green, Lyra moves silently beneath the canopy.",        desc: "Building / Hero Slot • 1 VP Hero • Bonus resource roll.",              cost: { lumber: 1, wool: 1 }, bonusRoll: true },
@@ -1734,9 +1735,9 @@
         changedRegionKeys: [],
         rollSeq: 0,
         expTitle: "How a Roll Works",
-        expBody: "Click Roll Dice to roll both dice (+1 auto card draw). Resources come from rolls, cards, events, or 3:1 trades. End your turn with 5 or fewer cards.",
-        log: "Duel started! First to 8 VP wins.",
-        logs: ["[T1] Duel started! First to 8 VP wins."],
+        expBody: `Click Roll Dice to roll both dice (+1 auto card draw). First to ${WIN_VP_TARGET} VP wins. End your turn with 5 or fewer cards.`,
+        log: `Duel started! First to ${WIN_VP_TARGET} VP wins.`,
+        logs: [`[T1] Duel started! First to ${WIN_VP_TARGET} VP wins.`],
         gameOver: false,
         winnerSeat: 0,
         updatedAt: Date.now()
@@ -1961,7 +1962,7 @@
     }
 
     function checkWin(pl) {
-      if (computeVp(pl) >= 8) {
+      if (computeVp(pl) >= WIN_VP_TARGET) {
         state.gameOver = true;
         state.winnerSeat = pl.seat;
         state.phase = "END";
@@ -2584,7 +2585,7 @@
         card.innerHTML = `
           <div class="row">
             <strong style="color:${p.color}">${p.name}</strong>
-            <span class="pill">${vp}/8 VP</span>
+            <span class="pill">${vp}/${WIN_VP_TARGET} VP</span>
           </div>
           <div class="row">
             <span class="pill">${label}</span>
@@ -2709,7 +2710,7 @@
         winBanner.classList.add("show");
         const w = state.players.find(p => p.seat === state.winnerSeat);
         document.getElementById("win-title").textContent = `🏆 Winner: ${w ? w.name : `Seat ${state.winnerSeat}`}`;
-        document.getElementById("win-sub").textContent = state.log || "Reached 8 VP!";
+        document.getElementById("win-sub").textContent = state.log || `Reached ${WIN_VP_TARGET} VP!`;
       } else {
         winBanner.classList.remove("show");
       }
