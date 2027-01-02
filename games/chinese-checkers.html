@@ -454,7 +454,7 @@
       state.board = nextBoard;
 
       const prevList = Array.isArray(state.recentMoves) ? state.recentMoves : [];
-      state.recentMoves = [...prevList, { playerId: spec.id, fromId, toId }].slice(-24);
+      state.recentMoves = [...prevList, { playerId: spec.id, fromId, toId }].slice(-60);
 
       const winIdx = checkWinner(nextBoard);
       if (winIdx !== -1) {
@@ -568,7 +568,13 @@
       const myHoles = holes.filter(h => state.board[h.id] === spec.id);
       const playerRecent = (Array.isArray(state.recentMoves) ? state.recentMoves : [])
         .filter(m => m.playerId === spec.id);
-      const lastMove = playerRecent.length ? playerRecent[playerRecent.length - 1] : null;
+      const recentWindow = playerRecent.slice(-10);
+      const lastMove = recentWindow.length ? recentWindow[recentWindow.length - 1] : null;
+      const visitedRecently = new Set();
+      for (const m of recentWindow) {
+        visitedRecently.add(m.fromId);
+        visitedRecently.add(m.toId);
+      }
 
       if (state.chainHole) {
         const curCell = holeMap.get(state.chainHole);
@@ -576,7 +582,7 @@
         const { jumps } = legalMovesFor(state.chainHole, state.board, true);
         const improvingJumps = jumps
           .map(toId => ({ toId, newDist: distToOpenGoal(holeMap.get(toId), spec, state.board) }))
-          .filter(x => x.newDist < curDist);
+          .filter(x => x.newDist < curDist && !visitedRecently.has(x.toId));
 
         if (!improvingJumps.length) {
           return { endChain: true };
@@ -597,24 +603,26 @@
           const newDist = distToOpenGoal(toCell, spec, state.board);
           const progress = oldDist - newDist;
 
-          // Avoid leaving the goal triangle once settled inside
-          if (fromInGoal && !toInGoal) return;
-          // Avoid immediate back-and-forth
-          if (lastMove && lastMove.fromId === toId && lastMove.toId === h.id) return;
+          // Only leave the goal if no other moves exist at all
+          const leavesGoal = fromInGoal && !toInGoal;
+          if (leavesGoal) return;
 
-          const recentCountForPeg = playerRecent.filter(m => m.fromId === h.id || m.toId === h.id).length;
-          const shufflePenalty = recentCountForPeg * 18;
-          const outsidePegBoost = !fromInGoal ? 45 : -30;
-          const enteringGoalBoost = (!fromInGoal && toInGoal) ? 60 : 0;
-          const jumpBonus = isJump ? 8 : 0;
+          const isImmediateUndo = lastMove && lastMove.fromId === toId && lastMove.toId === h.id;
+          const recentCountForPeg = recentWindow.filter(m => m.fromId === h.id || m.toId === h.id).length;
+          const revisitPenalty = visitedRecently.has(toId) ? 35 : 0;
+          const shufflePenalty = recentCountForPeg * 55 + (isImmediateUndo ? 120 : 0);
+          const outsidePegBoost = !fromInGoal ? 55 : -25;
+          const enteringGoalBoost = (!fromInGoal && toInGoal) ? 70 : 0;
+          const jumpBonus = isJump ? 10 : 0;
 
           const score =
             outsidePegBoost +
             enteringGoalBoost +
-            progress * 30 +
+            progress * 32 +
             (12 - Math.min(12, newDist)) * 2 +
             jumpBonus -
-            shufflePenalty;
+            shufflePenalty -
+            revisitPenalty;
 
           candidates.push({ fromId: h.id, toId, isJump, progress, score });
         };
@@ -623,11 +631,27 @@
         for (const s of steps) addCandidate(s, false);
       }
 
-      // Prefer moves that actually make forward progress toward the goal
-      const advancing = candidates.filter(c => c.progress > 0);
-      const pool = advancing.length ? advancing : candidates;
+      if (!candidates.length) {
+        for (const h of myHoles) {
+          const { steps, jumps } = legalMovesFor(h.id, state.board, false);
+          for (const j of jumps) candidates.push({ fromId: h.id, toId: j, isJump: true, progress: 0, score: -distToOpenGoal(holeMap.get(j), spec, state.board) });
+          for (const s of steps) candidates.push({ fromId: h.id, toId: s, isJump: false, progress: 0, score: -distToOpenGoal(holeMap.get(s), spec, state.board) });
+        }
+      }
 
-      if (!pool.length) return null;
+      if (!candidates.length) return null;
+
+      // Check if recent turns for this player show no net distance improvement (loop guard)
+      let stalled = false;
+      if (recentWindow.length >= 6) {
+        const lastSix = recentWindow.slice(-6);
+        const uniqueMoves = new Set(lastSix.map(m => `${m.fromId}>${m.toId}`));
+        if (uniqueMoves.size <= 3) stalled = true;
+      }
+
+      const advancing = candidates.filter(c => c.progress > 0);
+      const pool = (!stalled && advancing.length) ? advancing : candidates;
+
       pool.sort((a, b) => b.score - a.score);
       const bestScore = pool[0].score;
       const topTies = pool.filter(c => Math.abs(c.score - bestScore) < 0.001);
