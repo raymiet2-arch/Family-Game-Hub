@@ -202,7 +202,7 @@
         <g id="holes-layer"></g>
         <g id="pegs-layer"></g>
       </svg>
-      <div class="meta">Tip: Click one of your pegs to see valid steps &amp; jumps. During a chain jump, hop again or press <strong>End Jump Chain</strong>.</div>
+      <div class="meta">Tip: Click one of your pegs to see valid steps &amp; jumps. Jumping hops over a peg without removing it; chain hops are optional.</div>
     </div>
   </div>
 
@@ -219,58 +219,30 @@
       [-1, 0], [-1, 1], [0, 1]
     ];
 
-    // Standard 121-hole Chinese Checkers star built directly from:
-    // - 61-hole center hexagon (|q|<=4, |r|<=4, |s|<=4)
-    // - 6 triangular points (10 holes each: rows of 4, 3, 2, 1)
-    // Colors match the classic wooden board photo:
-    // p0 Top: White, p1 Top-Right: Red, p2 Bottom-Right: Black,
-    // p3 Bottom: Blue, p4 Bottom-Left: Green, p5 Top-Left: Yellow
     const PLAYER_SPECS = [
-      {
-        id: "p0", name: "White", color: "#f8fafc", highlight: "#ffffff", shadow: "#94a3b8",
-        arm: [[1,-5],[2,-5],[3,-5],[4,-5], [2,-6],[3,-6],[4,-6], [3,-7],[4,-7], [4,-8]]
-      },
-      {
-        id: "p1", name: "Red", color: "#dc2626", highlight: "#f87171", shadow: "#7f1d1d",
-        arm: [[5,-4],[5,-3],[5,-2],[5,-1], [6,-4],[6,-3],[6,-2], [7,-4],[7,-3], [8,-4]]
-      },
-      {
-        id: "p2", name: "Black", color: "#1f2937", highlight: "#6b7280", shadow: "#030712",
-        arm: [[4,1],[3,2],[2,3],[1,4], [4,2],[3,3],[2,4], [4,3],[3,4], [4,4]].map(([q,r]) => [q, r + 0])
-      },
-      {
-        id: "p3", name: "Blue", color: "#2563eb", highlight: "#60a5fa", shadow: "#1e3a8a",
-        arm: [[-1,5],[-2,5],[-3,5],[-4,5], [-2,6],[-3,6],[-4,6], [-3,7],[-4,7], [-4,8]]
-      },
-      {
-        id: "p4", name: "Green", color: "#16a34a", highlight: "#4ade80", shadow: "#14532d",
-        arm: [[-5,4],[-5,3],[-5,2],[-5,1], [-6,4],[-6,3],[-6,2], [-7,4],[-7,3], [-8,4]]
-      },
-      {
-        id: "p5", name: "Yellow", color: "#eab308", highlight: "#fef08a", shadow: "#a16207",
-        arm: [[-4,-1],[-3,-2],[-2,-3],[-1,-4], [-4,-2],[-3,-3],[-2,-4], [-4,-3],[-3,-4], [-4,-4]]
-      }
+      { id: "p0", name: "White", color: "#f8fafc", highlight: "#ffffff", shadow: "#94a3b8" },
+      { id: "p1", name: "Red", color: "#dc2626", highlight: "#f87171", shadow: "#7f1d1d" },
+      { id: "p2", name: "Black", color: "#1f2937", highlight: "#6b7280", shadow: "#030712" },
+      { id: "p3", name: "Blue", color: "#2563eb", highlight: "#60a5fa", shadow: "#1e3a8a" },
+      { id: "p4", name: "Green", color: "#16a34a", highlight: "#4ade80", shadow: "#14532d" },
+      { id: "p5", name: "Yellow", color: "#eab308", highlight: "#fef08a", shadow: "#a16207" }
     ];
 
-    // Rotate bottom-right (p2) and top-left (p5) arms to the exact outer star points (s = -q - r >= 5 and <= -5)
-    PLAYER_SPECS[2].arm = [[1,4],[2,3],[3,2],[4,1]].map(([q,r]) => [q+0, r+0]); // placeholder replaced below
-    PLAYER_SPECS[2].arm = [];
-    PLAYER_SPECS[5].arm = [];
-    for (let row = 1; row <= 4; row++) {
-      // Bottom-right arm: s = 4 + row, q in [row..4], r = -s - q -> wait, bottom-right is positive q, positive r
-      // Let's generate cleanly with axial rotation of the top arm!
-    }
+    const BASE_TOP_ARM = [
+      [4, -8],
+      [3, -7], [4, -7],
+      [2, -6], [3, -6], [4, -6],
+      [1, -5], [2, -5], [3, -5], [4, -5]
+    ];
 
     function keyOf(q, r) {
       return `${q},${r}`;
     }
 
-    // Rotate axial (q, r) by 60° clockwise step times
     function rotateAxial(q, r, steps) {
       let cq = q, cr = r;
       for (let i = 0; i < steps; i++) {
         const cs = -cq - cr;
-        // 60° CW in pointy-top axial coordinates: (q, r, s) -> (-r, -s, -q)
         const nq = -cr;
         const nr = -cs;
         cq = nq;
@@ -278,19 +250,6 @@
       }
       return [cq, cr];
     }
-
-    // Base top arm: 4 rows of 1, 2, 3, 4 holes pointing straight UP
-    // Pointy-top axial: x = q + r/2, y = r. Straight up means q + r/2 = 0.
-    // Row r = -8: q = 4 (1 hole)
-    // Row r = -7: q = 3, 4 (2 holes)
-    // Row r = -6: q = 2, 3, 4 (3 holes)
-    // Row r = -5: q = 1, 2, 3, 4 (4 holes)
-    const BASE_TOP_ARM = [
-      [4, -8],
-      [3, -7], [4, -7],
-      [2, -6], [3, -6], [4, -6],
-      [1, -5], [2, -5], [3, -5], [4, -5]
-    ];
 
     PLAYER_SPECS.forEach((spec, idx) => {
       spec.arm = BASE_TOP_ARM.map(([q, r]) => rotateAxial(q, r, idx));
@@ -312,10 +271,15 @@
       return { x, y };
     }
 
+    function hexDistance(a, b) {
+      const sa = -a.q - a.r;
+      const sb = -b.q - b.r;
+      return (Math.abs(a.q - b.q) + Math.abs(a.r - b.r) + Math.abs(sa - sb)) / 2;
+    }
+
     const holes = [];
     const holeMap = new Map();
 
-    // 1. Center hexagon (61 holes)
     for (let r = -4; r <= 4; r++) {
       for (let q = -4; q <= 4; q++) {
         if (Math.abs(-q - r) <= 4) {
@@ -327,7 +291,7 @@
         }
       }
     }
-    // 2. Six 10-hole triangular arms (60 holes) -> total 121 holes exact
+
     for (const spec of PLAYER_SPECS) {
       for (const [q, r] of spec.arm) {
         const id = keyOf(q, r);
@@ -421,6 +385,7 @@
         turnPlayerIdx: act[0],
         selectedHole: "",
         chainHole: "",
+        lastMove: null,
         winnerPlayerIdx: -1,
         status: "",
         updatedAt: Date.now()
@@ -487,6 +452,7 @@
 
       const nextBoard = { ...state.board, [fromId]: null, [toId]: spec.id };
       state.board = nextBoard;
+      state.lastMove = { playerId: spec.id, fromId, toId, isJump };
 
       const winIdx = checkWinner(nextBoard);
       if (winIdx !== -1) {
@@ -578,39 +544,93 @@
       }
     }
 
+    function goalProgressMetric(cell, spec, board) {
+      const openGoalCells = Array.from(spec.goalSet)
+        .map(id => holeMap.get(id))
+        .filter(g => g && board[g.id] !== spec.id);
+      const targets = openGoalCells.length
+        ? openGoalCells
+        : Array.from(spec.goalSet).map(id => holeMap.get(id)).filter(Boolean);
+
+      if (!targets.length) return 0;
+      let minSteps = Infinity;
+      for (const g of targets) {
+        const d = hexDistance(cell, g);
+        if (d < minSteps) minSteps = d;
+      }
+      return -minSteps;
+    }
+
     function pickBotMove(pIdx) {
       const spec = PLAYER_SPECS[pIdx];
-      const goalHoles = Array.from(spec.goalSet).map(id => holeMap.get(id)).filter(Boolean);
       const myHoles = holes.filter(h => state.board[h.id] === spec.id);
-
-      function bestTargetScore(targetId) {
-        const t = holeMap.get(targetId);
-        if (!t) return -9999;
-        let minDist = Infinity;
-        for (const g of goalHoles) {
-          const d = Math.hypot(g.x - t.x, g.y - t.y);
-          if (d < minDist) minDist = d;
-        }
-        return -minDist;
-      }
+      const prevMove = state.lastMove && state.lastMove.playerId === spec.id ? state.lastMove : null;
 
       if (state.chainHole) {
+        const curCell = holeMap.get(state.chainHole);
+        const curScore = curCell ? goalProgressMetric(curCell, spec, state.board) : -999;
         const { jumps } = legalMovesFor(state.chainHole, state.board, true);
-        if (!jumps.length) return { endChain: true };
-        jumps.sort((a, b) => bestTargetScore(b) - bestTargetScore(a));
-        return { fromId: state.chainHole, toId: jumps[0], isJump: true };
+        const improvingJumps = jumps
+          .map(toId => ({ toId, score: goalProgressMetric(holeMap.get(toId), spec, state.board) }))
+          .filter(x => x.score > curScore);
+
+        if (!improvingJumps.length) {
+          return { endChain: true };
+        }
+        improvingJumps.sort((a, b) => b.score - a.score);
+        return { fromId: state.chainHole, toId: improvingJumps[0].toId, isJump: true };
       }
 
       const candidates = [];
       for (const h of myHoles) {
+        const fromInGoal = spec.goalSet.has(h.id);
+        const fromScore = goalProgressMetric(h, spec, state.board);
         const { steps, jumps } = legalMovesFor(h.id, state.board, false);
-        for (const j of jumps) candidates.push({ fromId: h.id, toId: j, isJump: true, score: bestTargetScore(j) + 25 });
-        for (const s of steps) candidates.push({ fromId: h.id, toId: s, isJump: false, score: bestTargetScore(s) });
+
+        for (const j of jumps) {
+          const toInGoal = spec.goalSet.has(j);
+          if (fromInGoal && !toInGoal) continue;
+          if (prevMove && prevMove.fromId === j && prevMove.toId === h.id) continue;
+          const toScore = goalProgressMetric(holeMap.get(j), spec, state.board);
+          const delta = toScore - fromScore;
+          const goalBonus = (!fromInGoal && toInGoal) ? 40 : 0;
+          candidates.push({
+            fromId: h.id,
+            toId: j,
+            isJump: true,
+            score: toScore * 10 + delta * 15 + goalBonus + 4
+          });
+        }
+
+        for (const s of steps) {
+          const toInGoal = spec.goalSet.has(s);
+          if (fromInGoal && !toInGoal) continue;
+          if (prevMove && prevMove.fromId === s && prevMove.toId === h.id) continue;
+          const toScore = goalProgressMetric(holeMap.get(s), spec, state.board);
+          const delta = toScore - fromScore;
+          const goalBonus = (!fromInGoal && toInGoal) ? 35 : 0;
+          candidates.push({
+            fromId: h.id,
+            toId: s,
+            isJump: false,
+            score: toScore * 10 + delta * 15 + goalBonus
+          });
+        }
       }
+
+      if (!candidates.length) {
+        for (const h of myHoles) {
+          const { steps, jumps } = legalMovesFor(h.id, state.board, false);
+          for (const j of jumps) candidates.push({ fromId: h.id, toId: j, isJump: true, score: goalProgressMetric(holeMap.get(j), spec, state.board) });
+          for (const s of steps) candidates.push({ fromId: h.id, toId: s, isJump: false, score: goalProgressMetric(holeMap.get(s), spec, state.board) });
+        }
+      }
+
       if (!candidates.length) return null;
       candidates.sort((a, b) => b.score - a.score);
-      const topPool = candidates.slice(0, Math.min(3, candidates.length));
-      return topPool[Math.floor(Math.random() * topPool.length)];
+      const bestScore = candidates[0].score;
+      const topTies = candidates.filter(c => Math.abs(c.score - bestScore) < 0.001);
+      return topTies[Math.floor(Math.random() * topTies.length)];
     }
 
     let botTimer = null;
@@ -625,9 +645,13 @@
 
       botTimer = setTimeout(() => {
         if (state.winnerPlayerIdx !== -1) return;
-        const move = pickBotMove(currentTurnPlayer());
+        const activeIdx = currentTurnPlayer();
+        if (!botSeats[activeIdx]) return;
+
+        const move = pickBotMove(activeIdx);
         if (!move) {
           advanceTurn();
+          state.updatedAt = Date.now();
           syncState();
           return;
         }
@@ -675,6 +699,7 @@
       syncState();
     };
     document.getElementById("reset-seats-btn").onclick = () => {
+      if (botTimer) { clearTimeout(botTimer); botTimer = null; }
       claimedBy = Array(6).fill("");
       botSeats = Array(6).fill(false);
       enabledSeats = Array(6).fill(true);
@@ -917,4 +942,3 @@
   </script>
 </body>
 </html>
-```[cite: 5, 6]
