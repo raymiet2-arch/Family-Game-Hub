@@ -838,6 +838,7 @@
 
     .card-art-strip.region   { background: linear-gradient(135deg, rgba(217, 119, 6, 0.18), rgba(22, 163, 74, 0.18)); }
     .card-art-strip.building { background: linear-gradient(135deg, rgba(37, 99, 235, 0.16), rgba(245, 158, 11, 0.18)); }
+    .card-art-strip.hero     { background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(217, 119, 6, 0.18)); }
     .card-art-strip.action   { background: linear-gradient(135deg, rgba(180, 83, 9, 0.16), rgba(100, 116, 139, 0.18)); }
 
     .card-thumb {
@@ -1003,7 +1004,7 @@
         <div class="roll-explanation" id="rollExplanation">
           <div class="roll-explanation-title" id="rollExpTitle">How a Roll Works</div>
           <div class="roll-explanation-body" id="rollExpBody">
-            Click <strong>Roll Dice</strong> to roll both dice. Resources come from rolls, cards, events, or 3:1 trades. Hand limit is 5 cards at end of turn.
+            Click <strong>Roll Dice</strong> to roll both dice (+1 auto card draw). Resources come from rolls, cards, events, or 3:1 trades. Hand limit is 5 cards at end of turn.
           </div>
         </div>
       </div>
@@ -1075,14 +1076,11 @@
           <strong id="turn-label">Turn 1 • Seat 1</strong>
           <span id="prod-pill" class="pill">Prod: —</span>
           <span id="event-pill" class="pill">Event: —</span>
-          <span id="draw-pill" class="pill">Draws Left: 1</span>
           <span id="hand-limit-pill" class="pill">Hand: 0/5 Max</span>
-          <span class="meta" style="font-weight:800;">Goal: 8 VP • Max 3/Region • Max 5 Cards at End Turn</span>
+          <span class="meta" style="font-weight:800;">Goal: 8 VP • Auto +1 Draw on Roll • Max 5 Cards at End Turn</span>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button id="roll-btn" class="btn primary" type="button">🎲 Roll Dice</button>
-          <button id="draw-card-btn" class="btn alt" type="button" disabled>🃏 Draw Card (1/turn)</button>
-          <button id="draw-discard-btn" class="btn trade-btn" type="button" disabled>♻️ Draw Discard (0)</button>
+          <button id="roll-btn" class="btn primary" type="button">🎲 Roll Dice (+1 Draw)</button>
           <button id="end-turn-btn" class="btn" type="button" disabled>End Turn</button>
         </div>
       </div>
@@ -1118,7 +1116,7 @@
         <div class="deck-tile"><strong>DRAW DECK</strong><span id="deck-rem">0</span></div>
         <div class="deck-tile"><strong>DISCARD PILE</strong><span id="discard-rem">0</span></div>
         <div class="deck-tile"><strong>REGIONS</strong><span id="reg-rem">0</span></div>
-        <div class="deck-tile"><strong>BUILDINGS</strong><span id="bld-rem">0</span></div>
+        <div class="deck-tile"><strong>BUILDINGS &amp; HEROES</strong><span id="bld-rem">0</span></div>
         <div class="deck-tile"><strong>ACTIONS</strong><span id="act-rem">0</span></div>
         <div class="deck-tile"><strong>EVENT DIE</strong><span id="ev-state">Ready</span></div>
       </div>
@@ -1189,6 +1187,10 @@
       botMidLeft:  ["botLeft", "botShared"],
       botMidRight: ["botShared", "botRight"]
     };
+
+    function isBoardPlaceableCard(card) {
+      return card && (card.type === "BUILDING" || card.type === "HERO");
+    }
 
     function getAdjacentRegionSlots(sec, bldPos) {
       const keys = BLD_HERO_ADJACENT_REGIONS[bldPos] || [];
@@ -1346,7 +1348,7 @@
         name: "Celebration",
         img: "./assets/catan/dice_out_dice-celebration.png",
         shortDesc: "Festivities & skill bonus active.",
-        plainEnglish: "Celebration face: festival & skill momentum is high—great turn to play buildings and push VP."
+        plainEnglish: "Celebration face: festival & skill momentum is high—great turn to play cards and push VP."
       },
       {
         id: "harvest",
@@ -1390,11 +1392,11 @@
       { id: "roderick-the-bold",     slug: "roderick-the-bold",     artEmoji: "⚔️", type: "BUILDING", vp: 2, name: "Roderick the Bold",     story: "Dressed in crimson surcoat and steel, Roderick rallies the camp.",        desc: "Building / Hero Slot • 2 VP Hero • Steals 1 rival resource.",          cost: { ore: 1, grain: 1 }, steal: 1 },
       { id: "elena-the-negotiator",  slug: "elena-the-negotiator",  artEmoji: "📜", type: "BUILDING", vp: 1, name: "Elena the Negotiator",  story: "With a sealed scroll in hand, Elena brokers deals across the square.",    desc: "Building / Hero Slot • 1 VP Hero • Draw 1 extra card.",                cost: { wool: 1, grain: 1 }, draw: 1 },
       { id: "garrick-stonefist",     slug: "garrick-stonefist",     artEmoji: "🔨", type: "BUILDING", vp: 3, name: "Garrick Stonefist",     story: "A colossal warhammer rests on Garrick's shoulder before the fortress.",    desc: "Building / Hero Slot • 3 VP Hero • +1 Ore on play.",                   cost: { ore: 2, brick: 1 }, onPlayOre: 1 },
-      { id: "lyra-swiftwind",        slug: "lyra-swiftwind",        artEmoji: "🏹", type: "BUILDING", vp: 1, name: "Lyra Swiftwind",        story: "Cloaked in forest green, Lyra moves silently beneath the canopy.",        desc: "Building / Hero Slot • 1 VP Hero • Bonus resource roll.",              cost: { lumber: 1, wool: 1 }, bonusRoll: true },
-      { id: "master-builder-orin",   slug: "master-builder-orin",   artEmoji: "📐", type: "BUILDING", vp: 1, name: "Master Builder Orin",   story: "Rolled blueprints and a mason's hammer guide every new wall.",           desc: "Building / Hero Slot • 1 VP Hero • Builds +1 Road on play.",           cost: { brick: 1, lumber: 1, grain: 1 }, addRoad: 1 },
+      { id: "lyra-swiftwind",        slug: "lyra-swiftwind",        artEmoji: "🏹", type: "HERO",     vp: 1, name: "Lyra Swiftwind",        story: "Cloaked in forest green, Lyra moves silently beneath the canopy.",        desc: "Building / Hero Slot • 1 VP Hero • Bonus resource roll.",              cost: { lumber: 1, wool: 1 }, bonusRoll: true },
+      { id: "master-builder-orin",   slug: "master-builder-orin",   artEmoji: "📐", type: "HERO",     vp: 1, name: "Master Builder Orin",   story: "Rolled blueprints and a mason's hammer guide every new wall.",           desc: "Building / Hero Slot • 1 VP Hero • Builds +1 Road on play.",           cost: { brick: 1, lumber: 1, grain: 1 }, addRoad: 1 },
       { id: "sister-theresa",        slug: "sister-theresa",        artEmoji: "🧺", type: "BUILDING", vp: 1, name: "Sister Theresa",        story: "Fresh loaves and garden greens fill her woven basket by the chapel.",      desc: "Building / Hero Slot • 1 VP Hero • Grants +1 Grain and +1 Wool.",      cost: { grain: 1, wool: 1 }, gain: { grain: 1, wool: 1 } },
       { id: "vane-the-privateer",    slug: "vane-the-privateer",    artEmoji: "🏴", type: "BUILDING", vp: 1, name: "Vane the Privateer",    story: "Spyglass in hand on the quarterdeck, Vane eyes a glinting coin.",         desc: "Building / Hero Slot • 1 VP Hero • Steals 1 rival resource.",          cost: { ore: 1, lumber: 1 }, steal: 1 },
-      { id: "archmage-solon",        slug: "archmage-solon",        artEmoji: "🧙", type: "BUILDING", vp: 2, name: "Archmage Solon",        story: "Ancient tomes and a crystal staff guard arcane lore in the tower.",      desc: "Building / Hero Slot • 2 VP Hero • Draws 1 card.",                     cost: { ore: 1, grain: 2 }, draw: 1 },
+      { id: "archmage-solon",        slug: "archmage-solon",        artEmoji: "🧙", type: "HERO",     vp: 2, name: "Archmage Solon",        story: "Ancient tomes and a crystal staff guard arcane lore in the tower.",      desc: "Building / Hero Slot • 2 VP Hero • Draws 1 card.",                     cost: { ore: 1, grain: 2 }, draw: 1 },
       { id: "swift-schooner",        slug: "swift-schooner",        artEmoji: "⛵", type: "BUILDING", vp: 1, name: "Swift Schooner",        story: "Billowing sails catch the sea breeze across open blue water.",            desc: "Building / Hero Slot • 1 VP Ship • Grants +1 Wool and draws 1 card.",  cost: { lumber: 1, wool: 1 }, gain: { wool: 1 }, draw: 1 },
       { id: "ironclad-galleon",      slug: "ironclad-galleon",      artEmoji: "🚢", type: "BUILDING", vp: 1, name: "Ironclad Galleon",      story: "Dark sails and reinforced hull brave storm and cannon alike.",            desc: "Building / Hero Slot • 1 VP Ship • Fortified hull.",                   cost: { lumber: 2, ore: 1 } },
       { id: "treasure-brigantine",   slug: "treasure-brigantine",   artEmoji: "💰", type: "BUILDING", vp: 1, name: "Treasure Brigantine",   story: "Overflowing chests of gold wait along the sun-warmed pier.",             desc: "Building / Hero Slot • 1 VP Ship • Bonus resource roll.",              cost: { lumber: 1, grain: 1 }, bonusRoll: true },
@@ -1546,7 +1548,7 @@
         pushLog(`Draw pile was empty — shuffled ${count} discard card(s) back into the draw pile.`);
         return true;
       }
-      state.deck = makeDeck();
+      state.deck = shuffleCards(makeDeck());
       pushLog("Draw and discard piles were both empty — created a fresh shuffled draw deck.");
       return true;
     }
@@ -1724,8 +1726,6 @@
         turnNum: 1,
         turnIdx: firstIdx,
         phase: "ROLL",
-        drawsThisTurn: 0,
-        extraDrawsAvailable: 0,
         lastProdRoll: null,
         lastProd: "—",
         lastEvent: "—",
@@ -1734,7 +1734,7 @@
         changedRegionKeys: [],
         rollSeq: 0,
         expTitle: "How a Roll Works",
-        expBody: "Click Roll Dice to roll both dice. Resources come from rolls, cards, events, or 3:1 trades. End your turn with 5 or fewer cards.",
+        expBody: "Click Roll Dice to roll both dice (+1 auto card draw). Resources come from rolls, cards, events, or 3:1 trades. End your turn with 5 or fewer cards.",
         log: "Duel started! First to 8 VP wins.",
         logs: ["[T1] Duel started! First to 8 VP wins."],
         gameOver: false,
@@ -1845,19 +1845,6 @@
         (sec.slots?.leftCenter && !sec.slots.leftCenter.isCity) ||
         (sec.slots?.rightCenter && !sec.slots.rightCenter.isCity)
       );
-    }
-
-    function canDrawCard(pl) {
-      if (!pl || !pl.enabled || state.phase !== "PLAY" || state.gameOver) return false;
-      const maxDraws = 1 + (Number(state.extraDrawsAvailable) || 0);
-      return (Number(state.drawsThisTurn) || 0) < maxDraws;
-    }
-
-    function canDrawFromDiscard(pl) {
-      if (!pl || !pl.enabled || state.phase !== "PLAY" || state.gameOver) return false;
-      if (!Array.isArray(state.discardPile) || state.discardPile.length === 0) return false;
-      const maxDraws = 1 + (Number(state.extraDrawsAvailable) || 0);
-      return (Number(state.drawsThisTurn) || 0) < maxDraws;
     }
 
     function canTrade3For1(pl, giveKey, getKey) {
@@ -1996,8 +1983,6 @@
       state.lastEvent = eventFace.name;
       state.lastEventImg = eventFace.img;
       state.lastEventIsBrigand = Boolean(eventFace.isBrigand);
-      state.drawsThisTurn = 0;
-      state.extraDrawsAvailable = 0;
 
       let brigandSummary = "";
       if (eventFace.isBrigand) {
@@ -2050,14 +2035,20 @@
         harvestSummary = ` Harvest: ${hNotes.join(" • ")}.`;
       }
 
-      let drewCardMsg = "";
+      const drawnList = [];
+      const [turnAutoCard] = drawFromDeck(1);
+      if (turnAutoCard) {
+        cur.hand = [...(cur.hand || []), turnAutoCard];
+        drawnList.push(turnAutoCard.name);
+      }
       if (eventFace.drawsEvent) {
-        const [drawn] = drawFromDeck(1);
-        if (drawn) {
-          cur.hand = [...(cur.hand || []), drawn];
-          drewCardMsg = ` Drew Event Card: ${drawn.name}.`;
+        const [eventCard] = drawFromDeck(1);
+        if (eventCard) {
+          cur.hand = [...(cur.hand || []), eventCard];
+          drawnList.push(eventCard.name);
         }
       }
+      const drewCardMsg = drawnList.length ? ` Drew ${drawnList.join(" + ")}.` : "";
 
       finalizeRegionChanges(beforeRes, prodRoll);
       const prodText = prodNotes.length ? `Prod #${prodRoll}: ${prodNotes.join(" • ")}.` : `Prod #${prodRoll}: No matching regions.`;
@@ -2065,40 +2056,6 @@
       state.expBody = `${brigandSummary}${prodText}${harvestSummary}${drewCardMsg} ${eventFace.plainEnglish}`;
       state.phase = "PLAY";
       pushLog(`${cur.name} rolled Die #${prodRoll} + ${eventFace.name}. ${prodText}${harvestSummary}${drewCardMsg}`.trim());
-      saveAndRender();
-    }
-
-    function drawCardAction() {
-      const cur = state.players[state.turnIdx];
-      if (!canDrawCard(cur)) {
-        pushLog(`${cur?.name || "Player"} has already used their card draw for this turn.`);
-        saveAndRender();
-        return;
-      }
-      state.pendingPlacement = null;
-      const [card] = drawFromDeck(1);
-      if (card) {
-        cur.hand = [...(cur.hand || []), card];
-        state.drawsThisTurn = (Number(state.drawsThisTurn) || 0) + 1;
-        pushLog(`${cur.name} drew ${card.name} (${state.drawsThisTurn}/${1 + (Number(state.extraDrawsAvailable) || 0)} draws this turn).`);
-      }
-      saveAndRender();
-    }
-
-    function drawFromDiscardAction() {
-      const cur = state.players[state.turnIdx];
-      if (!canDrawFromDiscard(cur)) return;
-      state.pendingPlacement = null;
-      const topCard = state.discardPile.pop();
-      if (topCard) {
-        cur.hand = [...(cur.hand || []), topCard];
-        state.drawsThisTurn = (Number(state.drawsThisTurn) || 0) + 1;
-        if (Array.isArray(state.discardLogs)) {
-          state.discardLogs.unshift(`[T${state.turnNum || 1}] ${topCard.name} (Drawn from Discard by ${cur.name})`);
-          state.discardLogs = state.discardLogs.slice(0, 50);
-        }
-        pushLog(`${cur.name} drew ${topCard.name} from the Discard Pile.`);
-      }
       saveAndRender();
     }
 
@@ -2187,7 +2144,7 @@
       }
 
       const beforeRes = snapshotAllPlayerRes();
-      sec.slots[pos] = { ...card, slotKind: "BUILDING" };
+      sec.slots[pos] = { ...card, slotKind: card.type === "HERO" ? "HERO" : "BUILDING" };
       state.pendingPlacement = null;
       const adjLabel = formatAdjacentRegionsLabel(sec, pos);
       applyCardEffects(cur, card, beforeRes, `placed in ${pos} between ${adjLabel}`);
@@ -2201,6 +2158,11 @@
     function playCardAction(cardUid) {
       const cur = state.players[state.turnIdx];
       if (!cur || !cur.enabled || state.phase !== "PLAY" || state.gameOver) return;
+      if (getExcessHandCount(cur) > 0) {
+        pushLog(`${cur.name} must discard down to ${HAND_LIMIT} cards before playing cards.`);
+        saveAndRender();
+        return;
+      }
       const idx = (cur.hand || []).findIndex(c => c.uid === cardUid);
       if (idx < 0) return;
       const card = cur.hand[idx];
@@ -2212,7 +2174,7 @@
         return;
       }
 
-      if (card.type === "BUILDING") {
+      if (isBoardPlaceableCard(card)) {
         const openSlots = getOpenBuildingHeroSlots(cur);
         if (openSlots.length === 0) {
           pushLog(`No open Building / Hero slot available for ${card.name}.`);
@@ -2250,8 +2212,6 @@
       state.turnIdx = nextEnabledTurnIdx();
       state.turnNum += 1;
       state.phase = "ROLL";
-      state.drawsThisTurn = 0;
-      state.extraDrawsAvailable = 0;
       const nextP = state.players[state.turnIdx];
       pushLog(`${nextP.name}'s turn — roll dice!`);
       saveAndRender();
@@ -2280,23 +2240,28 @@
         const p = state.players[state.turnIdx];
         if (!p || !p.enabled || !p.isBot) return;
         if (state.phase === "ROLL") { rollDiceAction(); return; }
+        if (getExcessHandCount(p) > 0 && Array.isArray(p.hand) && p.hand.length > 0) {
+          const toDrop = p.hand[p.hand.length - 1];
+          discardCardFromHand(toDrop.uid, p.seat);
+          return;
+        }
         if (canUpgradeCity(p)) { buildCityAction(); return; }
         if (canBuildSettlement(p)) { buildSettlementAction(); return; }
         if (canBuildRoad(p) && (p.roads || 0) < 2) { buildRoadAction(); return; }
         const affordable = (p.hand || []).find(c => {
           if (!canAfford(p, c.cost)) return false;
           if (c.type === "REGION") return false;
-          if (c.type === "BUILDING" && getOpenBuildingHeroSlots(p).length === 0) return false;
+          if (isBoardPlaceableCard(c) && getOpenBuildingHeroSlots(p).length === 0) return false;
           return true;
         });
         if (affordable) {
-          if (affordable.type === "BUILDING") {
+          if (isBoardPlaceableCard(affordable)) {
             const idx = p.hand.findIndex(c => c.uid === affordable.uid);
             const openSlots = getOpenBuildingHeroSlots(p);
             if (idx >= 0 && openSlots.length) {
               const beforeRes = snapshotAllPlayerRes();
               const chosen = openSlots[0];
-              p.sections[chosen.sectionIdx].slots[chosen.pos] = { ...affordable, slotKind: "BUILDING" };
+              p.sections[chosen.sectionIdx].slots[chosen.pos] = { ...affordable, slotKind: affordable.type === "HERO" ? "HERO" : "BUILDING" };
               applyCardEffects(p, { ...affordable, _handIdx: idx }, beforeRes, `placed in ${chosen.pos}`);
               return;
             }
@@ -2305,12 +2270,6 @@
           return;
         }
         if (tryBotTrade3For1(p)) return;
-        if (canDrawCard(p) && (p.hand || []).length < HAND_LIMIT) { drawCardAction(); return; }
-        if (getExcessHandCount(p) > 0 && Array.isArray(p.hand) && p.hand.length > 0) {
-          const toDrop = p.hand[p.hand.length - 1];
-          discardCardFromHand(toDrop.uid, p.seat);
-          return;
-        }
         endTurnAction();
       }, 650);
     }
@@ -2465,7 +2424,7 @@
       const activeCardForPlacement = (interactive && state.pendingPlacement)
         ? (pl.hand || []).find(c => c.uid === state.pendingPlacement.cardUid)
         : null;
-      const selectingSlotNow = Boolean(activeCardForPlacement && activeCardForPlacement.type === "BUILDING");
+      const selectingSlotNow = Boolean(activeCardForPlacement && isBoardPlaceableCard(activeCardForPlacement));
 
       const boardHtml = `
         <div class="merged-set-wrap">
@@ -2509,7 +2468,7 @@
         <div class="discard-banner">
           <div>
             <strong style="color:#fecdd3;">⚠️ Hand Limit Exceeded (${(pl.hand || []).length}/${HAND_LIMIT} cards)</strong>
-            <div class="meta">Discard ${excessCount} card(s) to the Discard Pile before ending your turn.</div>
+            <div class="meta">Discard ${excessCount} card(s) to the Discard Pile before playing cards or ending your turn.</div>
           </div>
         </div>
       ` : "";
@@ -2522,14 +2481,14 @@
           <div class="hand-grid">
             ${(pl.hand || []).map(c => {
               const isSelectingThis = selectingSlotNow && state.pendingPlacement?.cardUid === c.uid;
-              const slotOk = c.type === "BUILDING"
+              const slotOk = isBoardPlaceableCard(c)
                 ? getOpenBuildingHeroSlots(pl).length > 0
                 : c.type !== "REGION";
               const ok = interactive && !mustDiscardNow && canAfford(pl, c.cost) && slotOk;
               const typeClass = String(c.type || "ACTION").toLowerCase();
               const btnLabel = isSelectingThis
                 ? "Choosing Spot..."
-                : (!slotOk ? "No Open Slot" : (!canAfford(pl, c.cost) ? "Need Materials" : "Play Card"));
+                : (mustDiscardNow ? "Discard First" : (!slotOk ? "No Open Slot" : (!canAfford(pl, c.cost) ? "Need Materials" : "Play Card")));
               const canDiscardCard = canEdit && isCurTurn && !state.gameOver;
               return `
                 <div class="card-item${ok ? " playable" : ""}${isSelectingThis ? " selecting-slot" : ""}${mustDiscardNow ? " must-discard" : ""}">
@@ -2682,8 +2641,8 @@
       const cur = state.players[state.turnIdx] || state.players[0];
       const opp = state.players[state.turnIdx === 0 ? 1 : 0];
       const humanTurn = !state.gameOver && canControlSeat(cur);
-      const playPhase = humanTurn && state.phase === "PLAY";
       const curExcess = getExcessHandCount(cur);
+      const playPhase = humanTurn && state.phase === "PLAY" && curExcess === 0;
 
       renderProdDie(state.lastProdRoll);
       const eventImg = document.getElementById("eventDieImg");
@@ -2696,16 +2655,13 @@
       document.getElementById("rollExpTitle").textContent = state.expTitle || "How a Roll Works";
       document.getElementById("rollExpBody").textContent = state.expBody || "";
 
-      const maxDraws = 1 + (Number(state.extraDrawsAvailable) || 0);
-      const drawsLeft = Math.max(0, maxDraws - (Number(state.drawsThisTurn) || 0));
       const discardPile = Array.isArray(state.discardPile) ? state.discardPile : [];
-
       const d = state.deck || [];
+
       document.getElementById("seat-status").textContent = state.log || "";
       document.getElementById("turn-label").textContent = state.gameOver ? "Duel Over" : `Turn ${state.turnNum} • ${cur.name}`;
       document.getElementById("prod-pill").textContent = `Prod: ${state.lastProd || "—"}`;
       document.getElementById("event-pill").textContent = `Event: ${state.lastEvent || "—"}`;
-      document.getElementById("draw-pill").textContent = `Draws Left: ${drawsLeft}`;
 
       const handLimitPill = document.getElementById("hand-limit-pill");
       handLimitPill.textContent = `Hand: ${(cur.hand || []).length}/${HAND_LIMIT} Max`;
@@ -2714,7 +2670,7 @@
       document.getElementById("deck-rem").textContent = String(d.length);
       document.getElementById("discard-rem").textContent = String(discardPile.length);
       document.getElementById("reg-rem").textContent = String((state.regionDeck || []).length);
-      document.getElementById("bld-rem").textContent = String(d.filter(c => c.type === "BUILDING").length);
+      document.getElementById("bld-rem").textContent = String(d.filter(c => isBoardPlaceableCard(c)).length);
       document.getElementById("act-rem").textContent = String(d.filter(c => c.type === "ACTION").length);
       document.getElementById("ev-state").textContent = state.phase === "ROLL" ? "Ready" : "Rolled";
 
@@ -2737,12 +2693,7 @@
         }
       }
 
-      const drawDiscardBtn = document.getElementById("draw-discard-btn");
-      drawDiscardBtn.textContent = `♻️ Draw Discard (${discardPile.length})`;
-      drawDiscardBtn.disabled = !playPhase || !canDrawFromDiscard(cur);
-
       document.getElementById("roll-btn").disabled = !humanTurn || state.phase !== "ROLL";
-      document.getElementById("draw-card-btn").disabled = !playPhase || !canDrawCard(cur);
       document.getElementById("end-turn-btn").disabled = !humanTurn || state.phase === "ROLL" || curExcess > 0;
 
       document.getElementById("build-road-btn").disabled = !playPhase || !canBuildRoad(cur);
@@ -2769,8 +2720,6 @@
     }
 
     document.getElementById("roll-btn").onclick = rollDiceAction;
-    document.getElementById("draw-card-btn").onclick = drawCardAction;
-    document.getElementById("draw-discard-btn").onclick = drawFromDiscardAction;
     document.getElementById("end-turn-btn").onclick = endTurnAction;
     document.getElementById("build-road-btn").onclick = buildRoadAction;
     document.getElementById("build-settlement-btn").onclick = buildSettlementAction;
@@ -2816,9 +2765,9 @@
               state = {
                 ...freshState(false),
                 ...remote,
-                discardPile: Array.isArray(remote.discardPile) ? remote.discardPile : state.discardPile,
-                discardLogs: Array.isArray(remote.discardLogs) ? remote.discardLogs : state.discardLogs,
-                regionDeck: Array.isArray(remote.regionDeck) ? remote.regionDeck : state.regionDeck,
+                discardPile: Array.isArray(remote.discardPile) ? remote.discardPile : [],
+                discardLogs: Array.isArray(remote.discardLogs) ? remote.discardLogs : [],
+                regionDeck: Array.isArray(remote.regionDeck) ? remote.regionDeck : makeRegionDeck(),
                 pendingPlacement: remote.pendingPlacement && typeof remote.pendingPlacement === "object" ? remote.pendingPlacement : null,
                 players: normalizePlayers(remote.players),
                 logs: Array.isArray(remote.logs) && remote.logs.length ? remote.logs : state.logs
