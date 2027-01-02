@@ -273,6 +273,12 @@
       padding: 14px;
       margin-top: 10px;
     }
+    .seat-pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
   </style>
 </head>
 <body>
@@ -320,7 +326,7 @@
 
       <aside class="panel">
         <div class="row">
-          <strong>8 Wizard Seats &amp; Scores</strong>
+          <strong>8 Crew Seats &amp; Scores</strong>
           <span class="meta">3 Rounds</span>
         </div>
         <div class="meta" style="margin-top:4px;">
@@ -343,8 +349,8 @@
     <section id="phone-section" style="display:none;">
       <div class="phone-grid">
         <div class="panel">
-          <strong>📱 Join &amp; Identity</strong>
-          <div class="meta" style="margin-top:4px;">Watch the shared TV for the map; use this phone for your secret role, movement, and guesses.</div>
+          <strong>📱 Join, Seat &amp; Bot Controls</strong>
+          <div class="meta" style="margin-top:4px;">Watch the shared TV for the map; use this phone for your secret role, seating, bots, movement, and guesses.</div>
 
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
             <div>
@@ -359,8 +365,10 @@
 
           <div class="row" style="margin-top:10px;">
             <button id="join-seat-btn" class="btn cyan" type="button">Claim / Update Seat</button>
-            <button id="add-bot-btn" class="btn" type="button">+ Enable Next Bot Seat</button>
+            <button id="add-bot-btn" class="btn" type="button">+ Turn Next Bot ON</button>
           </div>
+
+          <div id="phone-seat-quick" class="seat-pill-row"></div>
 
           <div id="role-panel" class="role-card" style="margin-top:12px;">
             <div class="meta">Secret Role (Keep Hidden From Shared TV)</div>
@@ -409,7 +417,7 @@
       const MAX_ROUNDS = 3;
       const MOVE_SECONDS = 28;
       const GUESS_SECONDS = 16;
-      const SPEED = 215; // px per second in 960x600 space
+      const SPEED = 215;
       const KILL_RANGE = 78;
       const KILL_COOLDOWN_MS = 5000;
 
@@ -424,26 +432,19 @@
         { name: "Comms Lab", x: 680, y: 365, w: 220, h: 170, fill: "rgba(136, 19, 55, 0.32)", stroke: "#fb7185" }
       ];
 
-      // Extended slightly past room edges + direct links from Cafeteria to all 4 outer rooms
       const HALLWAYS = [
-        // Top & bottom outer corridors
         { x: 268, y: 128, w: 424, h: 54 },
         { x: 268, y: 423, w: 424, h: 54 },
-        // Left & right outer corridors
         { x: 142, y: 228, w: 56, h: 149 },
         { x: 762, y: 228, w: 56, h: 149 },
-        // Cafeteria left & right connectors
         { x: 268, y: 272, w: 104, h: 56 },
         { x: 588, y: 272, w: 104, h: 56 },
-        // Cafeteria -> Reactor (top-left) & Cafeteria -> MedBay (top-right)
         { x: 268, y: 155, w: 130, h: 128 },
         { x: 562, y: 155, w: 130, h: 128 },
-        // Cafeteria -> Engine Room (bottom-left) & Cafeteria -> Comms Lab (bottom-right)
         { x: 268, y: 317, w: 130, h: 133 },
         { x: 562, y: 317, w: 130, h: 133 }
       ];
 
-      // Doorway thresholds connecting each room wall into its corridors
       const DOORWAYS = [
         { x: 272, y: 132, w: 16, h: 46 },
         { x: 672, y: 132, w: 16, h: 46 },
@@ -453,7 +454,6 @@
         { x: 147, y: 357, w: 46, h: 16 },
         { x: 767, y: 232, w: 46, h: 16 },
         { x: 767, y: 357, w: 46, h: 16 },
-        // Cafeteria openings (left, right, top-left, top-right, bottom-left, bottom-right)
         { x: 352, y: 277, w: 16, h: 46 },
         { x: 592, y: 277, w: 16, h: 46 },
         { x: 378, y: 210, w: 40, h: 14 },
@@ -501,6 +501,7 @@
       let lastPushAt = 0;
       let lastFrameTime = performance.now();
       let lastLocalMoveSentAt = 0;
+      let lastRenderedSignature = "";
       const heldDirs = { up: false, down: false, left: false, right: false };
 
       function makeSeat(idx, opts = {}) {
@@ -537,7 +538,7 @@
             return makeSeat(idx, { enabled: true, claimedBy: myClientId, name: playerName || "Seat 1" });
           }
           if (idx === 1 && seedMySeat) {
-            return makeSeat(idx, { enabled: true, isBot: true, name: "Crew Bot" });
+            return makeSeat(idx, { enabled: true, isBot: true, name: "Crew Bot 2" });
           }
           if (idx === 2 && seedMySeat) {
             return makeSeat(idx, { enabled: true, isBot: false, name: "Seat 3" });
@@ -585,8 +586,8 @@
 
       function defaultState(seedMySeat = true) {
         return {
-          round: 0, // 0 = lobby, 1..3 = active rounds, 4 = final results
-          phase: "lobby", // "lobby" | "move" | "guess" | "ended"
+          round: 0,
+          phase: "lobby",
           phaseEndsAt: 0,
           imposterId: "",
           players: makeEightSeats(seedMySeat),
@@ -628,11 +629,12 @@
       function pushState(force = false) {
         state.updatedAt = Date.now();
         lastPushAt = state.updatedAt;
+        lastRenderedSignature = "";
         saveLocal(state);
         if (window.__shadowSync && typeof window.__shadowSync.push === "function") {
           window.__shadowSync.push(state, force);
         }
-        renderUI();
+        renderUI(true);
       }
 
       function isWalkable(x, y) {
@@ -657,7 +659,7 @@
       }
 
       function getMySeat() {
-        return state.players.find(p => p.enabled && p.claimedBy === myClientId) || null;
+        return state.players.find(p => p.claimedBy === myClientId) || null;
       }
 
       function ensureMeInRoster(customName, preferredSeatIdx = -1) {
@@ -681,7 +683,7 @@
         state.players.forEach((p, idx) => {
           if (idx !== targetIdx && p.claimedBy === myClientId) {
             p.claimedBy = "";
-            if (!p.isBot && (!p.name || p.name === cleanName)) {
+            if (!p.isBot) {
               p.name = `Seat ${idx + 1}`;
             }
           }
@@ -691,7 +693,8 @@
         seat.enabled = true;
         seat.isBot = false;
         seat.claimedBy = myClientId;
-        seat.name = cleanName || seat.name || `Seat ${targetIdx + 1}`;
+        seat.alive = true;
+        seat.name = cleanName || (seat.name && !/^Crew Bot \d+$/i.test(seat.name) ? seat.name : `Seat ${targetIdx + 1}`);
         return seat;
       }
 
@@ -713,7 +716,7 @@
           const activeCount = state.players.filter(p => p.enabled).length;
           if (activeCount <= 1) {
             state.statusText = "At least 1 seat must stay ON.";
-            renderUI();
+            renderUI(true);
             return;
           }
           seat.enabled = false;
@@ -728,6 +731,8 @@
           const sp = SPAWN_POINTS[idx % SPAWN_POINTS.length];
           seat.x = sp.x;
           seat.y = sp.y;
+          seat.vx = 0;
+          seat.vy = 0;
           state.statusText = `Seat ${idx + 1} turned ON!`;
         }
         pushState(true);
@@ -743,9 +748,8 @@
           seat.isBot = true;
           seat.claimedBy = "";
           seat.alive = true;
-          if (/^Seat \d+$/i.test(seat.name) || seat.name === playerName) {
-            seat.name = `Crew Bot ${idx + 1}`;
-          }
+          seat.name = `Crew Bot ${idx + 1}`;
+          seat.botTarget = SPAWN_POINTS[(idx + 2) % SPAWN_POINTS.length];
           state.statusText = `Bot turned ON for Seat ${idx + 1} (${seat.name}).`;
         } else {
           seat.isBot = false;
@@ -760,15 +764,20 @@
       }
 
       function addBotPlayer() {
-        const targetIdx = state.players.findIndex(p => !p.enabled || (!p.isBot && !p.claimedBy && /^Seat \d+$/i.test(p.name)));
-        if (targetIdx < 0) return;
+        const targetIdx = state.players.findIndex(p => !p.enabled || (!p.isBot && !p.claimedBy));
+        if (targetIdx < 0) {
+          state.statusText = "All 8 seats are already active or claimed.";
+          renderUI(true);
+          return;
+        }
         const seat = state.players[targetIdx];
         seat.enabled = true;
         seat.isBot = true;
         seat.claimedBy = "";
         seat.alive = true;
         seat.name = `Crew Bot ${targetIdx + 1}`;
-        state.statusText = `Enabled ${seat.name} in Seat ${targetIdx + 1}!`;
+        seat.botTarget = SPAWN_POINTS[(targetIdx + 2) % SPAWN_POINTS.length];
+        state.statusText = `Turned Bot ON in Seat ${targetIdx + 1} (${seat.name})!`;
         pushState(true);
       }
 
@@ -873,7 +882,7 @@
       function attemptKill() {
         if (state.phase !== "move") return;
         const me = getMySeat();
-        if (!me || !me.alive || me.id !== state.imposterId) return;
+        if (!me || !me.enabled || !me.alive || me.id !== state.imposterId) return;
         const now = Date.now();
         if (now - (me.lastKillAt || 0) < KILL_COOLDOWN_MS) return;
 
@@ -918,7 +927,7 @@
 
       function updateLocalInputVelocity() {
         const me = getMySeat();
-        if (!me) return;
+        if (!me || !me.enabled || me.isBot) return;
         if (state.phase !== "move" || !me.alive) {
           if (me.vx !== 0 || me.vy !== 0) {
             me.vx = 0;
@@ -1060,7 +1069,17 @@
         }
       }
 
-      function renderUI() {
+      function renderUI(force = false) {
+        const secsLeft = (state.phase === "move" || state.phase === "guess") && state.phaseEndsAt > 0
+          ? Math.max(0, Math.ceil((state.phaseEndsAt - Date.now()) / 1000))
+          : -1;
+        const peekingNow = Date.now() < rolePeekUntil;
+        const seatSig = state.players.map(p => `${p.seatNum}:${p.enabled}:${p.isBot}:${p.claimedBy}:${p.name}:${p.alive}:${p.score}`).join("|");
+        const sig = `${viewMode}|${roomCode}|${state.round}|${state.phase}|${secsLeft}|${peekingNow}|${state.statusText}|${seatSig}|${JSON.stringify(state.guesses)}`;
+
+        if (!force && sig === lastRenderedSignature) return;
+        lastRenderedSignature = sig;
+
         document.getElementById("room-pill").textContent = `Room: ${roomCode || "LOCAL"}`;
         document.getElementById("tv-room-code-inline").textContent = roomCode || "LOCAL";
 
@@ -1097,14 +1116,12 @@
         } else {
           const phaseLabel = state.phase === "move" ? "Movement Phase" : "Guess Phase";
           roundLbl.textContent = `Round ${state.round} of ${MAX_ROUNDS} — ${phaseLabel}`;
-          const secsLeft = Math.max(0, Math.ceil((state.phaseEndsAt - Date.now()) / 1000));
-          timerBadge.textContent = `⏱ ${secsLeft}s`;
+          timerBadge.textContent = `⏱ ${Math.max(0, secsLeft)}s`;
           advBtn.disabled = false;
           advBtn.textContent = state.phase === "move" ? "End Move → Guess" : (state.round < MAX_ROUNDS ? "Next Round →" : "Show 3-Round Winner →");
         }
         phaseSub.textContent = state.statusText || "";
 
-        // 8 Seats Roster
         const rosterEl = document.getElementById("tv-roster");
         const enabledSeats = state.players.filter(p => p.enabled);
         const topScore = enabledSeats.length ? Math.max(...enabledSeats.map(p => p.score)) : 0;
@@ -1128,7 +1145,7 @@
               <div style="font-weight:900;color:var(--amber);">${p.enabled ? `${p.score} pts` : "—"}</div>
             </div>
             <div class="row" style="justify-content:flex-start;gap:5px;">
-              <button type="button" class="btn mini claim-seat-btn" ${!p.enabled || isMine ? "disabled" : ""}>Claim</button>
+              <button type="button" class="btn mini claim-seat-btn" ${isMine ? "disabled" : ""}>Claim</button>
               <button type="button" class="btn mini seat-onoff-btn${!p.enabled ? " seat-off-btn" : ""}" ${p.enabled && enabledSeats.length <= 1 ? "disabled" : ""}>${p.enabled ? "Seat: ON" : "Seat: OFF"}</button>
               <button type="button" class="btn mini bot-onoff-btn${p.isBot ? " bot-on" : ""}">${p.isBot ? "Bot: ON" : "Bot: OFF"}</button>
             </div>
@@ -1139,7 +1156,20 @@
           rosterEl.appendChild(row);
         });
 
-        // 3-Round Winner Banner
+        const phoneSeatQuick = document.getElementById("phone-seat-quick");
+        if (phoneSeatQuick) {
+          phoneSeatQuick.innerHTML = "";
+          state.players.forEach((p, idx) => {
+            const isMine = p.enabled && !p.isBot && p.claimedBy === myClientId;
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = isMine ? "btn mini lime" : (p.isBot ? "btn mini bot-on" : "btn mini");
+            b.textContent = `S${idx + 1}: ${p.enabled ? (p.isBot ? "🤖 Bot" : p.name) : "OFF"}`;
+            b.onclick = () => claimSeatAt(idx);
+            phoneSeatQuick.appendChild(b);
+          });
+        }
+
         const winBox = document.getElementById("tv-winner-box");
         if (state.phase === "ended" && enabledSeats.length) {
           winBox.style.display = "block";
@@ -1154,7 +1184,6 @@
           winBox.style.display = "none";
         }
 
-        // Phone UI
         document.getElementById("phone-phase-badge").textContent =
           state.phase === "lobby" ? "Lobby" : state.phase === "ended" ? "3 Rounds Done" : `R${state.round}/3 • ${state.phase.toUpperCase()}`;
 
@@ -1164,15 +1193,14 @@
         const killBtn = document.getElementById("kill-btn");
         const killFb = document.getElementById("kill-feedback");
 
-        const isImposter = Boolean(me && me.id === state.imposterId && state.phase !== "lobby" && state.phase !== "ended");
-        const isPeeking = Date.now() < rolePeekUntil;
+        const isImposter = Boolean(me && me.enabled && me.id === state.imposterId && state.phase !== "lobby" && state.phase !== "ended");
 
         roleCard.classList.remove("bad-guy", "crew");
-        if (!me || state.phase === "lobby" || state.phase === "ended") {
-          roleText.textContent = me ? `${me.avatar} ${me.name} (Seat ${me.seatNum}) • Score: ${me.score} pts` : "Claim a seat to begin";
+        if (!me || !me.enabled || state.phase === "lobby" || state.phase === "ended") {
+          roleText.textContent = me && me.enabled ? `${me.avatar} ${me.name} (Seat ${me.seatNum}) • Score: ${me.score} pts` : "Claim an active seat to begin";
           killBtn.disabled = true;
           killFb.textContent = "";
-        } else if (!isPeeking) {
+        } else if (!peekingNow) {
           roleText.textContent = `${me.avatar} ${me.name} (Seat ${me.seatNum}) • Role Hidden`;
           killBtn.disabled = true;
           killFb.textContent = "Tap 'Hold / Tap to Peek Role' to check if you are the Bad Guy.";
@@ -1198,11 +1226,10 @@
             : "You were eliminated this round — wait for the guess phase!";
         }
 
-        // Guess Buttons
         const guessGrid = document.getElementById("guess-buttons");
         const guessStatus = document.getElementById("guess-status");
         guessGrid.innerHTML = "";
-        const canGuess = state.phase === "guess" && Boolean(me);
+        const canGuess = state.phase === "guess" && Boolean(me && me.enabled);
         const myVote = me ? state.guesses[me.id] : "";
 
         enabledSeats.forEach(p => {
@@ -1224,10 +1251,9 @@
         }
       }
 
-      // Event bindings
       document.getElementById("view-tv-btn").onclick = () => {
         viewMode = "tv";
-        renderUI();
+        renderUI(true);
       };
       document.getElementById("view-phone-btn").onclick = () => {
         viewMode = "phone";
@@ -1235,7 +1261,7 @@
         const roomInp = document.getElementById("phone-room-input");
         if (nameInp && !nameInp.value) nameInp.value = playerName;
         if (roomInp && !roomInp.value) roomInp.value = roomCode;
-        renderUI();
+        renderUI(true);
       };
       document.getElementById("start-match-btn").onclick = () => startMatch();
       document.getElementById("reset-seats-btn").onclick = () => resetSeats();
@@ -1282,11 +1308,11 @@
       const peekBtn = document.getElementById("peek-role-btn");
       peekBtn.onpointerdown = () => {
         rolePeekUntil = Date.now() + 4500;
-        renderUI();
+        renderUI(true);
       };
       peekBtn.onclick = () => {
         rolePeekUntil = Date.now() + 4500;
-        renderUI();
+        renderUI(true);
       };
 
       document.getElementById("kill-btn").onclick = () => attemptKill();
@@ -1360,7 +1386,7 @@
           guesses: remote.guesses && typeof remote.guesses === "object" ? remote.guesses : {}
         };
         saveLocal(state);
-        renderUI();
+        renderUI(true);
       };
 
       const canvas = document.getElementById("game-canvas");
@@ -1371,11 +1397,11 @@
         lastFrameTime = now;
         stepSimulation(dt);
         drawMapAndTokens(ctx);
-        renderUI();
+        renderUI(false);
         requestAnimationFrame(loop);
       }
 
-      renderUI();
+      renderUI(true);
       requestAnimationFrame(loop);
     })();
   </script>
