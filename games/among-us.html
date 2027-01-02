@@ -291,6 +291,7 @@
         <span id="sync-pill" class="badge">Local Demo</span>
       </div>
       <div class="row">
+        <button id="music-toggle-btn" class="btn" type="button" title="Toggle Elm Street theme music">🎵 Music: OFF</button>
         <button id="view-tv-btn" class="btn cyan" type="button">📺 TV Screen</button>
         <button id="view-phone-btn" class="btn" type="button">📱 Phone Pad</button>
         <button id="start-match-btn" class="btn primary" type="button">▶ Start 3-Round Match</button>
@@ -414,6 +415,55 @@
 
   <script>
     (function () {
+      const ELM_STREET_SRC = encodeURI("./A Nightmare on Elm Street.mp3");
+      const bgAudio = new Audio(ELM_STREET_SRC);
+      bgAudio.loop = true;
+      bgAudio.volume = 0.22;
+      bgAudio.preload = "auto";
+
+      let musicMuted = false;
+      let musicError = false;
+
+      function syncMusicButton() {
+        const btn = document.getElementById("music-toggle-btn");
+        if (!btn) return;
+        if (musicError) {
+          btn.textContent = "🎵 Music: Missing MP3";
+          btn.classList.remove("lime");
+          return;
+        }
+        const playing = !musicMuted && !bgAudio.paused;
+        btn.textContent = playing ? "🎵 Music: ON" : (musicMuted ? "🔇 Music: OFF" : "🎵 Music: Tap/ON");
+        btn.classList.toggle("lime", playing);
+      }
+
+      function tryPlayThemeMusic() {
+        if (musicMuted || musicError) {
+          syncMusicButton();
+          return;
+        }
+        const p = bgAudio.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => syncMusicButton()).catch(() => syncMusicButton());
+        } else {
+          syncMusicButton();
+        }
+      }
+
+      bgAudio.addEventListener("play", syncMusicButton);
+      bgAudio.addEventListener("pause", syncMusicButton);
+      bgAudio.addEventListener("error", () => {
+        musicError = true;
+        syncMusicButton();
+      });
+
+      window.addEventListener("pointerdown", () => {
+        if (!musicMuted) tryPlayThemeMusic();
+      }, { passive: true });
+      window.addEventListener("keydown", () => {
+        if (!musicMuted) tryPlayThemeMusic();
+      }, { passive: true });
+
       const SEAT_COUNT = 8;
       const MAX_ROUNDS = 3;
       const MOVE_SECONDS = 28;
@@ -880,6 +930,7 @@
       }
 
       function startMatch() {
+        tryPlayThemeMusic();
         const activeSeats = state.players.filter(p => p.enabled);
         if (activeSeats.length < 2) {
           addBotPlayer();
@@ -1016,6 +1067,14 @@
           y: victim.y,
           round: state.round
         });
+        state.players.forEach(other => {
+          if (other.enabled && other.isBot && other.alive && other.id !== attacker.id && other.botTarget) {
+            other.botTarget.freezeUntil = now + 220 + Math.floor(Math.random() * 280);
+            other.botTarget.twitchUntil = now + 180 + Math.floor(Math.random() * 220);
+            other.botTarget.twitchAngle = (Math.random() < 0.5 ? -1 : 1) * (0.9 + Math.random() * 1.1);
+            other.botTarget.surgeUntil = now + 260 + Math.floor(Math.random() * 320);
+          }
+        });
         state.statusText = customLine
           ? `Round ${state.round} of 3 — ${customLine}`
           : `Round ${state.round} of 3 — Someone was eliminated! Stay sharp.`;
@@ -1083,25 +1142,28 @@
 
         const isBotImposter = p.id === state.imposterId;
 
-        if (isBotImposter) {
-          if (bt.freezeUntil && now < bt.freezeUntil) {
-            p.vx = 0;
-            p.vy = 0;
-            return false;
-          }
-          if (Math.random() < dt * 0.65) {
-            bt.freezeUntil = now + 180 + Math.floor(Math.random() * 340);
-            p.vx = 0;
-            p.vy = 0;
-            return false;
-          }
-          if (Math.random() < dt * 2.4) {
-            bt.twitchUntil = now + 130 + Math.floor(Math.random() * 210);
-            bt.twitchAngle = (Math.random() < 0.5 ? -1 : 1) * (0.85 + Math.random() * 1.45);
-          }
-          if (Math.random() < dt * 1.1) {
-            bt.surgeUntil = now + 260 + Math.floor(Math.random() * 380);
-          }
+        if (bt.freezeUntil && now < bt.freezeUntil) {
+          p.vx = 0;
+          p.vy = 0;
+          return false;
+        }
+
+        const freezeRate = isBotImposter ? 0.65 : 0.48;
+        const twitchRate = isBotImposter ? 2.4 : 1.9;
+        const surgeRate = isBotImposter ? 1.1 : 0.85;
+
+        if (Math.random() < dt * freezeRate) {
+          bt.freezeUntil = now + (isBotImposter ? 180 : 140) + Math.floor(Math.random() * 300);
+          p.vx = 0;
+          p.vy = 0;
+          return false;
+        }
+        if (Math.random() < dt * twitchRate) {
+          bt.twitchUntil = now + 120 + Math.floor(Math.random() * 190);
+          bt.twitchAngle = (Math.random() < 0.5 ? -1 : 1) * (isBotImposter ? (0.85 + Math.random() * 1.45) : (0.55 + Math.random() * 1.05));
+        }
+        if (Math.random() < dt * surgeRate) {
+          bt.surgeUntil = now + 220 + Math.floor(Math.random() * 320);
         }
 
         if (bt.lingerUntil && now < bt.lingerUntil) {
@@ -1113,8 +1175,14 @@
         const canStrikeMoreThisRound = (bt.roundKills || 0) < MAX_BOT_KILLS_PER_ROUND && (now - (p.lastKillAt || 0) >= KILL_COOLDOWN_MS);
 
         const closeTarget = state.players.find(
-          other => other.enabled && other.id !== p.id && other.alive && Math.hypot(other.x - p.x, other.y - p.y) <= (isBotImposter ? 132 : 108)
+          other => other.enabled && other.id !== p.id && other.alive && Math.hypot(other.x - p.x, other.y - p.y) <= (isBotImposter ? 132 : 112)
         );
+
+        if (!isBotImposter && closeTarget && Math.random() < dt * 2.2) {
+          bt.twitchUntil = now + 150;
+          bt.twitchAngle = (Math.random() < 0.5 ? -1 : 1) * 1.15;
+          bt.surgeUntil = now + 240;
+        }
 
         if (isBotImposter && canStrikeMoreThisRound && closeTarget) {
           if (bt.stalkTargetId !== closeTarget.id) {
@@ -1137,8 +1205,8 @@
           const prevKills = bt.roundKills || 0;
           p.botTarget = pickBotWaypoint({ x: p.x, y: p.y });
           p.botTarget.roundKills = prevKills;
-          if (!isBotImposter && Math.random() < 0.25) {
-            p.botTarget.lingerUntil = now + 350 + Math.floor(Math.random() * 550);
+          if (!isBotImposter && Math.random() < 0.16) {
+            p.botTarget.lingerUntil = now + 280 + Math.floor(Math.random() * 420);
             p.vx = 0;
             p.vy = 0;
             return false;
@@ -1150,14 +1218,17 @@
         let ang = Math.atan2(goalY - p.y, goalX - p.x);
         let paceMultiplier = 0.56 + ((p.seatNum % 3) * 0.05);
 
+        if (bt.twitchUntil && now < bt.twitchUntil) {
+          ang += bt.twitchAngle;
+        } else {
+          ang += Math.sin(now * (isBotImposter ? 0.023 : 0.019) + p.seatNum * 1.7) * (isBotImposter ? 0.32 : 0.24);
+        }
+
+        const surging = bt.surgeUntil && now < bt.surgeUntil;
         if (isBotImposter) {
-          if (bt.twitchUntil && now < bt.twitchUntil) {
-            ang += bt.twitchAngle;
-          } else {
-            ang += Math.sin(now * 0.023 + p.seatNum) * 0.32;
-          }
-          const surging = bt.surgeUntil && now < bt.surgeUntil;
           paceMultiplier = surging ? 1.16 : (0.52 + ((Math.sin(now * 0.008) + 1) * 0.28));
+        } else {
+          paceMultiplier = surging ? 0.96 : (0.48 + ((Math.sin(now * 0.007 + p.seatNum) + 1) * 0.2));
         }
 
         const botSpeed = SPEED * paceMultiplier;
@@ -1181,14 +1252,12 @@
 
         if (!moved || Math.hypot(p.x - oldX, p.y - oldY) < 0.25) {
           bt.stuckMs = (bt.stuckMs || 0) + dt * 1000;
-          if (bt.stuckMs > (isBotImposter ? 340 : 600)) {
+          if (bt.stuckMs > (isBotImposter ? 340 : 420)) {
             const prevKills = bt.roundKills || 0;
             p.botTarget = pickBotWaypoint({ x: p.x, y: p.y });
             p.botTarget.roundKills = prevKills;
-            if (isBotImposter) {
-              p.botTarget.twitchAngle = (Math.random() < 0.5 ? -1 : 1) * 1.9;
-              p.botTarget.twitchUntil = now + 220;
-            }
+            p.botTarget.twitchAngle = (Math.random() < 0.5 ? -1 : 1) * (isBotImposter ? 1.9 : 1.35);
+            p.botTarget.twitchUntil = now + 200;
             bt.stalkTargetId = "";
             bt.stalkSince = 0;
           }
@@ -1324,21 +1393,23 @@
 
         for (const p of state.players) {
           if (!p.enabled) continue;
-          const isUnhingedBotKiller = p.isBot && p.alive && p.id === state.imposterId && state.phase === "move";
-          const jx = isUnhingedBotKiller ? (Math.sin(nowMs * 0.065) * 2.2) : 0;
-          const jy = isUnhingedBotKiller ? (Math.cos(nowMs * 0.081) * 2.2) : 0;
+          const isActiveBot = p.isBot && p.alive && state.phase === "move";
+          const isUnhingedBotKiller = isActiveBot && p.id === state.imposterId;
+          const jitterAmp = isUnhingedBotKiller ? 2.1 : (isActiveBot ? 1.35 : 0);
+          const jx = jitterAmp ? (Math.sin(nowMs * (0.058 + p.seatNum * 0.007) + p.seatNum) * jitterAmp) : 0;
+          const jy = jitterAmp ? (Math.cos(nowMs * (0.073 + p.seatNum * 0.009) + p.seatNum * 2) * jitterAmp) : 0;
           const drawX = p.x + jx;
           const drawY = p.y + jy;
 
           ctx.save();
           ctx.globalAlpha = p.alive ? 1 : 0.38;
 
-          if (isUnhingedBotKiller) {
-            const pulse = 26 + Math.sin(nowMs * 0.025) * 4;
+          if (isActiveBot && Math.sin(nowMs * 0.019 + p.seatNum * 1.9) > 0.35) {
+            const pulse = 25 + Math.sin(nowMs * 0.025 + p.seatNum) * 3.5;
             ctx.beginPath();
             ctx.arc(drawX, drawY, pulse, 0, Math.PI * 2);
-            ctx.strokeStyle = "rgba(251, 113, 133, 0.45)";
-            ctx.lineWidth = 2;
+            ctx.strokeStyle = "rgba(251, 191, 36, 0.28)";
+            ctx.lineWidth = 1.8;
             ctx.stroke();
           }
 
@@ -1558,6 +1629,21 @@
         }
       }
 
+      document.getElementById("music-toggle-btn").onclick = () => {
+        if (musicError) {
+          musicError = false;
+          bgAudio.load();
+        }
+        if (!bgAudio.paused && !musicMuted) {
+          musicMuted = true;
+          bgAudio.pause();
+        } else {
+          musicMuted = false;
+          tryPlayThemeMusic();
+        }
+        syncMusicButton();
+      };
+
       document.getElementById("view-tv-btn").onclick = () => {
         viewMode = "tv";
         renderUI(true);
@@ -1596,6 +1682,7 @@
       document.getElementById("unclaim-seat-btn").onclick = () => unclaimSeatAt(-1);
 
       document.getElementById("join-seat-btn").onclick = () => {
+        tryPlayThemeMusic();
         const nameInp = document.getElementById("phone-name-input");
         const roomInp = document.getElementById("phone-room-input");
         const typedName = nameInp ? nameInp.value.trim() : "";
@@ -1712,6 +1799,8 @@
         requestAnimationFrame(loop);
       }
 
+      syncMusicButton();
+      tryPlayThemeMusic();
       renderUI(true);
       requestAnimationFrame(loop);
     })();
