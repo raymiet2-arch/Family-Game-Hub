@@ -641,6 +641,7 @@
           players: makeEightSeats(false),
           bodies: [],
           guesses: {},
+          roundKillCounts: {},
           roundScored: false,
           statusText: "8 seats ready — Click Claim on any open seat to join, or toggle Seat / Bot ON or OFF.",
           updatedAt: Date.now()
@@ -660,6 +661,7 @@
               return {
                 ...defaultState(),
                 ...parsed,
+                roundKillCounts: parsed.roundKillCounts && typeof parsed.roundKillCounts === "object" ? parsed.roundKillCounts : {},
                 players: normalizeSeats(parsed.players)
               };
             }
@@ -856,6 +858,7 @@
         state.players = makeEightSeats(false);
         state.bodies = [];
         state.guesses = {};
+        state.roundKillCounts = {};
         heldDirs.up = heldDirs.down = heldDirs.left = heldDirs.right = false;
         state.statusText = "All 8 seats reset — no seats auto-assigned; click Claim on any open seat.";
         pushState(true);
@@ -886,6 +889,7 @@
         state.imposterId = imposter ? imposter.id : enabledList[0].id;
         state.bodies = [];
         state.guesses = {};
+        state.roundKillCounts = {};
         state.roundScored = false;
         state.phaseEndsAt = Date.now() + MOVE_SECONDS * 1000;
         state.statusText = `Round 1 of 3 (${enabledList.length} active seats) — Walk through open doorways to meet up!`;
@@ -902,7 +906,6 @@
           const pool = enabledSeats.filter(c => c.id !== voter.id);
           if (!pool.length) return;
 
-          // Weight bots toward active/surviving seats rather than always picking randomly
           const weighted = [];
           pool.forEach(cand => {
             const w = cand.alive ? 3 : 1;
@@ -929,6 +932,17 @@
           if (!state.roundScored) {
             state.roundScored = true;
             const imp = state.players.find(p => p.enabled && p.id === state.imposterId);
+            const killCounts = state.roundKillCounts || {};
+
+            // Award deferred +25 kill points at round end so mid-round score bumps don't give away the killer
+            state.players.forEach(p => {
+              if (!p.enabled) return;
+              const kills = Number(killCounts[p.id]) || 0;
+              if (kills > 0) {
+                p.score += kills * 25;
+              }
+            });
+
             const roundKills = state.bodies.filter(b => b.round === state.round).length;
             if (imp && imp.alive) {
               imp.score += 15 + roundKills * 10;
@@ -950,6 +964,7 @@
             state.phase = "move";
             state.roundScored = false;
             state.guesses = {};
+            state.roundKillCounts = {};
             state.players.forEach((p, i) => {
               p.alive = true;
               const sp = SPAWN_POINTS[i % SPAWN_POINTS.length];
@@ -965,6 +980,7 @@
             state.phase = "ended";
             state.round = MAX_ROUNDS + 1;
             state.phaseEndsAt = 0;
+            state.roundKillCounts = {};
             state.statusText = "3 Rounds Complete — Winner Decided!";
           }
           pushState(true);
@@ -976,7 +992,10 @@
         victim.vx = 0;
         victim.vy = 0;
         attacker.lastKillAt = now;
-        attacker.score += 25;
+        if (!state.roundKillCounts || typeof state.roundKillCounts !== "object") {
+          state.roundKillCounts = {};
+        }
+        state.roundKillCounts[attacker.id] = (state.roundKillCounts[attacker.id] || 0) + 1;
         state.bodies.push({
           id: "b_" + now + "_" + victim.id,
           x: victim.x,
@@ -1055,7 +1074,6 @@
         const isBotImposter = p.id === state.imposterId;
         const canStrikeMoreThisRound = (bt.roundKills || 0) < MAX_BOT_KILLS_PER_ROUND && (now - (p.lastKillAt || 0) >= KILL_COOLDOWN_MS);
 
-        // Find any living player right next to the bot (close range only, never long-range chasing)
         const closeTarget = state.players.find(
           other => other.enabled && other.id !== p.id && other.alive && Math.hypot(other.x - p.x, other.y - p.y) <= 108
         );
@@ -1063,7 +1081,6 @@
         if (isBotImposter && canStrikeMoreThisRound && closeTarget) {
           if (bt.stalkTargetId !== closeTarget.id) {
             bt.stalkTargetId = closeTarget.id;
-            // Brief natural hesitation before striking so it doesn't snap-kill on the exact frame of contact
             bt.stalkSince = now + 550 + Math.floor(Math.random() * 750);
           }
         } else {
@@ -1075,14 +1092,12 @@
         let goalY = bt.y;
 
         if (isBotImposter && bt.stalkTargetId && now >= bt.stalkSince && isWalkable(closeTarget.x, closeTarget.y)) {
-          // Drift casually toward the nearby target rather than sprinting in a straight line
           goalX = closeTarget.x;
           goalY = closeTarget.y;
         } else if (Math.hypot(bt.x - p.x, bt.y - p.y) < 34) {
           const prevKills = bt.roundKills || 0;
           p.botTarget = pickBotWaypoint({ x: p.x, y: p.y });
           p.botTarget.roundKills = prevKills;
-          // Occasional brief pause at room/hallway points like a real player checking directions
           if (Math.random() < 0.25) {
             p.botTarget.lingerUntil = now + 350 + Math.floor(Math.random() * 550);
             p.vx = 0;
@@ -1133,7 +1148,6 @@
             const bodyPos = { x: closeTarget.x, y: closeTarget.y };
             performElimination(p, closeTarget, now);
             const nextKills = (bt.roundKills || 0) + 1;
-            // Immediately move away from the body so the killer doesn't stand over the corpse
             p.botTarget = pickBotWaypoint({ x: p.x, y: p.y }, bodyPos);
             p.botTarget.roundKills = nextKills;
             p.botTarget.lingerUntil = now + 350 + Math.floor(Math.random() * 450);
@@ -1495,6 +1509,7 @@
         }));
         state = {
           ...defaultState(),
+          roundKillCounts: {},
           players: preservedSeats
         };
         pushState(true);
@@ -1599,6 +1614,7 @@
         state = {
           ...state,
           ...remote,
+          roundKillCounts: remote.roundKillCounts && typeof remote.roundKillCounts === "object" ? remote.roundKillCounts : {},
           players: mergedPlayers,
           bodies: Array.isArray(remote.bodies) ? remote.bodies : [],
           guesses: remote.guesses && typeof remote.guesses === "object" ? remote.guesses : {}
