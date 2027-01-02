@@ -1,0 +1,2383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Harry Potter: Wizarding Life — Family Game Night Hub</title>
+  <style>
+    :root {
+      --bg-1: #0b1d17;
+      --bg-2: #143328;
+      --cyan: #38bdf8;
+      --lime: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --purple: #c084fc;
+      --card: rgba(15, 23, 42, 0.82);
+      --border: rgba(251, 191, 36, 0.28);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100dvh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #f8fafc;
+      background: linear-gradient(160deg, var(--bg-1), var(--bg-2));
+      touch-action: pan-y;
+    }
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .top, .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 16px;
+      backdrop-filter: blur(8px);
+    }
+    .top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .top-actions, .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.14);
+      text-decoration: none;
+      touch-action: manipulation;
+    }
+    .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.22); }
+    .btn.primary {
+      background: linear-gradient(135deg, var(--amber), #f59e0b);
+      color: #0f172a;
+      border: none;
+    }
+    .btn.alt {
+      background: linear-gradient(135deg, var(--cyan), var(--lime));
+      color: #0f172a;
+      border: none;
+    }
+    .btn.bot-on {
+      background: rgba(56, 189, 248, 0.25);
+      border-color: #38bdf8;
+      color: #bae6fd;
+    }
+    .btn.seat-off-btn {
+      background: rgba(244, 63, 94, 0.22);
+      border-color: #fb7185;
+      color: #fecdd3;
+    }
+    .btn.music-on {
+      background: rgba(52, 211, 153, 0.22);
+      border-color: var(--lime);
+      color: #a7f3d0;
+    }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .meta { font-size: 0.82rem; color: rgba(248, 250, 252, 0.88); }
+
+    .win-banner {
+      display: none;
+      background: rgba(16, 185, 129, 0.18);
+      border: 2px solid var(--lime);
+      border-radius: 16px;
+      padding: 12px 16px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .win-banner.show { display: flex; }
+
+    .players-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .p-card {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .p-card.seat-disabled {
+      opacity: 0.56;
+      background: rgba(15, 23, 42, 0.42);
+      border-style: dashed;
+      border-color: rgba(148, 163, 184, 0.45);
+    }
+    .p-card.active-turn {
+      border-color: var(--amber);
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.35);
+    }
+    .p-card.retired-card {
+      border-color: var(--lime);
+      background: rgba(6, 78, 59, 0.45);
+    }
+    .p-card.winner-card {
+      border-color: var(--amber);
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.55);
+      background: rgba(120, 53, 15, 0.42);
+    }
+    .stats-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+    .pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .play-layout {
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+    @media (max-width: 880px) {
+      .play-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .dial-panel {
+      position: sticky;
+      top: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      text-align: center;
+    }
+    @media (max-width: 880px) {
+      .dial-panel { position: static; }
+    }
+    .spinner-wheel {
+      position: relative;
+      width: 184px;
+      height: 184px;
+      border-radius: 50%;
+      background: conic-gradient(
+        #991b1b 0deg 36deg,
+        #1e3a8a 36deg 72deg,
+        #b45309 72deg 108deg,
+        #065f46 108deg 144deg,
+        #5b21b6 144deg 180deg,
+        #9d174d 180deg 216deg,
+        #0f766e 216deg 252deg,
+        #854d0e 252deg 288deg,
+        #1d4ed8 288deg 324deg,
+        #7f1d1d 324deg 360deg
+      );
+      border: 4px solid #fbbf24;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), inset 0 0 14px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .spinner-num {
+      position: absolute;
+      font-weight: 950;
+      font-size: 0.88rem;
+      color: #fef3c7;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+    }
+    .spinner-needle {
+      position: absolute;
+      width: 6px;
+      height: 78px;
+      background: #fbbf24;
+      border: 2px solid #0f172a;
+      border-radius: 999px;
+      bottom: 50%;
+      left: calc(50% - 3px);
+      transform-origin: 50% 100%;
+      transform: rotate(0deg);
+      transition: transform 0.85s cubic-bezier(0.2, 0.9, 0.25, 1.05);
+      z-index: 2;
+    }
+    .spinner-cap {
+      position: relative;
+      z-index: 3;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: #0f172a;
+      border: 3px solid var(--amber);
+      color: var(--amber);
+      font-weight: 950;
+      font-size: 1.05rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .event-box {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      border-radius: 12px;
+      padding: 10px 12px;
+      text-align: left;
+    }
+    .event-box.payday-box {
+      border-color: var(--lime);
+      background: rgba(6, 78, 59, 0.45);
+    }
+    .choice-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .choice-row .btn {
+      width: 100%;
+      text-align: left;
+      border-radius: 12px;
+    }
+
+    .life-map {
+      position: relative;
+      width: 100%;
+      height: 680px;
+      border-radius: 22px;
+      border: 4px solid #d97706;
+      overflow: hidden;
+      background-color: #0b192c;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+    }
+    @media (max-width: 640px) {
+      .life-map {
+        height: 460px;
+      }
+    }
+    .castle-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      opacity: 0.72;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .life-map-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .hp-landmark {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 2;
+      filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.45));
+    }
+    .map-node {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      z-index: 3;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #f59e0b;
+      border: 2px solid #fffbeb;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      line-height: 1;
+    }
+    .map-node.start {
+      background: #991b1b;
+      border-color: #fbbf24;
+      width: 28px;
+      height: 28px;
+      font-size: 0.85rem;
+    }
+    .map-node.stop {
+      background: #dc2626;
+      border-color: #fde047;
+      width: 28px;
+      height: 28px;
+      font-size: 0.82rem;
+    }
+    .map-node.payday {
+      background: #059669;
+      border-color: #d1fae5;
+      width: 26px;
+      height: 26px;
+      font-size: 0.78rem;
+    }
+    .map-node.elf {
+      background: #b45309;
+      border-color: #fde68a;
+      width: 26px;
+      height: 26px;
+      font-size: 0.8rem;
+    }
+    .map-node.encounter {
+      background: #f59e0b;
+      border-color: #fffbeb;
+      width: 22px;
+      height: 22px;
+      font-size: 0.7rem;
+    }
+    .map-node.finish {
+      background: #065f46;
+      border-color: #fbbf24;
+      width: 30px;
+      height: 30px;
+      font-size: 0.9rem;
+    }
+
+    @keyframes tokenHop {
+      0% { transform: translate(-50%, -50%) scale(1); }
+      45% { transform: translate(-50%, -88%) scale(1.24); }
+      100% { transform: translate(-50%, -50%) scale(1); }
+    }
+
+    .player-icon-pin {
+      --house-ring: #eab308;
+      --house-bg: #0f172a;
+      position: absolute;
+      transform: translate(-50%, -50%);
+      z-index: 12;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--house-bg);
+      border: 4px solid var(--house-ring);
+      box-shadow: 0 0 0 2px #0f172a, 0 6px 14px rgba(0, 0, 0, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      line-height: 1;
+      transition: left 0.12s ease-out, top 0.12s ease-out;
+    }
+    .player-icon-pin.house-gryffindor {
+      --house-ring: #dc2626;
+      --house-bg: #450a0a;
+    }
+    .player-icon-pin.house-ravenclaw {
+      --house-ring: #2563eb;
+      --house-bg: #172554;
+    }
+    .player-icon-pin.house-hufflepuff {
+      --house-ring: #eab308;
+      --house-bg: #422006;
+    }
+    .player-icon-pin.house-slytherin {
+      --house-ring: #16a34a;
+      --house-bg: #052e16;
+    }
+    .player-icon-pin.active-pin {
+      box-shadow: 0 0 0 3px #ffffff, 0 0 16px var(--house-ring), 0 6px 14px rgba(0, 0, 0, 0.7);
+      z-index: 14;
+    }
+    .player-icon-pin.hopping {
+      animation: tokenHop 0.16s ease-out;
+      z-index: 16;
+    }
+
+    .house-btn.house-gryffindor {
+      background: rgba(220, 38, 38, 0.28);
+      border-color: #ef4444;
+      color: #fecaca;
+    }
+    .house-btn.house-ravenclaw {
+      background: rgba(37, 99, 235, 0.28);
+      border-color: #3b82f6;
+      color: #bfdbfe;
+    }
+    .house-btn.house-hufflepuff {
+      background: rgba(234, 179, 8, 0.28);
+      border-color: #eab308;
+      color: #fef08a;
+    }
+    .house-btn.house-slytherin {
+      background: rgba(22, 163, 74, 0.28);
+      border-color: #22c55e;
+      color: #bbf7d0;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <a id="back-hub" class="btn" href="../index.html">← Hub</a>
+        <strong>⚡ Harry Potter: Wizarding Life</strong>
+        <span id="room-badge" class="btn" style="cursor:default;">Local Mode</span>
+      </div>
+      <div class="top-actions">
+        <button id="music-toggle-btn" class="btn music-on" type="button">🎵 Loop: ON</button>
+        <input id="music-file-input" type="file" accept="audio/*" style="display:none;" />
+        <button id="music-upload-btn" class="btn" type="button">📂 Override Song</button>
+        <button id="reset-seats-btn" class="btn" type="button">Reset Seats</button>
+        <button id="new-game-btn" class="btn primary" type="button">New Journey</button>
+      </div>
+    </div>
+
+    <div id="win-banner" class="win-banner" role="status" aria-live="polite">
+      <div>
+        <div id="win-banner-title" style="font-weight:900;font-size:1rem;color:var(--lime);"></div>
+        <div id="win-banner-sub" class="meta"></div>
+      </div>
+      <button id="play-again-btn" class="btn primary" type="button">Start New Journey</button>
+    </div>
+
+    <div class="panel">
+      <div class="row">
+        <strong>4 Wizard Seats — Toggle Seats ON/OFF, Claim, or Use Bots</strong>
+        <span id="deck-counter-label" class="meta">Stops at 10, 30, 60, 90 • Retirement Spins: Odd +25G/+15 Pts • Even +15G/+25 Pts</span>
+      </div>
+      <div id="players-grid" class="players-grid"></div>
+    </div>
+
+    <div class="play-layout">
+      <div class="panel dial-panel">
+        <strong id="turn-heading">Seat 1's Turn</strong>
+        <div id="status-text" class="meta" style="color:var(--amber);font-weight:800;">Claim a seat or choose Hogwarts Schooling / Real World to begin!</div>
+
+        <div class="spinner-wheel" aria-hidden="true">
+          <span class="spinner-num" style="transform: translate(22px, -68px);">1</span>
+          <span class="spinner-num" style="transform: translate(58px, -42px);">2</span>
+          <span class="spinner-num" style="transform: translate(71px, 0px);">3</span>
+          <span class="spinner-num" style="transform: translate(58px, 42px);">4</span>
+          <span class="spinner-num" style="transform: translate(22px, 68px);">5</span>
+          <span class="spinner-num" style="transform: translate(-22px, 68px);">6</span>
+          <span class="spinner-num" style="transform: translate(-58px, 42px);">7</span>
+          <span class="spinner-num" style="transform: translate(-71px, 0px);">8</span>
+          <span class="spinner-num" style="transform: translate(-58px, -42px);">9</span>
+          <span class="spinner-num" style="transform: translate(-22px, -68px);">10</span>
+          <div id="spinner-needle" class="spinner-needle"></div>
+          <div id="spinner-cap" class="spinner-cap">—</div>
+        </div>
+
+        <button id="spin-btn" class="btn primary" type="button" style="width:100%;">🪄 Spin Wand Dial (1–10)</button>
+
+        <div id="event-box" class="event-box" style="display:none;">
+          <div id="event-title" style="font-weight:900;color:var(--amber);font-size:0.9rem;"></div>
+          <div id="event-desc" class="meta" style="margin-top:4px;"></div>
+          <div id="event-choices" class="choice-row"></div>
+        </div>
+      </div>
+
+      <div id="life-map" class="life-map" role="region" aria-label="Harry Potter Wizarding Life winding board">
+        <img id="castle-bg" class="castle-bg" src="./hogwarts-castle.jpg" alt="Hogwarts Castle" />
+        <svg class="life-map-svg" viewBox="0 0 1200 900" preserveAspectRatio="none">
+          <rect x="0" y="0" width="1200" height="900" fill="#091526" opacity="0.28" />
+          <path id="track-border" fill="none" stroke="#fffbeb" stroke-width="44" stroke-linecap="round" stroke-linejoin="round" />
+          <path id="track-road" fill="none" stroke="#f59e0b" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" />
+          <path id="track-dash" fill="none" stroke="#fef3c7" stroke-width="3" stroke-dasharray="10 12" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <div id="map-decor"></div>
+        <div id="map-nodes"></div>
+        <div id="map-tokens"></div>
+      </div>
+    </div>
+  </div>
+
+  <audio id="bgm-audio" loop preload="auto"></audio>
+
+  <script type="module">
+    import { createMatchId, reportVerifiedGameWin } from "./fgh-match-reporter.js";
+
+    const GAME_KEY = "hp-life";
+
+    (function () {
+      const SEAT_COUNT = 4;
+      const SPINNER_MAX = 10;
+      const SLICE_DEG = 360 / SPINNER_MAX;
+      const DEFAULT_BOT_NAMES = ["Harry Bot", "Hermione Bot", "Ron Bot", "Luna Bot"];
+      const TRACK_FILE_NAME = "Harry Potter - Top 10 Musical Themes.mp3";
+      const DEFAULT_BGM_SRC = `./${encodeURIComponent(TRACK_FILE_NAME)}`;
+
+      const RETIREMENT_ODD_GALLEONS = 25;
+      const RETIREMENT_ODD_POINTS = 15;
+      const RETIREMENT_EVEN_GALLEONS = 15;
+      const RETIREMENT_EVEN_POINTS = 25;
+
+      const HOUSES = [
+        { name: "Gryffindor", badge: "🦁", cls: "house-gryffindor", ring: "#dc2626" },
+        { name: "Ravenclaw", badge: "🦅", cls: "house-ravenclaw", ring: "#2563eb" },
+        { name: "Hufflepuff", badge: "🦡", cls: "house-hufflepuff", ring: "#eab308" },
+        { name: "Slytherin", badge: "🐍", cls: "house-slytherin", ring: "#16a34a" }
+      ];
+
+      function getHouseInfo(houseName) {
+        return HOUSES.find(h => h.name === houseName) || HOUSES[0];
+      }
+
+      const HP_ICONS = ["⚡", "🦉", "🧹", "🧙‍♂️", "🏰", "🐉"];
+      const HOUSE_ELVES = ["Dobby", "Winky", "Kreacher", "Hokey"];
+
+      const PAYDAY_MONEY_JOKES = [
+        "Gringotts teller raised a single eyebrow and asked if you'd like to deposit those Galleons or use them to buy a nicer pair of socks.",
+        "Fred & George tried to tax your paycheck with a 'Weasley Wheezes Fun Surcharge'—you outran them to the vault!",
+        "A Niffler spotted your fresh stack of Galleons and looked like it was about to propose marriage to your coin pouch.",
+        "Goblin math check: 1 Galleon = 29 Sickles, 1 Sickle = 29 Knuts, and 1 Payday = enough for a whole cart of Pumpkin Pasties!",
+        "Lucius Malfoy saw your shiny Galleons and muttered, 'My father will hear about how much better your payday is than mine.'",
+        "Your paycheck arrived via owl post—the owl ate half a Knut on the flight over, so you tipped it in Bertie Bott's beans.",
+        "Even Voldemort stopped monologuing for five seconds to ask what your Galleon-to-Hour rate was.",
+        "Gilderoy Lockhart tried to put his face on your paycheck and charge you 10 Galleons for the privilege.",
+        "Gringotts security asked if you wanted the 'Dragon Guarded' vault or the 'Goblin Who Glared At You' vault.",
+        "Your coin purse just got heavier than Hagrid's fruitcake—try not to drop a Galleon on Filch's toe!",
+        "A rogue Knuts-to-Galleons exchange rate nearly made sense—until a staircase moved and ruined the math.",
+        "Ron stared at your payout and whispered, 'Blimey... that's like three whole Chocolate Frogs with extra cards.'",
+        "The Ministry of Magic audited your Payday and concluded you're officially rich enough to buy a second broomstick.",
+        "Dobby cheered so hard for your Payday he nearly dropped a stack of freshly folded tea towels.",
+        "Griphook didn't even smile when handing over your Galleons—mostly because his contract doesn't cover smiling.",
+        "You paid off a tiny debt in Knuts and the goblin looked at you like you handed him Monopoly money.",
+        "Honeydukes called dibs on your Galleons before your boots even touched the cobblestone!",
+        "Your paycheck came with a warning label: 'Do not store next to Puking Pastilles or extendable ears.'",
+        "Even the Sorting Hat whispered, 'Honestly, with that Payday, you're sorted straight into Comfort.'",
+        "A budget tip from Gringotts: never buy a dragon egg on payday unless you have a very big backyard."
+      ];
+
+      const recentPaydayJokeIndices = [];
+
+      function pickPaydayJoke() {
+        const total = PAYDAY_MONEY_JOKES.length;
+        const avoid = new Set(recentPaydayJokeIndices.slice(-10));
+        const pool = [];
+        for (let i = 0; i < total; i++) {
+          if (!avoid.has(i)) pool.push(i);
+        }
+        const candidates = pool.length > 0 ? pool : Array.from({ length: total }, (_, i) => i);
+        const idx = candidates[Math.floor(Math.random() * candidates.length)];
+        recentPaydayJokeIndices.push(idx);
+        if (recentPaydayJokeIndices.length > 20) recentPaydayJokeIndices.shift();
+        return PAYDAY_MONEY_JOKES[idx];
+      }
+
+      const CAREER_POOL = [
+        { id: "auror", label: "🛡️ Auror", salary: 55, pts: 15 },
+        { id: "potions", label: "🧪 Potions Master", salary: 50, pts: 15 },
+        { id: "magizoologist", label: "🐉 Magizoologist", salary: 45, pts: 20 },
+        { id: "ministry", label: "📜 Ministry Official", salary: 60, pts: 10 },
+        { id: "quidditch_pro", label: "🧹 Quidditch Seeker", salary: 65, pts: 15 },
+        { id: "curse_breaker", label: "🗝️ Gringotts Curse-Breaker", salary: 60, pts: 15 },
+        { id: "wandmaker", label: "🪄 Wandmaker", salary: 52, pts: 18 },
+        { id: "healer", label: "💚 St. Mungo's Healer", salary: 55, pts: 20 },
+        { id: "obliviator", label: "✨ Obliviator", salary: 48, pts: 15 },
+        { id: "herbologist", label: "🌿 Master Herbologist", salary: 46, pts: 18 },
+        { id: "prophet_reporter", label: "📰 Daily Prophet Reporter", salary: 44, pts: 16 },
+        { id: "broom_designer", label: "⚡ Broomstick Designer", salary: 58, pts: 14 }
+      ];
+
+      const CAREER_SCENARIOS = [
+        { id: "ministry_draft", title: "🛑 STOP! Ministry Career Placement", desc: "The Department of Magical Employment lays out three open roles for you. Pick 1 of the 3 options:" },
+        { id: "diagon_offer", title: "🛑 STOP! Diagon Alley Job Offer", desc: "Three wizarding guilds send owl post offering an apprenticeship today. Choose 1 of 3:" },
+        { id: "owl_results", title: "🛑 STOP! O.W.L. & N.E.W.T. Calling", desc: "Your exam marks unlocked three very different paths in wizarding society. Pick 1 of 3:" },
+        { id: "hogsmeade_recruiter", title: "🛑 STOP! Hogsmeade Guild Recruiter", desc: "A recruiter spots your spellwork by the village square and pitches three openings. Choose 1 of 3:" },
+        { id: "gringotts_contract", title: "🛑 STOP! Gringotts & Guild Charter", desc: "Goblins and guild masters offer three distinct contracts with steady Payday Galleons. Pick 1 of 3:" },
+        { id: "order_merlin_track", title: "🛑 STOP! Path of Renown", desc: "Three prestigious callings await—weigh Payday Galleons against House Points and pick 1 of 3:" },
+        { id: "forbidden_fieldwork", title: "🛑 STOP! Field & Lab Assignment", desc: "Choose between high-stakes field expeditions, brewing labs, or wizarding administration (1 of 3):" },
+        { id: "spring_apprenticeship", title: "🛑 STOP! Wizarding Apprenticeship", desc: "Three mentors offer to take you under their wing for the rest of your journey. Pick 1 of 3:" },
+        { id: "london_floo_call", title: "🛑 STOP! Floo Call From London", desc: "Urgent magical dispatches arrive offering three career tracks right now. Choose 1 of 3:" },
+        { id: "potions_quidditch_guild", title: "🛑 STOP! Guild Selection Day", desc: "Three guild banners are raised—pick the one that fits your style best (1 of 3):" },
+        { id: "muggle_liaison_board", title: "🛑 STOP! Wizarding Council Review", desc: "The council approves you for three active roles. Select 1 of 3 to set your Payday:" },
+        { id: "midnight_owl_post", title: "🛑 STOP! Midnight Owl Post", desc: "Three sealed parchment offers land on your desk with different Galleon and Point perks. Pick 1 of 3:" }
+      ];
+
+      function buildRandomCareerOffer(recentScenarioIds = []) {
+        const availableScenarios = CAREER_SCENARIOS.filter(s => !recentScenarioIds.includes(s.id));
+        const scenPool = availableScenarios.length > 0 ? availableScenarios : CAREER_SCENARIOS;
+        const scenario = scenPool[Math.floor(Math.random() * scenPool.length)];
+        const shuffledCareers = [...CAREER_POOL].sort(() => Math.random() - 0.5);
+        return {
+          scenarioId: scenario.id,
+          title: scenario.title,
+          desc: scenario.desc,
+          options: shuffledCareers.slice(0, 3)
+        };
+      }
+
+      const PENSION_TIERS = [
+        { galleons: 80, points: 40, label: "1st Order of Merlin" },
+        { galleons: 50, points: 25, label: "2nd Order of Merlin" },
+        { galleons: 30, points: 15, label: "3rd Order of Merlin" },
+        { galleons: 15, points: 10, label: "4th Order of Merlin" }
+      ];
+
+      const HP_LANDMARKS = [
+        `<svg width="58" height="58" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><circle cx="40" cy="40" r="36" fill="#fef08a" stroke="#78350f" stroke-width="3"/><circle cx="28" cy="36" r="10" fill="none" stroke="#1e293b" stroke-width="3"/><circle cx="52" cy="36" r="10" fill="none" stroke="#1e293b" stroke-width="3"/><line x1="38" y1="36" x2="42" y2="36" stroke="#1e293b" stroke-width="3"/><path d="M40 14 L34 29 L43 29 L37 43 L48 26 L39 26 Z" fill="#dc2626" stroke="#78350f" stroke-width="1.5"/><path d="M29 53 Q40 62 51 53" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/></svg>`,
+        `<svg width="58" height="58" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><ellipse cx="40" cy="44" rx="22" ry="26" fill="#f8fafc" stroke="#1e293b" stroke-width="3"/><polygon points="22,22 28,34 35,28" fill="#e2e8f0" stroke="#1e293b" stroke-width="2.5"/><polygon points="58,22 52,34 45,28" fill="#e2e8f0" stroke="#1e293b" stroke-width="2.5"/><circle cx="32" cy="36" r="7" fill="#fbbf24" stroke="#1e293b" stroke-width="2.5"/><circle cx="48" cy="36" r="7" fill="#fbbf24" stroke="#1e293b" stroke-width="2.5"/><circle cx="32" cy="36" r="3" fill="#0f172a"/><circle cx="48" cy="36" r="3" fill="#0f172a"/><polygon points="40,40 36,47 44,47" fill="#f97316" stroke="#1e293b" stroke-width="2"/></svg>`,
+        `<svg width="58" height="58" viewBox="0 0 84 84" xmlns="http://www.w3.org/2000/svg"><path d="M16 54 L66 20 L69 24 L19 58 Z" fill="#92400e" stroke="#451a03" stroke-width="2.5"/><path d="M18 53 Q8 46 6 56 Q10 62 4 68 Q14 68 20 60 Z" fill="#eab308" stroke="#713f12" stroke-width="2.5"/><circle cx="62" cy="18" r="4" fill="#fef08a"/><path d="M52 12 L54 17 L59 19 L54 21 L52 26 L50 21 L45 19 L50 17 Z" fill="#fde047"/></svg>`,
+        `<svg width="58" height="58" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><path d="M18 54 L62 54 L52 24 L28 24 Z" fill="#7c2d12" stroke="#292524" stroke-width="3" stroke-linejoin="round"/><rect x="12" y="52" width="56" height="8" rx="4" fill="#9a3412" stroke="#292524" stroke-width="3"/><path d="M27 38 Q34 45 40 38 Q46 31 53 38" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+        `<svg width="58" height="58" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><path d="M24 34 L24 58 Q24 66 40 66 Q56 66 56 58 L56 34 Z" fill="#334155" stroke="#0f172a" stroke-width="3"/><ellipse cx="40" cy="34" rx="16" ry="5" fill="#94a3b8" stroke="#0f172a" stroke-width="2.5"/><circle cx="35" cy="24" r="5" fill="#34d399" opacity="0.9"/><circle cx="45" cy="18" r="6" fill="#c084fc" opacity="0.9"/><circle cx="40" cy="11" r="3.5" fill="#fbbf24"/></svg>`
+      ];
+
+      const DECOR_SPOTS = [
+        { x: 16, y: 12, svg: 0 },
+        { x: 74, y: 27, svg: 1 },
+        { x: 54, y: 47, svg: 3 },
+        { x: 17, y: 81, svg: 4 },
+        { x: 76, y: 76, svg: 2 }
+      ];
+
+      const WAYPOINTS = [
+        [1080, 560], [1080, 220], [880, 120], [740, 250], [820, 420],
+        [620, 420], [600, 130], [420, 110], [430, 360], [250, 360],
+        [250, 130], [100, 160], [110, 460], [340, 490], [350, 660],
+        [110, 670], [130, 820], [420, 810], [460, 610], [720, 610],
+        [740, 820], [1080, 810]
+      ];
+
+      const TOTAL_SPACES = 124;
+      const MAX_SPACE_IDX = TOTAL_SPACES - 1;
+      const FORCED_STOPS = { 10: "career", 30: "worldcup", 60: "army", 90: "teacher" };
+      const PAYDAY_SPACES = new Set([18, 25, 38, 46, 54, 68, 76, 84, 98, 108, 116]);
+
+      function interpolatePolyline(pts, t) {
+        if (pts.length === 1) return { x: pts[0][0], y: pts[0][1] };
+        const segLengths = [];
+        let totalLen = 0;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const len = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+          segLengths.push(len);
+          totalLen += len;
+        }
+        let target = Math.max(0, Math.min(1, t)) * totalLen;
+        for (let i = 0; i < segLengths.length; i++) {
+          if (target <= segLengths[i] || i === segLengths.length - 1) {
+            const ratio = segLengths[i] > 0 ? target / segLengths[i] : 0;
+            return {
+              x: pts[i][0] + (pts[i + 1][0] - pts[i][0]) * ratio,
+              y: pts[i][1] + (pts[i + 1][1] - pts[i][1]) * ratio
+            };
+          }
+          target -= segLengths[i];
+        }
+        return { x: pts[pts.length - 1][0], y: pts[pts.length - 1][1] };
+      }
+
+      const BOARD_SPACES = Array.from({ length: TOTAL_SPACES }, (_, idx) => {
+        const pt = interpolatePolyline(WAYPOINTS, idx / MAX_SPACE_IDX);
+        if (idx === 0) return { ...pt, icon: "🚂", kind: "start", stopType: "" };
+        if (idx === MAX_SPACE_IDX) return { ...pt, icon: "🏆", kind: "finish", stopType: "" };
+        if (FORCED_STOPS[idx]) return { ...pt, icon: "🛑", kind: "stop", stopType: FORCED_STOPS[idx] };
+        if (PAYDAY_SPACES.has(idx)) return { ...pt, icon: "🪙", kind: "payday", stopType: "" };
+        if (idx % 14 === 0) return { ...pt, icon: "🧦", kind: "elf", stopType: "" };
+        return { ...pt, icon: "•", kind: "encounter", stopType: "" };
+      });
+
+      const BASE_ENCOUNTER_CARDS = [
+        { title: "Crimson Howler at Breakfast!", desc: "A screaming red envelope calls you out in front of the Great Hall for 'borrowing' a flying car. Pay 15G or take a dramatic bow (+15 Pts).", choices: [{ label: "Hush Money (-15G)", apply: p => { p.galleons = Math.max(0, p.galleons - 15); } }, { label: "Dramatic Bow (+15 Pts)", apply: p => { p.points += 15; } }] },
+        { title: "Bertie Bott's Earwax Surprise!", desc: "Ron swore it was toasted marshmallow. It was definitely earwax. Courage under fire earns +25G and +15 Pts!", apply: p => { p.galleons += 25; p.points += 15; } },
+        { title: "Lockhart's Pop Quiz Ambush!", desc: "Gilderoy asks your favorite color—which happens to be his own robes. You survive with +20G and +15 Pts!", apply: p => { p.galleons += 20; p.points += 15; } },
+        { title: "Weasleys' Puking Pastilles!", desc: "You faked a sudden illness to skip Potions and sold the spare half at Diagon Alley! Gain +35G and +10 Pts.", apply: p => { p.galleons += 35; p.points += 10; } },
+        { title: "Filch Caught You Out of Bed!", desc: "Mrs. Norris spots your glow stick and Filch wants 20G for 'polishing chains'—or blame Peeves (+10 Pts).", choices: [{ label: "Pay Filch (-20G)", apply: p => { p.galleons = Math.max(0, p.galleons - 20); } }, { label: "Blame Peeves (+10 Pts)", apply: p => { p.points += 10; } }] },
+        { title: "Trelawney's Dramatic Doom Prediction!", desc: "Professor Trelawney gasps that you have 'the Grim'—turns out it's just a stray dog. +25 Pts and +15G!", apply: p => { p.points += 25; p.galleons += 15; } },
+        { title: "Snitch Hit You in the Nose!", desc: "You looked away for half a second and the Golden Snitch bounced right off your forehead. +30G and +15 Pts!", apply: p => { p.galleons += 30; p.points += 15; } },
+        { title: "Grateful House Elf Delivery!", desc: "A loyal house elf sneaks you treacle tart and offers to help around your quarters! (+20 Pts, +15G).", adoptElf: true, apply: p => { p.points += 20; p.galleons += 15; } },
+        { title: "Malfoy's 'My Father Will Hear About This'!", desc: "Draco threatens to write home over Potions marks. Keep cool (+20 Pts) or toss him 15G for broom polish.", choices: [{ label: "Keep Cool (+20 Pts)", apply: p => { p.points += 20; } }, { label: "Toss 15G (-15G)", apply: p => { p.galleons = Math.max(0, p.galleons - 15); } }] },
+        { title: "Grand Staircase Shifted Mid-Step!", desc: "The stairs swung away while you were halfway up. You land safely with +20G and +10 Pts.", apply: p => { p.galleons += 20; p.points += 10; } },
+        { title: "Mandrake Earmuff Slip!", desc: "A baby Mandrake wailed when your earmuff slipped! Plug your ears (+15 Pts) or buy potion tonic (-15G).", choices: [{ label: "Plug Ears (+15 Pts)", apply: p => { p.points += 15; } }, { label: "Buy Tonic (-15G)", apply: p => { p.galleons = Math.max(0, p.galleons - 15); } }] },
+        { title: "Chocolate Frog Famous Wizard Card!", desc: "You pulled a rare Dumbledore card and traded duplicates in the common room! +20G and +15 Pts.", apply: p => { p.galleons += 20; p.points += 15; } },
+        { title: "Peeves's Chalkboard Eraser Trap!", desc: "Peeves rigged a chalkboard eraser over the doorway. Dodge it (+15 Pts) or laugh it off (+10G).", choices: [{ label: "Dodge & Roll (+15 Pts)", apply: p => { p.points += 15; } }, { label: "Laugh Along (+10G)", apply: p => { p.galleons += 10; } }] },
+        { title: "Room of Requirement Appeared!", desc: "Just what you needed popped right out of the wall—extra practice space and supplies! +25 Pts and +20G.", apply: p => { p.points += 25; p.galleons += 20; } },
+        { title: "Bludger Dodged by an Inch!", desc: "A rogue Bludger tore past your sleeve during Quidditch practice! +20 Pts and +25G.", apply: p => { p.points += 20; p.galleons += 25; } },
+        { title: "Honeydukes Sugar Quill Stash!", desc: "You snuck back from Hogsmeade with a Sugar Quill and Fizzing Whizzbees! +15 Pts and +15G.", apply: p => { p.points += 15; p.galleons += 15; } },
+        { title: "Boggart in the Wardrobe!", desc: "A Boggart tried to spook you—you turned it into something ridiculous! +25 Pts.", apply: p => { p.points += 25; } },
+        { title: "Leaky Cauldron Hearth Warmth!", desc: "Tom pours a warm butterbeer by the fire after a rainy trek. +20G and +10 Pts.", apply: p => { p.galleons += 20; p.points += 10; } },
+        { title: "Niffler Raided Your Pouch!", desc: "A shiny-loving Niffler made off with a few coins before you caught it! Pay 15G or chase it (+10 Pts).", choices: [{ label: "Chase Niffler (+10 Pts)", apply: p => { p.points += 10; } }, { label: "Shake Loose (-15G)", apply: p => { p.galleons = Math.max(0, p.galleons - 15); } }] },
+        { title: "Felix Felicis Lucky Morning!", desc: "Everything lines up in your favor today—every charm lands cleanly! +30G and +20 Pts.", apply: p => { p.galleons += 30; p.points += 20; } },
+        { title: "Patronus Charm Spark!", desc: "You conjured a steady silver wisp in Defense class! +25 Pts.", apply: p => { p.points += 25; } },
+        { title: "Ollivanders Wand Core Resonance!", desc: "Your wand sent a shower of golden sparks across the shop! +20G and +15 Pts.", apply: p => { p.galleons += 20; p.points += 15; } },
+        { title: "Cornish Pixies Chaos!", desc: "Pixies lifted a classmate's bag to the chandelier! Help rescue it (+20 Pts) or duck for cover (+10G).", choices: [{ label: "Rescue Bag (+20 Pts)", apply: p => { p.points += 20; } }, { label: "Duck & Cover (+10G)", apply: p => { p.galleons += 10; } }] },
+        { title: "Gringotts Vault Cart Ride!", desc: "A wild underground mine-cart ride ends with a small silver tip! +35G.", apply: p => { p.galleons += 35; } },
+        { title: "Three Broomsticks Butterbeer Round!", desc: "Good company and warm mugs lift everyone's spirits! +15G and +15 Pts.", apply: p => { p.galleons += 15; p.points += 15; } },
+        { title: "Pensieve Memory Glimpse!", desc: "Watching an ancient duel sharpens your strategy! +25 Pts.", apply: p => { p.points += 25; } },
+        { title: "Fireworks in the Courtyard!", desc: "Dr. Filibuster's Fabulous No-Heat Wet-Start Fireworks light up the sky! +20G and +15 Pts.", apply: p => { p.galleons += 20; p.points += 15; } },
+        { title: "Owl Post Express Delivery!", desc: "A snowy owl arrives with an urgent parchment and a small reward! +25G and +10 Pts.", apply: p => { p.galleons += 25; p.points += 10; } },
+        { title: "Polyjuice Potion Bubble!", desc: "Your cauldron bubbled a lively turquoise instead of turning to sludge! +20 Pts and +15G.", apply: p => { p.points += 20; p.galleons += 15; } },
+        { title: "Quidditch Keeper Save!", desc: "You blocked a tough shot right before the buzzer! +25 Pts and +15G.", apply: p => { p.points += 25; p.galleons += 15; } },
+        { title: "Forbidden Forest Glow!", desc: "You stayed on the marked path and spotted glowing mooncalves! +20 Pts and +10G.", apply: p => { p.points += 20; p.galleons += 10; } },
+        { title: "Zonko's Joke Shop Bargain!", desc: "Picked up trick wands and sneezing powder at a discount! +20G and +10 Pts.", apply: p => { p.galleons += 20; p.points += 10; } },
+        { title: "Time-Turner Double Check!", desc: "You double-checked your notes and caught a tiny mistake! +25 Pts.", apply: p => { p.points += 25; } },
+        { title: "Floo Network Ash Sneeze!", desc: "Green flames flared a little too brightly—dust off and keep rolling! +15G and +10 Pts.", apply: p => { p.galleons += 15; p.points += 10; } },
+        { title: "Sorting Hat Whisper!", desc: "A quiet word of encouragement boosts your confidence! +20 Pts and +15G.", apply: p => { p.points += 20; p.galleons += 15; } },
+        { title: "Hippogriff Bow of Respect!", desc: "You bowed low and waited—the Hippogriff bowed right back! +30 Pts and +15G.", apply: p => { p.points += 30; p.galleons += 15; } },
+        { title: "Mirror of Erised Reflection!", desc: "A moment of focus reminds you what you're playing for! +20 Pts.", apply: p => { p.points += 20; } },
+        { title: "Shrieking Shack Echo!", desc: "Strange creaks echoed through the floorboards—keep moving briskly! +15G and +15 Pts.", apply: p => { p.galleons += 15; p.points += 15; } },
+        { title: "Goblet of Fire Spark!", desc: "Blue-white flames flared brightly as you passed the trophy room! +25 Pts and +15G.", apply: p => { p.points += 25; p.galleons += 15; } },
+        { title: "Remembrall Reminder!", desc: "You remembered where you left your spellbook just in time! +15 Pts and +20G.", apply: p => { p.points += 15; p.galleons += 20; } },
+        { title: "Lake Monster Ripples!", desc: "Large ripples disturbed the Black Lake near the boathouse! +20G and +15 Pts.", apply: p => { p.galleons += 20; p.points += 15; } },
+        { title: "Dragon Egg Warmth!", desc: "Careful handling in Care of Magical Creatures earns praise! +25 Pts and +20G.", apply: p => { p.points += 25; p.galleons += 20; } },
+        { title: "Weasleys' Wizard Wheezes Display!", desc: "Vibrant purple-and-gold boxes catch your eye in Diagon Alley! +25G and +15 Pts.", apply: p => { p.galleons += 25; p.points += 15; } },
+        { title: "Portkey Tug!", desc: "A sudden pull behind the navel—and you're right back on your feet! +20 Pts and +15G.", apply: p => { p.points += 20; p.galleons += 15; } },
+        { title: "Dementor Chill Fended Off!", desc: "Warm memories and steady focus keep the chill away! +30 Pts.", apply: p => { p.points += 30; } },
+        { title: "Elder Wand Lore!", desc: "You read up on wand woods and cores in the library! +20 Pts and +15G.", apply: p => { p.points += 20; p.galleons += 15; } },
+        { title: "Phoenix Feather Gleam!", desc: "A single warm golden feather shimmers beside your inkwell! +25 Pts and +25G.", apply: p => { p.points += 25; p.galleons += 25; } },
+        { title: "House Cup Cheer!", desc: "Your House table cheers your latest spellwork! +20 Pts and +20G.", apply: p => { p.points += 20; p.galleons += 20; } },
+        { title: "Midnight Astronomy Tower!", desc: "Clear skies reveal bright constellations above the castle! +20 Pts and +15G.", apply: p => { p.points += 20; p.galleons += 15; } },
+        { title: "Great Hall Feast Finale!", desc: "Floating candles and platters of feast food celebrate your journey! +30G and +20 Pts.", apply: p => { p.galleons += 30; p.points += 20; } }
+      ];
+
+      const EXPANDED_EVENT_TEMPLATES = [
+        ["Wingardium Leviosa Quill Lift", "Your feather quill hovered neatly over your parchment in Charms class!", 15, 15],
+        ["Reparo Cracked Teacup", "A quick wand flick mended a cracked teacup before tea time.", 20, 10],
+        ["Lumos Solem Courtyard Flare", "A bright beam of sunlight cleared the misty courtyard path.", 15, 20],
+        ["Nox Midnight Lantern Dim", "You dimmed a stray lantern quietly during curfew patrol.", 10, 15],
+        ["Accio Lost Parchment", "Your summoning charm retrieved a blowing scroll right off the lawn!", 20, 15],
+        ["Alohomora Locked Chest", "A stuck trunk clicked open smoothly without waking the room.", 25, 10],
+        ["Expelliarmus Practice Duel", "Your Disarming Charm sent a training dummy spinning cleanly!", 15, 25],
+        ["Tarantallegra Dancing Shoes", "Enchanted boots tapped a lively jig down the corridor!", 20, 15],
+        ["Silencio Rowdy Toad", "A loud croaking toad settled down for a peaceful study break.", 15, 15],
+        ["Rictusempra Tickle Spar", "A lighthearted dueling spar left everyone grinning.", 10, 20],
+        ["Mimblewimble Tongue Twister", "A tangled tongue knot broke into laughter after a quick counter-charm.", 20, 10],
+        ["Aguamenti Cauldron Fill", "Clear spring water filled a dry cauldron right on cue.", 15, 15],
+        ["Incendio Hearth Kindling", "A warm spark lit the common room fireplace in one try.", 20, 15],
+        ["Finite Incantatem Spark", "You cancelled a stray jinx before it reached the doorway.", 15, 25],
+        ["Specialis Revelio Ink Check", "Hidden ink appeared on an old map under your wand!", 25, 15],
+        ["Herbivicus Moon-Moss Bloom", "Silver-green moss unfurled under a gentle herbology charm.", 20, 20],
+        ["Arresto Momentum Falling Book", "A stack of heavy tomes floated gently to the table.", 15, 20],
+        ["Diffindo Torn Robe Hem", "A clean severing charm trimmed a frayed cloak edge.", 20, 10],
+        ["Scourgify Cauldron Scrub", "Soap bubbles cleared out baked-on potion residue in seconds.", 15, 15],
+        ["Locomotor Luggage Glide", "Your trunk glided smoothly behind you across the flagstones.", 20, 15],
+        ["Draught of Peace Sip", "A calm, steady breath prepared you for a busy afternoon.", 15, 20],
+        ["Wolfsbane Potion Delivery", "Helping organize potion vials earned quiet appreciation.", 25, 15],
+        ["Veritaserum Storage Check", "Crystal flasks were locked safely on the high shelf.", 20, 15],
+        ["Amortentia Steam Swirl", "Shimmery silver steam rose in a neat spiral from the kettle.", 15, 20],
+        ["Wiggenweld Tonic Brew", "Your brewing notes stayed crystal-clear from start to finish.", 25, 15],
+        ["Skele-Gro Vial Trade", "Traded extra potion ingredients in the supply closet.", 30, 10],
+        ["Pepperup Potion Warmth", "A brisk puff of steam warmed you up after a chilly breeze.", 20, 15],
+        ["Gillyweed Pond Scout", "Spotted shiny pebbles along the shallow edge of the lake.", 25, 15],
+        ["Bezoar Stone Find", "Found a smooth, cool stone tucked beside a potion crate.", 20, 20],
+        ["Moonstone Vial Polish", "Buffed a glass vial until it caught the candlelight.", 15, 15],
+        ["Bowtruckle Twig Handshake", "A tiny leafy guardian perched briefly on your sleeve!", 20, 25],
+        ["Thestral Carriage Wave", "A quiet nod by the edge of the forest felt oddly calming.", 25, 20],
+        ["Fwooper Feather Song", "Brightly colored feathers rustled softly in the creature pen.", 20, 15],
+        ["Jobberknoll Quiet Watch", "A silent blue bird tilted its head as you passed by.", 15, 20],
+        ["Puffskein Purr", "A round, soft puffskein rolled happily across the rug.", 20, 15],
+        ["Chizpurfle Jar Sweep", "Cleared tiny pests away from a stack of spellbooks.", 25, 15],
+        ["Ashwinder Ember Trail", "Spotted a glowing trail of warm cinders in the hearth.", 20, 20],
+        ["Diricawl Feather Puff", "A fluffy bird vanished and reappeared a few paces away!", 25, 15],
+        ["Graph Horn Ridge Glimpse", "High rocky crags echoed with distant mountain wind.", 20, 20],
+        ["Knarlap Garden Check", "Made sure no garden hedgehogs wandered onto the path.", 15, 20],
+        ["Hogsmeade Post Owl", "Delivered an urgent note to the village owlery on time.", 25, 15],
+        ["Madam Puddifoot Tea Break", "Enjoyed a quiet cup of spiced tea away from the crowd.", 15, 15],
+        ["Gladrags Wizardwear Window", "Admired bright patterned socks in the shop window.", 20, 15],
+        ["Scrivenshaft Feather Quills", "Picked up a fresh bundle of smooth writing quills.", 20, 10],
+        ["Borgin & Burkes Curio Glance", "Spotted a ticking pocket watch behind dusty glass.", 25, 15],
+        ["Knockturn Alley Shortcut", "Kept a brisk pace and slipped right back into bright Diagon Alley.", 20, 20],
+        ["Florean Fortescue Ice Cream", "Grabbed a cold scoop of chocolate-chili swirl on a sunny walk.", 20, 15],
+        ["Quality Quidditch Supplies", "Checked out sleek new broom handles and training gloves.", 25, 15],
+        ["Eeylops Owl Emporium", "Heard soft hoots from tawny, barn, and snowy owls.", 15, 20],
+        ["Magical Menagerie Chime", "Small bells tinkled above cages of curious creatures.", 20, 15],
+        ["King's Cross Platform 9¾", "Boarded right on schedule with steam curling across the platform.", 25, 20],
+        ["Hogwarts Express Snack Trolley", "Shared a pumpkin pasty and cauldron cake on the ride!", 15, 20],
+        ["Knight Bus Triple-Decker Hop", "Held onto the rail as the purple bus zipped around a corner!", 25, 15],
+        ["Ministry Atrium Fountain", "Golden wizard statues gleamed beneath the high enchanted ceiling.", 20, 20],
+        ["Department of Mysteries Hall", "Rows of glowing glass orbs hummed softly in the quiet room.", 25, 20],
+        ["Gringotts Marble Lobby", "Tall brass chandeliers sparkled above the busy teller desks.", 30, 15],
+        ["Twelve Grimmauld Place Tapestry", "Creaky floorboards echoed softly down the narrow hallway.", 20, 15],
+        ["Shell Cottage Sea Breeze", "Cool ocean air drifted past whitewashed stone walls.", 25, 15],
+        ["The Burrow Clock Check", "Every pointer on the family clock pointed to 'Traveling' or 'Tea'!", 20, 20],
+        ["Godric's Hollow Snowfall", "Soft snowflakes drifted over quiet cobblestones and hedges.", 20, 20],
+        ["Quidditch Pitch Wind Gust", "A brisk crosswind tested your balance above the stands.", 20, 20],
+        ["Golden Snitch Wing Flutter", "Silver wings fluttered for a split second near the goal hoop.", 30, 20],
+        ["Bludger Repulsor Drill", "Swung a beater's bat cleanly to send a practice ball wide.", 25, 15],
+        ["Quaffle Pass Streak", "Three crisp passes in a row set up a clean score!", 20, 25],
+        ["Chudley Cannons Banner", "Bright orange pennants waved proudly in the breeze.", 15, 15],
+        ["Holyhead Harpies Chant", "Dark green banners swayed as the crowd cheered.", 20, 15],
+        ["Seeker Dive Pull-Up", "Leveled out smoothly just above the grass line!", 25, 25],
+        ["Keeper Ring Patrol", "Kept sharp eyes on all three towering goal hoops.", 20, 20],
+        ["Beater Guard Shift", "Stayed alert for incoming Bludgers from every angle.", 20, 20],
+        ["Rainy Match Mud Splash", "Shook off a splash of pitch mud with a grin.", 15, 20],
+        ["House Hourglass Glimpse", "Colorful gems shimmered inside the tall common room hourglasses.", 20, 20],
+        ["Fat Lady Portrait Greeting", "Sang a clear high note to swing the portrait door open!", 20, 20],
+        ["Grey Lady Library Whisper", "A quiet floating figure drifted past the tall bookshelves.", 15, 25],
+        ["Fat Friar Feast Table", "A cheerful ghost welcomed guests near the banquet hall.", 20, 15],
+        ["Bloody Baron Corridor Pass", "Stepped aside politely as silver-shrouded steps echoed.", 15, 20],
+        ["Prefect's Bathroom Bubbles", "Giant colorful bubbles floated gently across the tiled pool.", 25, 15],
+        ["Hospital Wing Pepper-Up", "Rested up quickly after a long day of classes and chores.", 20, 15],
+        ["Owlery Letter Stamp", "Stamped and dispatched a thick roll of parchment.", 20, 15],
+        ["Clock Tower Pendulum Swing", "The giant brass pendulum swung steadily overhead.", 15, 20],
+        ["Viaduct Courtyard Breeze", "Fresh highland air swept across the stone bridge.", 20, 15],
+        ["Ancient Runes Translation", "Decoded a set of crisp carved runes in half the time.", 25, 20],
+        ["Arithmancy Number Chart", "Balanced a tricky spell-grid equation on the first try.", 20, 20],
+        ["Muggle Studies Gadget Note", "Compared a spinning compass with a Muggle pocket watch.", 20, 15],
+        ["Care of Creatures Feed Bag", "Measured out scoops of dragon liver and unicorn treats.", 25, 15],
+        ["Divination Tea Leaf Spiral", "Swirled a teacup and spotted a funny swirl at the bottom.", 15, 20],
+        ["History of Magic Chalk Dust", "Took crisp notes while chalk danced across the slate board.", 15, 20],
+        ["Transfiguration Matchstick Needle", "Turned a wooden match into a sharp silver sewing needle!", 25, 20],
+        ["Charms Feather Float", "Held a steady wand movement until the feather stayed aloft.", 20, 20],
+        ["Potions Stir Clockwise", "Counted out four slow clockwise stirs without splashing.", 20, 20],
+        ["Defense Against Jinxes Drill", "Blocked a practice hex with a clean shield flick.", 25, 20],
+        ["Midnight Snack Raid", "Found leftover treacle tart and warm milk in the kitchen.", 20, 15],
+        ["Dumbledore's Lemon Drop", "Enjoyed a bright citrus sweet on the stone steps.", 20, 20],
+        ["Hagrid's Rock Cake Crunch", "Test your teeth—and your bravery—on a giant rock cake!", 25, 20],
+        ["McGonagall Tartan Check", "Walked with extra-straight posture past the transfiguration door.", 15, 25],
+        ["Snape's Cauldron Inspection", "Kept your workstation spotless during a surprise check.", 20, 25],
+        ["Flitwick's Stack of Books", "Stood tall on a neat stack of spellbooks to reach the board.", 20, 20],
+        ["Sprout's Greenhouse Mist", "Warm humid air smelled of damp soil and sweet herbs.", 20, 20],
+        ["Hooch's Whistle Call", "A sharp whistle signaled the start of broom handling!", 20, 20],
+        ["Dobby's Matched Socks", "Spotted a pair of bright mismatched socks folded neatly.", 25, 20],
+        ["Fawkes's Golden Song", "A low, soothing phoenix melody lifted everyone's spirits.", 30, 25]
+      ];
+
+      const ENCOUNTER_CARDS = [
+        ...BASE_ENCOUNTER_CARDS.map((card, i) => ({
+          ...card,
+          id: `enc_${String(i + 1).padStart(3, "0")}`,
+          title: `🪄 ${i + 1}. ${card.title}`
+        })),
+        ...EXPANDED_EVENT_TEMPLATES.map(([name, desc, gDelta, pDelta], idx) => {
+          const num = BASE_ENCOUNTER_CARDS.length + idx + 1;
+          return {
+            id: `enc_${String(num).padStart(3, "0")}`,
+            title: `🪄 ${num}. ${name}`,
+            desc: `${desc} (+${gDelta}G, +${pDelta} Pts)`,
+            apply: p => {
+              p.galleons += gDelta;
+              p.points += pDelta;
+            }
+          };
+        })
+      ];
+
+      const recentCareerScenarioIds = [];
+
+      function buildShuffledDeck(count = ENCOUNTER_CARDS.length) {
+        const deck = Array.from({ length: count }, (_, i) => i);
+        for (let i = deck.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = deck[i];
+          deck[i] = deck[j];
+          deck[j] = tmp;
+        }
+        return deck;
+      }
+
+      function sanitizeDeck(rawDeck) {
+        const total = ENCOUNTER_CARDS.length;
+        if (!Array.isArray(rawDeck)) return buildShuffledDeck(total);
+        const seen = new Set();
+        const cleaned = [];
+        for (const val of rawDeck) {
+          const n = Number(val);
+          if (Number.isInteger(n) && n >= 0 && n < total && !seen.has(n)) {
+            seen.add(n);
+            cleaned.push(n);
+          }
+        }
+        for (let i = 0; i < total; i++) {
+          if (!seen.has(i)) cleaned.push(i);
+        }
+        return cleaned;
+      }
+
+      function sanitizeUsedEncounterIndices(rawList) {
+        if (!Array.isArray(rawList)) return [];
+        const seen = new Set();
+        const result = [];
+        for (const item of rawList) {
+          let idx = -1;
+          if (typeof item === "number" && Number.isInteger(item)) {
+            idx = item;
+          } else if (typeof item === "string") {
+            const byId = ENCOUNTER_CARDS.findIndex(c => c.id === item);
+            if (byId >= 0) {
+              idx = byId;
+            } else {
+              const parsed = Number(item);
+              if (Number.isInteger(parsed)) idx = parsed;
+            }
+          }
+          if (idx >= 0 && idx < ENCOUNTER_CARDS.length && !seen.has(idx)) {
+            seen.add(idx);
+            result.push(idx);
+          }
+        }
+        return result;
+      }
+
+      function drawUniqueEncounterIndex() {
+        state.encounterDeck = sanitizeDeck(state.encounterDeck);
+        let cursor = Math.max(0, Math.min(state.encounterDeck.length, Number(state.encounterCursor) || 0));
+        if (cursor >= state.encounterDeck.length) {
+          return -1;
+        }
+        const picked = state.encounterDeck[cursor];
+        state.encounterCursor = cursor + 1;
+        const usedSet = new Set(sanitizeUsedEncounterIndices(state.usedEncounterIds));
+        usedSet.add(picked);
+        state.usedEncounterIds = Array.from(usedSet);
+        return picked;
+      }
+
+      function getParamCI(searchParams, key) {
+        for (const [k, v] of searchParams.entries()) {
+          if (k.toLowerCase() === key.toLowerCase()) return (v || "").trim();
+        }
+        return "";
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const urlRoom = getParamCI(params, "room").toUpperCase();
+      let playerName = getParamCI(params, "name");
+      if (!playerName) {
+        try { playerName = (localStorage.getItem("family_hub_player_name") || "").trim(); } catch (_) {}
+      }
+
+      let deviceId = "dev_local";
+      try {
+        deviceId = localStorage.getItem("family_hub_device_id") || ("dev_" + Math.random().toString(36).slice(2, 9));
+        localStorage.setItem("family_hub_device_id", deviceId);
+      } catch (_) {}
+
+      let roomCode = urlRoom;
+      let botTimer = null;
+      let spinAnimTimer = null;
+      let hopTimer = null;
+      let hoppingPlayerIdx = -1;
+      let needleDeg = 0;
+      let moveSeq = 0;
+      let lastLocalPushAt = 0;
+      let initialRemoteApplied = false;
+      let musicMuted = false;
+      let uploadedSongUrl = "";
+
+      const bgmAudio = document.getElementById("bgm-audio");
+
+      function updateMusicButton() {
+        const btn = document.getElementById("music-toggle-btn");
+        if (!btn) return;
+        if (musicMuted) {
+          btn.textContent = "🔇 Loop: OFF";
+          btn.classList.remove("music-on");
+          return;
+        }
+        btn.classList.add("music-on");
+        const label = uploadedSongUrl ? "Custom MP3" : "HP Themes MP3";
+        btn.textContent = bgmAudio && !bgmAudio.paused ? `🎵 Loop: ON (${label})` : `🎵 Loop: ON (${label})`;
+      }
+
+      function ensureMusicPlaying() {
+        if (!bgmAudio) return;
+        bgmAudio.loop = true;
+        if (!bgmAudio.src) {
+          bgmAudio.src = uploadedSongUrl || DEFAULT_BGM_SRC;
+        }
+        if (musicMuted) {
+          bgmAudio.pause();
+          updateMusicButton();
+          return;
+        }
+        bgmAudio.muted = false;
+        const p = bgmAudio.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => updateMusicButton()).catch(() => updateMusicButton());
+        } else {
+          updateMusicButton();
+        }
+      }
+
+      function toggleMusicLoop() {
+        musicMuted = !musicMuted;
+        if (bgmAudio) {
+          bgmAudio.loop = true;
+          bgmAudio.muted = musicMuted;
+        }
+        if (musicMuted) {
+          if (bgmAudio) bgmAudio.pause();
+          updateMusicButton();
+        } else {
+          ensureMusicPlaying();
+        }
+      }
+
+      if (bgmAudio) {
+        bgmAudio.src = DEFAULT_BGM_SRC;
+        bgmAudio.loop = true;
+        bgmAudio.load();
+        bgmAudio.addEventListener("play", updateMusicButton);
+        bgmAudio.addEventListener("pause", updateMusicButton);
+        bgmAudio.addEventListener("ended", () => {
+          if (!musicMuted) {
+            bgmAudio.currentTime = 0;
+            ensureMusicPlaying();
+          }
+        });
+        bgmAudio.addEventListener("error", () => {
+          updateMusicButton();
+        });
+      }
+
+      document.addEventListener("pointerdown", () => {
+        ensureMusicPlaying();
+      }, { passive: true });
+
+      const musicUploadBtn = document.getElementById("music-upload-btn");
+      const musicFileInput = document.getElementById("music-file-input");
+      if (musicUploadBtn && musicFileInput) {
+        musicUploadBtn.onclick = () => musicFileInput.click();
+        musicFileInput.onchange = (e) => {
+          const file = e.target && e.target.files && e.target.files[0];
+          if (!file || !bgmAudio) return;
+          if (uploadedSongUrl) {
+            try { URL.revokeObjectURL(uploadedSongUrl); } catch (_) {}
+          }
+          uploadedSongUrl = URL.createObjectURL(file);
+          bgmAudio.src = uploadedSongUrl;
+          bgmAudio.loop = true;
+          musicMuted = false;
+          bgmAudio.muted = false;
+          bgmAudio.load();
+          ensureMusicPlaying();
+        };
+      }
+
+      const musicToggleBtn = document.getElementById("music-toggle-btn");
+      if (musicToggleBtn) {
+        musicToggleBtn.onclick = () => toggleMusicLoop();
+      }
+
+      function storageKey() {
+        return `hp_life_state_v10_${roomCode || "local"}`;
+      }
+
+      function saveLocalSnapshot(st) {
+        try { localStorage.setItem(storageKey(), JSON.stringify(st)); } catch (_) {}
+      }
+
+      function loadLocalSnapshot() {
+        try {
+          const raw = localStorage.getItem(storageKey());
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.players) && parsed.players.length > 0) return parsed;
+        } catch (_) {}
+        return null;
+      }
+
+      function clearLocalSnapshot() {
+        try { localStorage.removeItem(storageKey()); } catch (_) {}
+      }
+
+      function isBusy() {
+        return Boolean(spinAnimTimer || hopTimer);
+      }
+
+      function clearTimers() {
+        moveSeq += 1;
+        if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+        if (spinAnimTimer) { clearTimeout(spinAnimTimer); spinAnimTimer = null; }
+        if (hopTimer) { clearTimeout(hopTimer); hopTimer = null; }
+        hoppingPlayerIdx = -1;
+      }
+
+      function applyRoomHeader() {
+        const badge = document.getElementById("room-badge");
+        const hubLink = document.getElementById("back-hub");
+        if (roomCode) {
+          if (badge) badge.textContent = playerName ? `Room ${roomCode} • ${playerName}` : `Room ${roomCode}`;
+          const qs = new URLSearchParams({ room: roomCode });
+          if (playerName) qs.set("name", playerName);
+          if (hubLink) hubLink.href = `../index.html?${qs.toString()}`;
+        } else {
+          if (badge) badge.textContent = playerName ? `Local • ${playerName}` : "Local Mode";
+          if (hubLink) hubLink.href = playerName ? `../index.html?name=${encodeURIComponent(playerName)}` : "../index.html";
+        }
+      }
+      applyRoomHeader();
+
+      function makeSeat(idx, claimedBy = "", isBot = false, customName = "", enabled = true) {
+        const h = HOUSES[idx % HOUSES.length];
+        const defaultName = isBot
+          ? DEFAULT_BOT_NAMES[idx % DEFAULT_BOT_NAMES.length]
+          : (claimedBy && playerName ? playerName : `Seat ${idx + 1}`);
+        return {
+          id: `seat_${idx + 1}`,
+          enabled: enabled !== false,
+          claimedBy: isBot ? "" : (claimedBy || ""),
+          isBot: Boolean(isBot),
+          name: customName || defaultName,
+          house: h.name,
+          badge: h.badge,
+          token: HP_ICONS[idx % HP_ICONS.length],
+          started: Boolean(isBot),
+          pathType: isBot ? (idx % 2 === 0 ? "Hogwarts" : "Real World") : "Undecided",
+          career: isBot ? CAREER_POOL[idx % CAREER_POOL.length].label : "",
+          salary: isBot ? CAREER_POOL[idx % CAREER_POOL.length].salary : 40,
+          faction: isBot ? (idx % 2 === 0 ? "Dumbledore's Army" : "Voldemort's Army") : "",
+          isTeacher: false,
+          pos: 0,
+          galleons: 120,
+          points: 10,
+          elves: [],
+          finished: false,
+          retiredOrder: 0,
+          pensionGalleons: 0,
+          pensionPoints: 0,
+          retirementSpins: 0,
+          retirementBonusGalleons: 0,
+          retirementBonusPoints: 0
+        };
+      }
+
+      function makeFourSeats() {
+        return Array.from({ length: SEAT_COUNT }, (_, idx) => makeSeat(idx, idx === 0 ? deviceId : "", false, "", true));
+      }
+
+      function freshState() {
+        return {
+          matchId: createMatchId(GAME_KEY),
+          players: makeFourSeats(),
+          turnIdx: 0,
+          lastRoll: 0,
+          pendingEncounterIdx: -1,
+          encounterDeck: buildShuffledDeck(ENCOUNTER_CARDS.length),
+          encounterCursor: 0,
+          usedEncounterIds: [],
+          pendingStopType: "",
+          pendingCareerOffer: null,
+          pendingPaydayCard: null,
+          retiredCount: 0,
+          gameOver: false,
+          winnerIdx: -1,
+          outcomeText: "",
+          status: "Seat 1: Choose Hogwarts Schooling (60G) or Real World (Free) to begin!",
+          updatedAt: Date.now()
+        };
+      }
+
+      function computeScore(p) {
+        const elvesCount = Array.isArray(p.elves) ? p.elves.length : 0;
+        return (Number(p.points) || 0) + (Number(p.galleons) || 0) + elvesCount * 15;
+      }
+
+      function findLeaderIndex(list) {
+        if (!Array.isArray(list) || !list.length) return 0;
+        const activeIndices = list.map((p, i) => (p.enabled !== false ? i : -1)).filter(i => i >= 0);
+        const candidates = activeIndices.length > 0 ? activeIndices : [0];
+        let bestIdx = candidates[0];
+        for (const i of candidates) {
+          if (computeScore(list[i]) > computeScore(list[bestIdx])) bestIdx = i;
+        }
+        return bestIdx;
+      }
+
+      function normalizeFourSeats(list) {
+        const arr = Array.isArray(list) ? list : [];
+        const normalized = Array.from({ length: SEAT_COUNT }, (_, idx) => {
+          const base = makeSeat(idx);
+          const src = arr[idx] || {};
+          const isBot = Boolean(src.isBot);
+          const rawPos = Number(src.pos);
+          const finished = Boolean(src.finished);
+          const pos = finished
+            ? MAX_SPACE_IDX
+            : (Number.isFinite(rawPos) ? Math.max(0, Math.min(MAX_SPACE_IDX, Math.round(rawPos))) : 0);
+          return {
+            ...base,
+            ...src,
+            id: base.id,
+            enabled: src.enabled !== false,
+            isBot,
+            claimedBy: isBot ? "" : (typeof src.claimedBy === "string" ? src.claimedBy : base.claimedBy),
+            name: src.name || (isBot ? DEFAULT_BOT_NAMES[idx % DEFAULT_BOT_NAMES.length] : base.name),
+            pos,
+            salary: Number(src.salary) || base.salary,
+            elves: Array.isArray(src.elves) ? src.elves : [],
+            finished,
+            retirementSpins: Number(src.retirementSpins) || 0,
+            retirementBonusGalleons: Number(src.retirementBonusGalleons) || 0,
+            retirementBonusPoints: Number(src.retirementBonusPoints) || 0,
+            started: Boolean(src.started || isBot || pos > 0 || finished)
+          };
+        });
+        if (!normalized.some(p => p.enabled)) {
+          normalized[0].enabled = true;
+        }
+        return normalized;
+      }
+
+      function ensureValidTurnIndex() {
+        const list = state.players;
+        if (!list.length) return;
+        const cur = list[state.turnIdx];
+        if (cur && cur.enabled) return;
+        const nextIdx = list.findIndex(p => p.enabled);
+        state.turnIdx = nextIdx >= 0 ? nextIdx : 0;
+      }
+
+      function hydrateState(raw, preserveLocalDeck = false) {
+        const base = freshState();
+        const normalizedPlayers = normalizeFourSeats(raw.players);
+        const activePlayers = normalizedPlayers.filter(p => p.enabled);
+        const allFinished = activePlayers.length > 0 && activePlayers.every(p => p.finished);
+        const gameOver = Boolean(raw.gameOver || allFinished);
+        const winnerIdx = gameOver
+          ? (typeof raw.winnerIdx === "number" && raw.winnerIdx >= 0 && normalizedPlayers[raw.winnerIdx] && normalizedPlayers[raw.winnerIdx].enabled
+            ? raw.winnerIdx
+            : findLeaderIndex(normalizedPlayers))
+          : -1;
+
+        const hasLocalDeck = preserveLocalDeck && state && Array.isArray(state.encounterDeck) && state.encounterDeck.length === ENCOUNTER_CARDS.length;
+        const deck = hasLocalDeck ? sanitizeDeck(state.encounterDeck) : sanitizeDeck(raw.encounterDeck);
+
+        const remoteUsed = sanitizeUsedEncounterIndices(raw.usedEncounterIds);
+        const localUsed = hasLocalDeck ? sanitizeUsedEncounterIndices(state.usedEncounterIds) : [];
+        const mergedUsed = Array.from(new Set([...remoteUsed, ...localUsed]));
+
+        const remoteCursor = Number(raw.encounterCursor) || 0;
+        const localCursor = hasLocalDeck ? (Number(state.encounterCursor) || 0) : 0;
+        const cursor = Math.max(0, Math.min(deck.length, Math.max(remoteCursor, localCursor, mergedUsed.length)));
+
+        return {
+          ...base,
+          ...raw,
+          matchId: raw.matchId || (preserveLocalDeck && state.matchId) || createMatchId(GAME_KEY),
+          players: normalizedPlayers,
+          encounterDeck: deck,
+          encounterCursor: cursor,
+          usedEncounterIds: mergedUsed,
+          turnIdx: Math.max(0, Math.min(SEAT_COUNT - 1, Number(raw.turnIdx) || 0)),
+          lastRoll: Number(raw.lastRoll) || 0,
+          pendingEncounterIdx: typeof raw.pendingEncounterIdx === "number" ? raw.pendingEncounterIdx : -1,
+          pendingStopType: typeof raw.pendingStopType === "string" ? raw.pendingStopType : "",
+          pendingCareerOffer: raw.pendingCareerOffer && Array.isArray(raw.pendingCareerOffer.options) ? raw.pendingCareerOffer : null,
+          pendingPaydayCard: raw.pendingPaydayCard && typeof raw.pendingPaydayCard === "object" ? raw.pendingPaydayCard : null,
+          retiredCount: Number(raw.retiredCount) || 0,
+          gameOver,
+          winnerIdx,
+          outcomeText: raw.outcomeText || (gameOver && normalizedPlayers[winnerIdx]
+            ? `${normalizedPlayers[winnerIdx].token} ${normalizedPlayers[winnerIdx].name} (${normalizedPlayers[winnerIdx].house}) wins with ${computeScore(normalizedPlayers[winnerIdx])} total points!`
+            : ""),
+          updatedAt: Number(raw.updatedAt) || Date.now()
+        };
+      }
+
+      const savedLocal = loadLocalSnapshot();
+      let state = savedLocal ? hydrateState(savedLocal, false) : freshState();
+
+      function maybeReportJourneyWinner() {
+        const activeIndices = state.players
+          .map((p, i) => (p.enabled !== false ? i : -1))
+          .filter(i => i >= 0);
+        if (activeIndices.length < 2) return;
+        const winIdx = state.winnerIdx >= 0 ? state.winnerIdx : findLeaderIndex(state.players);
+        const winner = state.players[winIdx];
+        if (!winner) return;
+        const losers = activeIndices
+          .filter(i => i !== winIdx)
+          .map(i => state.players[i].name)
+          .filter(Boolean);
+        if (!losers.length) return;
+
+        const syncObj = window.__hpSync;
+        reportVerifiedGameWin({
+          gameKey: GAME_KEY,
+          matchId: state.matchId,
+          winnerName: winner.name,
+          loserNames: losers,
+          roomCode,
+          fbMod: syncObj && syncObj.mod ? syncObj.mod : null,
+          useRoomSync: Boolean(syncObj && syncObj.active)
+        });
+      }
+
+      function currentPlayer() {
+        state.players = normalizeFourSeats(state.players);
+        ensureValidTurnIndex();
+        return state.players[state.turnIdx % SEAT_COUNT] || state.players[0];
+      }
+
+      function isCurrentTurnOwnedByMe(seat = currentPlayer()) {
+        if (!seat || !seat.enabled) return false;
+        if (seat.isBot) return false;
+        if (!seat.claimedBy) return true;
+        return seat.claimedBy === deviceId;
+      }
+
+      function toggleSeatEnabled(pIdx) {
+        if (isBusy()) return;
+        ensureMusicPlaying();
+        state.players = normalizeFourSeats(state.players);
+        const p = state.players[pIdx];
+        if (!p) return;
+
+        if (p.enabled) {
+          const activeCount = state.players.filter(pl => pl.enabled).length;
+          if (activeCount <= 1) {
+            state.status = "At least 1 seat must stay ON to play.";
+            render();
+            return;
+          }
+          p.enabled = false;
+          p.isBot = false;
+          if (state.turnIdx === pIdx) {
+            state.pendingEncounterIdx = -1;
+            state.pendingStopType = "";
+            state.pendingCareerOffer = null;
+            state.pendingPaydayCard = null;
+          }
+          const remainingActive = state.players.filter(pl => pl.enabled);
+          if (remainingActive.every(pl => pl.finished)) {
+            finishGameWithWinner("Journey complete! ");
+            maybeReportJourneyWinner();
+          } else {
+            ensureValidTurnIndex();
+            const np = state.players[state.turnIdx];
+            state.status = `Seat ${pIdx + 1} turned OFF. Now ${np.token} ${np.name}'s turn.`;
+          }
+        } else {
+          p.enabled = true;
+          state.gameOver = false;
+          state.winnerIdx = -1;
+          state.outcomeText = "";
+          state.status = `Seat ${pIdx + 1} (${p.name}) turned ON and joined the game!`;
+        }
+        state.updatedAt = Date.now();
+        syncState();
+      }
+
+      function claimSeat(pIdx) {
+        if (isBusy()) return;
+        ensureMusicPlaying();
+        state.players = normalizeFourSeats(state.players);
+        const p = state.players[pIdx];
+        if (!p || !p.enabled) return;
+        p.isBot = false;
+        p.claimedBy = deviceId;
+        if (playerName) p.name = playerName;
+        state.status = `${p.token} ${p.name} claimed Seat ${pIdx + 1}!`;
+        state.updatedAt = Date.now();
+        syncState();
+      }
+
+      function toggleBotSeat(pIdx) {
+        if (isBusy()) return;
+        ensureMusicPlaying();
+        state.players = normalizeFourSeats(state.players);
+        const p = state.players[pIdx];
+        if (!p || !p.enabled) return;
+
+        p.isBot = !p.isBot;
+        if (p.isBot) {
+          p.claimedBy = "";
+          if (!p.name || /^Seat \d+$/i.test(p.name) || p.name === playerName) {
+            p.name = DEFAULT_BOT_NAMES[pIdx % DEFAULT_BOT_NAMES.length];
+          }
+          if (!p.started) {
+            p.started = true;
+            p.pathType = pIdx % 2 === 0 ? "Hogwarts" : "Real World";
+          }
+          if (!p.career) {
+            const c = CAREER_POOL[pIdx % CAREER_POOL.length];
+            p.career = c.label;
+            p.salary = c.salary;
+          }
+          state.status = `Bot turned ON for Seat ${pIdx + 1} (${p.name}).`;
+        } else {
+          p.claimedBy = deviceId;
+          p.name = playerName || `Seat ${pIdx + 1}`;
+          state.status = `Bot turned OFF for Seat ${pIdx + 1} (${p.name}).`;
+        }
+        state.updatedAt = Date.now();
+        syncState();
+      }
+
+      function resetSeats() {
+        clearTimers();
+        clearLocalSnapshot();
+        recentCareerScenarioIds.length = 0;
+        recentPaydayJokeIndices.length = 0;
+        needleDeg = 0;
+        const needleEl = document.getElementById("spinner-needle");
+        if (needleEl) needleEl.style.transform = "rotate(0deg)";
+        const capEl = document.getElementById("spinner-cap");
+        if (capEl) capEl.textContent = "—";
+
+        state = {
+          matchId: createMatchId(GAME_KEY),
+          players: Array.from({ length: SEAT_COUNT }, (_, idx) => makeSeat(idx, "", false, "", true)),
+          turnIdx: 0,
+          lastRoll: 0,
+          pendingEncounterIdx: -1,
+          encounterDeck: buildShuffledDeck(ENCOUNTER_CARDS.length),
+          encounterCursor: 0,
+          usedEncounterIds: [],
+          pendingStopType: "",
+          pendingCareerOffer: null,
+          pendingPaydayCard: null,
+          retiredCount: 0,
+          gameOver: false,
+          winnerIdx: -1,
+          outcomeText: "",
+          status: `All 4 seats reset and open! Fresh ${ENCOUNTER_CARDS.length}-event deck shuffled (0/${ENCOUNTER_CARDS.length} used).`,
+          updatedAt: Date.now()
+        };
+        syncState();
+      }
+
+      function startNewJourney() {
+        clearTimers();
+        recentCareerScenarioIds.length = 0;
+        recentPaydayJokeIndices.length = 0;
+        needleDeg = 0;
+        const needleEl = document.getElementById("spinner-needle");
+        if (needleEl) needleEl.style.transform = "rotate(0deg)";
+        const capEl = document.getElementById("spinner-cap");
+        if (capEl) capEl.textContent = "—";
+
+        const keptSeats = normalizeFourSeats(state.players).map((p, idx) => {
+          const fresh = makeSeat(idx, p.claimedBy, p.isBot, p.name, p.enabled);
+          fresh.house = p.house;
+          fresh.badge = p.badge;
+          fresh.token = p.token;
+          return fresh;
+        });
+
+        state = {
+          ...freshState(),
+          matchId: createMatchId(GAME_KEY),
+          players: keptSeats,
+          encounterDeck: buildShuffledDeck(ENCOUNTER_CARDS.length),
+          encounterCursor: 0,
+          usedEncounterIds: [],
+          status: `New play-through started — all ${ENCOUNTER_CARDS.length} wizard events are freshly shuffled and will not repeat!`
+        };
+        ensureValidTurnIndex();
+        syncState();
+      }
+
+      function adoptNextElf(player) {
+        if (!Array.isArray(player.elves)) player.elves = [];
+        const nextElf = HOUSE_ELVES[player.elves.length % HOUSE_ELVES.length];
+        const label = player.elves.length >= HOUSE_ELVES.length ? `${nextElf} #${player.elves.length + 1}` : nextElf;
+        player.elves.push(label);
+        player.points += 20;
+        player.galleons += 15;
+        return label;
+      }
+
+      function applyPayday(player) {
+        const bonus = player.isTeacher ? 20 : 0;
+        const payout = (Number(player.salary) || 40) + bonus;
+        player.galleons += payout;
+        const joke = pickPaydayJoke();
+        return {
+          payout,
+          bonus,
+          joke,
+          summaryText: `🪙 Payday! +${payout}G${bonus ? " (includes +20G Hogwarts Professor pay)" : ""} — "${joke}"`
+        };
+      }
+
+      function continueAfterPayday() {
+        if (isBusy() || state.gameOver || !state.pendingPaydayCard) return;
+        ensureMusicPlaying();
+        const p = currentPlayer();
+        if (!p || !p.enabled) return;
+        if (!p.isBot && !isCurrentTurnOwnedByMe(p)) return;
+
+        state.pendingPaydayCard = null;
+        state.updatedAt = Date.now();
+        advanceTurn();
+        syncState();
+      }
+
+      function applyRetirementPension(player) {
+        if (player.finished) return "";
+        const rankIdx = Math.min(PENSION_TIERS.length - 1, Math.max(0, state.retiredCount || 0));
+        const tier = PENSION_TIERS[rankIdx];
+        const elfStipend = (Array.isArray(player.elves) ? player.elves.length : 0) * 15;
+        const totalPensionG = tier.galleons + elfStipend;
+        const totalPensionP = tier.points;
+
+        player.pos = MAX_SPACE_IDX;
+        player.finished = true;
+        player.retiredOrder = rankIdx + 1;
+        player.pensionGalleons = totalPensionG;
+        player.pensionPoints = totalPensionP;
+        player.galleons += totalPensionG;
+        player.points += totalPensionP;
+        state.retiredCount = (state.retiredCount || 0) + 1;
+
+        return ` Retired (${tier.label}): +${totalPensionG}G Pension & +${totalPensionP} Pts! Spins each turn for Odd/Even bonuses until all active players retire.`;
+      }
+
+      function resolveRetiredSpin(pIdx, roll) {
+        state.players = normalizeFourSeats(state.players);
+        const p = state.players[pIdx];
+        if (!p || !p.enabled) return;
+        p.pos = MAX_SPACE_IDX;
+        p.finished = true;
+        p.retirementSpins = (Number(p.retirementSpins) || 0) + 1;
+
+        const isOdd = roll % 2 === 1;
+        const gainG = isOdd ? RETIREMENT_ODD_GALLEONS : RETIREMENT_EVEN_GALLEONS;
+        const gainP = isOdd ? RETIREMENT_ODD_POINTS : RETIREMENT_EVEN_POINTS;
+
+        p.galleons += gainG;
+        p.points += gainP;
+        p.retirementBonusGalleons = (Number(p.retirementBonusGalleons) || 0) + gainG;
+        p.retirementBonusPoints = (Number(p.retirementBonusPoints) || 0) + gainP;
+
+        const parityLabel = isOdd ? "ODD" : "EVEN";
+        state.pendingEncounterIdx = -1;
+        state.pendingStopType = "";
+        state.pendingCareerOffer = null;
+        state.pendingPaydayCard = null;
+        state.status = `🏖️ Retirement Spin (${roll} — ${parityLabel}) for ${p.token} ${p.name}: +${gainG}G & +${gainP} Pts!`;
+        state.updatedAt = Date.now();
+        advanceTurn();
+        syncState();
+      }
+
+      function chooseStartPath(choice) {
+        if (isBusy() || state.gameOver) return;
+        ensureMusicPlaying();
+        const p = currentPlayer();
+        if (!p || !p.enabled || p.started || p.finished) return;
+        if (!isCurrentTurnOwnedByMe(p)) return;
+
+        p.pos = 0;
+        if (choice === "hogwarts") {
+          const cost = Math.min(p.galleons, 60);
+          p.galleons -= cost;
+          p.points += 25;
+          p.pathType = "Hogwarts";
+          p.started = true;
+          state.status = `${p.token} ${p.name} enrolled in Hogwarts (-${cost}G, +25 Pts). Spin the wand dial to move!`;
+        } else {
+          p.pathType = "Real World";
+          p.started = true;
+          state.status = `${p.token} ${p.name} took the Real World route (0G cost). Spin the wand dial to move!`;
+        }
+
+        state.updatedAt = Date.now();
+        syncState();
+      }
+
+      function finishGameWithWinner(reasonPrefix = "") {
+        const winIdx = findLeaderIndex(state.players);
+        const winner = state.players[winIdx];
+        const winScore = computeScore(winner);
+        state.gameOver = true;
+        state.winnerIdx = winIdx;
+        state.outcomeText = `${winner.token} ${winner.name} (${winner.house}) wins with ${winScore} total points!`;
+        state.status = `${reasonPrefix}${state.outcomeText}`;
+        maybeReportJourneyWinner();
+      }
+
+      function advanceTurn() {
+        const list = state.players;
+        const activePlayers = list.filter(p => p.enabled);
+        if (activePlayers.length === 0 || activePlayers.every(p => p.finished)) {
+          finishGameWithWinner("All active wizards have retired! ");
+          return;
+        }
+        let next = (state.turnIdx + 1) % SEAT_COUNT;
+        let guard = 0;
+        while (!list[next].enabled && guard < SEAT_COUNT) {
+          next = (next + 1) % SEAT_COUNT;
+          guard++;
+        }
+        state.turnIdx = next;
+        const np = list[next];
+        if (np.finished) {
+          state.status = `${np.token} ${np.name} is Retired — spin for ODD (+${RETIREMENT_ODD_GALLEONS}G, +${RETIREMENT_ODD_POINTS} Pts) or EVEN (+${RETIREMENT_EVEN_GALLEONS}G, +${RETIREMENT_EVEN_POINTS} Pts)!`;
+        } else if (!np.started && !np.isBot) {
+          state.status = `${np.token} ${np.name}: Choose Hogwarts Schooling (60G) or Real World (Free)!`;
+        } else {
+          state.status = `${np.token} ${np.name}'s turn (${np.house}).`;
+        }
+      }
+
+      function resolveStopChoice(stopType, optionKey) {
+        if (isBusy() || state.gameOver) return;
+        ensureMusicPlaying();
+        const p = currentPlayer();
+        if (!p || !p.enabled) return;
+        if (!isCurrentTurnOwnedByMe(p)) return;
+
+        let summary = "";
+        if (stopType === "career") {
+          const offerOpts = (state.pendingCareerOffer && Array.isArray(state.pendingCareerOffer.options))
+            ? state.pendingCareerOffer.options
+            : CAREER_POOL.slice(0, 3);
+          const chosen = offerOpts.find(c => c.id === optionKey) || offerOpts[0];
+          p.career = chosen.label;
+          p.salary = chosen.salary;
+          p.points += chosen.pts;
+          summary = `Chose ${chosen.label} (${chosen.salary}G Payday, +${chosen.pts} Pts).`;
+        } else if (stopType === "worldcup") {
+          if (optionKey === "box") {
+            const fee = Math.min(p.galleons, 75);
+            p.galleons -= fee;
+            p.points += 40;
+            summary = `Quidditch World Cup Box Office seats (-${fee}G, sitting right by Draco's family, +40 Pts)!`;
+          } else if (optionKey === "mid") {
+            const fee = Math.min(p.galleons, 35);
+            p.galleons -= fee;
+            p.points += 20;
+            summary = `Quidditch World Cup VIP Stands (-${fee}G, +20 Pts).`;
+          } else {
+            const fee = Math.min(p.galleons, 10);
+            p.galleons -= fee;
+            p.points += 10;
+            summary = `Quidditch World Cup Top Tier (-${fee}G, +10 Pts).`;
+          }
+        } else if (stopType === "army") {
+          if (optionKey === "da") {
+            p.faction = "Dumbledore's Army";
+            p.points += 35;
+            p.galleons += 15;
+            summary = `Joined Dumbledore's Army (+35 Pts, +15G)!`;
+          } else {
+            p.faction = "Voldemort's Army";
+            p.galleons += 55;
+            p.points = Math.max(0, p.points - 10);
+            summary = `Joined Voldemort's Army (+55G, -10 Pts).`;
+          }
+        } else if (stopType === "teacher") {
+          if (optionKey === "yes") {
+            p.isTeacher = true;
+            p.career = p.career ? `${p.career} / Hogwarts Professor` : "Hogwarts Professor";
+            p.points += 35;
+            summary = `Became a Hogwarts Teacher (+35 Pts, +20G bonus on Paydays)!`;
+          } else {
+            p.isTeacher = false;
+            p.galleons += 40;
+            summary = `Stayed out of teaching (+40G freelance bonus).`;
+          }
+        }
+
+        state.pendingStopType = "";
+        state.pendingCareerOffer = null;
+        state.pendingPaydayCard = null;
+        state.status = `${p.token} ${p.name}: ${summary}`;
+        state.updatedAt = Date.now();
+        advanceTurn();
+        syncState();
+      }
+
+      function resolveEncounterEffect(choiceIdx = 0) {
+        if (isBusy() || state.gameOver) return;
+        ensureMusicPlaying();
+        const card = ENCOUNTER_CARDS[state.pendingEncounterIdx];
+        const p = currentPlayer();
+        if (!card || !p || !p.enabled) return;
+        if (!p.isBot && !isCurrentTurnOwnedByMe(p)) return;
+
+        if (card.adoptElf) adoptNextElf(p);
+        if (Array.isArray(card.choices) && card.choices.length > 0) {
+          const chosen = card.choices[choiceIdx] || card.choices[0];
+          chosen.apply(p);
+        } else if (typeof card.apply === "function") {
+          card.apply(p);
+        }
+
+        state.pendingEncounterIdx = -1;
+        state.updatedAt = Date.now();
+        advanceTurn();
+        syncState();
+      }
+
+      function applyBotStopDecision(p, stopType) {
+        if (stopType === "career") {
+          const offer = buildRandomCareerOffer(recentCareerScenarioIds);
+          recentCareerScenarioIds.push(offer.scenarioId);
+          if (recentCareerScenarioIds.length > 6) recentCareerScenarioIds.shift();
+          const c = offer.options[Math.floor(Math.random() * offer.options.length)];
+          p.career = c.label;
+          p.salary = c.salary;
+          p.points += c.pts;
+          return ` [${offer.title}: ${c.label}]`;
+        }
+        if (stopType === "worldcup") {
+          if (p.galleons >= 75) {
+            p.galleons -= 75;
+            p.points += 40;
+            return " [Stop 30: Quidditch World Cup Box Office -75G, +40 Pts]";
+          }
+          const fee = Math.min(p.galleons, 10);
+          p.galleons -= fee;
+          p.points += 10;
+          return ` [Stop 30: World Cup Top Tier -${fee}G, +10 Pts]`;
+        }
+        if (stopType === "army") {
+          if (Math.random() < 0.5) {
+            p.faction = "Dumbledore's Army";
+            p.points += 35;
+            p.galleons += 15;
+            return " [Stop 60: Dumbledore's Army]";
+          }
+          p.faction = "Voldemort's Army";
+          p.galleons += 55;
+          p.points = Math.max(0, p.points - 10);
+          return " [Stop 60: Voldemort's Army]";
+        }
+        if (stopType === "teacher") {
+          p.isTeacher = true;
+          p.points += 35;
+          return " [Stop 90: Became Hogwarts Teacher +35 Pts]";
+        }
+        return "";
+      }
+
+      function finalizeLanding(pIdx, roll, targetIdx) {
+        state.players = normalizeFourSeats(state.players);
+        const p = state.players[pIdx];
+        if (!p || !p.enabled) return;
+        p.pos = targetIdx;
+
+        const sp = BOARD_SPACES[targetIdx];
+        let bonusNote = "";
+        let paydayInfo = null;
+
+        if (PAYDAY_SPACES.has(targetIdx)) {
+          paydayInfo = applyPayday(p);
+          bonusNote += ` ${paydayInfo.summaryText}`;
+        }
+        if (sp.kind === "elf") {
+          const elfName = adoptNextElf(p);
+          bonusNote += ` Adopted House Elf ${elfName}!`;
+        }
+        if (sp.kind === "finish") bonusNote += applyRetirementPension(p);
+
+        const stopKey = FORCED_STOPS[targetIdx] || sp.stopType;
+        const isForcedStop = Boolean(stopKey) && !p.finished;
+        const landedOnEncounter = !isForcedStop && sp.kind === "encounter" && !p.finished;
+        const encounterIdx = landedOnEncounter ? drawUniqueEncounterIndex() : -1;
+
+        if (p.isBot) {
+          if (isForcedStop) {
+            bonusNote += applyBotStopDecision(p, stopKey);
+          } else if (landedOnEncounter && encounterIdx >= 0 && ENCOUNTER_CARDS[encounterIdx]) {
+            const card = ENCOUNTER_CARDS[encounterIdx];
+            if (card.adoptElf) adoptNextElf(p);
+            if (Array.isArray(card.choices) && card.choices.length > 0) {
+              card.choices[card.choices.length - 1].apply(p);
+            } else if (typeof card.apply === "function") {
+              card.apply(p);
+            }
+            bonusNote += ` [${card.title}]`;
+          } else if (landedOnEncounter && encounterIdx < 0) {
+            bonusNote += ` [All ${ENCOUNTER_CARDS.length} unique events used this journey]`;
+          }
+          state.pendingEncounterIdx = -1;
+          state.pendingStopType = "";
+          state.pendingCareerOffer = null;
+          state.pendingPaydayCard = null;
+          state.status = `${p.token} ${p.name} spun ${roll} → Space ${targetIdx} / ${MAX_SPACE_IDX}.${bonusNote}`;
+          state.updatedAt = Date.now();
+          advanceTurn();
+          syncState();
+        } else if (isForcedStop) {
+          state.pendingEncounterIdx = -1;
+          state.pendingStopType = stopKey;
+          state.pendingPaydayCard = null;
+          if (stopKey === "career") {
+            const offer = buildRandomCareerOffer(recentCareerScenarioIds);
+            recentCareerScenarioIds.push(offer.scenarioId);
+            if (recentCareerScenarioIds.length > 6) recentCareerScenarioIds.shift();
+            state.pendingCareerOffer = offer;
+          } else {
+            state.pendingCareerOffer = null;
+          }
+          state.status = `${p.token} ${p.name} STOPPED at Space ${targetIdx}! Choose an option to continue.${bonusNote}`;
+          state.updatedAt = Date.now();
+          syncState();
+        } else if (paydayInfo && !p.finished) {
+          state.pendingEncounterIdx = -1;
+          state.pendingStopType = "";
+          state.pendingCareerOffer = null;
+          state.pendingPaydayCard = {
+            title: `🪙 Payday! +${paydayInfo.payout}G`,
+            desc: `${paydayInfo.bonus ? "(Includes +20G Hogwarts Professor pay) " : ""}"${paydayInfo.joke}"`
+          };
+          state.status = `${p.token} ${p.name} spun ${roll} → Payday at Space ${targetIdx}! +${paydayInfo.payout}G`;
+          state.updatedAt = Date.now();
+          syncState();
+        } else if (landedOnEncounter && encounterIdx >= 0) {
+          state.pendingEncounterIdx = encounterIdx;
+          state.pendingStopType = "";
+          state.pendingCareerOffer = null;
+          state.pendingPaydayCard = null;
+          state.status = `${p.token} ${p.name} spun ${roll} → Encounter at Space ${targetIdx}!${bonusNote}`;
+          state.updatedAt = Date.now();
+          syncState();
+        } else {
+          if (landedOnEncounter && encounterIdx < 0) {
+            bonusNote += ` All ${ENCOUNTER_CARDS.length} unique wizard events have already appeared in this play-through!`;
+          }
+          state.pendingEncounterIdx = -1;
+          state.pendingStopType = "";
+          state.pendingCareerOffer = null;
+          state.pendingPaydayCard = null;
+          state.status = `${p.token} ${p.name} spun ${roll} → Space ${targetIdx} / ${MAX_SPACE_IDX}.${bonusNote}`;
+          state.updatedAt = Date.now();
+          advanceTurn();
+          syncState();
+        }
+      }
+
+      function finishSpinMove(roll, seqAtStart) {
+        if (seqAtStart !== moveSeq) return;
+        if (hopTimer) { clearTimeout(hopTimer); hopTimer = null; }
+        state.players = normalizeFourSeats(state.players);
+        const pIdx = state.turnIdx;
+        const p = state.players[pIdx];
+        if (!p || !p.enabled || state.gameOver) return;
+
+        if (p.finished) {
+          resolveRetiredSpin(pIdx, roll);
+          return;
+        }
+
+        if (!p.started) {
+          if (p.isBot && p.galleons >= 60 && roll >= 6) {
+            p.galleons -= 60;
+            p.points += 25;
+            p.pathType = "Hogwarts";
+          } else {
+            p.pathType = "Real World";
+          }
+          p.started = true;
+        }
+
+        const startIdx = Math.max(0, Math.min(MAX_SPACE_IDX, Math.round(Number(p.pos) || 0)));
+        let targetIdx = Math.min(MAX_SPACE_IDX, startIdx + roll);
+
+        for (let step = startIdx + 1; step <= targetIdx; step++) {
+          if (FORCED_STOPS[step]) {
+            targetIdx = step;
+            break;
+          }
+        }
+
+        let stepPos = startIdx;
+        function hopNext() {
+          if (seqAtStart !== moveSeq) return;
+          if (stepPos < targetIdx) {
+            stepPos += 1;
+            state.players[pIdx].pos = stepPos;
+            hoppingPlayerIdx = pIdx;
+            render();
+            hopTimer = setTimeout(hopNext, 120);
+          } else {
+            hopTimer = null;
+            hoppingPlayerIdx = -1;
+            finalizeLanding(pIdx, roll, targetIdx);
+          }
+        }
+        hopNext();
+      }
+
+      function performSpin() {
+        if (state.gameOver || state.pendingEncounterIdx >= 0 || state.pendingStopType || state.pendingPaydayCard || isBusy()) return;
+        ensureMusicPlaying();
+        const p = currentPlayer();
+        if (!p || !p.enabled) return;
+        if (!p.finished && !p.started && !p.isBot) return;
+        if (!p.isBot && !isCurrentTurnOwnedByMe(p)) return;
+
+        const seq = ++moveSeq;
+        const roll = Math.floor(Math.random() * SPINNER_MAX) + 1;
+        state.lastRoll = roll;
+        state.updatedAt = Date.now();
+
+        const targetSectorDeg = (roll - 0.5) * SLICE_DEG;
+        const extraSpins = 3 * 360;
+        const currentMod = ((needleDeg % 360) + 360) % 360;
+        const delta = ((targetSectorDeg - currentMod + 360) % 360) + extraSpins;
+        needleDeg += delta;
+
+        const needleEl = document.getElementById("spinner-needle");
+        const capEl = document.getElementById("spinner-cap");
+        if (needleEl) needleEl.style.transform = `rotate(${needleDeg}deg)`;
+        if (capEl) capEl.textContent = "⚡";
+        render();
+
+        spinAnimTimer = setTimeout(() => {
+          if (seq !== moveSeq) return;
+          spinAnimTimer = null;
+          if (capEl) capEl.textContent = String(roll);
+          finishSpinMove(roll, seq);
+        }, 860);
+      }
+
+      function cycleHouse(pIdx) {
+        if (isBusy()) return;
+        const p = state.players[pIdx];
+        if (!p || !p.enabled) return;
+        const curIdx = HOUSES.findIndex(h => h.name === p.house);
+        const nextH = HOUSES[(curIdx + 1) % HOUSES.length];
+        p.house = nextH.name;
+        p.badge = nextH.badge;
+        state.updatedAt = Date.now();
+        syncState();
+      }
+
+      function cycleToken(pIdx) {
+        if (isBusy()) return;
+        const p = state.players[pIdx];
+        if (!p || !p.enabled) return;
+        const curIdx = HP_ICONS.indexOf(p.token);
+        p.token = HP_ICONS[(curIdx + 1) % HP_ICONS.length];
+        state.updatedAt = Date.now();
+        syncState();
+      }
+
+      function scheduleBotTurn() {
+        if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+        if (state.gameOver || state.pendingEncounterIdx >= 0 || state.pendingStopType || state.pendingPaydayCard || isBusy()) return;
+        const p = currentPlayer();
+        if (!p || !p.enabled || !p.isBot) return;
+
+        botTimer = setTimeout(() => {
+          if (state.gameOver || state.pendingEncounterIdx >= 0 || state.pendingStopType || state.pendingPaydayCard || isBusy()) return;
+          const cur = currentPlayer();
+          if (!cur || !cur.enabled || !cur.isBot) return;
+          performSpin();
+        }, 650);
+      }
+
+      function syncState() {
+        lastLocalPushAt = Date.now();
+        saveLocalSnapshot(state);
+        render();
+        if (window.__hpSync && typeof window.__hpSync.push === "function") {
+          window.__hpSync.push(state);
+        }
+      }
+
+      function renderBoardOnce() {
+        const d = WAYPOINTS.map((pt, i) => `${i === 0 ? "M" : "L"} ${pt[0]} ${pt[1]}`).join(" ");
+        const bEl = document.getElementById("track-border");
+        const rEl = document.getElementById("track-road");
+        const dEl = document.getElementById("track-dash");
+        if (bEl) bEl.setAttribute("d", d);
+        if (rEl) rEl.setAttribute("d", d);
+        if (dEl) dEl.setAttribute("d", d);
+
+        const decorLayer = document.getElementById("map-decor");
+        if (decorLayer && decorLayer.dataset.done !== "1") {
+          decorLayer.dataset.done = "1";
+          decorLayer.innerHTML = DECOR_SPOTS.map(ds =>
+            `<div class="hp-landmark" style="left:${ds.x}%;top:${ds.y}%;">${HP_LANDMARKS[ds.svg % HP_LANDMARKS.length]}</div>`
+          ).join("");
+        }
+
+        const nodesLayer = document.getElementById("map-nodes");
+        if (nodesLayer && nodesLayer.dataset.done !== "1") {
+          nodesLayer.dataset.done = "1";
+          nodesLayer.innerHTML = BOARD_SPACES.map((sp, idx) => {
+            const leftPct = (sp.x / 1200) * 100;
+            const topPct = (sp.y / 900) * 100;
+            const symbol = sp.icon === "•" ? "" : sp.icon;
+            const label = sp.kind === "stop" ? `STOP! Space ${idx}` : sp.kind === "payday" ? `Payday Space ${idx}` : `Space ${idx}`;
+            return `<div class="map-node ${sp.kind}" style="left:${leftPct}%;top:${topPct}%;" title="${label}">${symbol}</div>`;
+          }).join("");
+        }
+      }
+
+      function renderTokensLayer(players) {
+        const tokensLayer = document.getElementById("map-tokens");
+        if (!tokensLayer) return;
+        const offsets = [[-10, -10], [10, -10], [-10, 10], [10, 10]];
+        tokensLayer.innerHTML = players.map((pl, idx) => {
+          if (pl.enabled === false) return "";
+          const clampedPos = Math.max(0, Math.min(MAX_SPACE_IDX, Math.round(Number(pl.pos) || 0)));
+          const sp = BOARD_SPACES[clampedPos] || BOARD_SPACES[0];
+          const hInfo = getHouseInfo(pl.house);
+          const [ox, oy] = offsets[idx % offsets.length];
+          const leftPct = Math.max(2, Math.min(98, ((sp.x + ox) / 1200) * 100));
+          const topPct = Math.max(2, Math.min(98, ((sp.y + oy) / 900) * 100));
+          const activeCls = idx === state.turnIdx && !state.gameOver ? " active-pin" : "";
+          const hopCls = idx === hoppingPlayerIdx ? " hopping" : "";
+          return `<div id="hp-token-${idx}" data-pos="${clampedPos}" class="player-icon-pin ${hInfo.cls}${activeCls}${hopCls}" style="left:${leftPct}%;top:${topPct}%;">${pl.token}</div>`;
+        }).join("");
+      }
+
+      function renderStopPanel(eventTitle, eventDesc, eventChoices, cur, myTurn) {
+        const st = state.pendingStopType;
+        if (st === "career") {
+          const offer = (state.pendingCareerOffer && Array.isArray(state.pendingCareerOffer.options) && state.pendingCareerOffer.options.length === 3)
+            ? state.pendingCareerOffer
+            : buildRandomCareerOffer(recentCareerScenarioIds);
+          state.pendingCareerOffer = offer;
+          eventTitle.textContent = offer.title;
+          eventDesc.textContent = myTurn ? offer.desc : `Waiting for ${cur.token} ${cur.name}'s mobile choice...`;
+          offer.options.forEach(c => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "btn primary";
+            b.textContent = `${c.label} (${c.salary}G Payday, +${c.pts} Pts)`;
+            b.disabled = isBusy() || !myTurn;
+            b.onclick = () => resolveStopChoice("career", c.id);
+            eventChoices.appendChild(b);
+          });
+        } else if (st === "worldcup") {
+          eventTitle.textContent = "🛑 STOP! Quidditch World Cup";
+          eventDesc.textContent = myTurn
+            ? "Pick your seats for the match—go up to the 75G Box Office right beside Draco's family!"
+            : `Waiting for ${cur.token} ${cur.name}'s mobile choice...`;
+          [
+            { key: "box", label: "👑 Box Office Seats (-75G, +40 Pts)", cost: 75 },
+            { key: "mid", label: "🎟️ VIP Stands (-35G, +20 Pts)", cost: 35 },
+            { key: "low", label: "🏟️ Top Tier (-10G, +10 Pts)", cost: 10 }
+          ].forEach(tier => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = tier.key === "box" ? "btn primary" : "btn";
+            b.textContent = tier.label;
+            b.disabled = isBusy() || !myTurn || (cur && cur.galleons < tier.cost);
+            b.onclick = () => resolveStopChoice("worldcup", tier.key);
+            eventChoices.appendChild(b);
+          });
+        } else if (st === "army") {
+          eventTitle.textContent = "🛑 STOP! Big Life Decision";
+          eventDesc.textContent = myTurn ? "Choose your side in the wizarding war:" : `Waiting for ${cur.token} ${cur.name}'s mobile choice...`;
+          const daBtn = document.createElement("button");
+          daBtn.type = "button";
+          daBtn.className = "btn alt";
+          daBtn.textContent = "⚡ Dumbledore's Army (+35 Pts, +15G)";
+          daBtn.disabled = isBusy() || !myTurn;
+          daBtn.onclick = () => resolveStopChoice("army", "da");
+
+          const vaBtn = document.createElement("button");
+          vaBtn.type = "button";
+          vaBtn.className = "btn";
+          vaBtn.textContent = "🐍 Voldemort's Army (+55G, -10 Pts)";
+          vaBtn.disabled = isBusy() || !myTurn;
+          vaBtn.onclick = () => resolveStopChoice("army", "va");
+
+          eventChoices.appendChild(daBtn);
+          eventChoices.appendChild(vaBtn);
+        } else if (st === "teacher") {
+          eventTitle.textContent = "🛑 STOP! Become a Hogwarts Teacher?";
+          eventDesc.textContent = myTurn
+            ? "Join the Hogwarts faculty for +35 Pts & +20G on every Payday, or stay outside for +40G now?"
+            : `Waiting for ${cur.token} ${cur.name}'s mobile choice...`;
+          const yesBtn = document.createElement("button");
+          yesBtn.type = "button";
+          yesBtn.className = "btn primary";
+          yesBtn.textContent = "🏰 Become Hogwarts Teacher (+35 Pts, +20G/Payday)";
+          yesBtn.disabled = isBusy() || !myTurn;
+          yesBtn.onclick = () => resolveStopChoice("teacher", "yes");
+
+          const noBtn = document.createElement("button");
+          noBtn.type = "button";
+          noBtn.className = "btn alt";
+          noBtn.textContent = "🌍 Stay Outside (+40G)";
+          noBtn.disabled = isBusy() || !myTurn;
+          noBtn.onclick = () => resolveStopChoice("teacher", "no");
+
+          eventChoices.appendChild(yesBtn);
+          eventChoices.appendChild(noBtn);
+        }
+      }
+
+      function render() {
+        renderBoardOnce();
+        state.players = normalizeFourSeats(state.players);
+        state.encounterDeck = sanitizeDeck(state.encounterDeck);
+        state.usedEncounterIds = sanitizeUsedEncounterIndices(state.usedEncounterIds);
+        state.encounterCursor = Math.max(0, Math.min(state.encounterDeck.length, Math.max(Number(state.encounterCursor) || 0, state.usedEncounterIds.length)));
+        ensureValidTurnIndex();
+        const players = state.players;
+        const cur = currentPlayer();
+        const activeCount = players.filter(p => p.enabled).length;
+        const myTurn = isCurrentTurnOwnedByMe(cur);
+
+        const deckLbl = document.getElementById("deck-counter-label");
+        if (deckLbl) {
+          const remaining = Math.max(0, ENCOUNTER_CARDS.length - state.encounterCursor);
+          deckLbl.textContent = `Stops at 10, 30, 60, 90 • Retire Odd: +${RETIREMENT_ODD_GALLEONS}G/+${RETIREMENT_ODD_POINTS} Pts • Retire Even: +${RETIREMENT_EVEN_GALLEONS}G/+${RETIREMENT_EVEN_POINTS} Pts • Events Left: ${remaining}/${ENCOUNTER_CARDS.length}`;
+        }
+
+        const winBanner = document.getElementById("win-banner");
+        const winTitle = document.getElementById("win-banner-title");
+        const winSub = document.getElementById("win-banner-sub");
+        if (winBanner && winTitle && winSub) {
+          if (state.gameOver) {
+            const winIdx = state.winnerIdx >= 0 ? state.winnerIdx : findLeaderIndex(players);
+            const w = players[winIdx];
+            winBanner.classList.add("show");
+            winTitle.textContent = `🏆 Journey Complete — ${w ? `${w.token} ${w.name} (${w.house})` : "Winner"} Leads!`;
+            winSub.textContent = state.outcomeText || `Final Score: ${w ? computeScore(w) : 0} pts (Galleons + House Points + Elf Stipends).`;
+          } else {
+            winBanner.classList.remove("show");
+          }
+        }
+
+        const turnEl = document.getElementById("turn-heading");
+        const statusEl = document.getElementById("status-text");
+        if (turnEl) {
+          turnEl.textContent = state.gameOver
+            ? "Game Over — Winner Crowned!"
+            : `${cur ? `${cur.token} ${cur.name}` : "Seat 1"}'s Turn${cur && cur.finished ? " (Retired)" : ""}`;
+        }
+        if (statusEl) {
+          const lockNote = (!state.gameOver && cur && cur.enabled && !cur.isBot && !myTurn)
+            ? ` (Locked to ${cur.name}'s device)`
+            : "";
+          statusEl.textContent = (state.status || "") + lockNote;
+        }
+
+        const capEl = document.getElementById("spinner-cap");
+        if (capEl && !spinAnimTimer) capEl.textContent = state.lastRoll ? String(state.lastRoll) : "—";
+
+        const spinBtn = document.getElementById("spin-btn");
+        if (spinBtn) {
+          spinBtn.textContent = (cur && cur.finished && !state.gameOver)
+            ? "🏖️ Retirement Spin (Odd/Even)"
+            : "🪄 Spin Wand Dial (1–10)";
+        }
+
+        const grid = document.getElementById("players-grid");
+        if (grid) {
+          grid.innerHTML = "";
+          const topIdx = state.gameOver ? (state.winnerIdx >= 0 ? state.winnerIdx : findLeaderIndex(players)) : -1;
+          players.forEach((p, idx) => {
+            const isEnabled = p.enabled !== false;
+            const icon = p.token || HP_ICONS[idx % HP_ICONS.length];
+            const hInfo = getHouseInfo(p.house);
+            p.house = hInfo.name;
+            p.badge = hInfo.badge;
+            const elves = Array.isArray(p.elves) ? p.elves : [];
+            p.token = icon;
+            p.elves = elves;
+
+            const isMine = Boolean(isEnabled && !p.isBot && p.claimedBy && p.claimedBy === deviceId);
+            const seatLabel = !isEnabled
+              ? "Seat OFF"
+              : (p.isBot ? "Bot Wizard" : (isMine ? "Your Seat" : (p.claimedBy ? "Claimed" : "Open Seat")));
+            const totalScore = computeScore(p);
+
+            const card = document.createElement("div");
+            card.className = `p-card${!isEnabled ? " seat-disabled" : ""}${isEnabled && idx === state.turnIdx && !state.gameOver ? " active-turn" : ""}${isEnabled && p.finished ? " retired-card" : ""}${isEnabled && idx === topIdx ? " winner-card" : ""}`;
+            card.innerHTML = `
+              <div class="row">
+                <strong>${isEnabled && idx === topIdx ? "🏆 " : ""}${icon} ${p.name}</strong>
+                <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                  <button type="button" class="btn seat-toggle-btn${!isEnabled ? " seat-off-btn" : ""}" style="padding:3px 8px;font-size:0.72rem;" ${isEnabled && activeCount <= 1 ? "disabled title='At least 1 seat must stay ON'" : ""}>${isEnabled ? "Seat: ON" : "Seat: OFF"}</button>
+                  <button type="button" class="btn claim-btn" style="padding:3px 8px;font-size:0.72rem;" ${!isEnabled || isMine ? "disabled" : ""}>Claim</button>
+                  <button type="button" class="btn bot-toggle-btn${p.isBot ? " bot-on" : ""}" style="padding:3px 8px;font-size:0.72rem;" ${!isEnabled ? "disabled" : ""}>${p.isBot ? "Bot: ON" : "Bot: OFF"}</button>
+                  <button type="button" class="btn tok-btn" style="padding:3px 8px;font-size:0.74rem;border-color:${hInfo.ring};" title="Change Token" ${!isEnabled ? "disabled" : ""}>${icon}</button>
+                  <button type="button" class="btn house-btn ${hInfo.cls}" style="padding:3px 9px;font-size:0.74rem;" ${!isEnabled ? "disabled" : ""}>${p.badge} ${p.house}</button>
+                </div>
+              </div>
+              <div class="stats-line">
+                <span class="pill">${seatLabel}</span>
+                ${isEnabled ? `
+                  <span class="pill">🪙 ${p.galleons}G</span>
+                  <span class="pill">⭐ ${p.points} Pts</span>
+                  <span class="pill">🧦 Elves: ${elves.length}</span>
+                  <span class="pill">🏅 ${totalScore}</span>
+                ` : `<span class="pill">Skipped in turn order</span>`}
+              </div>
+              <div class="meta" style="font-size:0.74rem;">
+                ${!isEnabled
+                  ? "Turned off — click 'Seat: OFF' anytime to bring this seat back in."
+                  : (p.finished
+                    ? `Retired (#${p.retiredOrder}) • Pension: +${p.pensionGalleons}G / +${p.pensionPoints} Pts • Ret. Spins: ${p.retirementSpins || 0} (+${p.retirementBonusGalleons || 0}G / +${p.retirementBonusPoints || 0} Pts)`
+                    : `Space ${p.pos} / ${MAX_SPACE_IDX} • ${p.career || "No Career Yet"}${p.faction ? ` • ${p.faction}` : ""}`)}
+              </div>
+            `;
+            card.querySelector(".seat-toggle-btn").onclick = () => toggleSeatEnabled(idx);
+            card.querySelector(".claim-btn").onclick = () => claimSeat(idx);
+            card.querySelector(".bot-toggle-btn").onclick = () => toggleBotSeat(idx);
+            card.querySelector(".tok-btn").onclick = () => cycleToken(idx);
+            card.querySelector(".house-btn").onclick = () => cycleHouse(idx);
+            grid.appendChild(card);
+          });
+        }
+
+        const eventBox = document.getElementById("event-box");
+        const eventTitle = document.getElementById("event-title");
+        const eventDesc = document.getElementById("event-desc");
+        const eventChoices = document.getElementById("event-choices");
+        if (eventBox && eventTitle && eventDesc && eventChoices) {
+          eventBox.classList.remove("payday-box");
+          eventChoices.innerHTML = "";
+          const needsStartChoice = Boolean(!state.gameOver && cur && cur.enabled && !cur.isBot && !cur.finished && !cur.started && state.pendingEncounterIdx < 0 && !state.pendingStopType && !state.pendingPaydayCard);
+
+          if (needsStartChoice) {
+            eventBox.style.display = "block";
+            eventTitle.textContent = "🚂 Choose Your Starting Route";
+            eventDesc.textContent = myTurn
+              ? "Attend Hogwarts Schooling (60 Galleons, +25 House Points) or Take the Real World Route (0 Galleons)."
+              : `Waiting for ${cur.token} ${cur.name}'s mobile route selection...`;
+
+            const hogBtn = document.createElement("button");
+            hogBtn.type = "button";
+            hogBtn.className = "btn primary";
+            hogBtn.textContent = "🏰 Hogwarts (60G)";
+            hogBtn.disabled = isBusy() || !myTurn || cur.galleons < 60;
+            hogBtn.onclick = () => chooseStartPath("hogwarts");
+
+            const realBtn = document.createElement("button");
+            realBtn.type = "button";
+            realBtn.className = "btn alt";
+            realBtn.textContent = "🌍 Real World (Free)";
+            realBtn.disabled = isBusy() || !myTurn;
+            realBtn.onclick = () => chooseStartPath("real");
+
+            eventChoices.appendChild(hogBtn);
+            eventChoices.appendChild(realBtn);
+          } else if (!state.gameOver && state.pendingPaydayCard && cur && cur.enabled && !cur.isBot) {
+            eventBox.style.display = "block";
+            eventBox.classList.add("payday-box");
+            eventTitle.textContent = state.pendingPaydayCard.title;
+            eventDesc.textContent = state.pendingPaydayCard.desc;
+
+            const contBtn = document.createElement("button");
+            contBtn.type = "button";
+            contBtn.className = "btn primary";
+            contBtn.textContent = "Collect & Continue →";
+            contBtn.disabled = isBusy() || !myTurn;
+            contBtn.onclick = () => continueAfterPayday();
+            eventChoices.appendChild(contBtn);
+          } else if (!state.gameOver && state.pendingStopType && cur && cur.enabled && !cur.isBot) {
+            eventBox.style.display = "block";
+            renderStopPanel(eventTitle, eventDesc, eventChoices, cur, myTurn);
+          } else if (!state.gameOver && state.pendingEncounterIdx >= 0 && ENCOUNTER_CARDS[state.pendingEncounterIdx]) {
+            const c = ENCOUNTER_CARDS[state.pendingEncounterIdx];
+            eventBox.style.display = "block";
+            eventTitle.textContent = c.title;
+            eventDesc.textContent = myTurn ? c.desc : `${c.desc} (Waiting for ${cur.name}'s mobile choice...)`;
+
+            if (Array.isArray(c.choices) && c.choices.length > 0) {
+              c.choices.forEach((ch, cIdx) => {
+                const b = document.createElement("button");
+                b.type = "button";
+                b.className = "btn primary";
+                b.textContent = ch.label;
+                b.disabled = isBusy() || !myTurn;
+                b.onclick = () => resolveEncounterEffect(cIdx);
+                eventChoices.appendChild(b);
+              });
+            } else {
+              const ok = document.createElement("button");
+              ok.type = "button";
+              ok.className = "btn primary";
+              ok.textContent = "Continue";
+              ok.disabled = isBusy() || !myTurn;
+              ok.onclick = () => resolveEncounterEffect(0);
+              eventChoices.appendChild(ok);
+            }
+          } else if (!state.gameOver && cur && cur.enabled && cur.finished) {
+            eventBox.style.display = "block";
+            eventTitle.textContent = "🏖️ Retired — Bonus Spin Mode";
+            eventDesc.textContent = `Spin on your turn to earn rewards until every active player retires: Odd (1, 3, 5, 7, 9) = +${RETIREMENT_ODD_GALLEONS}G & +${RETIREMENT_ODD_POINTS} Pts • Even (2, 4, 6, 8, 10) = +${RETIREMENT_EVEN_GALLEONS}G & +${RETIREMENT_EVEN_POINTS} Pts.`;
+          } else {
+            eventBox.style.display = "none";
+          }
+
+          if (spinBtn) {
+            spinBtn.disabled = Boolean(
+              state.gameOver ||
+              state.pendingEncounterIdx >= 0 ||
+              Boolean(state.pendingStopType) ||
+              Boolean(state.pendingPaydayCard) ||
+              isBusy() ||
+              needsStartChoice ||
+              !myTurn ||
+              (cur && cur.isBot)
+            );
+          }
+        }
+
+        renderTokensLayer(players);
+        scheduleBotTurn();
+      }
+
+      document.getElementById("spin-btn").onclick = () => performSpin();
+      document.getElementById("reset-seats-btn").onclick = () => resetSeats();
+      document.getElementById("new-game-btn").onclick = () => startNewJourney();
+      document.getElementById("play-again-btn").onclick = () => startNewJourney();
+
+      window.__hpApplyRemoteState = function (remote) {
+        if (isBusy() || !remote || !Array.isArray(remote.players) || remote.players.length === 0) return;
+        if (Date.now() - lastLocalPushAt < 500 && initialRemoteApplied) return;
+        const remoteTs = Number(remote.updatedAt) || 0;
+        const localTs = Number(state.updatedAt) || 0;
+        if (initialRemoteApplied && remoteTs > 0 && localTs > 0 && remoteTs <= localTs) return;
+        initialRemoteApplied = true;
+        state = hydrateState(remote, true);
+        saveLocalSnapshot(state);
+        render();
+      };
+
+      updateMusicButton();
+      render();
+    })();
+  </script>
+
+  <script type="module">
+    try {
+      const mod = await import("../firebase-config.js");
+      if (mod && typeof mod.ref === "function" && typeof mod.onValue === "function") {
+        const params = new URLSearchParams(window.location.search);
+        let rawCode = "";
+        for (const [k, v] of params.entries()) {
+          if (k.toLowerCase() === "room") rawCode = (v || "").trim().toUpperCase();
+        }
+        const code = rawCode || (typeof mod.getRoomCodeFromURL === "function"
+          ? (mod.getRoomCodeFromURL() || "").toUpperCase()
+          : "");
+        const active = Boolean(code && mod.isFirebaseConfigured && mod.db);
+        window.__hpSync = {
+          active,
+          mod,
+          push(nextState) {
+            if (active && typeof mod.set === "function") {
+              mod.set(mod.ref(mod.db, `rooms/${code}/games/hp_life/state`), nextState).catch(() => {});
+            }
+          }
+        };
+        if (active) {
+          mod.onValue(mod.ref(mod.db, `rooms/${code}/games/hp_life/state`), snap => {
+            if (typeof window.__hpApplyRemoteState === "function") {
+              window.__hpApplyRemoteState(snap.val());
+            }
+          });
+        }
+      }
+    } catch (_) {}
+  </script>
+</body>
+</html>
