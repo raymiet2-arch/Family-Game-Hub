@@ -126,7 +126,7 @@
     }
     .win-banner.show { display: flex; }
 
-    .discard-banner {
+    .discard-banner, .placement-banner {
       background: rgba(251, 113, 133, 0.16);
       border: 2px solid var(--rose);
       border-radius: 14px;
@@ -136,6 +136,11 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+    }
+
+    .placement-banner {
+      background: rgba(251, 191, 36, 0.16);
+      border-color: var(--amber);
     }
 
     /* Seat & Bot Controls */
@@ -685,6 +690,21 @@
       overflow: hidden;
     }
 
+    .board-card-tile.selectable-slot {
+      border: 2px dashed var(--amber);
+      background: rgba(251, 191, 36, 0.14);
+      color: #fef3c7;
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.35);
+      justify-content: space-between;
+      padding: 7px 6px;
+    }
+
+    .slot-adj-hint {
+      font-size: 0.62rem;
+      color: #fde68a;
+      line-height: 1.2;
+    }
+
     .slot-type-hint {
       font-size: 0.62rem;
       font-weight: 800;
@@ -770,6 +790,11 @@
     .card-item.playable {
       border-color: #d97706;
       box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.45), 0 8px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    .card-item.selecting-slot {
+      border-color: var(--lime);
+      box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.55), 0 8px 18px rgba(0, 0, 0, 0.4);
     }
 
     .card-item.must-discard {
@@ -1149,7 +1174,6 @@
       gold:   { label: "Gold",   sym: "🪙", img: "./assets/catan/ore.png",    resKey: "ore" }
     };
 
-    // Unique pips 1..6 so every roll 1-6 has a matching starting region
     const STARTING_REGIONS_TEMPLATE = [
       { id: "forest",     name: "Forest",     pip: 2, resource: "Lumber", resKey: "lumber", file: "forest.png",     altFile: "forest.jpg" },
       { id: "gold-field", name: "Gold Field", pip: 1, resource: "Gold",   resKey: "ore",    file: "gold-field.png", altFile: "gold-field.jpg" },
@@ -1158,6 +1182,24 @@
       { id: "pasture",    name: "Pasture",    pip: 4, resource: "Wool",   resKey: "wool",   file: "pasture.png",    altFile: "pasture.jpg" },
       { id: "mountains",  name: "Mountains",  pip: 6, resource: "Ore",    resKey: "ore",    file: "mountains.png",  altFile: "mountains.jpg" }
     ];
+
+    const BLD_HERO_ADJACENT_REGIONS = {
+      topMidLeft:  ["topLeft", "topShared"],
+      topMidRight: ["topShared", "topRight"],
+      botMidLeft:  ["botLeft", "botShared"],
+      botMidRight: ["botShared", "botRight"]
+    };
+
+    function getAdjacentRegionSlots(sec, bldPos) {
+      const keys = BLD_HERO_ADJACENT_REGIONS[bldPos] || [];
+      return keys.map(k => ({ slotKey: k, region: sec?.slots?.[k] || null }));
+    }
+
+    function formatAdjacentRegionsLabel(sec, bldPos) {
+      const adj = getAdjacentRegionSlots(sec, bldPos);
+      const names = adj.map(a => a.region ? a.region.name : "Open Region");
+      return names.join(" & ");
+    }
 
     function makeRoadCard(label = "Settlement Road") {
       return { slotKind: "ROAD", type: "ROAD", vp: 0, slug: "road", artEmoji: "🛣️", name: "Road", desc: label };
@@ -1235,7 +1277,13 @@
       const open = [];
       (pl.sections || []).forEach((sec, sIdx) => {
         BLD_HERO_SLOT_KEYS.forEach(pos => {
-          if (!sec.slots[pos]) open.push({ sectionIdx: sIdx, pos });
+          if (!sec.slots[pos]) {
+            open.push({
+              sectionIdx: sIdx,
+              pos,
+              adjacentRegions: formatAdjacentRegionsLabel(sec, pos)
+            });
+          }
         });
       });
       return open;
@@ -1379,6 +1427,15 @@
       { id: "council-of-princes",    slug: "council-of-princes",    artEmoji: "👑", type: "ACTION",   vp: 1, name: "Council of Princes",    story: "Rulers gather around a grand round table to weigh shared decrees.",       desc: "Event • Grants +1 Grain and bonus roll.",                                 cost: { grain: 1 }, gain: { grain: 1 }, bonusRoll: true }
     ];
 
+    function shuffleCards(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
     function makeRegionDeck() {
       const pool = [];
       STARTING_REGIONS_TEMPLATE.forEach((tmpl, tIdx) => {
@@ -1386,11 +1443,7 @@
           pool.push({ ...tmpl, id: `${tmpl.id}-${n}-${tIdx}`, slotKind: "REGION", pip: n, count: 0 });
         }
       });
-      for (let i = pool.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [pool[i], pool[j]] = [pool[j], pool[i]];
-      }
-      return pool;
+      return shuffleCards(pool);
     }
 
     function ensureResMap(pl) {
@@ -1484,21 +1537,26 @@
       state.discardLogs = state.discardLogs.slice(0, 50);
     }
 
+    function replenishDrawDeckIfEmpty() {
+      if (Array.isArray(state.deck) && state.deck.length > 0) return false;
+      if (Array.isArray(state.discardPile) && state.discardPile.length > 0) {
+        const count = state.discardPile.length;
+        state.deck = shuffleCards(state.discardPile);
+        state.discardPile = [];
+        pushLog(`Draw pile was empty — shuffled ${count} discard card(s) back into the draw pile.`);
+        return true;
+      }
+      state.deck = makeDeck();
+      pushLog("Draw and discard piles were both empty — created a fresh shuffled draw deck.");
+      return true;
+    }
+
     function drawFromDeck(count = 1) {
       const drawnCards = [];
+      if (!Array.isArray(state.deck)) state.deck = [];
       for (let i = 0; i < count; i++) {
-        if (!state.deck || state.deck.length === 0) {
-          if (Array.isArray(state.discardPile) && state.discardPile.length > 0) {
-            state.deck = [...state.discardPile];
-            for (let k = state.deck.length - 1; k > 0; k--) {
-              const j = Math.floor(Math.random() * (k + 1));
-              [state.deck[k], state.deck[j]] = [state.deck[j], state.deck[k]];
-            }
-            state.discardPile = [];
-            pushLog("Draw deck was empty — reshuffled Discard Pile into Draw Deck.");
-          } else {
-            state.deck = makeDeck();
-          }
+        if (state.deck.length === 0) {
+          replenishDrawDeckIfEmpty();
         }
         const c = state.deck.pop();
         if (c) drawnCards.push(c);
@@ -1515,6 +1573,7 @@
       const seat = actorSeat ?? state.players[state.turnIdx]?.seat;
       const pl = state.players.find(p => p.seat === seat);
       if (!pl || !Array.isArray(pl.hand)) return;
+      if (state.pendingPlacement?.cardUid === cardUid) state.pendingPlacement = null;
       const idx = pl.hand.findIndex(c => c.uid === cardUid);
       if (idx < 0) return;
       const [removed] = pl.hand.splice(idx, 1);
@@ -1595,12 +1654,7 @@
     };
 
     function makeDeck() {
-      const d = CARD_CATALOG.map((c, idx) => ({ ...c, uid: `${c.id}_${idx}_${Math.random().toString(36).slice(2, 6)}` }));
-      for (let i = d.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [d[i], d[j]] = [d[j], d[i]];
-      }
-      return d;
+      return CARD_CATALOG.map((c, idx) => ({ ...c, uid: `${c.id}_${idx}_${Math.random().toString(36).slice(2, 6)}` }));
     }
 
     const params = new URLSearchParams(window.location.search);
@@ -1644,7 +1698,7 @@
     }
 
     function freshState(keepSeats = false, existingPlayers = null) {
-      const deck = makeDeck();
+      const deck = shuffleCards(makeDeck());
       const regionDeck = makeRegionDeck();
       const players = [1, 2].map((seatNum, idx) => {
         const prev = keepSeats && Array.isArray(existingPlayers) ? existingPlayers[idx] : null;
@@ -1666,6 +1720,7 @@
         discardPile: [],
         discardLogs: [],
         regionDeck,
+        pendingPlacement: null,
         turnNum: 1,
         turnIdx: firstIdx,
         phase: "ROLL",
@@ -1734,6 +1789,7 @@
             discardPile: Array.isArray(parsed.discardPile) ? parsed.discardPile : [],
             discardLogs: Array.isArray(parsed.discardLogs) ? parsed.discardLogs : [],
             regionDeck: Array.isArray(parsed.regionDeck) ? parsed.regionDeck : makeRegionDeck(),
+            pendingPlacement: parsed.pendingPlacement && typeof parsed.pendingPlacement === "object" ? parsed.pendingPlacement : null,
             players: normalizePlayers(parsed.players),
             logs: Array.isArray(parsed.logs) && parsed.logs.length ? parsed.logs : [parsed.log || "Duel resumed."]
           };
@@ -1814,6 +1870,7 @@
     function buildRoadAction() {
       const cur = state.players[state.turnIdx];
       if (!cur || !cur.enabled || state.phase !== "PLAY" || state.gameOver) return;
+      state.pendingPlacement = null;
       if (!canAfford(cur, BUILD_COSTS.road)) {
         pushLog(`${cur.name} does not have enough Brick + Lumber to build a Road.`);
         saveAndRender();
@@ -1835,6 +1892,7 @@
     function buildSettlementAction() {
       const cur = state.players[state.turnIdx];
       if (!cur || !cur.enabled || state.phase !== "PLAY" || state.gameOver) return;
+      state.pendingPlacement = null;
       if ((cur.roads || 0) < 1 || !canAfford(cur, BUILD_COSTS.settlement)) {
         pushLog(`${cur.name} needs 1 Road + (1 Brick, 1 Lumber, 1 Grain, 1 Wool) to build a Settlement.`);
         saveAndRender();
@@ -1860,6 +1918,7 @@
     function buildCityAction() {
       const cur = state.players[state.turnIdx];
       if (!cur || !cur.enabled || state.phase !== "PLAY" || state.gameOver || !canUpgradeCity(cur)) return;
+      state.pendingPlacement = null;
       const beforeRes = snapshotAllPlayerRes();
       spendCost(cur, BUILD_COSTS.city);
 
@@ -1888,6 +1947,7 @@
     function trade3For1Action(giveKey, getKey) {
       const cur = state.players[state.turnIdx];
       if (!canTrade3For1(cur, giveKey, getKey)) return;
+      state.pendingPlacement = null;
       const beforeRes = snapshotAllPlayerRes();
       spendResourceFromPlayer(cur, giveKey, 3);
       addResourceToPlayer(cur, getKey, 1);
@@ -1918,6 +1978,7 @@
         state.gameOver = true;
         state.winnerSeat = pl.seat;
         state.phase = "END";
+        state.pendingPlacement = null;
         pushLog(`🏆 ${pl.name} reached ${computeVp(pl)} VP and won the duel!`);
       }
     }
@@ -1925,6 +1986,7 @@
     function rollDiceAction() {
       const cur = state.players[state.turnIdx];
       if (!cur || !cur.enabled || state.phase !== "ROLL" || state.gameOver) return;
+      state.pendingPlacement = null;
       const beforeRes = snapshotAllPlayerRes();
       const prodRoll = Math.floor(Math.random() * 6) + 1;
       const eventFace = EVENT_DIE_FACES[Math.floor(Math.random() * EVENT_DIE_FACES.length)];
@@ -2013,6 +2075,7 @@
         saveAndRender();
         return;
       }
+      state.pendingPlacement = null;
       const [card] = drawFromDeck(1);
       if (card) {
         cur.hand = [...(cur.hand || []), card];
@@ -2025,6 +2088,7 @@
     function drawFromDiscardAction() {
       const cur = state.players[state.turnIdx];
       if (!canDrawFromDiscard(cur)) return;
+      state.pendingPlacement = null;
       const topCard = state.discardPile.pop();
       if (topCard) {
         cur.hand = [...(cur.hand || []), topCard];
@@ -2038,38 +2102,11 @@
       saveAndRender();
     }
 
-    function playCardAction(cardUid) {
-      const cur = state.players[state.turnIdx];
-      if (!cur || !cur.enabled || state.phase !== "PLAY" || state.gameOver) return;
-      const idx = (cur.hand || []).findIndex(c => c.uid === cardUid);
-      if (idx < 0) return;
-      const card = cur.hand[idx];
-      if (!canAfford(cur, card.cost)) return;
-
-      // Strict slot checks: REGION cards cannot go into Building/Hero slots; BUILDING cards only go into Building/Hero slots
-      if (card.type === "REGION") {
-        pushLog(`${card.name} is a Region card and requires a Region slot.`);
-        saveAndRender();
-        return;
-      }
-      if (card.type === "BUILDING" && getOpenBuildingHeroSlots(cur).length === 0) {
-        pushLog(`No open Building / Hero slot available for ${card.name}.`);
-        saveAndRender();
-        return;
-      }
-
-      const beforeRes = snapshotAllPlayerRes();
-      cur.hand.splice(idx, 1);
+    function applyCardEffects(cur, card, beforeRes, extraDetail = "") {
+      cur.hand.splice(card._handIdx, 1);
       spendCost(cur, card.cost);
 
-      if (card.type === "BUILDING") {
-        const target = getOpenBuildingHeroSlots(cur)[0];
-        cur.sections[target.sectionIdx].slots[target.pos] = { ...card, slotKind: "BUILDING" };
-      } else {
-        pushDiscardCard(card, "Played", cur.name);
-      }
-
-      const gainParts = [];
+      const gainParts = extraDetail ? [extraDetail] : [];
 
       if (card.addRoad) {
         const openRoads = getOpenRoadSlots(cur);
@@ -2128,6 +2165,77 @@
       saveAndRender();
     }
 
+    function confirmBuildingPlacement(sectionIdx, pos) {
+      const cur = state.players[state.turnIdx];
+      const pending = state.pendingPlacement;
+      if (!cur || !cur.enabled || state.phase !== "PLAY" || state.gameOver || !pending) return;
+      if (!BLD_HERO_SLOT_KEYS.includes(pos)) return;
+      const sec = cur.sections?.[sectionIdx];
+      if (!sec || sec.slots[pos]) return;
+
+      const idx = (cur.hand || []).findIndex(c => c.uid === pending.cardUid);
+      if (idx < 0) {
+        state.pendingPlacement = null;
+        saveAndRender();
+        return;
+      }
+      const card = { ...cur.hand[idx], _handIdx: idx };
+      if (!canAfford(cur, card.cost)) {
+        state.pendingPlacement = null;
+        saveAndRender();
+        return;
+      }
+
+      const beforeRes = snapshotAllPlayerRes();
+      sec.slots[pos] = { ...card, slotKind: "BUILDING" };
+      state.pendingPlacement = null;
+      const adjLabel = formatAdjacentRegionsLabel(sec, pos);
+      applyCardEffects(cur, card, beforeRes, `placed in ${pos} between ${adjLabel}`);
+    }
+
+    function cancelPendingPlacement() {
+      state.pendingPlacement = null;
+      saveAndRender();
+    }
+
+    function playCardAction(cardUid) {
+      const cur = state.players[state.turnIdx];
+      if (!cur || !cur.enabled || state.phase !== "PLAY" || state.gameOver) return;
+      const idx = (cur.hand || []).findIndex(c => c.uid === cardUid);
+      if (idx < 0) return;
+      const card = cur.hand[idx];
+      if (!canAfford(cur, card.cost)) return;
+
+      if (card.type === "REGION") {
+        pushLog(`${card.name} is a Region card and requires a Region slot.`);
+        saveAndRender();
+        return;
+      }
+
+      if (card.type === "BUILDING") {
+        const openSlots = getOpenBuildingHeroSlots(cur);
+        if (openSlots.length === 0) {
+          pushLog(`No open Building / Hero slot available for ${card.name}.`);
+          saveAndRender();
+          return;
+        }
+        if (state.pendingPlacement?.cardUid === cardUid) {
+          state.pendingPlacement = null;
+          saveAndRender();
+          return;
+        }
+        state.pendingPlacement = { cardUid, sectionIdx: 0 };
+        pushLog(`Select an open Building / Hero slot for ${card.name} (adjacent regions shown on each spot).`);
+        saveAndRender();
+        return;
+      }
+
+      state.pendingPlacement = null;
+      const beforeRes = snapshotAllPlayerRes();
+      pushDiscardCard(card, "Played", cur.name);
+      applyCardEffects(cur, { ...card, _handIdx: idx }, beforeRes);
+    }
+
     function endTurnAction() {
       if (state.gameOver || state.phase === "ROLL") return;
       const prev = state.players[state.turnIdx];
@@ -2138,6 +2246,7 @@
       }
       checkWin(prev);
       if (state.gameOver) { saveAndRender(); return; }
+      state.pendingPlacement = null;
       state.turnIdx = nextEnabledTurnIdx();
       state.turnNum += 1;
       state.phase = "ROLL";
@@ -2180,7 +2289,21 @@
           if (c.type === "BUILDING" && getOpenBuildingHeroSlots(p).length === 0) return false;
           return true;
         });
-        if (affordable) { playCardAction(affordable.uid); return; }
+        if (affordable) {
+          if (affordable.type === "BUILDING") {
+            const idx = p.hand.findIndex(c => c.uid === affordable.uid);
+            const openSlots = getOpenBuildingHeroSlots(p);
+            if (idx >= 0 && openSlots.length) {
+              const beforeRes = snapshotAllPlayerRes();
+              const chosen = openSlots[0];
+              p.sections[chosen.sectionIdx].slots[chosen.pos] = { ...affordable, slotKind: "BUILDING" };
+              applyCardEffects(p, { ...affordable, _handIdx: idx }, beforeRes, `placed in ${chosen.pos}`);
+              return;
+            }
+          }
+          playCardAction(affordable.uid);
+          return;
+        }
         if (tryBotTrade3For1(p)) return;
         if (canDrawCard(p) && (p.hand || []).length < HAND_LIMIT) { drawCardAction(); return; }
         if (getExcessHandCount(p) > 0 && Array.isArray(p.hand) && p.hand.length > 0) {
@@ -2244,8 +2367,18 @@
       `;
     }
 
-    function renderBuildingOrHeroSlotHtml(slotObj, slotLabel) {
+    function renderBuildingOrHeroSlotHtml(sec, secIdx, pos, slotObj, slotLabel, canChooseHere = false) {
       if (!slotObj) {
+        if (canChooseHere) {
+          const adjLabel = formatAdjacentRegionsLabel(sec, pos);
+          return `
+            <div class="board-card-tile selectable-slot">
+              <div class="slot-type-hint">${slotLabel}</div>
+              <div class="slot-adj-hint">Sides: ${adjLabel}</div>
+              <button class="btn primary" type="button" style="padding:4px 8px;font-size:0.68rem;" data-place-sec="${secIdx}" data-place-pos="${pos}">Place Here</button>
+            </div>
+          `;
+        }
         return `
           <div class="board-card-tile">
             <div class="slot-type-hint">${slotLabel}</div>
@@ -2329,6 +2462,11 @@
       const sl = sec.slots || {};
       const regionCount = collectAllRegionsFromSections(pl).length;
 
+      const activeCardForPlacement = (interactive && state.pendingPlacement)
+        ? (pl.hand || []).find(c => c.uid === state.pendingPlacement.cardUid)
+        : null;
+      const selectingSlotNow = Boolean(activeCardForPlacement && activeCardForPlacement.type === "BUILDING");
+
       const boardHtml = `
         <div class="merged-set-wrap">
           <div class="merged-set-title">
@@ -2337,9 +2475,9 @@
           </div>
           <div class="grid-merged-3x3">
             ${renderRegionSlotHtml(pl, 0, "topLeft", sl.topLeft, changedSet, false)}
-            ${renderBuildingOrHeroSlotHtml(sl.topMidLeft, "Top Mid (Bld/Hero)")}
+            ${renderBuildingOrHeroSlotHtml(sec, 0, "topMidLeft", sl.topMidLeft, "Top Mid (Bld/Hero)", selectingSlotNow)}
             ${renderRegionSlotHtml(pl, 0, "topShared", sl.topShared, changedSet, true)}
-            ${renderBuildingOrHeroSlotHtml(sl.topMidRight, "Top Mid (Bld/Hero)")}
+            ${renderBuildingOrHeroSlotHtml(sec, 0, "topMidRight", sl.topMidRight, "Top Mid (Bld/Hero)", selectingSlotNow)}
             ${renderRegionSlotHtml(pl, 0, "topRight", sl.topRight, changedSet, false)}
 
             ${renderRoadSlotHtml(sl.midLeft, "Left Road", false)}
@@ -2349,13 +2487,23 @@
             ${renderRoadSlotHtml(sl.midRight, "Right Road", false)}
 
             ${renderRegionSlotHtml(pl, 0, "botLeft", sl.botLeft, changedSet, false)}
-            ${renderBuildingOrHeroSlotHtml(sl.botMidLeft, "Bot Mid (Bld/Hero)")}
+            ${renderBuildingOrHeroSlotHtml(sec, 0, "botMidLeft", sl.botMidLeft, "Bot Mid (Bld/Hero)", selectingSlotNow)}
             ${renderRegionSlotHtml(pl, 0, "botShared", sl.botShared, changedSet, true)}
-            ${renderBuildingOrHeroSlotHtml(sl.botMidRight, "Bot Mid (Bld/Hero)")}
+            ${renderBuildingOrHeroSlotHtml(sec, 0, "botMidRight", sl.botMidRight, "Bot Mid (Bld/Hero)", selectingSlotNow)}
             ${renderRegionSlotHtml(pl, 0, "botRight", sl.botRight, changedSet, false)}
           </div>
         </div>
       `;
+
+      const placementNoticeHtml = selectingSlotNow ? `
+        <div class="placement-banner">
+          <div>
+            <strong style="color:#fde68a;">🏛️ Choose Spot for ${activeCardForPlacement.name}</strong>
+            <div class="meta">Click <strong>Place Here</strong> on any open Building / Hero slot on your board above.</div>
+          </div>
+          <button id="cancel-placement-btn" class="btn" type="button">Cancel</button>
+        </div>
+      ` : "";
 
       const discardNoticeHtml = mustDiscardNow ? `
         <div class="discard-banner">
@@ -2369,18 +2517,22 @@
       const handHtml = isBottom ? `
         <div>
           <div class="meta" style="font-weight:800;">Your Hand (${(pl.hand || []).length}/${HAND_LIMIT} max) — tap art to inspect</div>
+          ${placementNoticeHtml}
           ${discardNoticeHtml}
           <div class="hand-grid">
             ${(pl.hand || []).map(c => {
+              const isSelectingThis = selectingSlotNow && state.pendingPlacement?.cardUid === c.uid;
               const slotOk = c.type === "BUILDING"
                 ? getOpenBuildingHeroSlots(pl).length > 0
                 : c.type !== "REGION";
               const ok = interactive && !mustDiscardNow && canAfford(pl, c.cost) && slotOk;
               const typeClass = String(c.type || "ACTION").toLowerCase();
-              const btnLabel = !slotOk ? "No Open Slot" : (!canAfford(pl, c.cost) ? "Need Materials" : "Play Card");
+              const btnLabel = isSelectingThis
+                ? "Choosing Spot..."
+                : (!slotOk ? "No Open Slot" : (!canAfford(pl, c.cost) ? "Need Materials" : "Play Card"));
               const canDiscardCard = canEdit && isCurTurn && !state.gameOver;
               return `
-                <div class="card-item${ok ? " playable" : ""}${mustDiscardNow ? " must-discard" : ""}">
+                <div class="card-item${ok ? " playable" : ""}${isSelectingThis ? " selecting-slot" : ""}${mustDiscardNow ? " must-discard" : ""}">
                   <div>
                     <div class="card-head">
                       <span class="card-tag">${c.type}</span>
@@ -2431,6 +2583,15 @@
       `;
 
       if (isBottom) {
+        el.querySelectorAll("button[data-place-pos]").forEach(btn => {
+          btn.onclick = () => {
+            const sIdx = Number(btn.getAttribute("data-place-sec") || 0);
+            const pKey = btn.getAttribute("data-place-pos");
+            confirmBuildingPlacement(sIdx, pKey);
+          };
+        });
+        const cancelBtn = el.querySelector("#cancel-placement-btn");
+        if (cancelBtn) cancelBtn.onclick = cancelPendingPlacement;
         el.querySelectorAll("button[data-uid]").forEach(btn => {
           btn.onclick = () => playCardAction(btn.getAttribute("data-uid"));
         });
@@ -2658,6 +2819,7 @@
                 discardPile: Array.isArray(remote.discardPile) ? remote.discardPile : state.discardPile,
                 discardLogs: Array.isArray(remote.discardLogs) ? remote.discardLogs : state.discardLogs,
                 regionDeck: Array.isArray(remote.regionDeck) ? remote.regionDeck : state.regionDeck,
+                pendingPlacement: remote.pendingPlacement && typeof remote.pendingPlacement === "object" ? remote.pendingPlacement : null,
                 players: normalizePlayers(remote.players),
                 logs: Array.isArray(remote.logs) && remote.logs.length ? remote.logs : state.logs
               };
