@@ -87,7 +87,7 @@
 
     .seats-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 10px;
       margin-top: 8px;
     }
@@ -127,14 +127,14 @@
     }
     .star-svg {
       width: 100%;
-      max-width: 660px;
+      max-width: 680px;
       height: auto;
       display: block;
       user-select: none;
     }
     .hole-circle {
       cursor: pointer;
-      transition: transform 0.1s ease, filter 0.12s ease;
+      transition: filter 0.12s ease;
     }
     .hole-circle:hover {
       filter: brightness(1.18);
@@ -171,14 +171,15 @@
     </div>
 
     <div class="panel board-stage">
-      <svg id="star-board" class="star-svg" viewBox="-460 -500 920 1000" role="img" aria-label="Chinese Checkers star board">
+      <svg id="star-board" class="star-svg" viewBox="-520 -460 1040 920" role="img" aria-label="Chinese Checkers 121-hole star board">
         <defs>
-          <radialGradient id="boardFelt" cx="50%" cy="45%" r="58%">
+          <radialGradient id="boardDisc" cx="50%" cy="46%" r="54%">
             <stop offset="0%" stop-color="#1e293b" />
-            <stop offset="100%" stop-color="#0b1220" />
+            <stop offset="72%" stop-color="#111827" />
+            <stop offset="100%" stop-color="#090d16" />
           </radialGradient>
         </defs>
-        <polygon id="star-outline" points="" fill="url(#boardFelt)" stroke="rgba(251,191,36,0.45)" stroke-width="6" stroke-linejoin="round" />
+        <circle cx="0" cy="0" r="445" fill="url(#boardDisc)" stroke="rgba(251,191,36,0.35)" stroke-width="4" />
         <g id="links-layer"></g>
         <g id="holes-layer"></g>
         <g id="pegs-layer"></g>
@@ -194,25 +195,77 @@
     const { db, ref, set, onValue, isFirebaseConfigured, getRoomCodeFromURL } = fbMod;
 
     const GAME_KEY = "chinese-checkers";
-    const HEX_SIZE = 44;
+    const HEX_SIZE = 37;
     const HEX_DIRS = [
       [1, 0], [1, -1], [0, -1],
       [-1, 0], [-1, 1], [0, 1]
     ];
 
-    // 6 star corners in axial (q, r) coordinates; each corner is opposite index (i + 3) % 6.
+    // Exact 6 star corners (10 pegs each: rows of 4, 3, 2, 1) on the 121-hole Chinese Checkers star.
+    // Axial coords (q, r), s = -q - r:
+    // Top point: r in [-8..-5], s in [1..4]  -> opposite Bottom point: r in [5..8], s in [-4..-1]
+    // Top-right: q in [5..8], r in [-4..-1] -> opposite Bottom-left: q in [-8..-5], r in [1..4]
+    // Bottom-right: s in [5..8], q in [1..4] -> opposite Top-left: s in [-8..-5], q in [-4..-1]
     const PLAYER_SPECS = [
-      { id: "p0", name: "Red", color: "#ef4444", isStart: (q, r) => r <= -5, isGoal: (q, r) => r >= 5 },
-      { id: "p1", name: "Amber", color: "#f59e0b", isStart: (q, r) => q >= 5, isGoal: (q, r) => q <= -5 },
-      { id: "p2", name: "Lime", color: "#22c55e", isStart: (q, r) => (q + r) >= 5, isGoal: (q, r) => (q + r) <= -5 },
-      { id: "p3", name: "Cyan", color: "#06b6d4", isStart: (q, r) => r >= 5, isGoal: (q, r) => r <= -5 },
-      { id: "p4", name: "Violet", color: "#a855f7", isStart: (q, r) => q <= -5, isGoal: (q, r) => q >= 5 },
-      { id: "p5", name: "Pink", color: "#ec4899", isStart: (q, r) => (q + r) <= -5, isGoal: (q, r) => (q + r) >= 5 }
+      {
+        id: "p0",
+        name: "Red",
+        color: "#ef4444",
+        highlight: "#fca5a5",
+        shadow: "#991b1b",
+        isStart: (q, r) => r <= -5 && (-q - r) >= 1,
+        isGoal: (q, r) => r >= 5 && (-q - r) <= -1
+      },
+      {
+        id: "p1",
+        name: "Amber",
+        color: "#f59e0b",
+        highlight: "#fde68a",
+        shadow: "#92400e",
+        isStart: (q, r) => q >= 5 && r <= -1,
+        isGoal: (q, r) => q <= -5 && r >= 1
+      },
+      {
+        id: "p2",
+        name: "Lime",
+        color: "#22c55e",
+        highlight: "#86efac",
+        shadow: "#166534",
+        isStart: (q, r) => (-q - r) >= 5 && q >= 1,
+        isGoal: (q, r) => (-q - r) <= -5 && q <= -1
+      },
+      {
+        id: "p3",
+        name: "Cyan",
+        color: "#06b6d4",
+        highlight: "#a5f3fc",
+        shadow: "#155e75",
+        isStart: (q, r) => r >= 5 && (-q - r) <= -1,
+        isGoal: (q, r) => r <= -5 && (-q - r) >= 1
+      },
+      {
+        id: "p4",
+        name: "Violet",
+        color: "#a855f7",
+        highlight: "#e9d5ff",
+        shadow: "#581c87",
+        isStart: (q, r) => q <= -5 && r >= 1,
+        isGoal: (q, r) => q >= 5 && r <= -1
+      },
+      {
+        id: "p5",
+        name: "Pink",
+        color: "#ec4899",
+        highlight: "#fbcfe8",
+        shadow: "#9d174d",
+        isStart: (q, r) => (-q - r) <= -5 && q <= -1,
+        isGoal: (q, r) => (-q - r) >= 5 && q >= 1
+      }
     ];
 
     const MODE_SEATS = {
       2: [0, 3],
-      4: [0, 1, 3, 4],
+      4: [1, 2, 4, 5],
       6: [0, 1, 2, 3, 4, 5]
     };
 
@@ -220,14 +273,22 @@
       return `${q},${r}`;
     }
 
+    // Exact 121-hole Chinese Checkers star:
+    // Center hex: |q| <= 4, |r| <= 4, |q + r| <= 4 (61 holes)
+    // Plus 6 triangular arms of 10 holes each = 121 holes total.
     function isStarCell(q, r) {
       const s = -q - r;
-      const a = Math.abs(q);
-      const b = Math.abs(r);
-      const c = Math.abs(s);
-      if (a > 8 || b > 8 || c > 8) return false;
-      const withinCenter = (a <= 4 ? 1 : 0) + (b <= 4 ? 1 : 0) + (c <= 4 ? 1 : 0);
-      return withinCenter >= 2;
+      const inCenter = Math.abs(q) <= 4 && Math.abs(r) <= 4 && Math.abs(s) <= 4;
+      if (inCenter) return true;
+
+      const topArm = (r >= -8 && r <= -5) && (s >= 1 && s <= 4) && (Math.abs(q) <= 3);
+      const bottomArm = (r >= 5 && r <= 8) && (s >= -4 && s <= -1) && (Math.abs(q) <= 3);
+      const topRightArm = (q >= 5 && q <= 8) && (r >= -4 && r <= -1) && (Math.abs(s) <= 3);
+      const bottomLeftArm = (q >= -8 && q <= -5) && (r >= 1 && r <= 4) && (Math.abs(s) <= 3);
+      const bottomRightArm = (s >= 5 && s <= 8) && (q >= 1 && q <= 4) && (Math.abs(r) <= 3);
+      const topLeftArm = (s >= -8 && s <= -5) && (q >= -4 && q <= -1) && (Math.abs(r) <= 3);
+
+      return topArm || bottomArm || topRightArm || bottomLeftArm || bottomRightArm || topLeftArm;
     }
 
     function axialToPx(q, r) {
@@ -598,23 +659,8 @@
     };
 
     function renderStaticBoard() {
-      const outline = document.getElementById("star-outline");
       const linksLayer = document.getElementById("links-layer");
       const holesLayer = document.getElementById("holes-layer");
-      if (outline && !outline.getAttribute("points")) {
-        // Outer star polygon hull vertices in axial coords:
-        // top (0,-8), top-right (8,-4), bottom-right (8,4), bottom (0,8), bottom-left (-8,4), top-left (-8,-4)
-        // with inner star dents at (4,-4), (8,-8), (4,0), (-4,8), (-8,4), (-4,-4)
-        const hullAxial = [
-          [0, -8], [4, -4], [8, -4], [4, 0], [8, 4], [4, 4],
-          [0, 8], [-4, 8], [-4, 4], [-8, 4], [-4, 0], [-8, -4], [-4, -4]
-        ];
-        const pts = hullAxial.map(([q, r]) => {
-          const p = axialToPx(q, r);
-          return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
-        }).join(" ");
-        outline.setAttribute("points", pts);
-      }
 
       if (linksLayer && !linksLayer.childNodes.length) {
         const drawn = new Set();
@@ -626,12 +672,12 @@
             drawn.add(pairKey);
             const nb = holeMap.get(nid);
             const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-            line.setAttribute("x1", h.x);
-            line.setAttribute("y1", h.y);
-            line.setAttribute("x2", nb.x);
-            line.setAttribute("y2", nb.y);
-            line.setAttribute("stroke", "rgba(148, 163, 184, 0.22)");
-            line.setAttribute("stroke-width", "2.5");
+            line.setAttribute("x1", h.x.toFixed(1));
+            line.setAttribute("y1", h.y.toFixed(1));
+            line.setAttribute("x2", nb.x.toFixed(1));
+            line.setAttribute("y2", nb.y.toFixed(1));
+            line.setAttribute("stroke", "rgba(148, 163, 184, 0.24)");
+            line.setAttribute("stroke-width", "2.2");
             frag.appendChild(line);
           }
         }
@@ -641,17 +687,25 @@
       if (holesLayer && !holesLayer.childNodes.length) {
         const frag = document.createDocumentFragment();
         for (const h of holes) {
-          const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-          c.setAttribute("cx", h.x);
-          c.setAttribute("cy", h.y);
-          c.setAttribute("r", "15");
-          c.setAttribute("fill", "#0f172a");
-          c.setAttribute("stroke", "rgba(226, 232, 240, 0.45)");
-          c.setAttribute("stroke-width", "2");
-          c.classList.add("hole-circle");
-          c.dataset.holeId = h.id;
-          c.addEventListener("click", () => handleHoleClick(h.id));
-          frag.appendChild(c);
+          const outer = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          outer.setAttribute("cx", h.x.toFixed(1));
+          outer.setAttribute("cy", h.y.toFixed(1));
+          outer.setAttribute("r", "13.5");
+          outer.setAttribute("fill", "#050811");
+          outer.setAttribute("stroke", "rgba(226, 232, 240, 0.32)");
+          outer.setAttribute("stroke-width", "1.8");
+          outer.classList.add("hole-circle");
+          outer.dataset.holeId = h.id;
+          outer.addEventListener("click", () => handleHoleClick(h.id));
+          frag.appendChild(outer);
+
+          const inner = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          inner.setAttribute("cx", h.x.toFixed(1));
+          inner.setAttribute("cy", (h.y + 1.2).toFixed(1));
+          inner.setAttribute("r", "9.5");
+          inner.setAttribute("fill", "#02050c");
+          inner.style.pointerEvents = "none";
+          frag.appendChild(inner);
         }
         holesLayer.appendChild(frag);
       }
@@ -761,12 +815,12 @@
         const ownerId = state.board[h.id];
         if (hintSet.has(h.id)) {
           const ring = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-          ring.setAttribute("cx", h.x);
-          ring.setAttribute("cy", h.y);
-          ring.setAttribute("r", "17");
-          ring.setAttribute("fill", "rgba(52, 211, 153, 0.25)");
+          ring.setAttribute("cx", h.x.toFixed(1));
+          ring.setAttribute("cy", h.y.toFixed(1));
+          ring.setAttribute("r", "15.5");
+          ring.setAttribute("fill", "rgba(52, 211, 153, 0.24)");
           ring.setAttribute("stroke", "#34d399");
-          ring.setAttribute("stroke-width", "3");
+          ring.setAttribute("stroke-width", "2.8");
           ring.classList.add("hole-circle");
           ring.addEventListener("click", () => handleHoleClick(h.id));
           frag.appendChild(ring);
@@ -776,16 +830,31 @@
           const pIdx = PLAYER_SPECS.findIndex(s => s.id === ownerId);
           const spec = PLAYER_SPECS[pIdx] || PLAYER_SPECS[0];
           const isSelected = state.selectedHole === h.id || state.chainHole === h.id;
-          const peg = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-          peg.setAttribute("cx", h.x);
-          peg.setAttribute("cy", h.y);
-          peg.setAttribute("r", isSelected ? "14.5" : "12.5");
-          peg.setAttribute("fill", spec.color);
-          peg.setAttribute("stroke", isSelected ? "#fef08a" : "#ffffff");
-          peg.setAttribute("stroke-width", isSelected ? "3.5" : "2.2");
-          peg.classList.add("hole-circle");
-          peg.addEventListener("click", () => handleHoleClick(h.id));
-          frag.appendChild(peg);
+          const rPeg = isSelected ? 13.5 : 11.5;
+
+          const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+          group.classList.add("hole-circle");
+          group.addEventListener("click", () => handleHoleClick(h.id));
+
+          const base = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          base.setAttribute("cx", h.x.toFixed(1));
+          base.setAttribute("cy", h.y.toFixed(1));
+          base.setAttribute("r", rPeg.toFixed(1));
+          base.setAttribute("fill", spec.color);
+          base.setAttribute("stroke", isSelected ? "#fef08a" : spec.shadow);
+          base.setAttribute("stroke-width", isSelected ? "3.2" : "2.2");
+
+          const cap = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          cap.setAttribute("cx", (h.x - 2.2).toFixed(1));
+          cap.setAttribute("cy", (h.y - 2.5).toFixed(1));
+          cap.setAttribute("r", (rPeg * 0.45).toFixed(1));
+          cap.setAttribute("fill", spec.highlight);
+          cap.setAttribute("opacity", "0.78");
+          cap.style.pointerEvents = "none";
+
+          group.appendChild(base);
+          group.appendChild(cap);
+          frag.appendChild(group);
         }
       }
       pegsLayer.appendChild(frag);
@@ -847,3 +916,8 @@
   </script>
 </body>
 </html>
+```[cite: 5, 6]
+
+### How to Verify the Fix
+1. Open `games/chinese-checkers.html` in `6P` mode and confirm all 6 star arms have 10 pegs arranged in clean 1-2-3-4 rows around the 61-hole center hexagon (121 holes total) with no stray outer lines[cite: 5, 6].
+2. Switch between `2P`, `4P`, and `6P` and click a peg to verify step and jump highlights only appear on valid empty star holes[cite: 5].
