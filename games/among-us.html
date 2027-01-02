@@ -330,7 +330,7 @@
           <span class="meta">3 Rounds</span>
         </div>
         <div class="meta" style="margin-top:4px;">
-          Room <strong id="tv-room-code-inline" style="color:var(--amber);">LOCAL</strong> • Claim/Unclaim seats, toggle Seat ON/OFF or Bot ON/OFF.
+          Room <strong id="tv-room-code-inline" style="color:var(--amber);">LOCAL</strong> • Points stay hidden until all 3 rounds finish.
         </div>
         <div id="tv-roster" class="roster-list"></div>
         <div class="panel" style="margin-top:12px;padding:10px;background:rgba(2, 6, 23, 0.55);">
@@ -419,9 +419,16 @@
       const MOVE_SECONDS = 28;
       const GUESS_SECONDS = 16;
       const SPEED = 215;
-      const KILL_RANGE = 78;
-      const KILL_COOLDOWN_MS = 6500;
-      const MAX_BOT_KILLS_PER_ROUND = 2;
+      const KILL_RANGE = 82;
+      const KILL_COOLDOWN_MS = 5200;
+      const MAX_BOT_KILLS_PER_ROUND = 3;
+
+      const UNHINGED_LINES = [
+        "Something snapped in the hallway... nobody's safe.",
+        "Did you hear that twitch?! Someone just went down!",
+        "Eyes in the dark, footsteps stuttering... another one dropped!",
+        "Completely off the rails—somebody just got clipped!"
+      ];
 
       const AVATARS = ["🚀", "🪐", "👾", "🦊", "🐉", "⚡", "🎩", "🦉"];
       const COLORS = ["#38bdf8", "#fb7185", "#34d399", "#fbbf24", "#c084fc", "#fb923c", "#2dd4bf", "#f472b6"];
@@ -537,7 +544,11 @@
           lingerUntil: 0,
           stalkTargetId: "",
           stalkSince: 0,
-          roundKills: 0
+          roundKills: 0,
+          twitchUntil: 0,
+          twitchAngle: 0,
+          freezeUntil: 0,
+          surgeUntil: 0
         };
       }
 
@@ -602,7 +613,11 @@
                 lingerUntil: Number(src.botTarget.lingerUntil) || 0,
                 stalkTargetId: src.botTarget.stalkTargetId || "",
                 stalkSince: Number(src.botTarget.stalkSince) || 0,
-                roundKills: Number(src.botTarget.roundKills) || 0
+                roundKills: Number(src.botTarget.roundKills) || 0,
+                twitchUntil: Number(src.botTarget.twitchUntil) || 0,
+                twitchAngle: Number(src.botTarget.twitchAngle) || 0,
+                freezeUntil: Number(src.botTarget.freezeUntil) || 0,
+                surgeUntil: Number(src.botTarget.surgeUntil) || 0
               }
             : pickBotWaypoint(sp);
           return {
@@ -934,7 +949,6 @@
             const imp = state.players.find(p => p.enabled && p.id === state.imposterId);
             const killCounts = state.roundKillCounts || {};
 
-            // Award deferred +25 kill points at round end so mid-round score bumps don't give away the killer
             state.players.forEach(p => {
               if (!p.enabled) return;
               const kills = Number(killCounts[p.id]) || 0;
@@ -981,13 +995,13 @@
             state.round = MAX_ROUNDS + 1;
             state.phaseEndsAt = 0;
             state.roundKillCounts = {};
-            state.statusText = "3 Rounds Complete — Winner Decided!";
+            state.statusText = "3 Rounds Complete — Final Scores Revealed!";
           }
           pushState(true);
         }
       }
 
-      function performElimination(attacker, victim, now) {
+      function performElimination(attacker, victim, now, customLine = "") {
         victim.alive = false;
         victim.vx = 0;
         victim.vy = 0;
@@ -1002,7 +1016,9 @@
           y: victim.y,
           round: state.round
         });
-        state.statusText = `Round ${state.round} of 3 — Someone was eliminated! Stay sharp.`;
+        state.statusText = customLine
+          ? `Round ${state.round} of 3 — ${customLine}`
+          : `Round ${state.round} of 3 — Someone was eliminated! Stay sharp.`;
       }
 
       function attemptKill() {
@@ -1065,23 +1081,46 @@
         const bt = p.botTarget || pickBotWaypoint({ x: p.x, y: p.y });
         p.botTarget = bt;
 
+        const isBotImposter = p.id === state.imposterId;
+
+        if (isBotImposter) {
+          if (bt.freezeUntil && now < bt.freezeUntil) {
+            p.vx = 0;
+            p.vy = 0;
+            return false;
+          }
+          if (Math.random() < dt * 0.65) {
+            bt.freezeUntil = now + 180 + Math.floor(Math.random() * 340);
+            p.vx = 0;
+            p.vy = 0;
+            return false;
+          }
+          if (Math.random() < dt * 2.4) {
+            bt.twitchUntil = now + 130 + Math.floor(Math.random() * 210);
+            bt.twitchAngle = (Math.random() < 0.5 ? -1 : 1) * (0.85 + Math.random() * 1.45);
+          }
+          if (Math.random() < dt * 1.1) {
+            bt.surgeUntil = now + 260 + Math.floor(Math.random() * 380);
+          }
+        }
+
         if (bt.lingerUntil && now < bt.lingerUntil) {
           p.vx = 0;
           p.vy = 0;
           return false;
         }
 
-        const isBotImposter = p.id === state.imposterId;
         const canStrikeMoreThisRound = (bt.roundKills || 0) < MAX_BOT_KILLS_PER_ROUND && (now - (p.lastKillAt || 0) >= KILL_COOLDOWN_MS);
 
         const closeTarget = state.players.find(
-          other => other.enabled && other.id !== p.id && other.alive && Math.hypot(other.x - p.x, other.y - p.y) <= 108
+          other => other.enabled && other.id !== p.id && other.alive && Math.hypot(other.x - p.x, other.y - p.y) <= (isBotImposter ? 132 : 108)
         );
 
         if (isBotImposter && canStrikeMoreThisRound && closeTarget) {
           if (bt.stalkTargetId !== closeTarget.id) {
             bt.stalkTargetId = closeTarget.id;
-            bt.stalkSince = now + 550 + Math.floor(Math.random() * 750);
+            bt.stalkSince = now + 240 + Math.floor(Math.random() * 480);
+            bt.surgeUntil = now + 500;
           }
         } else {
           bt.stalkTargetId = "";
@@ -1098,7 +1137,7 @@
           const prevKills = bt.roundKills || 0;
           p.botTarget = pickBotWaypoint({ x: p.x, y: p.y });
           p.botTarget.roundKills = prevKills;
-          if (Math.random() < 0.25) {
+          if (!isBotImposter && Math.random() < 0.25) {
             p.botTarget.lingerUntil = now + 350 + Math.floor(Math.random() * 550);
             p.vx = 0;
             p.vy = 0;
@@ -1108,9 +1147,20 @@
           goalY = p.botTarget.y;
         }
 
-        const ang = Math.atan2(goalY - p.y, goalX - p.x);
-        const paceJitter = 0.56 + ((p.seatNum % 3) * 0.05);
-        const botSpeed = SPEED * paceJitter;
+        let ang = Math.atan2(goalY - p.y, goalX - p.x);
+        let paceMultiplier = 0.56 + ((p.seatNum % 3) * 0.05);
+
+        if (isBotImposter) {
+          if (bt.twitchUntil && now < bt.twitchUntil) {
+            ang += bt.twitchAngle;
+          } else {
+            ang += Math.sin(now * 0.023 + p.seatNum) * 0.32;
+          }
+          const surging = bt.surgeUntil && now < bt.surgeUntil;
+          paceMultiplier = surging ? 1.16 : (0.52 + ((Math.sin(now * 0.008) + 1) * 0.28));
+        }
+
+        const botSpeed = SPEED * paceMultiplier;
         p.vx = Math.cos(ang) * botSpeed;
         p.vy = Math.sin(ang) * botSpeed;
 
@@ -1131,10 +1181,14 @@
 
         if (!moved || Math.hypot(p.x - oldX, p.y - oldY) < 0.25) {
           bt.stuckMs = (bt.stuckMs || 0) + dt * 1000;
-          if (bt.stuckMs > 600) {
+          if (bt.stuckMs > (isBotImposter ? 340 : 600)) {
             const prevKills = bt.roundKills || 0;
             p.botTarget = pickBotWaypoint({ x: p.x, y: p.y });
             p.botTarget.roundKills = prevKills;
+            if (isBotImposter) {
+              p.botTarget.twitchAngle = (Math.random() < 0.5 ? -1 : 1) * 1.9;
+              p.botTarget.twitchUntil = now + 220;
+            }
             bt.stalkTargetId = "";
             bt.stalkSince = 0;
           }
@@ -1146,11 +1200,13 @@
           const dist = Math.hypot(closeTarget.x - p.x, closeTarget.y - p.y);
           if (dist <= KILL_RANGE) {
             const bodyPos = { x: closeTarget.x, y: closeTarget.y };
-            performElimination(p, closeTarget, now);
+            const line = UNHINGED_LINES[Math.floor(Math.random() * UNHINGED_LINES.length)];
+            performElimination(p, closeTarget, now, line);
             const nextKills = (bt.roundKills || 0) + 1;
             p.botTarget = pickBotWaypoint({ x: p.x, y: p.y }, bodyPos);
             p.botTarget.roundKills = nextKills;
-            p.botTarget.lingerUntil = now + 350 + Math.floor(Math.random() * 450);
+            p.botTarget.freezeUntil = now + 150;
+            p.botTarget.surgeUntil = now + 650;
             p.botTarget.stalkTargetId = "";
             p.botTarget.stalkSince = 0;
             return true;
@@ -1215,7 +1271,7 @@
         }
       }
 
-      function drawMapAndTokens(ctx) {
+      function drawMapAndTokens(ctx, nowMs = performance.now()) {
         ctx.clearRect(0, 0, 960, 600);
 
         ctx.fillStyle = "#081222";
@@ -1268,11 +1324,26 @@
 
         for (const p of state.players) {
           if (!p.enabled) continue;
+          const isUnhingedBotKiller = p.isBot && p.alive && p.id === state.imposterId && state.phase === "move";
+          const jx = isUnhingedBotKiller ? (Math.sin(nowMs * 0.065) * 2.2) : 0;
+          const jy = isUnhingedBotKiller ? (Math.cos(nowMs * 0.081) * 2.2) : 0;
+          const drawX = p.x + jx;
+          const drawY = p.y + jy;
+
           ctx.save();
           ctx.globalAlpha = p.alive ? 1 : 0.38;
 
+          if (isUnhingedBotKiller) {
+            const pulse = 26 + Math.sin(nowMs * 0.025) * 4;
+            ctx.beginPath();
+            ctx.arc(drawX, drawY, pulse, 0, Math.PI * 2);
+            ctx.strokeStyle = "rgba(251, 113, 133, 0.45)";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+
           ctx.beginPath();
-          ctx.arc(p.x, p.y, 22, 0, Math.PI * 2);
+          ctx.arc(drawX, drawY, 22, 0, Math.PI * 2);
           ctx.fillStyle = p.color || "#38bdf8";
           ctx.fill();
           ctx.lineWidth = 3;
@@ -1282,7 +1353,7 @@
           ctx.font = "22px system-ui, sans-serif";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillText(p.avatar || "🚀", p.x, p.y + 1);
+          ctx.fillText(p.avatar || "🚀", drawX, drawY + 1);
 
           ctx.globalAlpha = 1;
           ctx.font = "700 12px system-ui, sans-serif";
@@ -1297,8 +1368,9 @@
           ? Math.max(0, Math.ceil((state.phaseEndsAt - Date.now()) / 1000))
           : -1;
         const peekingNow = Date.now() < rolePeekUntil;
+        const showScoresNow = state.phase === "ended";
         const seatSig = state.players.map(p => `${p.seatNum}:${p.enabled}:${p.isBot}:${p.claimedBy}:${p.name}:${p.alive}:${p.score}`).join("|");
-        const sig = `${viewMode}|${roomCode}|${state.round}|${state.phase}|${secsLeft}|${peekingNow}|${state.statusText}|${seatSig}|${JSON.stringify(state.guesses)}`;
+        const sig = `${viewMode}|${roomCode}|${state.round}|${state.phase}|${secsLeft}|${peekingNow}|${showScoresNow}|${state.statusText}|${seatSig}|${JSON.stringify(state.guesses)}`;
 
         if (!force && sig === lastRenderedSignature) return;
         lastRenderedSignature = sig;
@@ -1352,7 +1424,7 @@
 
         state.players.forEach((p, idx) => {
           const row = document.createElement("div");
-          const isWinner = state.phase === "ended" && p.enabled && p.score === topScore;
+          const isWinner = showScoresNow && p.enabled && p.score === topScore;
           const isMine = p.enabled && !p.isBot && p.claimedBy === myClientId;
           row.className = `roster-item${!p.enabled ? " seat-off" : ""}${p.enabled && !p.alive ? " dead" : ""}${isWinner ? " winner" : ""}`;
 
@@ -1362,10 +1434,14 @@
               (!p.alive ? " • Out" : "") +
               (state.phase === "guess" && state.guesses[p.id] ? " • Guessed ✓" : "");
 
+          const scoreLabel = !p.enabled
+            ? "—"
+            : (showScoresNow ? `${p.score} pts` : "Hidden");
+
           row.innerHTML = `
             <div class="row" style="gap:6px;">
               <div><strong>S${idx + 1}: ${p.avatar} ${p.name}</strong> <span class="meta">${statusTxt}</span></div>
-              <div style="font-weight:900;color:var(--amber);">${p.enabled ? `${p.score} pts` : "—"}</div>
+              <div style="font-weight:900;color:var(--amber);">${scoreLabel}</div>
             </div>
             <div class="row" style="justify-content:flex-start;gap:5px;">
               <button type="button" class="btn mini claim-seat-btn" ${isMine ? "disabled" : ""}>Claim</button>
@@ -1401,7 +1477,7 @@
         }
 
         const winBox = document.getElementById("tv-winner-box");
-        if (state.phase === "ended" && enabledSeats.length) {
+        if (showScoresNow && enabledSeats.length) {
           winBox.style.display = "block";
           const winners = enabledSeats.filter(p => p.score === topScore);
           const names = winners.map(w => `${w.avatar} ${w.name} (${w.score} pts)`).join(" & ");
@@ -1427,7 +1503,8 @@
 
         roleCard.classList.remove("bad-guy", "crew");
         if (!me || !me.enabled || state.phase === "lobby" || state.phase === "ended") {
-          roleText.textContent = me && me.enabled ? `${me.avatar} ${me.name} (Seat ${me.seatNum}) • Score: ${me.score} pts` : "Claim an active seat to begin";
+          const scorePart = me && me.enabled && showScoresNow ? ` • Score: ${me.score} pts` : "";
+          roleText.textContent = me && me.enabled ? `${me.avatar} ${me.name} (Seat ${me.seatNum})${scorePart}` : "Claim an active seat to begin";
           killBtn.disabled = true;
           killFb.textContent = "";
         } else if (!peekingNow) {
@@ -1630,7 +1707,7 @@
         const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
         lastFrameTime = now;
         stepSimulation(dt);
-        drawMapAndTokens(ctx);
+        drawMapAndTokens(ctx, now);
         renderUI(false);
         requestAnimationFrame(loop);
       }
